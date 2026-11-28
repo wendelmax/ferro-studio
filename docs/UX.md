@@ -63,7 +63,7 @@ que o formato não é suportado, sem converter nem modificar o arquivo.
 
 ### Espaço de trabalho
 
-- **Barra superior (`TitleBar`):** identidade proprietária `RS`, seletor do projeto aberto, seletor rápido de modo de aprendizagem (`Iniciante`, `Ponte para Rust`, `Rust`), ações primárias (`Executar`, `Depurar`, `Parar`, `Rust`, `Tela`) e controles da janela.
+- **Barra superior (`TitleBar`):** monograma `Fe` da marca (ADR 0023), seletor do projeto aberto, seletor rápido de modo de aprendizagem (`Iniciante`, `Ponte para Rust`, `Rust`), ações primárias (`Executar`, `Depurar`, `Parar`, `Rust`, `Tela`) e controles da janela.
 - **Barra de atividades (`ActivityRail`):** Aprender, Exemplos, Depurar e Ajustes (abre o diálogo dedicado de `Configurações`, `Ctrl+,`, com Tema, Fonte, Modo, Parâmetros e `Restaurar layout padrão`), além de atalhos rápidos de Explorador, Salvar, Abrir e Ajuda.
 - **Explorador e abas:** navegação pela pasta aberta e pelos documentos em
   edição. O conteúdo e a extensão da aba ativa determinam a linguagem do
