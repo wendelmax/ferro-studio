@@ -1,0 +1,6 @@
+# O exemplo do contador: cada clique soma 1 e o rótulo acompanha.
+inicio JanelaPrincipal
+confere JanelaPrincipal lblContagem.texto Contagem: 0
+clicar JanelaPrincipal btnInc
+clicar JanelaPrincipal btnInc
+confere JanelaPrincipal lblContagem.texto Contagem: 2

@@ -1387,7 +1387,7 @@ pub fn rust_screen_module(
 
     let _ = writeln!(
         out,
-        "\nthread_local! {{\n{INDENT}static __ABERTA: std::cell::RefCell<Option<({window}, Option<__ferro_telas::Retorno>)>> = const {{ std::cell::RefCell::new(None) }};\n}}"
+        "\nthread_local! {{\n{INDENT}pub(crate) static __ABERTA: std::cell::RefCell<Option<({window}, Option<__ferro_telas::Retorno>)>> = const {{ std::cell::RefCell::new(None) }};\n}}"
     );
 
     // Pedidos de `Telas` feitos pela função que acabou de rodar.

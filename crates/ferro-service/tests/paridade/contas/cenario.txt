@@ -1,0 +1,15 @@
+# Várias janelas: a principal abre a edição com os dados e recebe a resposta.
+inicio Principal
+clicar Principal btnEditar
+aberta EditarConta
+digitar EditarConta txtNome Ana
+clicar EditarConta btnSalvar
+fechada EditarConta
+confere Principal lblNome.texto Ana
+clicar Principal btnEditar
+confere EditarConta txtNome.texto Ana
+clicar EditarConta btnCancelar
+fechada EditarConta
+confere Principal lblNome.texto (cancelado)
+clicar Principal btnSobre
+aberta Sobre

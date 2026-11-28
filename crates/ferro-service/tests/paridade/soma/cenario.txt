@@ -1,0 +1,9 @@
+# Vinculação de mão dupla, AoAbrir e a biblioteca Tipos.
+inicio Soma
+confere Soma titulo Soma de dois números
+confere Soma lblResultado.texto Resultado: ?
+digitar Soma txtA 40
+digitar Soma txtB 2
+clicar Soma btnSomar
+confere Soma lblResultado.texto Resultado: 42
+confere Soma txtA.texto 40

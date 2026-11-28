@@ -1,0 +1,5 @@
+<Janela Nome="Principal" Titulo="Contas" Largura="300" Altura="200" Dados="Conta">
+    <Rotulo Nome="lblNome" Texto="{dados.nome}" X="8" Y="8" />
+    <Botao Nome="btnEditar" Texto="Editar" X="8" Y="40" AoClicar="btnEditar_clicar" />
+    <Botao Nome="btnSobre" Texto="Sobre" X="8" Y="80" AoClicar="btnSobre_clicar" />
+</Janela>

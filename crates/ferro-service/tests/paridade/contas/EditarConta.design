@@ -1,0 +1,5 @@
+<Janela Nome="EditarConta" Titulo="Editar" Largura="240" Altura="120" Dados="Conta">
+    <CaixaTexto Nome="txtNome" Texto="{dados.nome}" X="8" Y="8" />
+    <Botao Nome="btnSalvar" Texto="Salvar" X="8" Y="40" AoClicar="btnSalvar_clicar" />
+    <Botao Nome="btnCancelar" Texto="Cancelar" X="96" Y="40" AoClicar="btnCancelar_clicar" />
+</Janela>
