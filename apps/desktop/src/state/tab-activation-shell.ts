@@ -27,6 +27,7 @@ export interface TabActivationShellDependencies {
     select: (tab: Tab) => void;
     loadPanes: (tab: Tab) => void;
     applyPanes: () => void;
+    clearExpanded: () => void;
   };
   preview: {
     cancel: () => void;
@@ -39,6 +40,7 @@ export interface TabActivationShellDependencies {
     renderMessages: () => void;
     showOutline: (tab: Tab, changed: boolean) => void;
     updateLibraryButtons: (tab: Tab) => void;
+    clearDocumentState: () => void;
   };
   learning: {
     applyForTab: (tab: Tab) => void;
@@ -73,6 +75,10 @@ export function createTabActivationShell(dependencies: TabActivationShellDepende
     clearCursor: () => { $("cursor").textContent = ""; },
     openHelp: dependencies.help.open,
     focusHome: () => $("home").focus(),
+    clearDocumentState: () => {
+      dependencies.workspace.clearExpanded();
+      dependencies.panels.clearDocumentState();
+    },
     selectWorkspace: dependencies.workspace.select,
     setEditorState: dependencies.editor.setState,
     loadPanes: dependencies.workspace.loadPanes,

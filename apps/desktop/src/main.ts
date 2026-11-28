@@ -614,6 +614,24 @@ function updateLibraryButtons(symbols: api.SymbolInfo[]) {
   utilityInsertions.updateLibraryButtons(symbols, activeTab()?.language);
 }
 
+function clearDocumentControls() {
+  const paused = runState.paused !== null;
+  const running = runState.runId !== null;
+  for (const id of ["btn-run", "btn-debug"]) {
+    $<HTMLButtonElement>(id).disabled = !paused;
+  }
+  $<HTMLButtonElement>("btn-stop").disabled = !running;
+  $<HTMLButtonElement>("btn-debug-pause").disabled = true;
+  for (const id of ["btn-debug-continue", "btn-debug-step-over", "btn-debug-step-into", "btn-debug-step-out"]) {
+    $<HTMLButtonElement>(id).disabled = !paused;
+  }
+  $<HTMLInputElement>("args").disabled = true;
+  $<HTMLButtonElement>("editor-format").disabled = true;
+  for (const id of ["editor-definition", "editor-rename"]) {
+    $<HTMLButtonElement>(id).disabled = true;
+  }
+}
+
 const tabActivator = createTabActivationShell({
   tabs: {
     all: tabCollection.tabs,
@@ -644,6 +662,7 @@ const tabActivator = createTabActivationShell({
     select: (tab) => workspaceExplorer.select(tab.workspaceId, tab.workspacePath ?? tab.workspaceExercisePath),
     loadPanes: (tab) => panes.load(tab.workspacePreferenceKey),
     applyPanes: () => panes.applyAll(),
+    clearExpanded: () => panes.collapseExpanded(),
   },
   preview: {
     cancel: () => rustPreview.cancel(),
@@ -656,6 +675,12 @@ const tabActivator = createTabActivationShell({
     renderMessages,
     showOutline: (tab, changed) => outline.show(tab.symbols, changed),
     updateLibraryButtons: (tab) => updateLibraryButtons(tab.symbols),
+    clearDocumentState: () => {
+      renderMessages();
+      outline.show([], true);
+      updateLibraryButtons([]);
+      clearDocumentControls();
+    },
   },
   learning: {
     applyForTab: (tab) => applyLearningMode(loadLearningMode(undefined, tab.workspacePreferenceKey), false),
