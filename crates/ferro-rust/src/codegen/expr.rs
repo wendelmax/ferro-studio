@@ -303,6 +303,33 @@ pub(super) fn render_expr(expr: &Expr, program: &Program, ferro: bool) -> Mapped
             };
             render_stdlib_host_call(rust_mod, name, arguments, program, ferro)
         }
+        // `Telas` (ADR 0018, Emenda 5): o pedido vai para a fila do
+        // `__ferro_telas`, atendida pelo adaptador quando o handler termina.
+        ExprKind::HostCall {
+            module,
+            name,
+            arguments,
+        } if module == "Telas" => {
+            let literal = |index: usize| match arguments.get(index).map(|a| &a.kind) {
+                Some(ExprKind::String(text)) => format!("{text:?}"),
+                _ => "\"\"".to_owned(),
+            };
+            match (name.as_str(), arguments.len()) {
+                ("abrir", 1) => vec![ExpressionPart::Text(format!(
+                    "__ferro_telas::abrir({}, None, None)",
+                    literal(0)
+                ))],
+                ("abrir", _) => vec![
+                    ExpressionPart::Text(format!(
+                        "__ferro_telas::abrir({}, Some(Box::new((",
+                        literal(0)
+                    )),
+                    ExpressionPart::Nested(render_expr(&arguments[1], program, ferro)),
+                    ExpressionPart::Text(format!(").clone())), Some({}))", literal(2))),
+                ],
+                (other, _) => vec![ExpressionPart::Text(format!("__ferro_telas::{other}()"))],
+            }
+        }
         ExprKind::HostCall { .. } => vec![ExpressionPart::Text("0_i32".to_owned())],
         ExprKind::Integer(value) if *value == i32::MIN => {
             vec![ExpressionPart::Text("i32::MIN".to_owned())]

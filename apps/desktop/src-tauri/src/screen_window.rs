@@ -477,7 +477,9 @@ pub async fn screen_run_dispatch(
 }
 
 /// Exportar uma tela (ADR 0018, seção 6): pede a pasta e grava o projeto
-/// Cargo com a interface em Slint; as imagens da tela vão para `ui/`.
+/// Cargo com a interface em Slint; as imagens da tela vão para `ui/`. Numa
+/// pasta com várias telas, todas entram no projeto (Emenda 5), com a
+/// `JanelaInicial` do `.ferproj`; a tela aberta no editor usa o texto dele.
 #[tauri::command]
 pub async fn screen_export_cargo(
     app: AppHandle,
@@ -487,14 +489,33 @@ pub async fn screen_export_cargo(
     workspace_id: String,
     design_path: String,
 ) -> Result<Option<ScreenExportResult>, String> {
-    let (folder, _) =
+    let (folder, manifest) =
         crate::workspace::screen_project(session.inner(), &workspace_id, &design_path)?;
     let name = folder
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or("tela-ferro")
         .to_owned();
-    let project = ferro_rust::export_screen_cargo_project(&design_source, &code_source, &name)?;
+    let current = std::path::Path::new(&design_path)
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or_default()
+        .to_owned();
+    let screens = project_screens(&folder, &current, design_source, code_source)?;
+    let initial = manifest
+        .and_then(|manifest| ferro_tela::project::analyze_manifest(&manifest).manifest)
+        .map(|manifest| manifest.start_window)
+        .filter(|start| screens.iter().any(|(stem, _, _)| stem == start));
+    let project = if screens.len() == 1 {
+        let (_, design, code) = &screens[0];
+        ferro_rust::export_screen_cargo_project(design, code, &name)?
+    } else {
+        let sources: Vec<(&str, &str)> = screens
+            .iter()
+            .map(|(_, design, code)| (design.as_str(), code.as_str()))
+            .collect();
+        ferro_rust::export_project_cargo_project(&sources, initial.as_deref(), &name)?
+    };
     tauri::async_runtime::spawn_blocking(move || {
         let Some(selected) = app
             .dialog()
@@ -515,6 +536,37 @@ pub async fn screen_export_cargo(
     })
     .await
     .map_err(|error| error.to_string())?
+}
+
+/// As telas da pasta do projeto: cada `.design` com o `.fer` do mesmo nome.
+/// A tela `current` usa o texto do editor, que pode não estar salvo.
+fn project_screens(
+    folder: &std::path::Path,
+    current: &str,
+    design_source: String,
+    code_source: String,
+) -> Result<Vec<(String, String, String)>, String> {
+    let mut screens = vec![(current.to_owned(), design_source, code_source)];
+    let mut others: Vec<PathBuf> = std::fs::read_dir(folder)
+        .map_err(|error| format!("Não foi possível ler a pasta da tela: {error}"))?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_file() && path.extension().is_some_and(|ext| ext == "design"))
+        .collect();
+    others.sort();
+    for path in others {
+        let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) else {
+            continue;
+        };
+        if stem == current {
+            continue;
+        }
+        let design = std::fs::read_to_string(&path)
+            .map_err(|error| format!("Não foi possível ler {}: {error}", path.display()))?;
+        let code = std::fs::read_to_string(path.with_extension("fer")).unwrap_or_default();
+        screens.push((stem.to_owned(), design, code));
+    }
+    Ok(screens)
 }
 
 #[derive(Serialize)]
