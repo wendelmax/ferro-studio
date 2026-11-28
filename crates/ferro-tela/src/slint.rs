@@ -842,6 +842,9 @@ pub struct SlintScreen {
     /// Arquivos de `Imagem`, relativos à pasta da tela, para copiar ao lado
     /// do `.slint`.
     pub images: Vec<String>,
+    /// As `struct`s dos dados (nome e texto). Num projeto de várias telas elas
+    /// vão para `dados.slint`, compartilhadas, e a tela só as importa.
+    pub structs: Vec<(String, String)>,
 }
 
 /// Componente `.slint` da tela. `data` traz o registro de `Dados` com os tipos
@@ -856,6 +859,26 @@ pub fn export_screen(
     screen: &ScreenType,
     data: Option<&DataRecord>,
 ) -> SlintScreen {
+    export_screen_with(document, screen, data, false)
+}
+
+/// Como [`export_screen`], para um projeto de várias telas (ADR 0018,
+/// Emenda 5): as `struct`s dos dados não ficam no componente, que as importa
+/// de `dados.slint`.
+pub fn export_screen_in_project(
+    document: &Document,
+    screen: &ScreenType,
+    data: Option<&DataRecord>,
+) -> SlintScreen {
+    export_screen_with(document, screen, data, true)
+}
+
+fn export_screen_with(
+    document: &Document,
+    screen: &ScreenType,
+    data: Option<&DataRecord>,
+    shared: bool,
+) -> SlintScreen {
     let root = &document.root;
     let window = &screen.window.name;
     let mut header = format!(
@@ -865,10 +888,21 @@ pub fn export_screen(
     if let Some(data) = data {
         structs(&data.fields, &data.name, &mut definitions);
     }
-    for (_, text) in &definitions {
-        header.push('\n');
-        header.push_str(text);
-        header.push('\n');
+    if shared {
+        if !definitions.is_empty() {
+            let names: Vec<&str> = definitions.iter().map(|(name, _)| name.as_str()).collect();
+            let _ = writeln!(
+                header,
+                "import {{ {} }} from \"dados.slint\";",
+                names.join(", ")
+            );
+        }
+    } else {
+        for (_, text) in &definitions {
+            header.push('\n');
+            header.push_str(text);
+            header.push('\n');
+        }
     }
 
     let mut writer = Writer {
@@ -966,6 +1000,7 @@ pub fn export_screen(
         callbacks,
         on_open,
         images,
+        structs: definitions,
     }
 }
 
@@ -1117,21 +1152,40 @@ pub fn rust_adapter(
     exported: &SlintScreen,
     rust_name: &dyn Fn(&str) -> String,
 ) -> String {
+    let window = &screen.window.name;
+    let mut out = String::from(
+        "\n// Adaptador gerado pelo Ferro Studio: liga os callbacks do Slint às\n// funções da tela.\nslint::include_modules!();\n#[allow(unused_imports)]\nuse slint::Model as _;\n",
+    );
+    out.push_str(&adapter_core(document, screen, data, &[], rust_name));
+    let _ = writeln!(
+        out,
+        "\nfn main() -> Result<(), slint::PlatformError> {{\n{INDENT}let ui = {window}::new()?;"
+    );
+    out.push_str(&list_init(document, screen));
+    out.push_str(&callback_registrations(exported, rust_name, ""));
+    if let Some(handler) = &exported.on_open {
+        let _ = writeln!(out, "{INDENT}ui.invoke_{handler}();");
+    }
+    let _ = writeln!(out, "{INDENT}ui.run()\n}}");
+    out
+}
+
+/// Conversões dos dados e as funções que leem e escrevem a janela.
+fn adapter_core(
+    document: &Document,
+    screen: &ScreenType,
+    data: Option<&DataRecord>,
+    extra: &[DataRecord],
+    rust_name: &dyn Fn(&str) -> String,
+) -> String {
     let root = &document.root;
     let window = &screen.window.name;
     let ferro_window = rust_name(window);
     let groups = properties(root, screen);
-    let mut out = String::from(
-        "\n// Adaptador gerado pelo Ferro Studio: liga os callbacks do Slint às\n// funções da tela.\nslint::include_modules!();\n#[allow(unused_imports)]\nuse slint::Model as _;\n",
-    );
-    if let Some(data) = data {
-        data_conversions(
-            &data.fields,
-            &data.name,
-            rust_name,
-            &mut out,
-            &mut Vec::new(),
-        );
+    let mut out = String::new();
+    let mut done = Vec::new();
+    for record in data.into_iter().chain(extra) {
+        data_conversions(&record.fields, &record.name, rust_name, &mut out, &mut done);
     }
 
     // ler: a janela como o code-behind a recebe.
@@ -1248,11 +1302,14 @@ pub fn rust_adapter(
     }
     let _ = writeln!(out, "}}");
 
-    let _ = writeln!(
-        out,
-        "\nfn main() -> Result<(), slint::PlatformError> {{\n{INDENT}let ui = {window}::new()?;"
-    );
-    // As listas começam com os itens do .design.
+    out
+}
+
+/// As listas começam com os itens do `.design`.
+fn list_init(document: &Document, screen: &ScreenType) -> String {
+    let root = &document.root;
+    let groups = properties(root, screen);
+    let mut out = String::new();
     for (owner, fields) in &groups {
         if let Some(owner) = owner
             && control_tag(root, screen, owner) == Some("Lista")
@@ -1268,16 +1325,209 @@ pub fn rust_adapter(
             );
         }
     }
+    out
+}
+
+/// Cada callback chama a função da tela com a janela lida da UI e escreve o
+/// resultado; `after` vem depois (os pedidos de `Telas`, num projeto).
+fn callback_registrations(
+    exported: &SlintScreen,
+    rust_name: &dyn Fn(&str) -> String,
+    after: &str,
+) -> String {
+    let mut out = String::new();
     for handler in &exported.callbacks {
         let function = rust_name(handler);
         let _ = writeln!(
             out,
-            "{INDENT}let fraca = ui.as_weak();\n{INDENT}ui.on_{handler}(move || {{\n{INDENT}{INDENT}let Some(ui) = fraca.upgrade() else {{ return }};\n{INDENT}{INDENT}let tela = {function}(__ler_tela(&ui));\n{INDENT}{INDENT}__escrever_tela(&ui, &tela);\n{INDENT}}});"
+            "{INDENT}let fraca = ui.as_weak();\n{INDENT}ui.on_{handler}(move || {{\n{INDENT}{INDENT}let Some(ui) = fraca.upgrade() else {{ return }};\n{INDENT}{INDENT}let tela = {function}(__ler_tela(&ui));\n{INDENT}{INDENT}__escrever_tela(&ui, &tela);{after}\n{INDENT}}});"
         );
     }
+    out
+}
+
+/// Um `Telas.abrir` de uma tela, resolvido no projeto (ADR 0018, Emenda 5).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScreenOpenLink {
+    /// A tela aberta.
+    pub screen: String,
+    /// O módulo Rust dela no projeto exportado (`crate::tela_EditarConta`).
+    pub module: String,
+    /// O registro entregue, que é o `Dados` da outra tela; viaja como a
+    /// `struct` Slint dele, compartilhada pelas telas.
+    pub data: Option<DataRecord>,
+    /// A função de retorno.
+    pub callback: Option<String>,
+}
+
+/// Módulo Rust de uma tela num projeto de várias telas: as conversões, a
+/// leitura e a escrita da janela, os pedidos de `Telas` e `mostrar`, que abre
+/// a janela com os dados entregues e guarda quem chamar quando ela fechar. O
+/// módulo usa os itens da raiz (`use super::*`), onde ficam as interfaces
+/// Slint e o `__ferro_telas`.
+pub fn rust_screen_module(
+    document: &Document,
+    screen: &ScreenType,
+    data: Option<&DataRecord>,
+    exported: &SlintScreen,
+    rust_name: &dyn Fn(&str) -> String,
+    opens: &[ScreenOpenLink],
+) -> String {
+    let window = &screen.window.name;
+    let mut extra: Vec<DataRecord> = Vec::new();
+    for link in opens {
+        if let Some(record) = &link.data
+            && !extra.contains(record)
+        {
+            extra.push(record.clone());
+        }
+    }
+    let mut out = adapter_core(document, screen, data, &extra, rust_name);
+    let any = "Box<dyn std::any::Any>";
+
+    let _ = writeln!(
+        out,
+        "\nthread_local! {{\n{INDENT}static __ABERTA: std::cell::RefCell<Option<({window}, Option<__ferro_telas::Retorno>)>> = const {{ std::cell::RefCell::new(None) }};\n}}"
+    );
+
+    // Pedidos de `Telas` feitos pela função que acabou de rodar.
+    let _ = writeln!(
+        out,
+        "\nfn __atender(ui: &{window}) {{\n{INDENT}for pedido in __ferro_telas::tirar() {{\n{INDENT}{INDENT}match pedido {{\n{INDENT}{INDENT}{INDENT}__ferro_telas::Pedido::Abrir {{ tela, dados, retorno }} => {{\n{INDENT}{INDENT}{INDENT}{INDENT}let fraca = ui.as_weak();\n{INDENT}{INDENT}{INDENT}{INDENT}let ao_fechar = retorno.map(|nome| -> __ferro_telas::Retorno {{\n{INDENT}{INDENT}{INDENT}{INDENT}{INDENT}Box::new(move |resposta| {{\n{INDENT}{INDENT}{INDENT}{INDENT}{INDENT}{INDENT}if let Some(ui) = fraca.upgrade() {{\n{INDENT}{INDENT}{INDENT}{INDENT}{INDENT}{INDENT}{INDENT}__retorno(&ui, nome, resposta);\n{INDENT}{INDENT}{INDENT}{INDENT}{INDENT}{INDENT}}}\n{INDENT}{INDENT}{INDENT}{INDENT}{INDENT}}})\n{INDENT}{INDENT}{INDENT}{INDENT}}});\n{INDENT}{INDENT}{INDENT}{INDENT}let aberta: Result<(), slint::PlatformError> = match tela {{"
+    );
+    let mut seen: Vec<&str> = Vec::new();
+    for link in opens {
+        if seen.contains(&link.screen.as_str()) {
+            continue;
+        }
+        seen.push(&link.screen);
+        let dados = match &link.data {
+            Some(record) => format!(
+                "dados.and_then(|dados| dados.downcast::<{}>().ok()).map(|dados| Box::new(__para_slint_{}(&dados)) as {any})",
+                rust_name(&record.name),
+                record.name
+            ),
+            None => "None".to_owned(),
+        };
+        let _ = writeln!(
+            out,
+            "{INDENT}{INDENT}{INDENT}{INDENT}{INDENT}{:?} => {}::mostrar({dados}, ao_fechar),",
+            link.screen, link.module
+        );
+    }
+    let _ = writeln!(
+        out,
+        "{INDENT}{INDENT}{INDENT}{INDENT}{INDENT}_ => Ok(()),\n{INDENT}{INDENT}{INDENT}{INDENT}}};\n{INDENT}{INDENT}{INDENT}{INDENT}if let Err(erro) = aberta {{\n{INDENT}{INDENT}{INDENT}{INDENT}{INDENT}eprintln!(\"Não foi possível abrir a tela `{{tela}}`: {{erro}}\");\n{INDENT}{INDENT}{INDENT}{INDENT}}}\n{INDENT}{INDENT}{INDENT}}}\n{INDENT}{INDENT}{INDENT}__ferro_telas::Pedido::Fechar {{ concluir }} => __fechar(ui, concluir),\n{INDENT}{INDENT}}}\n{INDENT}}}\n}}"
+    );
+
+    // Fechar: `Telas.concluir` entrega os dados como a `struct` Slint.
+    let answer = if data.is_some() {
+        format!("Some(Box::new(ui.get_dados()) as {any})")
+    } else {
+        "None".to_owned()
+    };
+    let _ = writeln!(
+        out,
+        "\nfn __fechar(ui: &{window}, concluir: bool) {{\n{INDENT}let resposta = if concluir {{ {answer} }} else {{ None }};\n{INDENT}let aberta = __ABERTA.with(|aberta| aberta.borrow_mut().take());\n{INDENT}let _ = ui.hide();\n{INDENT}if let Some((_, Some(ao_fechar))) = aberta {{\n{INDENT}{INDENT}ao_fechar(resposta);\n{INDENT}}}\n}}"
+    );
+
+    // A tela aberta fechou: a função de retorno recebe a resposta.
+    let _ = writeln!(
+        out,
+        "\nfn __retorno(ui: &{window}, nome: &str, resposta: Option<{any}>) {{\n{INDENT}match nome {{"
+    );
+    let mut seen: Vec<&str> = Vec::new();
+    for link in opens {
+        let Some(callback) = &link.callback else {
+            continue;
+        };
+        if seen.contains(&callback.as_str()) {
+            continue;
+        }
+        seen.push(callback);
+        let resposta = match &link.data {
+            Some(record) => format!(
+                "resposta.and_then(|resposta| resposta.downcast::<{}>().ok()).map(|resposta| __de_slint_{}(&resposta))",
+                record.name, record.name
+            ),
+            None => "None".to_owned(),
+        };
+        let _ = writeln!(
+            out,
+            "{INDENT}{INDENT}{callback:?} => {{\n{INDENT}{INDENT}{INDENT}let resposta = {resposta};\n{INDENT}{INDENT}{INDENT}let tela = {}(__ler_tela(ui), resposta);\n{INDENT}{INDENT}{INDENT}__escrever_tela(ui, &tela);\n{INDENT}{INDENT}{INDENT}__atender(ui);\n{INDENT}{INDENT}}}",
+            rust_name(callback)
+        );
+    }
+    let _ = writeln!(out, "{INDENT}{INDENT}_ => {{}}\n{INDENT}}}\n}}");
+
+    // mostrar: os dados entregues entram antes do `AoAbrir`.
+    let _ = writeln!(
+        out,
+        "\npub fn mostrar(dados: Option<{any}>, ao_fechar: Option<__ferro_telas::Retorno>) -> Result<(), slint::PlatformError> {{\n{INDENT}if __ABERTA.with(|aberta| aberta.borrow().is_some()) {{\n{INDENT}{INDENT}return Ok(());\n{INDENT}}}\n{INDENT}let ui = {window}::new()?;"
+    );
+    out.push_str(&list_init(document, screen));
+    if let Some(data) = data {
+        let _ = writeln!(
+            out,
+            "{INDENT}if let Some(dados) = dados.and_then(|dados| dados.downcast::<{}>().ok()) {{\n{INDENT}{INDENT}ui.set_dados(*dados);\n{INDENT}}}",
+            data.name
+        );
+    }
+    out.push_str(&callback_registrations(
+        exported,
+        rust_name,
+        "\n        __atender(&ui);",
+    ));
+    let _ = writeln!(
+        out,
+        "{INDENT}let fraca = ui.as_weak();\n{INDENT}ui.window().on_close_requested(move || {{\n{INDENT}{INDENT}if let Some(ui) = fraca.upgrade() {{\n{INDENT}{INDENT}{INDENT}__fechar(&ui, false);\n{INDENT}{INDENT}}}\n{INDENT}{INDENT}slint::CloseRequestResponse::HideWindow\n{INDENT}}});\n{INDENT}__ABERTA.with(|aberta| *aberta.borrow_mut() = Some((ui.clone_strong(), ao_fechar)));"
+    );
     if let Some(handler) = &exported.on_open {
         let _ = writeln!(out, "{INDENT}ui.invoke_{handler}();");
     }
-    let _ = writeln!(out, "{INDENT}ui.run()\n}}");
+    let _ = writeln!(out, "{INDENT}ui.show()\n}}");
     out
 }
+
+/// A fila dos pedidos de `Telas` no projeto exportado: o código traduzido
+/// pede, e o adaptador da tela atende quando a função termina.
+pub const TELAS_RUNTIME: &str = r#"
+mod __ferro_telas {
+    use std::any::Any;
+    use std::cell::RefCell;
+
+    /// Chamado quando a tela aberta fecha, com a resposta.
+    pub type Retorno = Box<dyn FnOnce(Option<Box<dyn Any>>)>;
+
+    pub enum Pedido {
+        Abrir {
+            tela: &'static str,
+            dados: Option<Box<dyn Any>>,
+            retorno: Option<&'static str>,
+        },
+        Fechar {
+            concluir: bool,
+        },
+    }
+
+    thread_local! {
+        static PEDIDOS: RefCell<Vec<Pedido>> = const { RefCell::new(Vec::new()) };
+    }
+
+    pub fn abrir(tela: &'static str, dados: Option<Box<dyn Any>>, retorno: Option<&'static str>) {
+        PEDIDOS.with(|pedidos| pedidos.borrow_mut().push(Pedido::Abrir { tela, dados, retorno }));
+    }
+
+    pub fn concluir() {
+        PEDIDOS.with(|pedidos| pedidos.borrow_mut().push(Pedido::Fechar { concluir: true }));
+    }
+
+    pub fn fechar() {
+        PEDIDOS.with(|pedidos| pedidos.borrow_mut().push(Pedido::Fechar { concluir: false }));
+    }
+
+    pub fn tirar() -> Vec<Pedido> {
+        PEDIDOS.with(|pedidos| pedidos.take())
+    }
+}
+"#;

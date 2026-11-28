@@ -3,7 +3,7 @@
 mod codegen;
 mod screen;
 
-pub use screen::{ScreenCargoProject, export_screen_cargo_project};
+pub use screen::{ScreenCargoProject, export_project_cargo_project, export_screen_cargo_project};
 
 use ferro_hir::Diagnostic;
 
@@ -74,7 +74,8 @@ pub fn export_ferro_rs_with_options(
 
 /// Serviços do sistema das telas: só a exportação de tela traz o código
 /// deles (com as dependências no `Cargo.toml`).
-pub(crate) const SCREEN_SERVICES: &[&str] = &["Dialogo", "AreaTransferencia", "Notificacao"];
+pub(crate) const SCREEN_SERVICES: &[&str] =
+    &["Dialogo", "AreaTransferencia", "Notificacao", "Telas"];
 
 fn export_with(
     source: &str,

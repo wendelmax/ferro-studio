@@ -553,6 +553,13 @@ funcao btnSalvar_clicar(tela: EditarConta) -> EditarConta {
   tipos compartilhados entre as telas fica para depois.
 - `Telas` não precisa de permissão no `.ferproj`: abre só telas do próprio
   projeto.
+- Na exportação, todas as telas da pasta entram no mesmo projeto Cargo: cada
+  tela vira um módulo Rust e um componente Slint, os registros de dados ficam
+  em `ui/dados.slint`, compartilhados, e os dados viajam entre as telas como a
+  `struct` Slint deles. Um registro com o mesmo nome precisa ter os mesmos
+  campos em todas as telas. O Slint não tem janela modal: no programa
+  exportado, a janela de baixo continua recebendo cliques, e abrir uma tela
+  que já está aberta não faz nada.
 - Fica para depois: telas que não bloqueiam a que as abriu (janelas
   independentes, como o `Show` do Windows Forms), abrir a mesma tela mais de
   uma vez ao mesmo tempo e trocar mensagens entre telas abertas.
