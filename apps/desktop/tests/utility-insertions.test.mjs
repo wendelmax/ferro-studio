@@ -27,7 +27,7 @@ function fixture({ insertText } = {}) {
     { label: "programa", detail: "estrutura" },
   ];
   const controller = createUtilityInsertions({
-    ferroLibraries: ["UI", "Json", "Matematica"],
+    ferroLibraries: ["Dialogo", "Json", "Matematica"],
     ferroSnippets: snippets,
     createButton: fakeButton,
     clearLibraryButtons: () => { libraryButtons.length = 0; },
@@ -58,7 +58,7 @@ test("module buttons insert FERRO module prefix and focus editor", () => {
   const f = fixture({ insertText: (text) => inserted.push(text) });
   f.controller.updateLibraryButtons([], "ferro-rust");
 
-  assert.deepEqual(f.libraryButtons.map((b) => b.textContent), ["UI", "Json", "Matematica"]);
+  assert.deepEqual(f.libraryButtons.map((b) => b.textContent), ["Dialogo", "Json", "Matematica"]);
   assert.equal(f.libraryButtons[0].disabled, false);
 
   f.libraryButtons[1].onclick();

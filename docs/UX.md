@@ -63,24 +63,25 @@ que o formato não é suportado, sem converter nem modificar o arquivo.
 
 ### Espaço de trabalho
 
-- **Barra superior (`TitleBar`):** identidade proprietária `RS`, seletor do projeto aberto, seletor rápido de modo de aprendizagem (`Iniciante`, `Ponte para Rust`, `Rust`), ações primárias (`Executar`, `Depurar`, `Parar`, `Rust`, `UI`) e controles da janela.
+- **Barra superior (`TitleBar`):** identidade proprietária `RS`, seletor do projeto aberto, seletor rápido de modo de aprendizagem (`Iniciante`, `Ponte para Rust`, `Rust`), ações primárias (`Executar`, `Depurar`, `Parar`, `Rust`, `Tela`) e controles da janela.
 - **Barra de atividades (`ActivityRail`):** Aprender, Exemplos, Depurar e Ajustes (abre o diálogo dedicado de `Configurações`, `Ctrl+,`, com Tema, Fonte, Modo, Parâmetros e `Restaurar layout padrão`), além de atalhos rápidos de Explorador, Salvar, Abrir e Ajuda.
 - **Explorador e abas:** navegação pela pasta aberta e pelos documentos em
   edição. O conteúdo e a extensão da aba ativa determinam a linguagem do
   documento.
 - **Editor e comandos:** edição central, salvar, executar, depurar, interromper,
-  abrir ajuda, inspecionar a tradução Rust e abrir a prévia visual FERRO quando
-  aplicável.
+  abrir ajuda, inspecionar a tradução Rust e abrir a tela no designer quando
+  o arquivo é de uma tela.
 - **Painel inferior:** Console, Testes, Mensagens e Depuração. Diagnósticos
   apontam para o código; o depurador apresenta estado real da VM para
   linguagens suportadas.
-- **Inspector (`Aprender` e utilitários FERRO):** explicações contextuais mapeadas por source map (mutabilidade, decisões, laços, funções, `Opcao`/`Resultado`, vetores, registros/enums), prática vinculada diretamente a lições `.licao`, 13 módulos FERRO e 11 modelos `.fer`, estrutura do programa e inspetor de variáveis.
+- **Inspector (`Aprender` e utilitários FERRO):** explicações contextuais mapeadas por source map (mutabilidade, decisões, laços, funções, `Opcao`/`Resultado`, vetores, registros/enums), prática vinculada diretamente a lições `.licao`, 16 módulos FERRO e 11 modelos `.fer`, estrutura do programa e inspetor de variáveis.
 - **Prévia Rust:** mostra Rust gerado, estado da tradução, mapeamentos de
   origem e diferenças. O usuário pode copiar, salvar ou desvincular para editar
   um arquivo `.rs` independente.
-- **Prévia Visual FERRO:** executa uma prévia interativa dos programas visuais
-  suportados; seus estados, limitações e ações de cancelar/reiniciar são
-  explícitos.
+- **Telas:** num projeto desktop, cada tela (`.design` + código) abre no
+  designer, com as vistas Design, Dividido e Código; Executar abre a tela numa
+  janela própria (ADR 0018). O botão `Tela` da barra superior leva ao designer
+  da tela aberta.
 - **Paletas de cores padronizadas:** `Sistema` como padrão (alternando entre VS Code Light Modern e VS Code Dark Modern em `tokens.css`), `IntelliJ Rust Dark/Light`, temas populares do VS Code e `Alto contraste`, todos verificados em WCAG AA (`>= 4,5:1`) — ver [`docs/next-ui/design/COLOR_THEMES.md`](next-ui/design/COLOR_THEMES.md).
 
 ### Arquivos e execução

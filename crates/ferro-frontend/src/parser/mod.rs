@@ -34,8 +34,7 @@ pub(super) struct Parser {
     next_type_id: u32,
     external_records: Vec<crate::lower::ExternalRecord>,
     require_entry: bool,
-    /// Avisos que não impedem o programa de rodar (por exemplo, `UI.*`
-    /// obsoleto, ADR 0021).
+    /// Avisos que não impedem o programa de rodar.
     warnings: Vec<Diagnostic>,
 }
 

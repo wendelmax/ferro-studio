@@ -1,4 +1,4 @@
-<!-- Contador: o mesmo exemplo do antigo UI.*, agora como tela. -->
+<!-- Contador: um botão soma 1 e o rótulo mostra a contagem com {dados.contagem}. -->
 <Janela
     Nome="JanelaPrincipal"
     Titulo="Contador"

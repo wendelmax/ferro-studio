@@ -112,7 +112,7 @@ export const PLAYGROUND_SCREEN_EXAMPLES = [
     group: "Telas",
     start: "JanelaPrincipal",
     files: [
-      { file: "JanelaPrincipal.design", source: "<!-- Contador: o mesmo exemplo do antigo UI.*, agora como tela. -->\n<Janela\n    Nome=\"JanelaPrincipal\"\n    Titulo=\"Contador\"\n    Largura=\"260\"\n    Altura=\"140\"\n    Dados=\"Estado\"\n    Formato=\"1\">\n    <Pilha Margem=\"16\" Espaco=\"12\">\n        <Rotulo Nome=\"lblContagem\" Texto=\"Contagem: {dados.contagem}\" />\n        <Botao Nome=\"btnInc\" Texto=\"+1\" AoClicar=\"btnInc_clicar\" />\n    </Pilha>\n    <DadosExemplo contagem=\"3\" />\n</Janela>\n" },
+      { file: "JanelaPrincipal.design", source: "<!-- Contador: um botão soma 1 e o rótulo mostra a contagem com {dados.contagem}. -->\n<Janela\n    Nome=\"JanelaPrincipal\"\n    Titulo=\"Contador\"\n    Largura=\"260\"\n    Altura=\"140\"\n    Dados=\"Estado\"\n    Formato=\"1\">\n    <Pilha Margem=\"16\" Espaco=\"12\">\n        <Rotulo Nome=\"lblContagem\" Texto=\"Contagem: {dados.contagem}\" />\n        <Botao Nome=\"btnInc\" Texto=\"+1\" AoClicar=\"btnInc_clicar\" />\n    </Pilha>\n    <DadosExemplo contagem=\"3\" />\n</Janela>\n" },
       { file: "JanelaPrincipal.fer", source: "// Código da tela JanelaPrincipal. Cada evento ligado na tela chama uma função\n// que recebe a janela e devolve a janela atualizada.\n\nregistro Estado {\n    contagem: inteiro\n}\n\nfuncao btnInc_clicar(tela: JanelaPrincipal) -> JanelaPrincipal {\n    seja mutavel t: JanelaPrincipal = tela;\n    t.dados.contagem += 1;\n    retorne t;\n}\n" },
     ],
   },
