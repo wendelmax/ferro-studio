@@ -44,22 +44,18 @@ fn text_argument<'a>(args: &'a [Value], index: usize, name: &str) -> Result<&'a 
 pub(crate) fn call(
     name: &str,
     args: &[Value],
-    ctx: &mut crate::stdlib::NativeContext,
+    host: &mut dyn crate::host::Host,
 ) -> Result<Value, String> {
     match name {
         "mensagem" => {
-            ctx.host.show_message(text_argument(args, 0, name)?)?;
+            host.show_message(text_argument(args, 0, name)?)?;
             Ok(Value::Void)
         }
-        "confirmar" => Ok(Value::Bool(
-            ctx.host.confirm(text_argument(args, 0, name)?)?,
-        )),
+        "confirmar" => Ok(Value::Bool(host.confirm(text_argument(args, 0, name)?)?)),
         "abrir_arquivo" | "salvar_arquivo" => {
             let title = text_argument(args, 0, name)?;
             let filter = text_argument(args, 1, name)?;
-            let chosen = ctx
-                .host
-                .file_dialog(name == "salvar_arquivo", title, &filters(filter))?;
+            let chosen = host.file_dialog(name == "salvar_arquivo", title, &filters(filter))?;
             Ok(match chosen {
                 Some(path) => some_value(Value::Str(Rc::from(path.as_str()))),
                 None => none_value(),

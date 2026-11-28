@@ -93,6 +93,10 @@ execução de telas na IDE e na prévia WASM):
 > com programas de console até ganhar as abas de telas da Etapa B. O uso de
 > `UI.*` gera o erro `ferro.ui-removido`, com a tabela da seção 4 na ajuda, e
 > a entrada `iniciar`/`atualizar`/`visualizar` deixou de substituir `inicio`.
+> Ainda em 2026-11-28, o playground voltou a ter interface, agora com telas:
+> os exemplos do grupo Telas abrem o `.design` e o código em abas, e o painel
+> Tela executa a tela no `ferro-wasm` com a mesma execução da IDE
+> (`ferro-service` sem `stdlib`) e o mesmo desenho.
 
 ### 4. Correspondência para a migração
 

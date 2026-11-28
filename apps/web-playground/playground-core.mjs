@@ -100,6 +100,36 @@ export const PLAYGROUND_EXAMPLES = [
   },
 ];
 
+/**
+ * Exemplos de tela (ADR 0018): cada um abre o `.design` e o código de cada
+ * tela em abas; executar desenha a tela no painel Tela, com a mesma execução
+ * da IDE.
+ */
+export const PLAYGROUND_SCREEN_EXAMPLES = [
+  {
+    id: "tela-contador",
+    title: "Contador",
+    group: "Telas",
+    start: "JanelaPrincipal",
+    files: [
+      { file: "JanelaPrincipal.design", source: "<!-- Contador: o mesmo exemplo do antigo UI.*, agora como tela. -->\n<Janela\n    Nome=\"JanelaPrincipal\"\n    Titulo=\"Contador\"\n    Largura=\"260\"\n    Altura=\"140\"\n    Dados=\"Estado\"\n    Formato=\"1\">\n    <Pilha Margem=\"16\" Espaco=\"12\">\n        <Rotulo Nome=\"lblContagem\" Texto=\"Contagem: {dados.contagem}\" />\n        <Botao Nome=\"btnInc\" Texto=\"+1\" AoClicar=\"btnInc_clicar\" />\n    </Pilha>\n    <DadosExemplo contagem=\"3\" />\n</Janela>\n" },
+      { file: "JanelaPrincipal.fer", source: "// Código da tela JanelaPrincipal. Cada evento ligado na tela chama uma função\n// que recebe a janela e devolve a janela atualizada.\n\nregistro Estado {\n    contagem: inteiro\n}\n\nfuncao btnInc_clicar(tela: JanelaPrincipal) -> JanelaPrincipal {\n    seja mutavel t: JanelaPrincipal = tela;\n    t.dados.contagem += 1;\n    retorne t;\n}\n" },
+    ],
+  },
+  {
+    id: "tela-contas",
+    title: "Várias janelas",
+    group: "Telas",
+    start: "Principal",
+    files: [
+      { file: "Principal.design", source: "<Janela Nome=\"Principal\" Titulo=\"Contas\" Largura=\"300\" Altura=\"200\" Dados=\"Conta\">\n    <Rotulo Nome=\"lblNome\" Texto=\"{dados.nome}\" X=\"8\" Y=\"8\" />\n    <Botao Nome=\"btnEditar\" Texto=\"Editar\" X=\"8\" Y=\"40\" AoClicar=\"btnEditar_clicar\" />\n</Janela>\n" },
+      { file: "Principal.fer", source: "registro Conta {\n    nome: cadeia,\n    saldo: real\n}\n\nfuncao btnEditar_clicar(tela: Principal) -> Principal {\n    Telas.abrir(\"EditarConta\", tela.dados, \"edicao_terminou\");\n    retorne tela;\n}\n\nfuncao edicao_terminou(tela: Principal, resposta: Opcao<Conta>) -> Principal {\n    seja mutavel t: Principal = tela;\n    escolha resposta {\n        caso Opcao::Algum(conta) => { t.dados = conta; }\n        caso Opcao::Nenhum => { t.dados.nome = \"(cancelado)\"; }\n    }\n    retorne t;\n}\n" },
+      { file: "EditarConta.design", source: "<Janela Nome=\"EditarConta\" Titulo=\"Editar\" Largura=\"240\" Altura=\"120\" Dados=\"Conta\">\n    <CaixaTexto Nome=\"txtNome\" Texto=\"{dados.nome}\" X=\"8\" Y=\"8\" />\n    <Botao Nome=\"btnSalvar\" Texto=\"Salvar\" X=\"8\" Y=\"40\" AoClicar=\"btnSalvar_clicar\" />\n    <Botao Nome=\"btnCancelar\" Texto=\"Cancelar\" X=\"96\" Y=\"40\" AoClicar=\"btnCancelar_clicar\" />\n</Janela>\n" },
+      { file: "EditarConta.fer", source: "registro Conta {\n    nome: cadeia,\n    saldo: real\n}\n\nfuncao btnSalvar_clicar(tela: EditarConta) -> EditarConta {\n    Telas.concluir();\n    retorne tela;\n}\n\nfuncao btnCancelar_clicar(tela: EditarConta) -> EditarConta {\n    Telas.fechar();\n    retorne tela;\n}\n" },
+    ],
+  },
+];
+
 const REQUIRED_EXPORTS = [
   "memory",
   "ferro_alloc",
@@ -170,6 +200,32 @@ export function createPlaygroundRuntime(rawExports) {
       }
       return withUtf8(source, (ptr, len) => readJson(rawExports.ferro_export_rust(ptr, len)));
     },
+    /** Telas: a execução da IDE no WASM (`.design` + código). */
+    screens: typeof rawExports.ferro_screen_start === "function"
+      ? {
+          start(design, code) {
+            return withUtf8(design, (dPtr, dLen) =>
+              withUtf8(code, (cPtr, cLen) => readJson(rawExports.ferro_screen_start(dPtr, dLen, cPtr, cLen))),
+            );
+          },
+          dispatch(session, event) {
+            return withUtf8(JSON.stringify(event), (ptr, len) =>
+              readJson(rawExports.ferro_screen_dispatch(session, ptr, len)),
+            );
+          },
+          open(parent, design, code) {
+            return withUtf8(design, (dPtr, dLen) =>
+              withUtf8(code, (cPtr, cLen) => readJson(rawExports.ferro_screen_open(parent, dPtr, dLen, cPtr, cLen))),
+            );
+          },
+          close(session, accept) {
+            return readJson(rawExports.ferro_screen_close(session, accept ? 1 : 0));
+          },
+          reset() {
+            rawExports.ferro_screen_reset();
+          },
+        }
+      : null,
     run(source, input = "", budget = {}) {
       return withUtf8(source, (srcPtr, srcLen) =>
         withUtf8(input, (inPtr, inLen) =>

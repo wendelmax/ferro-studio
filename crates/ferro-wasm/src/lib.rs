@@ -1,9 +1,12 @@
-//! Fachada WebAssembly sem dependências externas para o núcleo FERRO mínimo.
+//! Fachada WebAssembly para o núcleo FERRO mínimo.
 //!
 //! Compila nativamente para `wasm32-unknown-unknown` usando `ferro-vm` sem
 //! a feature `stdlib`, expondo:
 //! - validação (`ferro_validate`), formatação canônica (`ferro_format`) e execução
 //!   com orçamentos de passos/memória/saída (`ferro_run`) de programas `.fer`;
+//! - telas (`.design` + código) com a mesma execução da IDE: `ferro_screen_start`,
+//!   `ferro_screen_dispatch`, `ferro_screen_open`, `ferro_screen_close` e
+//!   `ferro_screen_reset`;
 //! - respostas em JSON determinístico (RFC 8259) alocadas em memória linear via
 //!   buffer reutilizável por thread (`ferro_result_ptr` / `ferro_result_len`).
 
@@ -19,6 +22,8 @@ use ferro_bytecode::ValueType;
 use ferro_frontend::WhitespaceEdit;
 use ferro_hir::Diagnostic;
 use ferro_vm::{Io, RuntimeLimitReason, Status, Vm};
+
+pub mod telas;
 
 pub const DEFAULT_RUN_MAX_STEPS: usize = 1_000_000;
 pub const DEFAULT_RUN_MAX_OUTPUT_BYTES: usize = 1024 * 1024;
@@ -461,4 +466,79 @@ pub unsafe extern "C" fn ferro_run(
         }
     };
     store_result(json)
+}
+
+/// Inicia uma tela a partir do `.design` e do código: `{ ok, session, tree, step }`.
+///
+/// # Safety
+/// Os pares ponteiro/tamanho devem apontar para fatias válidas.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferro_screen_start(
+    design_ptr: *const u8,
+    design_len: usize,
+    code_ptr: *const u8,
+    code_len: usize,
+) -> usize {
+    let json = match (unsafe { read_utf8_arg(design_ptr, design_len) }, unsafe {
+        read_utf8_arg(code_ptr, code_len)
+    }) {
+        (Ok(design), Ok(code)) => telas::start(design, code),
+        (Err(message), _) | (_, Err(message)) => {
+            simple_error_json(&message, Some("invalid_utf8"), None, None)
+        }
+    };
+    store_result(json)
+}
+
+/// Um evento (`{ control, event, value }`) da tela `session`: `{ ok, step }`.
+///
+/// # Safety
+/// `event_ptr` deve apontar para `event_len` bytes válidos.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferro_screen_dispatch(
+    session: u32,
+    event_ptr: *const u8,
+    event_len: usize,
+) -> usize {
+    let json = match unsafe { read_utf8_arg(event_ptr, event_len) } {
+        Ok(event) => telas::dispatch(session, event),
+        Err(message) => simple_error_json(&message, Some("invalid_utf8"), None, None),
+    };
+    store_result(json)
+}
+
+/// Abre a tela pedida por `Telas.abrir` na sessão `parent`.
+///
+/// # Safety
+/// Os pares ponteiro/tamanho devem apontar para fatias válidas.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferro_screen_open(
+    parent: u32,
+    design_ptr: *const u8,
+    design_len: usize,
+    code_ptr: *const u8,
+    code_len: usize,
+) -> usize {
+    let json = match (unsafe { read_utf8_arg(design_ptr, design_len) }, unsafe {
+        read_utf8_arg(code_ptr, code_len)
+    }) {
+        (Ok(design), Ok(code)) => telas::open(parent, design, code),
+        (Err(message), _) | (_, Err(message)) => {
+            simple_error_json(&message, Some("invalid_utf8"), None, None)
+        }
+    };
+    store_result(json)
+}
+
+/// Fecha a tela `session` (`accept != 0` para `Telas.concluir`) e entrega a
+/// resposta à tela de baixo.
+#[unsafe(no_mangle)]
+pub extern "C" fn ferro_screen_close(session: u32, accept: u32) -> usize {
+    store_result(telas::close(session, accept != 0))
+}
+
+/// Encerra todas as telas abertas.
+#[unsafe(no_mangle)]
+pub extern "C" fn ferro_screen_reset() {
+    telas::reset();
 }

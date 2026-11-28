@@ -5,12 +5,18 @@ edition.workspace = true
 license.workspace = true
 description = "Fachada do núcleo do Ferro para a IDE: análise e execução em segundo plano"
 
+[features]
+# Sem `stdlib`, a VM fica sem gráficos, som e rede: é o que o playground
+# (WebAssembly) usa para executar as telas.
+default = ["stdlib"]
+stdlib = ["ferro-vm/stdlib"]
+
 [dependencies]
 ferro-rust = { path = "../ferro-rust" }
 ferro-frontend = { path = "../ferro-frontend" }
 ferro-hir = { path = "../ferro-hir" }
 ferro-bytecode = { path = "../ferro-bytecode" }
-ferro-vm = { path = "../ferro-vm" }
+ferro-vm = { path = "../ferro-vm", default-features = false }
 ferro-tela = { path = "../ferro-tela", features = ["frontend"] }
 ferro-formatos = { path = "../ferro-formatos" }
 serde = { version = "1", features = ["derive"] }

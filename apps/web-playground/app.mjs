@@ -1,4 +1,4 @@
-import { PLAYGROUND_EXAMPLES, loadPlaygroundRuntime } from "./playground-core.mjs";
+import { PLAYGROUND_EXAMPLES, PLAYGROUND_SCREEN_EXAMPLES, loadPlaygroundRuntime } from "./playground-core.mjs";
 import { FERRO_SYNTAX_ENTRIES, completeFerro, wordRangeAt } from "./ferro-language.mjs";
 import { openFerFile, saveFerFile } from "./file-system.mjs";
 import { LESSONS, checkLesson } from "./lessons.mjs";
@@ -29,6 +29,7 @@ const saveFileButton = byId("pg-save-file");
 const panelTabsEl = byId("pg-panel-tabs");
 const panelEls = {
   terminal: byId("pg-panel-terminal"),
+  tela: byId("pg-panel-tela"),
   rust: byId("pg-panel-rust"),
   syntax: byId("pg-panel-syntax"),
 };
@@ -52,7 +53,8 @@ const tabs = [];
 
 const THEME_STORAGE_KEY = "pg-theme";
 const LESSONS_STORAGE_KEY = "pg-lessons";
-const PANEL_NAMES = ["terminal", "rust", "syntax"];
+const PANEL_NAMES = ["terminal", "tela", "rust", "syntax"];
+const screenStageEl = byId("pg-screen-stage");
 const TOKEN_NAMES = ["comment", "string", "interpolation", "number", "keyword", "type", "builtin"];
 const FERRO_TOKEN_RE =
   /(?<comment>\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(?<string>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?<number>\b\d+(?:\.\d+)?\b)|(?<keyword>\b(?:funcao|retorne|se|senao|senao_se|seja|mutavel|enquanto|faca_enquanto|para|escolha|caso|registro|enum|verdadeiro|falso|nulo|e|ou|nao)\b)|(?<type>\b(?:inteiro|real|logico|cadeia|caracter|vetor|Resultado|Opcao)\b)|(?<builtin>\b(?:Matematica|Texto|Tipos|Util|Calendario|Arquivos|Json|Internet|Graficos|Teclado|Mouse|Sons|escreva|escreval|leia|adicionar|remover|obter|tamanho)\b)/g;
@@ -331,6 +333,7 @@ function renderPanelTabs() {
   panelTabsEl.replaceChildren();
   for (const [name, label] of [
     ["terminal", "Terminal"],
+    ["tela", "Tela"],
     ["rust", "Rust"],
     ["syntax", "Referência"],
   ]) {
@@ -399,7 +402,7 @@ function renderFileList() {
 function renderExampleList() {
   exampleListEl.replaceChildren();
   const groups = new Map();
-  for (const example of PLAYGROUND_EXAMPLES) {
+  for (const example of [...PLAYGROUND_EXAMPLES, ...PLAYGROUND_SCREEN_EXAMPLES]) {
     if (!groups.has(example.group)) groups.set(example.group, []);
     groups.get(example.group).push(example);
   }
@@ -471,7 +474,7 @@ function activateTab(id, { run = true } = {}) {
   renderFileList();
   renderLessonList();
   if (run && runtime) {
-    runConsole();
+    runActive();
   }
   if (rustWasOpen) runExportRust(false);
 }
@@ -508,6 +511,11 @@ function closeTab(id) {
 }
 
 function openExample(id) {
+  const screen = PLAYGROUND_SCREEN_EXAMPLES.find((item) => item.id === id);
+  if (screen) {
+    openScreenExample(screen);
+    return;
+  }
   const example = PLAYGROUND_EXAMPLES.find((item) => item.id === id) ?? PLAYGROUND_EXAMPLES[0];
   if (!example) return;
   openTab(createTab({
@@ -645,6 +653,201 @@ function runConsole() {
   }
 }
 
+// Telas (ADR 0018): o `.design` e o código de cada tela ficam em abas com o
+// mesmo nome. Executar abre a tela no painel Tela, com a execução da IDE
+// (WASM); `Telas.abrir` empilha a outra tela por cima, lida das abas.
+
+/** Nome da tela da aba (`Conta.design` ou `Conta.fer`), se houver o `.design`. */
+function screenOfTab(tab) {
+  const match = /^(.+)\.(design|fer)$/.exec(tab?.name ?? "");
+  if (!match) return null;
+  return tabs.some((item) => item.name === `${match[1]}.design`) ? match[1] : null;
+}
+
+function tabSource(name) {
+  const tab = tabs.find((item) => item.name === name);
+  if (!tab) return null;
+  return tab.id === activeTabId ? editorEl.value : tab.source;
+}
+
+function runActive() {
+  const screen = screenOfTab(activeTab());
+  if (screen) {
+    void runScreen(screen);
+  } else {
+    runConsole();
+  }
+}
+
+function openScreenExample(example) {
+  for (const file of example.files) {
+    if (!tabs.some((tab) => tab.id === file.file)) {
+      tabs.push(createTab({ id: file.file, name: file.file, source: file.source, mode: "tela" }));
+    }
+  }
+  activateTab(`${example.start}.fer`);
+}
+
+let designer = null;
+let screenStack = [];
+let screenOutput = "";
+let screenErrors = [];
+
+async function loadDesigner() {
+  if (!designer) {
+    const [canvas, tree, live, timers] = await Promise.all([
+      import("./designer/canvas-model.mjs"),
+      import("./designer/live-tree.mjs"),
+      import("./designer/live-dom.mjs"),
+      import("./designer/timers.mjs"),
+    ]);
+    designer = { ...canvas, ...tree, ...live, ...timers };
+  }
+  return designer;
+}
+
+function screenError(message) {
+  screenErrors.push({ code: "tela", message });
+  setStatus(message, "error");
+}
+
+function stopScreens() {
+  for (const entry of screenStack) entry.timers?.stopAll();
+  screenStack = [];
+  runtime?.screens?.reset();
+}
+
+function pushScreen(opened) {
+  const entry = { session: opened.session, tree: opened.tree, snapshot: null, timers: null };
+  entry.timers = designer.createTimers(
+    { setInterval: (callback, ms) => window.setInterval(callback, ms), clearInterval: (handle) => window.clearInterval(handle) },
+    (name) => Promise.resolve(dispatchScreen(entry, { control: name, event: "AoDisparar" })),
+  );
+  screenStack.push(entry);
+  return entry;
+}
+
+/** Guarda o estado novo e atende os pedidos de `Telas` do passo. */
+function handleScreenStep(entry, step) {
+  entry.snapshot = step.snapshot;
+  if (step.output) screenOutput += step.output;
+  if (step.open) {
+    const name = step.open.screen;
+    const design = tabSource(`${name}.design`);
+    if (design === null) {
+      screenError(`\`Telas.abrir("${name}")\`: abra a aba ${name}.design (e ${name}.fer) para a outra tela.`);
+      return;
+    }
+    const opened = runtime.screens.open(entry.session, design, tabSource(`${name}.fer`) ?? "");
+    if (!opened.ok) {
+      screenError(opened.error);
+      return;
+    }
+    handleScreenStep(pushScreen(opened), opened.step);
+  } else if (step.close !== undefined) {
+    closeScreen(entry, step.close);
+  }
+}
+
+function closeScreen(entry, accept) {
+  entry.timers?.stopAll();
+  const closed = runtime.screens.close(entry.session, accept);
+  screenStack = screenStack.filter((item) => item !== entry);
+  if (closed.session === null || closed.session === undefined) return;
+  const below = screenStack.find((item) => item.session === closed.session);
+  if (!below) return;
+  if (closed.ok) {
+    handleScreenStep(below, closed.step);
+  } else {
+    screenError(closed.error);
+  }
+}
+
+function dispatchScreen(entry, event) {
+  if (!screenStack.includes(entry)) return;
+  const result = runtime.screens.dispatch(entry.session, event);
+  if (result.ok) {
+    handleScreenStep(entry, result.step);
+  } else {
+    screenError(result.error);
+  }
+  renderScreens();
+}
+
+function renderScreens() {
+  const focus = designer.captureFocus(screenStageEl);
+  screenStageEl.replaceChildren();
+  if (screenStack.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "pg-screen-empty";
+    empty.textContent = "A tela foi fechada. Execute de novo para abrir.";
+    screenStageEl.append(empty);
+  }
+  screenStack.forEach((entry, index) => {
+    const top = index === screenStack.length - 1;
+    const frame = document.createElement("div");
+    frame.className = "pg-screen-window";
+    frame.dataset.top = String(top);
+    frame.style.setProperty("--pg-screen-offset", `${index * 24}px`);
+    if (!top) frame.inert = true;
+    const title = document.createElement("div");
+    title.className = "pg-screen-title";
+    const caption = document.createElement("span");
+    caption.textContent = entry.snapshot?.janela?.titulo || "Tela";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "pg-screen-close";
+    close.setAttribute("aria-label", `Fechar ${caption.textContent}`);
+    close.textContent = "×";
+    close.addEventListener("click", () => {
+      closeScreen(entry, false);
+      renderScreens();
+    });
+    title.append(caption, close);
+    const body = document.createElement("div");
+    body.className = "pg-screen-body";
+    const live = designer.applySnapshot(entry.tree, entry.snapshot);
+    body.append(designer.renderLive(designer.buildCanvasModel(live, {}, false), (event) => dispatchScreen(entry, event)));
+    frame.append(title, body);
+    screenStageEl.append(frame);
+    entry.timers.sync(designer.timerSpecs(entry.tree, entry.snapshot));
+  });
+  // As janelas ficam por posição absoluta: o palco cresce para caber a maior.
+  const height = Math.max(0, ...screenStack.map((entry, index) => index * 24 + (Number(entry.snapshot?.janela?.altura) || 200) + 64));
+  screenStageEl.style.minHeight = `${height}px`;
+  designer.restoreFocus(screenStageEl, focus);
+  renderTerminal("", screenOutput, screenErrors);
+}
+
+async function runScreen(name) {
+  const tab = activeTab();
+  if (tab) tab.source = editorEl.value;
+  if (!runtime?.screens) {
+    setStatus("Este módulo WASM não executa telas; gere o bundle de novo.", "error");
+    return;
+  }
+  try {
+    await loadDesigner();
+  } catch (error) {
+    setStatus(`Não foi possível carregar o desenho das telas (${error instanceof Error ? error.message : String(error)}).`, "error");
+    return;
+  }
+  stopScreens();
+  screenOutput = "";
+  screenErrors = [];
+  activatePanel("tela");
+  const started = runtime.screens.start(tabSource(`${name}.design`) ?? "", tabSource(`${name}.fer`) ?? "");
+  if (!started.ok) {
+    screenError(started.error);
+    activatePanel("terminal");
+    renderTerminal("", "", screenErrors);
+    return;
+  }
+  handleScreenStep(pushScreen(started), started.step);
+  renderScreens();
+  if (screenErrors.length === 0) setStatus(`Tela ${name} em execução na VM WebAssembly.`, "ok");
+}
+
 function runExportRust(announce = true) {
   if (!runtime) return;
   const tab = activeTab();
@@ -680,7 +883,7 @@ newFileButton.addEventListener("click", newFile);
 openFileButton.addEventListener("click", () => { void openFile(); });
 saveFileButton.addEventListener("click", () => { void saveFile(); });
 lessonCheckButton.addEventListener("click", checkCurrentLesson);
-btnRun.addEventListener("click", runConsole);
+btnRun.addEventListener("click", runActive);
 const ACTION_HANDLERS = {
   validate: runValidate,
   format: runFormat,
@@ -720,7 +923,7 @@ editorEl.addEventListener("keydown", (event) => {
     event.preventDefault();
     const tab = activeTab();
     if (!tab) return;
-    runConsole();
+    runActive();
     return;
   }
   const state = completionState;
@@ -753,7 +956,7 @@ loadPlaygroundRuntime("./ferro_wasm.wasm")
     runtime = loaded;
     setControlsEnabled(true);
     setStatus("VM WebAssembly Ferro pronta.", "ok");
-    runConsole();
+    runActive();
   })
   .catch((error) => {
     setStatus(

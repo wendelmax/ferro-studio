@@ -18,7 +18,11 @@ Playground estático, sem dependências JavaScript externas, movido pelo crate
 - **Trilha**: seis lições curtas. `Verificar` compara a saída do seu programa
   com o esperado; o progresso fica no navegador. A entrada padrão é fixa nas
   lições.
-- **Painéis inferiores**: Terminal, Prévia UI, Rust gerado e Referência de
+- **Telas**: os exemplos do grupo Telas abrem o `.design` e o código de cada
+  tela em abas. Executar desenha a tela no painel **Tela**, com a mesma
+  execução e o mesmo desenho da IDE; `Telas.abrir` abre a outra tela por cima,
+  lida das abas abertas.
+- **Painéis inferiores**: Terminal, Tela, Rust gerado e Referência de
   sintaxe (pesquisável; clique insere o trecho no editor).
 - **Executar** ou `Ctrl/Cmd+Enter` roda a aba ativa. `Tema` alterna claro/escuro.
 
@@ -29,6 +33,9 @@ rustup target add wasm32-unknown-unknown
 ./scripts/build-web-playground.sh
 python3 -m http.server 8080 --directory apps/web-playground/dist
 ```
+
+O build precisa do Node 22 ou mais novo: ele copia os módulos da tela em
+execução da IDE (`apps/desktop/src/designer`) tirando as anotações de tipo.
 
 Abra `http://localhost:8080`. Para checar as soluções da trilha com o WASM
 real, rode `node scripts/check-web-lessons.mjs` depois do build.

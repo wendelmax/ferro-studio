@@ -103,6 +103,7 @@
           <div class="pg-bottom">
             <div id="pg-panel-tabs" class="pg-panel-tabs" role="tablist" aria-label="Painéis de saída">
               <button type="button" data-panel="terminal" aria-selected="true">Terminal</button>
+              <button type="button" data-panel="tela" aria-selected="false">Tela</button>
               <button type="button" data-panel="rust" aria-selected="false">Rust</button>
               <button type="button" data-panel="syntax" aria-selected="false">Referência</button>
             </div>
@@ -125,6 +126,12 @@
                     placeholder="Uma linha por leitura (leia). Pressione Executar para rodar."
                   ></textarea>
                 </label>
+              </div>
+            </section>
+
+            <section id="pg-panel-tela" class="pg-panel" aria-label="Tela em execução" hidden>
+              <div id="pg-screen-stage" class="pg-screen-stage">
+                <p class="pg-screen-empty">Abra um exemplo de Telas e execute para ver a tela aqui.</p>
               </div>
             </section>
 

@@ -19,23 +19,22 @@ pub(crate) fn call(
     library: &str,
     name: &str,
     args: &[Value],
-    ctx: &mut crate::stdlib::NativeContext,
+    host: &mut dyn crate::host::Host,
 ) -> Result<Value, String> {
     match (library, name) {
-        ("FerroDialogo", _) => super::dialogo::call(name, args, ctx),
+        ("FerroDialogo", _) => super::dialogo::call(name, args, host),
         ("FerroAreaTransferencia", "copiar") => {
-            ctx.host
-                .clipboard_write(&text(args, 0, "AreaTransferencia.copiar")?)?;
+            host.clipboard_write(&text(args, 0, "AreaTransferencia.copiar")?)?;
             Ok(Value::Void)
         }
-        ("FerroAreaTransferencia", "colar") => Ok(match ctx.host.clipboard_read()? {
+        ("FerroAreaTransferencia", "colar") => Ok(match host.clipboard_read()? {
             Some(text) => some_value(Value::Str(Rc::from(text.as_str()))),
             None => none_value(),
         }),
         ("FerroNotificacao", "mostrar") => {
             let title = text(args, 0, "Notificacao.mostrar")?;
             let body = text(args, 1, "Notificacao.mostrar")?;
-            ctx.host.notify(&title, &body)?;
+            host.notify(&title, &body)?;
             Ok(Value::Void)
         }
         ("FerroTelas", "abrir") => {
@@ -50,7 +49,7 @@ pub(crate) fn call(
                     Some(text(args, 2, "Telas.abrir")?),
                 ),
             };
-            ctx.host.screen_request(crate::host::ScreenRequest::Open {
+            host.screen_request(crate::host::ScreenRequest::Open {
                 screen,
                 data,
                 callback,
@@ -58,7 +57,7 @@ pub(crate) fn call(
             Ok(Value::Void)
         }
         ("FerroTelas", "concluir" | "fechar") => {
-            ctx.host.screen_request(crate::host::ScreenRequest::Close {
+            host.screen_request(crate::host::ScreenRequest::Close {
                 accept: name == "concluir",
             })?;
             Ok(Value::Void)
