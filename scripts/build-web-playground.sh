@@ -20,6 +20,8 @@ cp apps/web-playground/index.html \
    apps/web-playground/file-system.mjs \
    apps/web-playground/lessons.mjs \
    "$dist_dir/"
+# A tela em execução usa os mesmos módulos da IDE, sem as anotações de tipo.
+node scripts/strip-designer-modules.mjs "$dist_dir/designer"
 
 echo "Web Playground pronto em $dist_dir"
 ls -lh "$dist_dir"

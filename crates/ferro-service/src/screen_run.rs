@@ -559,6 +559,7 @@ impl ScreenRun {
         self.project_dir = project_dir;
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn allows(&self, service: &str) -> bool {
         self.permissions
             .as_ref()

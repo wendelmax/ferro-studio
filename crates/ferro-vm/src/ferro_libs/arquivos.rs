@@ -7,7 +7,9 @@ use std::rc::Rc;
 
 use crate::value::Value;
 
-use super::{FerroRuntime, arity, err_string};
+#[cfg(not(target_arch = "wasm32"))]
+use super::arity;
+use super::{FerroRuntime, err_string};
 #[cfg(not(target_arch = "wasm32"))]
 use super::{check_and_charge, expect_str, ok_value};
 

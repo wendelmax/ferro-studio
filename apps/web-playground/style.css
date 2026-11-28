@@ -1009,3 +1009,144 @@ textarea.pg-stdin {
     transition: none;
   }
 }
+
+/* Tela em execução (ADR 0018): o mesmo desenho da IDE (módulos de
+   apps/desktop/src/designer), numa janela com barra de título. Uma tela
+   aberta com `Telas.abrir` fica por cima e bloqueia a de baixo. */
+.pg-panel {
+  --design-window-bg: #f3f4f6;
+  --design-window-text: #111827;
+  --design-control-bg: #ffffff;
+  --design-button-bg: linear-gradient(#ffffff, #e5e7eb);
+  --design-border: #9ca3af;
+  --design-title-bg: #e5e7eb;
+  --design-muted: #6b7280;
+}
+
+.pg-screen-stage {
+  position: relative;
+  min-height: 220px;
+  padding: 16px;
+  overflow: auto;
+}
+
+.pg-screen-empty {
+  margin: 0;
+  color: var(--pg-muted);
+}
+
+.pg-screen-window {
+  position: absolute;
+  top: calc(16px + var(--pg-screen-offset, 0px));
+  left: calc(16px + var(--pg-screen-offset, 0px));
+  display: inline-flex;
+  flex-direction: column;
+  border: 1px solid var(--design-border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--design-window-bg);
+  color: var(--design-window-text);
+  font: 13px system-ui, sans-serif;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 18%);
+}
+
+.pg-screen-window[data-top="false"] {
+  opacity: 0.6;
+}
+
+.pg-screen-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 6px 4px 10px;
+  background: var(--design-title-bg);
+  font-weight: 600;
+}
+
+.pg-screen-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pg-screen-body .live-window {
+  box-sizing: border-box;
+  position: relative;
+}
+
+.pg-screen-body .live-el {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.pg-screen-body .live-el > button,
+.pg-screen-body .live-el > input,
+.pg-screen-body .live-el > select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  font: inherit;
+}
+
+.pg-screen-body .live-el > button {
+  border: 1px solid var(--design-border);
+  border-radius: 4px;
+  background: var(--design-button-bg);
+  color: inherit;
+}
+
+.pg-screen-body .live-el > input,
+.pg-screen-body .live-el > select {
+  border: 1px solid var(--design-border);
+  border-radius: 4px;
+  background: var(--design-control-bg);
+  color: inherit;
+  padding: 0 6px;
+}
+
+.pg-screen-body .live-checkbox > label,
+.pg-screen-body .live-radio > label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+
+.pg-screen-body .live-label > span {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  white-space: pre;
+}
+
+.pg-screen-body .live-image > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  border: 1px dashed var(--design-border);
+  color: var(--design-muted);
+}
+
+.pg-screen-body .live-panel-title {
+  position: absolute;
+  top: -9px;
+  left: 8px;
+  padding: 0 4px;
+  background: var(--design-window-bg);
+  font-size: 12px;
+}
+
+.pg-screen-body .design-access-key {
+  text-decoration: underline;
+}
+
+.pg-screen-body .live-el > button:disabled,
+.pg-screen-body .live-el > input:disabled,
+.pg-screen-body .live-el > select:disabled {
+  opacity: 0.55;
+}

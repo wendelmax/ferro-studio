@@ -121,6 +121,9 @@ pub struct Vm<'a> {
     consts: Vec<Option<Value>>,
     #[cfg(feature = "stdlib")]
     ctx: NativeContext,
+    /// Serviços das telas sem `stdlib` (com ela, o host fica no `ctx`).
+    #[cfg(not(feature = "stdlib"))]
+    host: Box<dyn crate::host::Host>,
     ferro_runtime: crate::ferro_libs::FerroRuntime,
     native_handler: Option<&'a mut HostNativeHandler<'a>>,
     interrupt: Arc<AtomicBool>,
@@ -406,6 +409,8 @@ impl<'a> Vm<'a> {
             consts,
             #[cfg(feature = "stdlib")]
             ctx,
+            #[cfg(not(feature = "stdlib"))]
+            host: Box::new(crate::host::NoHost),
             ferro_runtime: crate::ferro_libs::FerroRuntime::new(),
             native_handler: None,
             interrupt,
@@ -471,10 +476,17 @@ impl<'a> Vm<'a> {
         self
     }
 
-    /// Recursos que dependem do ambiente (diálogos, gráficos, som...).
-    #[cfg(feature = "stdlib")]
+    /// Recursos que dependem do ambiente (diálogos, gráficos, som...). Sem
+    /// `stdlib`, o host atende os serviços das telas (`Dialogo`, `Telas`...).
     pub fn with_host(mut self, host: Box<dyn crate::host::Host>) -> Self {
-        self.ctx.host = host;
+        #[cfg(feature = "stdlib")]
+        {
+            self.ctx.host = host;
+        }
+        #[cfg(not(feature = "stdlib"))]
+        {
+            self.host = host;
+        }
         self
     }
 
@@ -1250,22 +1262,17 @@ impl<'a> Vm<'a> {
                             | "FerroTelas"
                     ) {
                         #[cfg(feature = "stdlib")]
-                        {
-                            let result = crate::ferro_libs::servicos::call(
-                                &native_ref.library,
-                                &native_ref.name,
-                                &args,
-                                &mut self.ctx,
-                            )?;
-                            self.push(result);
-                            return Ok(false);
-                        }
+                        let host = self.ctx.host.as_mut();
                         #[cfg(not(feature = "stdlib"))]
-                        return Err(format!(
-                            "`{}.{}` só funciona numa tela desktop.",
-                            native_ref.library.trim_start_matches("Ferro"),
-                            native_ref.name
-                        ));
+                        let host = self.host.as_mut();
+                        let result = crate::ferro_libs::servicos::call(
+                            &native_ref.library,
+                            &native_ref.name,
+                            &args,
+                            host,
+                        )?;
+                        self.push(result);
+                        return Ok(false);
                     }
                     #[cfg(feature = "stdlib")]
                     let multimedia_outcome = {

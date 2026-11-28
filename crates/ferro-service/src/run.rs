@@ -358,6 +358,7 @@ fn start_module(
                 }
                 vm = vm.with_string_memory_limit(limits.string_bytes);
             }
+            #[cfg(feature = "stdlib")]
             if let Some(dir) = options.working_dir {
                 vm = vm.with_working_dir(dir);
             }

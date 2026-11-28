@@ -1035,3 +1035,22 @@ test("playground reports a failed lesson check instead of throwing", async () =>
     h.restore();
   }
 });
+
+test("web playground ships screen examples with .design and code tabs and a Tela panel", async () => {
+  const { PLAYGROUND_SCREEN_EXAMPLES } = await import("../../web-playground/playground-core.mjs");
+  assert.deepEqual(PLAYGROUND_SCREEN_EXAMPLES.map((example) => example.id), ["tela-contador", "tela-contas"]);
+  for (const example of PLAYGROUND_SCREEN_EXAMPLES) {
+    assert.equal(example.group, "Telas");
+    const names = example.files.map((file) => file.file);
+    assert.ok(names.includes(`${example.start}.design`), `${example.id}: falta ${example.start}.design`);
+    for (const name of names) assert.match(name, /\.(design|fer)$/);
+  }
+  const contas = PLAYGROUND_SCREEN_EXAMPLES[1].files.map((file) => file.source).join("\n");
+  assert.match(contas, /Telas\.abrir\("EditarConta"/);
+  assert.match(contas, /Telas\.concluir\(\)/);
+  const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
+  assert.match(html, /data-panel="tela"/);
+  assert.match(html, /id="pg-screen-stage"/);
+  const build = readFileSync(new URL("../../../scripts/build-web-playground.sh", import.meta.url), "utf8");
+  assert.match(build, /strip-designer-modules\.mjs/);
+});

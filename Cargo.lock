@@ -1312,7 +1312,9 @@ dependencies = [
  "ferro-frontend",
  "ferro-hir",
  "ferro-rust",
+ "ferro-service",
  "ferro-vm",
+ "serde_json",
 ]
 
 [[package]]
