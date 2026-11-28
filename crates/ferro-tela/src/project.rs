@@ -396,8 +396,7 @@ pub struct ExampleProject {
     pub files: &'static [(&'static str, &'static str)],
 }
 
-/// Exemplos de projeto desktop. O contador é o antigo exemplo `UI.*`
-/// convertido em tela (ADR 0021, Etapa B).
+/// Exemplos de projeto desktop.
 pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[ExampleProject {
     id: "contador",
     name: "Contador",

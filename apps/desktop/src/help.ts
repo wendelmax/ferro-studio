@@ -181,7 +181,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
       const [libraryId, member] = current.split(".");
       const lib = FERRO_HELP_LIBRARIES.find(({ id }) => id === libraryId);
       if (lib) {
-        crumbs.push({ label: lib.group === "standard" ? "Bibliotecas padrão" : "UI e Multimídia" });
+        crumbs.push({ label: lib.group === "standard" ? "Bibliotecas padrão" : "Telas e multimídia" });
         const shortName = lib.name;
         if (member) {
           crumbs.push({ label: shortName, id: lib.id });
@@ -369,7 +369,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
 
     const meta = document.createElement("p");
     meta.className = "help-lib-meta";
-    meta.textContent = `${lib.group === "standard" ? "Biblioteca padrão" : "UI e Multimídia"} · ${functions.length} função(ões)`
+    meta.textContent = `${lib.group === "standard" ? "Biblioteca padrão" : "Telas e multimídia"} · ${functions.length} função(ões)`
       + (constants.length ? ` · ${constants.length} constante(s)` : "");
     article.append(meta, paragraph(lib.description));
 

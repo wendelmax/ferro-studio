@@ -213,7 +213,7 @@ Tauri traduz isso em comandos `debug_*` e no evento `run:paused`.
   - autocomplete via catálogo/serviço;
   - busca, dobramento e multi-cursor nativos.
 - **Console integrado em DOM** (entrada/saída e `leia`, sem dependência de xterm.js).
-- Layout: barra de atividades | explorador/aprender | editor com abas e prévia Rust/UI | painel inferior (console, testes, mensagens, depuração).
+- Layout: barra de atividades | explorador/aprender | editor com abas, prévia Rust e designer de telas | painel inferior (console, testes, mensagens, depuração).
 
 ### Backend (comandos Tauri)
 

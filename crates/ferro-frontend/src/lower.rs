@@ -59,7 +59,7 @@ pub fn lower_with(source: &str, options: &LowerOptions) -> Result<Program, Vec<D
 }
 
 /// [`lower_with`] que também devolve os avisos: o programa roda, mas algo
-/// merece atenção (como o `UI.*` obsoleto do ADR 0021).
+/// merece atenção.
 pub fn lower_with_warnings(
     source: &str,
     options: &LowerOptions,

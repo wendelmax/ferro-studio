@@ -1369,8 +1369,7 @@ mod tests {
             .filter(|example| example.id.starts_with("classic-"))
             .count();
         assert_eq!(migrated_count, MIGRATED_CLASSIC_COUNT);
-        // 13 destaques: o contador `UI.*` virou o projeto desktop de exemplo
-        // (ADR 0021, Etapa B).
+        // 13 destaques (o contador é um projeto desktop de exemplo).
         assert_eq!(examples.len(), 13 + MIGRATED_CLASSIC_COUNT);
         assert!(
             examples

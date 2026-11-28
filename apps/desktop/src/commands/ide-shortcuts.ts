@@ -41,7 +41,7 @@ export function createIdeShortcuts(actions: IdeShortcutActions): Shortcut[] {
     { label: "via paleta de comandos", command: "Restaurar layout padrão", matches: () => false, action: actions.resetLayout },
     { label: "via paleta de comandos", command: "Abrir Laboratório de Ownership", matches: () => false, action: actions.openOwnershipLab },
     { label: "via paleta de comandos", command: "Alternar prévia Rust", matches: () => false, action: actions.toggleRustPreview },
-    { label: "via paleta de comandos", command: "Alternar prévia visual", matches: () => false, action: actions.toggleUiPreview },
+    { label: "via paleta de comandos", command: "Abrir tela no designer", matches: () => false, action: actions.toggleUiPreview },
     { label: "via paleta de comandos", command: "Abrir pasta de projeto", matches: () => false, action: actions.openFolder },
     { label: "via paleta de comandos", command: "Novo projeto desktop", matches: () => false, action: actions.newDesktopProject },
     { label: "via paleta de comandos", command: "Novo arquivo Rust (.rs)", matches: () => false, action: actions.newRustFile },

@@ -59,7 +59,7 @@ test("help.ts organizes navigation around FERRO without classic library menu", (
   assert.ok(!helpSource.includes("Bibliotecas clássicas"));
   assert.ok(helpSource.includes("Primeiros passos com Ferro"));
   assert.ok(helpSource.includes("Bibliotecas padrão"));
-  assert.ok(helpSource.includes("UI e Multimídia"));
+  assert.ok(helpSource.includes("Telas e multimídia"));
   assert.ok(helpSource.includes("Referência da sintaxe (.fer)"));
 });
 

@@ -101,7 +101,7 @@ struct Frame {
 }
 
 /// Callback opcional de host para resolver chamadas nativas (`Op::CallNative`),
-/// inclusive no núcleo mínimo sem a feature `stdlib` (ex.: `UI.*` em `wasm32`).
+/// inclusive no núcleo mínimo sem a feature `stdlib` (por exemplo, em `wasm32`).
 /// Retornar `None` delega para o tratamento padrão da VM.
 pub type HostNativeHandler<'a> =
     dyn FnMut(&str, &str, &[Value]) -> Option<Result<Value, String>> + 'a;
