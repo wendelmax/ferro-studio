@@ -204,7 +204,11 @@ export function mountPaneLayout(options: PaneLayoutOptions) {
 
   function toggleExpanded() {
     if (!options.hasActiveTab()) return;
-    const hidden = !panel.hidden;
+    setExpanded(!panel.hidden);
+  }
+
+  function setExpanded(expanded: boolean) {
+    const hidden = expanded;
     panel.hidden = hidden;
     bottomSplitter.hidden = hidden;
     $("code").classList.toggle("expanded", hidden);
@@ -260,6 +264,9 @@ export function mountPaneLayout(options: PaneLayoutOptions) {
       if (options.hasActiveTab()) showUtilities(utilities.hidden === true);
     },
     toggleExpanded,
+    collapseExpanded() {
+      if ($("code").classList.contains("expanded")) setExpanded(false);
+    },
     utilitiesVisible: () => !utilities.hidden,
   };
 }

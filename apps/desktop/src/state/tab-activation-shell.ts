@@ -27,6 +27,7 @@ export interface TabActivationShellDependencies {
     select: (tab: Tab) => void;
     loadPanes: (tab: Tab) => void;
     applyPanes: () => void;
+    clearExpanded: () => void;
   };
   preview: {
     cancel: () => void;
@@ -39,6 +40,7 @@ export interface TabActivationShellDependencies {
     renderMessages: () => void;
     showOutline: (tab: Tab, changed: boolean) => void;
     updateLibraryButtons: (tab: Tab) => void;
+    clearDocumentState: () => void;
   };
   learning: {
     applyForTab: (tab: Tab) => void;
@@ -58,11 +60,13 @@ export function createTabActivationShell(dependencies: TabActivationShellDepende
     setHelpOpen: dependencies.help.setOpen,
     setPageVisibility: (id, tab) => {
       const hasCodeTabs = dependencies.tabs.all().length > 0;
-      $("home").hidden = id !== dependencies.ids.home;
-      $("help").hidden = id !== dependencies.ids.help;
-      $("code").hidden = !tab;
+      const isHome = id === dependencies.ids.home;
+      const isHelp = id === dependencies.ids.help;
+      $("home").hidden = !isHome;
+      $("help").hidden = !isHelp;
+      $("code").hidden = isHelp;
+      $("document-workbench").hidden = !tab;
       $("editor-exercise").hidden = !tab?.exercise;
-      $("home-return-editor").hidden = !hasCodeTabs;
       $("help-back-editor").hidden = !hasCodeTabs;
     },
     cancelPreview: dependencies.preview.cancel,
@@ -71,6 +75,10 @@ export function createTabActivationShell(dependencies: TabActivationShellDepende
     clearCursor: () => { $("cursor").textContent = ""; },
     openHelp: dependencies.help.open,
     focusHome: () => $("home").focus(),
+    clearDocumentState: () => {
+      dependencies.workspace.clearExpanded();
+      dependencies.panels.clearDocumentState();
+    },
     selectWorkspace: dependencies.workspace.select,
     setEditorState: dependencies.editor.setState,
     loadPanes: dependencies.workspace.loadPanes,

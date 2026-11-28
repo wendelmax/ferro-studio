@@ -24,7 +24,7 @@ export function createTabsView(dependencies: TabsViewDependencies) {
     const home = document.createElement("button");
     home.className = "tab home-tab" + (activeId === dependencies.homeId ? " active" : "");
     home.append(dependencies.icon("home"), "Início");
-    home.title = "Tela inicial (Alt+Home)";
+    home.title = "Guia Início (Alt+Home)";
     home.setAttribute("aria-current", String(activeId === dependencies.homeId));
     home.onclick = () => dependencies.activate(dependencies.homeId);
 
@@ -77,7 +77,13 @@ export function createTabsView(dependencies: TabsViewDependencies) {
       add,
     );
     const tab = dependencies.tabs().find(({ id }) => id === activeId);
-    const title = tab ? dependencies.tabName(tab) : activeId === dependencies.helpId ? "Ajuda" : "";
+    const title = tab
+      ? dependencies.tabName(tab)
+      : activeId === dependencies.homeId
+        ? "Início"
+        : activeId === dependencies.helpId
+          ? "Ajuda"
+          : "";
     document.title = title ? `${title} — Ferro Studio` : "Ferro Studio";
   }
 

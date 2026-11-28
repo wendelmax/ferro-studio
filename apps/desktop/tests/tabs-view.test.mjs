@@ -92,7 +92,7 @@ test("tab strip updates the document title for file, home, and help", () => {
 
   setActiveId(0);
   view.render();
-  assert.equal(doc.title, "Ferro Studio");
+  assert.equal(doc.title, "Início — Ferro Studio");
 
   setActiveId(-1);
   view.render();

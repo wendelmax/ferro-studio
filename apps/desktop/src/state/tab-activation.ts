@@ -16,6 +16,7 @@ export interface TabActivationDependencies {
   clearCursor: () => void;
   openHelp: () => void;
   focusHome: () => void;
+  clearDocumentState?: () => void;
   selectWorkspace: (tab: Tab) => void;
   setEditorState: (tab: Tab) => void;
   loadPanes: (tab: Tab) => void;
@@ -50,6 +51,7 @@ export function createTabActivator(dependencies: TabActivationDependencies) {
     dependencies.setPageVisibility(id, tab);
     if (!tab) {
       dependencies.cancelPreview();
+      if (id === dependencies.homeId) dependencies.clearDocumentState?.();
       dependencies.renderTabs();
       dependencies.renderExerciseTests();
       dependencies.clearCursor();
