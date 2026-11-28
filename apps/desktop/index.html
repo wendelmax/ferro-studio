@@ -32,71 +32,6 @@
       </div>
     </header>
 
-    <main id="home" class="home" tabindex="-1">
-      <section class="home-welcome" aria-label="Ferro Studio">
-        <div class="home-brand">
-          <div class="home-hero">
-            <div class="home-logo" role="img" aria-label="Ferro Studio">
-              <span class="home-logo-mark" aria-hidden="true">Fe</span>
-              <div class="home-logo-copy">
-                <span class="home-logo-name" aria-hidden="true">Ferro Studio</span>
-                <p class="home-tagline">Programe em português. Crie apps e jogos. Evolua para Rust.</p>
-              </div>
-            </div>
-            <span id="home-version"></span>
-          </div>
-          <div class="home-actions">
-            <div class="home-new-file-group">
-              <button id="home-new" title="Novo arquivo Ferro (.fer) (Ctrl+N)"><span data-icon="file-plus"></span>Novo Arquivo</button>
-              <details id="home-new-menu" class="home-new-menu" data-testid="home-new-menu">
-                <summary id="home-new-menu-toggle" aria-label="Criar arquivo em outra linguagem" aria-controls="home-new-menu-items" title="Criar arquivo em outra linguagem"><span aria-hidden="true">▾</span></summary>
-                <div id="home-new-menu-items" class="home-new-menu-items" aria-label="Outras linguagens">
-                  <button id="home-new-ferro" type="button" data-home-new-language="ferro-rust" title="Novo arquivo Ferro (.fer)">Novo Ferro (.fer)</button>
-                  <button id="home-new-rust" type="button" data-home-new-language="rust" title="Novo arquivo Rust (.rs)">Novo Rust (.rs)</button>
-                </div>
-              </details>
-            </div>
-            <button id="home-new-project" type="button" title="Novo aplicativo com uma janela montada ao arrastar controles no designer"><span data-icon="file-plus"></span>Novo Projeto</button>
-            <button id="home-open" title="Abrir arquivo (Ctrl+O)"><span data-icon="folder-open"></span>Abrir Arquivo</button>
-            <button id="home-open-folder" title="Abrir pasta de projeto"><span data-icon="folder"></span>Abrir Pasta</button>
-            <button id="home-help" title="Ajuda (F1)"><span data-icon="book-open"></span>Ajuda</button>
-            <button id="home-return-editor" type="button" title="Voltar para a aba aberta no editor" hidden><span data-icon="file-code"></span>Voltar ao Editor</button>
-          </div>
-          <section id="recent" aria-labelledby="recent-title" hidden>
-            <h2 id="recent-title">Arquivos recentes</h2>
-            <div id="recent-files"></div>
-          </section>
-          <section id="home-preview" aria-labelledby="example-title" hidden>
-            <h2 id="example-title"></h2>
-            <p id="example-description"></p>
-            <img id="example-image" alt="" hidden />
-            <p id="example-error" role="alert" hidden></p>
-            <div class="example-actions">
-              <button id="example-open" class="primary">Explorar exemplo</button>
-              <button id="example-back">Voltar</button>
-            </div>
-          </section>
-        </div>
-      </section>
-      <section class="home-examples">
-        <div class="home-example-list">
-          <h2><span data-icon="sparkles"></span>Exemplos</h2>
-          <input id="example-search" type="search" disabled placeholder="Buscar exemplos (.fer)" aria-label="Buscar exemplos" />
-          <div id="examples"></div>
-          <p id="examples-empty" role="status" hidden>Nenhum exemplo encontrado.</p>
-        </div>
-        <button id="home-exercises"><span data-icon="check-square"></span>Exercícios</button>
-      </section>
-      <footer class="home-links">
-        <button id="home-tips">Dicas da IDE (F3)</button>
-        <button id="home-shortcuts">Atalhos (F11)</button>
-        <button id="home-report">Relatar Bug</button>
-        <button id="home-contribute">Contribuir</button>
-        <button id="home-about">Sobre (F12)</button>
-        <button id="home-alerts">Alertas</button>
-      </footer>
-    </main>
-
     <main id="code" class="code" hidden>
       <aside class="activity-rail" aria-label="Atividades">
         <nav class="activity-nav" aria-label="Painéis principais">
@@ -133,66 +68,131 @@
       <div id="workspace-explorer-splitter" class="splitter" role="separator" aria-label="Redimensionar Explorador" aria-controls="workspace-explorer" aria-orientation="vertical" aria-valuemin="180" aria-valuemax="420" aria-valuenow="240" aria-keyshortcuts="ArrowLeft ArrowRight Home End" title="Arraste ou use as setas; Home e End definem os limites" tabindex="0" hidden></div>
       <div class="workspace">
         <nav id="tabs" data-testid="editor-tabs" class="tabs" aria-label="Abas"></nav>
-        <nav id="rust-comparison-tabs" class="rust-comparison-tabs" role="tablist" aria-label="Painéis da comparação" hidden>
-          <button id="rust-comparison-source-tab" type="button" role="tab" aria-selected="true" aria-controls="editor">Ferro</button>
-          <button id="rust-comparison-generated-tab" type="button" role="tab" aria-selected="false" aria-controls="rust-preview">Rust gerado</button>
-        </nav>
-        <div id="design-toolbar" class="design-toolbar" role="toolbar" aria-label="Vistas da tela" hidden>
-          <button id="design-view-design" type="button" aria-pressed="false" title="Só a janela desenhada">Design</button>
-          <button id="design-view-split" type="button" aria-pressed="false" title="A janela em cima e a marcação embaixo">Dividido</button>
-          <button id="design-view-text" type="button" aria-pressed="true" title="Só a marcação (pseudo-XAML)">Marcação</button>
-          <button id="design-view-code" type="button" disabled>Código</button>
-          <span class="design-toolbar-separator" aria-hidden="true"></span>
-          <button id="design-run" type="button" title="Executar a tela numa janela própria (Shift+F6)">Executar</button>
-          <button id="design-export" type="button" title="Exportar a tela como projeto Rust (Cargo) com a interface em Slint">Exportar Rust</button>
-          <span class="design-toolbar-separator" aria-hidden="true"></span>
-          <button id="design-undo" type="button" title="Desfazer (Ctrl+Z)">Desfazer</button>
-          <button id="design-redo" type="button" title="Refazer (Ctrl+Y)">Refazer</button>
-          <span id="design-status" class="design-status" role="status" aria-live="polite"></span>
-        </div>
-        <div class="editor-area">
-          <section id="design-surface" class="design-surface" aria-label="Designer da tela" hidden>
-            <aside id="design-toolbox" class="design-toolbox" aria-label="Caixa de ferramentas"></aside>
-            <div id="design-viewport" class="design-viewport" tabindex="0" aria-label="Desenho da tela: clique num controle para selecioná-lo; setas movem, Delete apaga, Esc seleciona o contêiner, Ctrl+Z desfaz"></div>
-            <aside id="design-side" class="design-side" aria-label="Estrutura e propriedades"></aside>
-          </section>
-          <section id="editor" data-testid="code-editor" class="editor"></section>
-          <nav id="rust-mapping-gutter" class="rust-mapping-gutter" aria-label="Mapeamento do pseudocódigo em português para Rust" hidden>
-            <p id="rust-mapping-status" role="status" aria-live="polite">Aguardando source maps…</p>
-            <div id="rust-mapping-links"></div>
-          </nav>
-          <div id="rust-comparison-splitter" class="splitter rust-comparison-splitter" role="separator" aria-label="Redimensionar painel Rust gerado" aria-controls="rust-preview" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="68" aria-valuenow="44" aria-keyshortcuts="ArrowLeft ArrowRight Home End" title="Arraste ou use as setas; Home e End definem os limites" tabindex="0" hidden></div>
-          <aside id="rust-preview" class="rust-preview" aria-label="Prévia de código Rust" hidden>
-            <header>
-              <h2>Rust gerado</h2>
-              <div>
-                <button id="rust-copy" disabled>Copiar</button>
-                <button id="rust-save" disabled>Salvar .rs</button>
-                <button id="rust-export-cargo" title="Exportar projeto Cargo completo (Cargo.toml + src/main.rs)" disabled>Exportar Cargo</button>
-                <button id="rust-diff-toggle" aria-pressed="false" disabled>Mostrar diferenças</button>
-                <button id="rust-detach" disabled>Desvincular e editar</button>
-                <button id="rust-close" aria-label="Fechar prévia Rust">×</button>
+        <section id="home" class="home" tabindex="-1" hidden>
+          <section class="home-welcome" aria-label="Ferro Studio">
+            <div class="home-brand">
+              <div class="home-hero">
+                <div class="home-logo" role="img" aria-label="Ferro Studio">
+                  <span class="home-logo-mark" aria-hidden="true">Fe</span>
+                  <div class="home-logo-copy">
+                    <span class="home-logo-name" aria-hidden="true">Ferro Studio</span>
+                    <p class="home-tagline">Programe em português. Crie apps e jogos. Evolua para Rust.</p>
+                  </div>
+                </div>
+                <span id="home-version"></span>
               </div>
-            </header>
-            <p id="rust-status" role="status" aria-live="polite">Preparando tradução…</p>
-            <div id="rust-output" class="rust-generated-editor"></div>
-            <div id="rust-diff-output" class="rust-diff-output" aria-label="Diferenças entre traduções Rust" hidden></div>
-          </aside>
-          <aside class="error-strip" aria-label="Diagnósticos por linha"><div id="error-strip"></div></aside>
-          <details id="editor-options" class="options editor-options">
-            <summary title="Ações do editor" aria-label="Ações do editor"><span data-icon="settings"></span></summary>
-            <div class="options-menu">
-              <button id="editor-search">Pesquisar e substituir</button>
-              <button id="editor-exercise" hidden>Corrigir solução</button>
-              <button id="editor-definition" title="F12">Ir à declaração</button>
-              <button id="editor-rename">Renomear símbolo</button>
-              <button id="editor-format">Formatar código-fonte</button>
-              <button id="editor-center" aria-pressed="false" title="Shift+Pause">Centralizar código-fonte</button>
-              <button id="editor-expand">Expandir ou restaurar</button>
-              <button id="btn-utilities" title="Ctrl+B" aria-controls="utilities" aria-expanded="false">Painel Utilitários</button>
-              <button id="editor-open-settings" title="Ctrl+,">Configurações…</button>
+              <div class="home-actions">
+                <div class="home-new-file-group">
+                  <button id="home-new" title="Novo arquivo Ferro (.fer) (Ctrl+N)"><span data-icon="file-plus"></span>Novo Arquivo</button>
+                  <details id="home-new-menu" class="home-new-menu" data-testid="home-new-menu">
+                    <summary id="home-new-menu-toggle" aria-label="Criar arquivo em outra linguagem" aria-controls="home-new-menu-items" title="Criar arquivo em outra linguagem"><span aria-hidden="true">▾</span></summary>
+                    <div id="home-new-menu-items" class="home-new-menu-items" aria-label="Outras linguagens">
+                      <button id="home-new-ferro" type="button" data-home-new-language="ferro-rust" title="Novo arquivo Ferro (.fer)">Novo Ferro (.fer)</button>
+                      <button id="home-new-rust" type="button" data-home-new-language="rust" title="Novo arquivo Rust (.rs)">Novo Rust (.rs)</button>
+                    </div>
+                  </details>
+                </div>
+                <button id="home-new-project" type="button" title="Novo aplicativo com uma janela montada ao arrastar controles no designer"><span data-icon="file-plus"></span>Novo Projeto</button>
+                <button id="home-open" title="Abrir arquivo (Ctrl+O)"><span data-icon="folder-open"></span>Abrir Arquivo</button>
+                <button id="home-open-folder" title="Abrir pasta de projeto"><span data-icon="folder"></span>Abrir Pasta</button>
+                <button id="home-help" title="Ajuda (F1)"><span data-icon="book-open"></span>Ajuda</button>
+              </div>
+              <section id="recent" aria-labelledby="recent-title" hidden>
+                <h2 id="recent-title">Arquivos recentes</h2>
+                <div id="recent-files"></div>
+              </section>
+              <section id="home-preview" aria-labelledby="example-title" hidden>
+                <h2 id="example-title"></h2>
+                <p id="example-description"></p>
+                <img id="example-image" alt="" hidden />
+                <p id="example-error" role="alert" hidden></p>
+                <div class="example-actions">
+                  <button id="example-open" class="primary">Explorar exemplo</button>
+                  <button id="example-back">Voltar</button>
+                </div>
+              </section>
             </div>
-          </details>
+          </section>
+          <section class="home-examples">
+            <div class="home-example-list">
+              <h2><span data-icon="sparkles"></span>Exemplos</h2>
+              <input id="example-search" type="search" disabled placeholder="Buscar exemplos (.fer)" aria-label="Buscar exemplos" />
+              <div id="examples"></div>
+              <p id="examples-empty" role="status" hidden>Nenhum exemplo encontrado.</p>
+            </div>
+            <button id="home-exercises"><span data-icon="check-square"></span>Exercícios</button>
+          </section>
+          <footer class="home-links">
+            <button id="home-tips">Dicas da IDE (F3)</button>
+            <button id="home-shortcuts">Atalhos (F11)</button>
+            <button id="home-report">Relatar Bug</button>
+            <button id="home-contribute">Contribuir</button>
+            <button id="home-about">Sobre (F12)</button>
+            <button id="home-alerts">Alertas</button>
+          </footer>
+        </section>
+        <div id="document-workbench">
+          <nav id="rust-comparison-tabs" class="rust-comparison-tabs" role="tablist" aria-label="Painéis da comparação" hidden>
+            <button id="rust-comparison-source-tab" type="button" role="tab" aria-selected="true" aria-controls="editor">Ferro</button>
+            <button id="rust-comparison-generated-tab" type="button" role="tab" aria-selected="false" aria-controls="rust-preview">Rust gerado</button>
+          </nav>
+          <div id="design-toolbar" class="design-toolbar" role="toolbar" aria-label="Vistas da tela" hidden>
+            <button id="design-view-design" type="button" aria-pressed="false" title="Só a janela desenhada">Design</button>
+            <button id="design-view-split" type="button" aria-pressed="false" title="A janela em cima e a marcação embaixo">Dividido</button>
+            <button id="design-view-text" type="button" aria-pressed="true" title="Só a marcação (pseudo-XAML)">Marcação</button>
+            <button id="design-view-code" type="button" disabled>Código</button>
+            <span class="design-toolbar-separator" aria-hidden="true"></span>
+            <button id="design-run" type="button" title="Executar a tela numa janela própria (Shift+F6)">Executar</button>
+            <button id="design-export" type="button" title="Exportar a tela como projeto Rust (Cargo) com a interface em Slint">Exportar Rust</button>
+            <span class="design-toolbar-separator" aria-hidden="true"></span>
+            <button id="design-undo" type="button" title="Desfazer (Ctrl+Z)">Desfazer</button>
+            <button id="design-redo" type="button" title="Refazer (Ctrl+Y)">Refazer</button>
+            <span id="design-status" class="design-status" role="status" aria-live="polite"></span>
+          </div>
+          <div class="editor-area">
+            <section id="design-surface" class="design-surface" aria-label="Designer da tela" hidden>
+              <aside id="design-toolbox" class="design-toolbox" aria-label="Caixa de ferramentas"></aside>
+              <div id="design-viewport" class="design-viewport" tabindex="0" aria-label="Desenho da tela: clique num controle para selecioná-lo; setas movem, Delete apaga, Esc seleciona o contêiner, Ctrl+Z desfaz"></div>
+              <aside id="design-side" class="design-side" aria-label="Estrutura e propriedades"></aside>
+            </section>
+            <section id="editor" data-testid="code-editor" class="editor"></section>
+            <nav id="rust-mapping-gutter" class="rust-mapping-gutter" aria-label="Mapeamento do pseudocódigo em português para Rust" hidden>
+              <p id="rust-mapping-status" role="status" aria-live="polite">Aguardando source maps…</p>
+              <div id="rust-mapping-links"></div>
+            </nav>
+            <div id="rust-comparison-splitter" class="splitter rust-comparison-splitter" role="separator" aria-label="Redimensionar painel Rust gerado" aria-controls="rust-preview" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="68" aria-valuenow="44" aria-keyshortcuts="ArrowLeft ArrowRight Home End" title="Arraste ou use as setas; Home e End definem os limites" tabindex="0" hidden></div>
+            <aside id="rust-preview" class="rust-preview" aria-label="Prévia de código Rust" hidden>
+              <header>
+                <h2>Rust gerado</h2>
+                <div>
+                  <button id="rust-copy" disabled>Copiar</button>
+                  <button id="rust-save" disabled>Salvar .rs</button>
+                  <button id="rust-export-cargo" title="Exportar projeto Cargo completo (Cargo.toml + src/main.rs)" disabled>Exportar Cargo</button>
+                  <button id="rust-diff-toggle" aria-pressed="false" disabled>Mostrar diferenças</button>
+                  <button id="rust-detach" disabled>Desvincular e editar</button>
+                  <button id="rust-close" aria-label="Fechar prévia Rust">×</button>
+                </div>
+              </header>
+              <p id="rust-status" role="status" aria-live="polite">Preparando tradução…</p>
+              <div id="rust-output" class="rust-generated-editor"></div>
+              <div id="rust-diff-output" class="rust-diff-output" aria-label="Diferenças entre traduções Rust" hidden></div>
+            </aside>
+            <aside class="error-strip" aria-label="Diagnósticos por linha"><div id="error-strip"></div></aside>
+            <details id="editor-options" class="options editor-options">
+              <summary title="Ações do editor" aria-label="Ações do editor"><span data-icon="settings"></span></summary>
+              <div class="options-menu">
+                <button id="editor-search">Pesquisar e substituir</button>
+                <button id="editor-exercise" hidden>Corrigir solução</button>
+                <button id="editor-definition" title="F12">Ir à declaração</button>
+                <button id="editor-rename">Renomear símbolo</button>
+                <button id="editor-format">Formatar código-fonte</button>
+                <button id="editor-center" aria-pressed="false" title="Shift+Pause">Centralizar código-fonte</button>
+                <button id="editor-expand">Expandir ou restaurar</button>
+                <button id="btn-utilities" title="Ctrl+B" aria-controls="utilities" aria-expanded="false">Painel Utilitários</button>
+                <button id="editor-open-settings" title="Ctrl+,">Configurações…</button>
+              </div>
+            </details>
+          </div>
         </div>
         <div id="splitter" class="splitter" role="separator" aria-label="Redimensionar painel inferior" aria-controls="bottom-panel" aria-orientation="horizontal" aria-valuemin="90" aria-valuemax="600" aria-valuenow="220" aria-keyshortcuts="ArrowUp ArrowDown Home End" title="Arraste ou use as setas; Home e End definem os limites" tabindex="0"></div>
         <section id="bottom-panel" data-testid="output-panel" class="panel">
@@ -406,7 +406,7 @@
       <header class="help-header" aria-label="Navegação da ajuda">
         <div class="help-header-actions">
           <button id="help-back-editor" type="button" hidden>← Voltar ao editor</button>
-          <button id="help-go-home" type="button" title="Ir para a tela inicial (Alt+Home)">Início</button>
+          <button id="help-go-home" type="button" title="Selecionar a guia Início (Alt+Home)">Início</button>
           <span class="help-header-divider" aria-hidden="true"></span>
           <button id="help-history-back" type="button" title="Tópico anterior" aria-label="Tópico anterior" disabled>←</button>
           <button id="help-history-forward" type="button" title="Próximo tópico" aria-label="Próximo tópico" disabled>→</button>

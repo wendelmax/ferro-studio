@@ -102,6 +102,13 @@
   gap: 6px;
 }
 
+#document-workbench {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .editor {
   flex: 1;
   min-height: 80px;

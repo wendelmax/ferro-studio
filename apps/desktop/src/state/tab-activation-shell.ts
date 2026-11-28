@@ -58,11 +58,13 @@ export function createTabActivationShell(dependencies: TabActivationShellDepende
     setHelpOpen: dependencies.help.setOpen,
     setPageVisibility: (id, tab) => {
       const hasCodeTabs = dependencies.tabs.all().length > 0;
-      $("home").hidden = id !== dependencies.ids.home;
-      $("help").hidden = id !== dependencies.ids.help;
-      $("code").hidden = !tab;
+      const isHome = id === dependencies.ids.home;
+      const isHelp = id === dependencies.ids.help;
+      $("home").hidden = !isHome;
+      $("help").hidden = !isHelp;
+      $("code").hidden = isHelp;
+      $("document-workbench").hidden = !tab;
       $("editor-exercise").hidden = !tab?.exercise;
-      $("home-return-editor").hidden = !hasCodeTabs;
       $("help-back-editor").hidden = !hasCodeTabs;
     },
     cancelPreview: dependencies.preview.cancel,

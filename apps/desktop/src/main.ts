@@ -996,7 +996,7 @@ mountIdeCommandShell({
 mountProjectDialogs({ version, license });
 $("home-help").onclick = () => activate(helpId);
 $("btn-help").onclick = () => openContextualHelp();
-$("home-return-editor").onclick = $("help-back-editor").onclick = returnToEditor;
+$("help-back-editor").onclick = returnToEditor;
 $("help-go-home").onclick = () => activate(homeId);
 $("help-close").onclick = () => void closeTab(helpId);
 
