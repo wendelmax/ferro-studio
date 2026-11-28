@@ -252,3 +252,13 @@
   --design-binding: #1d4ed8;
   --design-selection: var(--accent);
 }
+
+/* Marca Ferro Studio (ADR 0023): o monograma `Fe` usa as cores do ícone em
+   qualquer tema — cobre forjado sobre grafite, com o `26` em azul-aço. Não
+   entra nos temas: a marca não muda com a paleta da IDE. */
+:root {
+  --brand-graphite: linear-gradient(145deg, #1e293b, #0f172a 52%, #080e1a);
+  --brand-rim: #475569;
+  --brand-copper: #fb923c;
+  --brand-steel: #38bdf8;
+}

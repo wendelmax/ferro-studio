@@ -19,6 +19,7 @@ cp apps/web-playground/index.html \
    apps/web-playground/ferro-language.mjs \
    apps/web-playground/file-system.mjs \
    apps/web-playground/lessons.mjs \
+   apps/web-playground/favicon.svg \
    "$dist_dir/"
 # A tela em execução usa os mesmos módulos da IDE, sem as anotações de tipo.
 node scripts/strip-designer-modules.mjs "$dist_dir/designer"

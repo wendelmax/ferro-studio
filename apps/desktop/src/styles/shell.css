@@ -26,9 +26,10 @@
   place-items: center;
   width: 28px;
   height: 28px;
+  border: 1px solid var(--brand-rim);
   border-radius: 8px;
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--brand-graphite);
+  color: var(--brand-copper);
   font-size: var(--font-size-sm);
   font-weight: 800;
   letter-spacing: -0.04em;
