@@ -1,0 +1,23 @@
+registro Conta {
+    nome: cadeia,
+    saldo: real
+}
+
+funcao btnEditar_clicar(tela: Principal) -> Principal {
+    Telas.abrir("EditarConta", tela.dados, "edicao_terminou");
+    retorne tela;
+}
+
+funcao btnSobre_clicar(tela: Principal) -> Principal {
+    Telas.abrir("Sobre");
+    retorne tela;
+}
+
+funcao edicao_terminou(tela: Principal, resposta: Opcao<Conta>) -> Principal {
+    seja mutavel t: Principal = tela;
+    escolha resposta {
+        caso Opcao::Algum(conta) => { t.dados = conta; }
+        caso Opcao::Nenhum => { t.dados.nome = "(cancelado)"; }
+    }
+    retorne t;
+}

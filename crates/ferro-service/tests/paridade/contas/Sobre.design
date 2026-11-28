@@ -1,0 +1,3 @@
+<Janela Nome="Sobre" Titulo="Sobre" Largura="200" Altura="100">
+    <Rotulo Nome="lbl" Texto="Feito com Ferro" X="8" Y="8" />
+</Janela>

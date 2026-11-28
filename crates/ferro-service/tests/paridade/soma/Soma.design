@@ -1,0 +1,6 @@
+<Janela Nome="Soma" Titulo="Soma" Largura="280" Altura="160" Dados="Contas" AoAbrir="abrir">
+    <CaixaTexto Nome="txtA" X="8" Y="8" Texto="{dados.a}" />
+    <CaixaTexto Nome="txtB" X="8" Y="44" Texto="{dados.b}" />
+    <Botao Nome="btnSomar" X="8" Y="80" Texto="Somar" AoClicar="btnSomar_clicar" />
+    <Rotulo Nome="lblResultado" X="8" Y="116" Largura="240" Texto="Resultado: {dados.resultado}" />
+</Janela>

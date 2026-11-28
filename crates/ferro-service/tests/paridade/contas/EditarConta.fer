@@ -1,0 +1,14 @@
+registro Conta {
+    nome: cadeia,
+    saldo: real
+}
+
+funcao btnSalvar_clicar(tela: EditarConta) -> EditarConta {
+    Telas.concluir();
+    retorne tela;
+}
+
+funcao btnCancelar_clicar(tela: EditarConta) -> EditarConta {
+    Telas.fechar();
+    retorne tela;
+}

@@ -1,0 +1,26 @@
+registro Contas {
+    a: cadeia,
+    b: cadeia,
+    resultado: cadeia
+}
+
+funcao abrir(tela: Soma) -> Soma {
+    seja mutavel t: Soma = tela;
+    t.titulo = "Soma de dois números";
+    t.dados.resultado = "?";
+    retorne t;
+}
+
+funcao numero(texto: cadeia) -> inteiro {
+    escolha Tipos.para_inteiro(texto) {
+        caso Resultado::Ok(n) => { retorne n; }
+        caso Resultado::Erro(_) => { retorne 0; }
+    }
+}
+
+funcao btnSomar_clicar(tela: Soma) -> Soma {
+    seja mutavel t: Soma = tela;
+    seja total: inteiro = numero(t.dados.a) + numero(t.dados.b);
+    t.dados.resultado = Tipos.inteiro_para_cadeia(total);
+    retorne t;
+}

@@ -640,7 +640,11 @@ Rust do produto. Pode ser oferecida depois como "empacotar sem compilar".
 - **Fase 5 (serviços do SO):** `Dialogo`, `Arquivos`, `AreaTransferencia`,
   `Notificacao` e `Temporizador`, com permissões no manifesto.
 - **Fase 6 (exportação Slint):** `.design` → `.slint`, adaptadores de
-  *callbacks* e testes de paridade entre a VM e o binário exportado.
+  *callbacks* e testes de paridade entre a VM e o binário exportado. Os
+  cenários de paridade (`crates/ferro-service/tests/paridade`) rodam na VM em
+  todo CI; o workflow `paridade-slint.yml` compila os projetos exportados e
+  roda os mesmos cenários com o backend de testes do Slint quando muda o
+  tradutor, o gerador Rust ou os cenários.
 - **Depois:** modelos de itens (`<ModeloItem>`), estilos e temas, validação
   junto do campo e células que ocupam várias linhas ou colunas.
 - **Várias janelas (Emenda 5):** `Telas.abrir`, `Telas.concluir` e
