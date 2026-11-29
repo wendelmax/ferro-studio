@@ -46,7 +46,7 @@ export function nextCommandIndex(count: number, current: number, direction: "Arr
 export const TAB_COMMANDS: ReadonlySet<string> = new Set([
   "Executar", "Depurar", "Interromper", "Pausar", "Continuar", "Próxima instrução",
   "Entrar na função", "Sair da função", "Renomear símbolo", "Formatar código-fonte", "Analisar projeto Cargo", "Testar projeto Cargo",
-  "Executar como Rust", "Alternar prévia Rust", "Abrir tela no designer",
+  "Executar como Rust", "Exportar para Rust (Cargo)", "Alternar prévia Rust", "Abrir tela no designer",
   "Abrir painel Aprender", "Abrir Console", "Abrir Mensagens", "Abrir Testes", "Abrir Depuração",
   "Limpar console", "Copiar saída do console",
   "Salvar", "Salvar como", "Parâmetros de execução", "Fechar aba", "Fechar todas as abas", "Localizar e substituir",
@@ -59,7 +59,7 @@ export const TAB_COMMANDS: ReadonlySet<string> = new Set([
 export const RUST_UNSUPPORTED_COMMANDS: ReadonlySet<string> = new Set([
   "Executar", "Depurar", "Interromper", "Pausar", "Continuar", "Próxima instrução",
   "Entrar na função", "Sair da função", "Renomear símbolo", "Formatar código-fonte",
-  "Alternar prévia Rust", "Abrir tela no designer",
+  "Exportar para Rust (Cargo)", "Alternar prévia Rust", "Abrir tela no designer",
   "Buscar na estrutura", "Filtrar variável", "Filtrar vetor", "Filtrar matriz", "Filtrar função",
   "Filtrar constante", "Mostrar todos os tipos", "Filtrar tipo inteiro", "Filtrar tipo caracter",
   "Filtrar tipo real", "Filtrar tipo cadeia", "Filtrar tipo logico", "Filtrar tipo vazio",
@@ -69,7 +69,7 @@ export const RUST_UNSUPPORTED_COMMANDS: ReadonlySet<string> = new Set([
 export const MARKUP_UNSUPPORTED_COMMANDS: ReadonlySet<string> = new Set([
   "Executar", "Depurar", "Interromper", "Pausar", "Continuar", "Próxima instrução",
   "Entrar na função", "Sair da função", "Renomear símbolo", "Parâmetros de execução",
-  "Alternar prévia Rust", "Abrir tela no designer",
+  "Exportar para Rust (Cargo)", "Alternar prévia Rust", "Abrir tela no designer",
   "Filtrar variável", "Filtrar vetor", "Filtrar matriz", "Filtrar função",
   "Filtrar constante", "Mostrar todos os tipos", "Filtrar tipo inteiro", "Filtrar tipo caracter",
   "Filtrar tipo real", "Filtrar tipo cadeia", "Filtrar tipo logico", "Filtrar tipo vazio",
@@ -90,6 +90,8 @@ export interface PaletteContext {
   runActive: boolean;
   paused: boolean;
   ferroRunPending: boolean;
+  /** A aba ativa é uma tela: executa e exporta, mas não depura. */
+  screen?: boolean;
 }
 
 export type PaletteLanguage = Exclude<SourceLanguage, null>;
@@ -101,6 +103,7 @@ export interface PaletteContextDependencies {
   runActive: boolean;
   paused: boolean;
   ferroRunPending: boolean;
+  screen?: boolean;
   canRunAsRust: (language: PaletteLanguage, rustcAvailable: boolean | null) => boolean;
 }
 
@@ -115,6 +118,7 @@ export function createPaletteContext(dependencies: PaletteContextDependencies): 
     runActive: dependencies.runActive,
     paused: dependencies.paused,
     ferroRunPending: dependencies.ferroRunPending,
+    screen: dependencies.screen === true,
   };
 }
 
@@ -124,7 +128,11 @@ export function isPaletteCommandAvailable(command: string, context: PaletteConte
   const hasTab = context.language !== null;
   if (TAB_COMMANDS.has(command) && !hasTab) return false;
   const idle = !context.runActive && !context.ferroRunPending;
-  if (command === "Executar como Rust") return hasTab && context.canRunAsRust && idle;
+  if (context.screen) {
+    if (command === "Executar" || command === "Exportar para Rust (Cargo)") return idle;
+    if (DEBUG_COMMANDS.has(command)) return command === "Interromper" && context.runActive;
+  }
+  if (command === "Executar como Rust") return hasTab && context.canRunAsRust && idle && !context.screen;
   if (command === "Analisar projeto Cargo" || command === "Testar projeto Cargo") {
     return context.language === "rust" && context.cargoProject && context.cargoAvailable && idle;
   }

@@ -62,7 +62,7 @@ que o formato não é suportado, sem converter nem modificar o arquivo.
 
 ### Espaço de trabalho
 
-- **Barra superior (`TitleBar`):** monograma `Fe` da marca (ADR 0023), seletor do projeto aberto, ações primárias (`Executar`, `Depurar`, `Parar`, `Rust`, `Tela`) e controles da janela.
+- **Barra superior (`TitleBar`):** monograma `Fe` da marca (ADR 0023), seletor do projeto aberto, ações primárias (`Executar`, `Depurar`, `Parar`, `Exportar`, `Rust`, `Tela`) e controles da janela. Cada ação existe num lugar só e segue o arquivo aberto: num programa, Executar roda na VM e Exportar gera o projeto Cargo com o Rust traduzido; numa tela (o `.design` ou o código dela), Executar abre a janela da tela e Exportar gera o projeto Cargo com a interface em Slint. Depurar vale só para programas.
 - **Barra de atividades (`ActivityRail`):** Aprender, Exemplos, Depurar e Ajustes (abre o diálogo dedicado de `Configurações`, `Ctrl+,`, com Tema, Fonte, a situação da toolchain Rust, Parâmetros e `Restaurar layout padrão`), além de atalhos rápidos de Explorador, Salvar, Abrir e Ajuda.
 - **Explorador e abas:** navegação pela pasta aberta e pelos documentos em
   edição. O conteúdo e a extensão da aba ativa determinam a linguagem do
@@ -81,8 +81,8 @@ que o formato não é suportado, sem converter nem modificar o arquivo.
   `.design` e o código, mostrada no Explorador como um item só; *Nova tela*
   cria outra, e o item tem ações para renomear e, nas telas antigas com os
   arquivos soltos, para pôr os dois na pasta. A tela abre no designer, com as
-  vistas Design, Dividido e Código; Executar abre a tela numa janela própria
-  (ADR 0018). O botão `Tela` da barra superior leva ao designer
+  vistas Design, Dividido e Código; o Executar e o Exportar da barra superior
+  valem para a tela (ADR 0018). O botão `Tela` da barra superior leva ao designer
   da tela aberta.
 - **Paletas de cores padronizadas:** `Sistema` como padrão (alternando entre VS Code Light Modern e VS Code Dark Modern em `tokens.css`), `IntelliJ Rust Dark/Light`, temas populares do VS Code e `Alto contraste`, todos verificados em WCAG AA (`>= 4,5:1`) — ver [`docs/next-ui/design/COLOR_THEMES.md`](next-ui/design/COLOR_THEMES.md).
 

@@ -56,6 +56,7 @@ export function createRunShell(dependencies: RunShellDependencies) {
     cargoAvailable: dependencies.cargoAvailable,
     view: dependencies.view,
     rustSourceMap: dependencies.rustSourceMap,
+    screenExecution: dependencies.screenExecution,
     activate: dependencies.activate,
     goTo: dependencies.goTo,
     setStatus: dependencies.setStatus,

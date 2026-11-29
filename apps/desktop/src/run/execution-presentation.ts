@@ -23,6 +23,7 @@ export interface ExecutionPresentationDependencies {
   setStatus: (message: string, kind?: "error" | "ok") => void;
   showUtilities: (visible: boolean) => void;
   showDebugPanel: () => void;
+  screenExecution?: { handles: (tab: Tab) => boolean };
 }
 
 /** Liga os controles visuais da execução aos comandos e à apresentação do depurador. */
@@ -42,6 +43,10 @@ export function createExecutionPresentationShell(dependencies: ExecutionPresenta
       return true;
     },
     canDebug: canDebugSource,
+    isScreen: () => {
+      const tab = dependencies.activeTab();
+      return Boolean(tab && dependencies.screenExecution?.handles(tab));
+    },
     canPause: () => !runState.ferroRunPending,
     rustcAvailable: dependencies.rustcAvailable,
     runId: () => runState.runId,

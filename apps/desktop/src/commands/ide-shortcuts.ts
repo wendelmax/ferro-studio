@@ -23,6 +23,8 @@ export function createIdeShortcuts(actions: IdeShortcutActions): Shortcut[] {
       matches: (e) => (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyR", action: actions.renameSymbol },
     { label: "Ctrl+Alt+F", command: "Formatar código-fonte",
       matches: (e) => (e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey && e.code === "KeyF", action: actions.formatCode },
+    { label: "Ctrl+Shift+B", command: "Exportar para Rust (Cargo)", matches: (e) =>
+      (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "KeyB", action: actions.exportActive },
     { label: "via paleta de comandos", command: "Executar como Rust", matches: () => false, action: actions.runAsRust },
     { label: "via paleta de comandos", command: "Analisar projeto Cargo", matches: () => false, action: actions.checkCargoProject },
     { label: "via paleta de comandos", command: "Testar projeto Cargo", matches: () => false, action: actions.runCargoTests },

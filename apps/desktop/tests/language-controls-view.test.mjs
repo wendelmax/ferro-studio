@@ -17,6 +17,7 @@ function fixture() {
   const buttons = new Map(LANGUAGE_BUTTON_IDS.map((id) => [id, fakeButton(`Padrão ${id}`)]));
   buttons.set("editor-definition", fakeButton());
   buttons.set("editor-rename", fakeButton());
+  buttons.set("btn-export", fakeButton());
   const args = fakeButton();
   const format = fakeButton();
   const libraries = new Map([["Matematica", fakeButton()]]);
@@ -34,6 +35,7 @@ function fixture() {
     formatButton: () => format,
     libraryButtons: () => libraries,
     state: () => state,
+    isScreen: (tab) => tab.screen === true,
   });
   return { args, buttons, format, libraries, state, view };
 }
@@ -70,4 +72,25 @@ test("refreshes controls when the active tab becomes Rust with missing tools", (
   assert.equal(f.libraries.get("Matematica").disabled, true);
   assert.equal(f.buttons.get("editor-definition").disabled, true);
   assert.equal(f.buttons.get("editor-rename").attributes["aria-description"], "Navegação e renomeação de símbolos Rust ainda não estão implementadas.");
+});
+
+test("a screen runs and exports from the title bar but does not debug", () => {
+  const f = fixture();
+  f.view.sync({ language: "markup", symbols: [], screen: true });
+  assert.equal(f.buttons.get("btn-run").disabled, false);
+  assert.equal(f.buttons.get("btn-run").title, "Executar a tela numa janela própria (Shift+F6)");
+  assert.equal(f.buttons.get("btn-debug").disabled, true);
+  assert.equal(f.buttons.get("btn-export").disabled, false);
+  assert.match(f.buttons.get("btn-export").title, /Slint/);
+});
+
+test("export follows the active file: programs export, Rust and plain markup do not", () => {
+  const f = fixture();
+  f.view.sync({ language: "ferro-rust", symbols: [] });
+  assert.equal(f.buttons.get("btn-export").disabled, false);
+  f.view.sync({ language: "rust", symbols: [] });
+  assert.equal(f.buttons.get("btn-export").disabled, true);
+  f.view.sync({ language: "markup", symbols: [] });
+  assert.equal(f.buttons.get("btn-export").disabled, true);
+  assert.equal(f.buttons.get("btn-run").disabled, true);
 });

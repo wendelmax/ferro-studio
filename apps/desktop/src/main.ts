@@ -42,6 +42,7 @@ import type { Tab } from "./state/tab";
 import { FERRO_TEMPLATE, tabName } from "./state/tabs";
 import { createTabsShell } from "./state/tabs-shell";
 import { createLanguageControlsView } from "./state/language-controls-view";
+import { createExportAction } from "./run/export-action";
 import { createTabActivationShell } from "./state/tab-activation-shell";
 import type { WorkspaceExerciseRef } from "./state/exercise-tab";
 import { mountLearningModeShell } from "./learning/mode-shell";
@@ -298,6 +299,7 @@ const languageControlsView = createLanguageControlsView({
     paused: runState.paused,
     busy: isExecutionBusy(runState),
   }),
+  isScreen: (tab) => isScreenFile(screenFiles, tab),
 });
 
 function syncLanguageControls(tab: Tab) {
@@ -502,11 +504,15 @@ const runShell = createRunShell({
   screenExecution,
 });
 void api.listenScreenOutput((output) => appendConsole(output.text, output.error ? "error" : undefined));
-$("design-run").onclick = () => void runShell.runProgram();
-$("design-export").onclick = () => {
-  const tab = activeTab();
-  if (tab && screenExecution.handles(tab)) void screenExecution.exportCargo(tab);
-};
+const exportActive = createExportAction({
+  activeTab,
+  currentSource: () => view.state.doc.toString(),
+  screen: screenExecution,
+  exportFerroRust: api.exportFerroRust,
+  exportCargoProject: api.exportCargoProject,
+  setStatus,
+});
+$("btn-export").onclick = () => void exportActive();
 const {
   runState,
   syncBreakpoints,
@@ -913,6 +919,7 @@ function paletteContext() {
     runActive: runState.runId !== null,
     paused: runState.paused !== null,
     ferroRunPending: runState.ferroRunPending,
+    screen: isScreenFile(screenFiles, activeTab()),
     canRunAsRust,
   });
 }
@@ -977,6 +984,7 @@ mountIdeCommandShell({
     openSettings: () => openSettings("theme"),
     resetLayout,
     openOwnershipLab: openOwnershipLabView,
+    exportActive: () => exportActive(),
     toggleRustPreview: () => $<HTMLButtonElement>("btn-rust").click(),
     toggleUiPreview: () => $<HTMLButtonElement>("btn-ui-preview").click(),
     openFolder: () => $<HTMLButtonElement>("home-open-folder").click(),
