@@ -47,10 +47,26 @@ test("web playground is organized as an editor shell with sidebar, tabs and bott
     "pg-panel-rust", "pg-panel-syntax", "pg-new-file",
     "pg-open-file", "pg-save-file", "pg-lesson-check", "pg-lesson-progress",
     "pg-lesson-title", "pg-lesson-prompt", "pg-lesson-hint", "pg-lesson-bar",
-    "pg-action", "pg-run", "pg-terminal-history", "pg-stdin",
+    "pg-run", "pg-terminal-history", "pg-stdin",
   ]) {
     assert.match(html, new RegExp(`id="${id}"`), `id ${id} ausente`);
   }
+  for (const id of [
+    "pg-menu-file", "pg-menu-edit", "pg-menu-run", "pg-menu-view", "pg-menu-help",
+    "pg-menu-file-panel", "pg-menu-edit-panel", "pg-menu-run-panel",
+    "pg-menu-view-panel", "pg-menu-help-panel",
+  ]) {
+    assert.match(html, new RegExp(`id="${id}"`), `id ${id} ausente`);
+  }
+  for (const menu of ["file", "edit", "run", "view", "help"]) {
+    assert.match(html, new RegExp(`id="pg-menu-${menu}"[^>]*aria-haspopup="menu"`));
+    assert.match(html, new RegExp(`id="pg-menu-${menu}-panel"[^>]*role="menu"[^>]*hidden`));
+  }
+  const app = readFileSync(new URL("../../web-playground/app.mjs", import.meta.url), "utf8");
+  assert.match(app, /data-action/);
+  assert.match(app, /action: "validate"/);
+  assert.match(app, /action: "run"/);
+  assert.doesNotMatch(html, /id="pg-action"/);
   assert.doesNotMatch(html, /data-panel="ui"/, "UI.* saiu do playground");
   for (const panel of ["terminal", "rust", "syntax"]) {
     assert.match(html, new RegExp(`data-panel="${panel}"`));
@@ -640,11 +656,12 @@ test("web playground terminal shows stdin history and literal stdout with the ac
       { kind: "output", text: "<script>x</script>" },
     ]);
 
-    const action = getElement("pg-action");
-    action.value = "validate";
-    action.fire("change");
+    const validate = getElement("pg-menu-edit-panel").children.find(
+      (node) => node.dataset?.action === "validate",
+    );
+    assert.ok(validate, "item Validar deve existir");
+    validate.fire("click");
     assert.match(getElement("pg-status-text").textContent, /válido/);
-    assert.equal(action.value, "");
   } finally {
     for (const [key, descriptor] of Object.entries(previous)) {
       const target = key === "instantiate" ? WebAssembly : globalThis;
@@ -842,6 +859,35 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
   };
 }
 
+test("playground menus expose real menus and keep actions reachable", async () => {
+  const h = createEditorHarness("menu-contract", { wasm: true });
+  try {
+    await h.load();
+    const trigger = h.get("pg-menu-edit");
+    const panel = h.get("pg-menu-edit-panel");
+
+    trigger.fire("click");
+    assert.equal(trigger.attributes.get("aria-expanded"), "true");
+    assert.equal(panel.hidden, false);
+
+    const validate = h.findByDataset(panel, "action", "validate");
+    assert.ok(validate, "item Validar deve existir");
+    validate.fire("click");
+    assert.equal(panel.hidden, true);
+    assert.equal(trigger.attributes.get("aria-expanded"), "false");
+    assert.match(h.get("pg-status-text").textContent, /válido/);
+
+    trigger.fire("click");
+    trigger.fire("keydown", { key: "Escape", preventDefault() {} });
+    assert.equal(panel.hidden, true);
+
+    const app = readFileSync(new URL("../../web-playground/app.mjs", import.meta.url), "utf8");
+    assert.doesNotMatch(app, /byId\("pg-action"\)/);
+  } finally {
+    h.restore();
+  }
+});
+
 function setEditorSource(editor, source) {
   editor.value = source;
   editor.selectionStart = editor.selectionEnd = source.length;
@@ -952,7 +998,7 @@ test("playground save button downloads the active buffer and clears the dirty ma
     await new Promise((resolve) => setTimeout(resolve, 0));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    const anchors = h.created.filter((node) => node.tag === "a");
+    const anchors = h.created.filter((node) => node.tag === "a" && node.download);
     assert.equal(anchors.length, 1);
     assert.equal(anchors[0].download, "boas-vindas.fer");
     assert.match(h.get("pg-status-text").textContent, /baixado|salvo/i);

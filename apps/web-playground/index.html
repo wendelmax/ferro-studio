@@ -22,6 +22,21 @@
 </head>
 <body>
   <div class="pg-app">
+    <nav class="pg-titlebar" aria-label="Menu do playground">
+      <div class="pg-menus">
+        <button id="pg-menu-file" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-file-panel">Arquivo</button>
+        <div id="pg-menu-file-panel" class="pg-menu" role="menu" hidden></div>
+        <button id="pg-menu-edit" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-edit-panel">Editar</button>
+        <div id="pg-menu-edit-panel" class="pg-menu" role="menu" hidden></div>
+        <button id="pg-menu-run" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-run-panel">Executar</button>
+        <div id="pg-menu-run-panel" class="pg-menu" role="menu" hidden></div>
+        <button id="pg-menu-view" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-view-panel">Exibir</button>
+        <div id="pg-menu-view-panel" class="pg-menu" role="menu" hidden></div>
+        <button id="pg-menu-help" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-help-panel">Ajuda</button>
+        <div id="pg-menu-help-panel" class="pg-menu" role="menu" hidden></div>
+      </div>
+    </nav>
+
     <header class="pg-topbar">
       <div class="pg-brand">
         <span class="pg-brand-mark" aria-hidden="true">Fe</span>
@@ -34,15 +49,6 @@
         <button id="pg-new-file" type="button" class="pg-file-button">Novo</button>
         <button id="pg-open-file" type="button" class="pg-file-button">Abrir .fer</button>
         <button id="pg-save-file" type="button" class="pg-file-button">Salvar</button>
-        <label class="pg-select-wrap pg-action-wrap" for="pg-action">
-          <span>Ação</span>
-          <select id="pg-action" aria-label="Outras ações do playground">
-            <option value="">Outras ações…</option>
-            <option value="validate">Validar</option>
-            <option value="format">Formatar</option>
-            <option value="rust">Ver Rust</option>
-          </select>
-        </label>
         <button id="pg-run" type="button" class="pg-primary">Executar <span class="pg-shortcut" aria-hidden="true">Ctrl+Enter</span></button>
         <button id="pg-theme" class="pg-theme-toggle" type="button" aria-pressed="false">Tema: claro</button>
         <a class="pg-repo-link" href="https://github.com/wendelmax/ferro-studio" target="_blank" rel="noopener noreferrer">GitHub</a>
