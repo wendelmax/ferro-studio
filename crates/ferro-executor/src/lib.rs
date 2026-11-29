@@ -22,6 +22,9 @@ use std::path::Path;
 
 use ferro_bytecode::Module;
 
+#[cfg(feature = "janelas")]
+pub mod janela;
+
 const MAGIC: &[u8; 8] = b"FERROEXE";
 const FORMAT_VERSION: u32 = 2;
 const TRAILER_LEN: usize = 8 + 4 + 8;
@@ -103,16 +106,76 @@ fn program_from(files: Vec<(String, Vec<u8>)>) -> Result<EmbeddedProgram, String
     })
 }
 
-/// O executor com o programa gravado no fim, comprimido.
-pub fn embed(executor: &[u8], program: &EmbeddedProgram) -> Vec<u8> {
-    let package = pack(&[(program.name.as_str(), program.source.as_bytes())]);
-    let mut bytes = Vec::with_capacity(executor.len() + package.len() + TRAILER_LEN);
+/// Os arquivos gravados no executável. O primeiro é o principal: o `.fer` de
+/// um programa de console ou o `.ferproj` de um app com janelas.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Package {
+    pub files: Vec<(String, Vec<u8>)>,
+}
+
+impl Package {
+    /// O pacote de um programa de console: só o `.fer`.
+    pub fn program(program: &EmbeddedProgram) -> Self {
+        Self {
+            files: vec![(program.name.clone(), program.source.as_bytes().to_vec())],
+        }
+    }
+
+    /// O app tem janelas quando o primeiro arquivo é o `.ferproj` do projeto.
+    pub fn is_window_app(&self) -> bool {
+        self.files
+            .first()
+            .is_some_and(|(path, _)| path.to_ascii_lowercase().ends_with(".ferproj"))
+    }
+
+    /// O programa de console (o primeiro arquivo).
+    pub fn console_program(&self) -> Result<EmbeddedProgram, String> {
+        program_from(self.files.clone())
+    }
+
+    /// Grava os arquivos em `dir`, recusando caminhos que saiam dela.
+    pub fn write_to(&self, dir: &Path) -> Result<(), String> {
+        for (path, bytes) in &self.files {
+            let relative = Path::new(path);
+            if relative.is_absolute()
+                || relative
+                    .components()
+                    .any(|component| !matches!(component, std::path::Component::Normal(_)))
+            {
+                return Err(CORRUPTED.into());
+            }
+            let target = dir.join(relative);
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent)
+                    .map_err(|error| format!("Não foi possível preparar o app: {error}"))?;
+            }
+            std::fs::write(&target, bytes)
+                .map_err(|error| format!("Não foi possível preparar o app: {error}"))?;
+        }
+        Ok(())
+    }
+}
+
+/// O executor com o pacote gravado no fim, comprimido.
+pub fn embed_package(executor: &[u8], package: &Package) -> Vec<u8> {
+    let files: Vec<(&str, &[u8])> = package
+        .files
+        .iter()
+        .map(|(path, bytes)| (path.as_str(), bytes.as_slice()))
+        .collect();
+    let packed = pack(&files);
+    let mut bytes = Vec::with_capacity(executor.len() + packed.len() + TRAILER_LEN);
     bytes.extend_from_slice(executor);
-    bytes.extend_from_slice(&package);
-    bytes.extend_from_slice(&(package.len() as u64).to_le_bytes());
+    bytes.extend_from_slice(&packed);
+    bytes.extend_from_slice(&(packed.len() as u64).to_le_bytes());
     bytes.extend_from_slice(&FORMAT_VERSION.to_le_bytes());
     bytes.extend_from_slice(MAGIC);
     bytes
+}
+
+/// O executor com o programa de console gravado no fim, comprimido.
+pub fn embed(executor: &[u8], program: &EmbeddedProgram) -> Vec<u8> {
+    embed_package(executor, &Package::program(program))
 }
 
 /// Tamanho do pacote, pelo trailer; `None` se não houver programa gravado.
@@ -133,8 +196,8 @@ fn parse_trailer(trailer: &[u8]) -> Result<Option<u64>, String> {
     Ok(Some(package_len))
 }
 
-/// O programa gravado em `bytes`, se houver.
-pub fn extract(bytes: &[u8]) -> Result<Option<EmbeddedProgram>, String> {
+/// O pacote gravado em `bytes`, se houver.
+pub fn extract_package(bytes: &[u8]) -> Result<Option<Package>, String> {
     if bytes.len() < TRAILER_LEN {
         return Ok(None);
     }
@@ -146,11 +209,22 @@ pub fn extract(bytes: &[u8]) -> Result<Option<EmbeddedProgram>, String> {
     if package_len > end {
         return Err(CORRUPTED.into());
     }
-    program_from(unpack(&bytes[end - package_len..end])?).map(Some)
+    let files = unpack(&bytes[end - package_len..end])?;
+    if files.is_empty() {
+        return Err(CORRUPTED.into());
+    }
+    Ok(Some(Package { files }))
+}
+
+/// O programa de console gravado em `bytes`, se houver.
+pub fn extract(bytes: &[u8]) -> Result<Option<EmbeddedProgram>, String> {
+    extract_package(bytes)?
+        .map(|package| package.console_program())
+        .transpose()
 }
 
 /// Lê só o fim do arquivo: o executor não carrega a si mesmo inteiro na memória.
-pub fn read_embedded(path: &Path) -> Result<Option<EmbeddedProgram>, String> {
+pub fn read_package(path: &Path) -> Result<Option<Package>, String> {
     let io_error = |error: io::Error| format!("Não foi possível ler o executável: {error}");
     let mut file = File::open(path).map_err(io_error)?;
     let size = file.metadata().map_err(io_error)?.len();
@@ -169,9 +243,20 @@ pub fn read_embedded(path: &Path) -> Result<Option<EmbeddedProgram>, String> {
     }
     file.seek(SeekFrom::End(-(TRAILER_LEN as i64) - package_len as i64))
         .map_err(io_error)?;
-    let mut package = vec![0u8; package_len as usize];
-    file.read_exact(&mut package).map_err(io_error)?;
-    program_from(unpack(&package)?).map(Some)
+    let mut packed = vec![0u8; package_len as usize];
+    file.read_exact(&mut packed).map_err(io_error)?;
+    let files = unpack(&packed)?;
+    if files.is_empty() {
+        return Err(CORRUPTED.into());
+    }
+    Ok(Some(Package { files }))
+}
+
+/// O programa de console gravado no executável, se houver.
+pub fn read_embedded(path: &Path) -> Result<Option<EmbeddedProgram>, String> {
+    read_package(path)?
+        .map(|package| package.console_program())
+        .transpose()
 }
 
 /// Compila a fonte para bytecode, com os diagnósticos já formatados.

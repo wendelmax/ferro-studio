@@ -612,7 +612,14 @@ const buildActions = createBuildActions({
   api,
   activeTab,
   currentSource: () => view.state.doc.toString(),
-  kind: (tab) => (!tab ? "none" : screenExecution.handles(tab) ? "screen" : tab.language === "ferro-rust" ? "program" : "none"),
+  // Num projeto, uma tela vira o app do projeto inteiro; solta, só exporta para Rust.
+  kind: (tab) => (!tab
+    ? "none"
+    : screenExecution.handles(tab)
+      ? (tab.workspaceId ? "program" : "screen")
+      : tab.language === "ferro-rust" ? "program" : "none"),
+  unsavedInProject: (tab) => Boolean(tab.workspaceId)
+    && tabCollection.tabs().some((other) => other.workspaceId === tab.workspaceId && isDirty(other)),
   busy: () => runState.runId !== null || runState.ferroRunPending,
   exportCargo: exportActive,
   showMenu: showContextMenu,
@@ -633,11 +640,11 @@ const buildActions = createBuildActions({
     resultClose: $<HTMLButtonElement>("build-result-close"),
   },
 });
-// Compilar: num programa, gera o executável; numa tela (que ainda não vira
-// executável), abre o menu com a exportação para Rust.
+// Compilar: gera o app (o programa, ou o projeto inteiro quando a aba é de um
+// projeto com telas); numa tela solta, abre o menu com a exportação para Rust.
 $("btn-export").onclick = (event) => {
   const tab = activeTab();
-  if (tab && screenExecution.handles(tab)) buildActions.showMenu(event.currentTarget as HTMLElement);
+  if (tab && screenExecution.handles(tab) && !tab.workspaceId) buildActions.showMenu(event.currentTarget as HTMLElement);
   else void buildActions.build();
 };
 $("btn-export-menu").onclick = (event) => buildActions.showMenu(event.currentTarget as HTMLElement);

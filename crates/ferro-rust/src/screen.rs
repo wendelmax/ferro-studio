@@ -192,6 +192,38 @@ fn data_record(program: &Program, window: &str) -> Result<Option<DataRecord>, St
     }
 }
 
+/// Componente `.slint` de uma tela, com os tipos de `Dados` lidos do
+/// code-behind, sem traduzir o código para Rust: é o que o executor dos apps
+/// gerados (e a IDE) carregam no interpretador do Slint, com o código rodando
+/// na VM.
+pub fn screen_slint(design_source: &str, code_source: &str) -> Result<slint::SlintScreen, String> {
+    let document = ferro_tela::parse(design_source).map_err(|diagnostics| {
+        render_errors(
+            design_source,
+            "tela.design",
+            std::slice::from_ref(&diagnostics),
+        )
+    })?;
+    let (screen, design_diagnostics) = ferro_tela::codebehind::screen_type(&document);
+    if design_diagnostics
+        .iter()
+        .any(|d| d.severity == ferro_hir::Severity::Error)
+    {
+        return Err(render_errors(
+            design_source,
+            "tela.design",
+            &design_diagnostics,
+        ));
+    }
+    let window = screen.window.name.clone();
+    let options = ferro_tela::codebehind::lower_options(design_source);
+    let program = ferro_frontend::lower_with(code_source, &options).map_err(|diagnostics| {
+        render_errors(code_source, &format!("{window}.fer"), &diagnostics)
+    })?;
+    let data = data_record(&program, &window)?;
+    Ok(slint::export_screen(&document, &screen, data.as_ref()))
+}
+
 fn render_errors(source: &str, file: &str, diagnostics: &[ferro_hir::Diagnostic]) -> String {
     diagnostics
         .iter()

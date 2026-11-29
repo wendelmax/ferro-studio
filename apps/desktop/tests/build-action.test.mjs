@@ -21,9 +21,9 @@ test("o menu Compilar segue o que está aberto", () => {
     ["Gerar executável", false], ["Lançar release…", false], ["Exportar para Rust (Cargo)", false],
   ]);
   assert.deepEqual(labels(compileMenuEntries("screen", false, actions)), [
-    ["Gerar executável (telas ainda não; só console)", true],
-    ["Lançar release… (telas ainda não; só console)", true],
+    ["Gerar executável (abra a pasta do projeto da tela)", true],
+    ["Lançar release… (abra a pasta do projeto da tela)", true],
     ["Exportar para Rust (Cargo)", false],
-  ], "telas ainda não viram executável, e o menu diz por quê");
+  ], "uma tela solta não vira app, e o menu diz por quê");
   assert.ok(labels(compileMenuEntries("program", true, actions)).every(([, disabled]) => disabled), "durante a execução, nada");
 });

@@ -1,21 +1,36 @@
-//! O executor: roda o programa Ferro gravado no próprio executável.
+//! O executor: roda o programa Ferro gravado no próprio executável. Um
+//! programa de console roda no terminal; um projeto com janelas abre a
+//! `JanelaInicial` com o Slint.
+//!
+//! Sem programa gravado, `ferro-executor --projeto <pasta>` roda o projeto da
+//! pasta: é como a IDE executa as telas, com o mesmo motor do app gerado.
 
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use ferro_vm::{StdIo, Vm};
 
 fn main() -> ExitCode {
-    let code = run();
-    pause_if_own_console();
-    code
-}
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    #[cfg(feature = "janelas")]
+    if args.first().map(String::as_str) == Some("--projeto") {
+        let Some(dir) = args.get(1) else {
+            eprintln!("uso: ferro-executor --projeto <pasta do projeto>");
+            return ExitCode::FAILURE;
+        };
+        let dir = PathBuf::from(dir);
+        return report(ferro_executor::janela::run(&dir, &dir));
+    }
 
-fn run() -> ExitCode {
-    let program = match std::env::current_exe()
-        .map_err(|error| format!("Não foi possível localizar o executável: {error}"))
-        .and_then(|path| ferro_executor::read_embedded(&path))
-    {
-        Ok(Some(program)) => program,
+    let exe = match std::env::current_exe() {
+        Ok(path) => path,
+        Err(error) => {
+            eprintln!("Não foi possível localizar o executável: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let package = match ferro_executor::read_package(&exe) {
+        Ok(Some(package)) => package,
         Ok(None) => {
             eprintln!(
                 "ferro-executor {}: este é o executor do Ferro Studio, sem programa gravado.\n\
@@ -26,10 +41,60 @@ fn run() -> ExitCode {
         }
         Err(message) => {
             eprintln!("{message}");
+            pause_if_own_console();
             return ExitCode::FAILURE;
         }
     };
+    let exe_dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
 
+    #[cfg(feature = "janelas")]
+    if package.is_window_app() {
+        hide_own_console();
+        return report(run_window_app(&package, &exe_dir));
+    }
+
+    let code = match package.console_program() {
+        Ok(program) => run_console(&program, args, &exe_dir),
+        Err(message) => {
+            eprintln!("{message}");
+            ExitCode::FAILURE
+        }
+    };
+    pause_if_own_console();
+    code
+}
+
+fn report(result: Result<(), String>) -> ExitCode {
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            eprintln!("{message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// O app com janelas: os arquivos do projeto vão para uma pasta temporária
+/// (uma por versão do app), de onde o Slint lê as telas e as imagens.
+#[cfg(feature = "janelas")]
+fn run_window_app(package: &ferro_executor::Package, exe_dir: &Path) -> Result<(), String> {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for (path, bytes) in &package.files {
+        for byte in path.as_bytes().iter().chain(bytes) {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    let dir = std::env::temp_dir().join(format!("ferro-app-{hash:016x}"));
+    package.write_to(&dir)?;
+    ferro_executor::janela::run(&dir, exe_dir)
+}
+
+fn run_console(
+    program: &ferro_executor::EmbeddedProgram,
+    args: Vec<String>,
+    exe_dir: &Path,
+) -> ExitCode {
     let module = match ferro_executor::compile(&program.name, &program.source) {
         Ok(module) => module,
         Err(message) => {
@@ -37,16 +102,11 @@ fn run() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-
     let mut io = StdIo;
-    let mut vm = Vm::new(&module, &mut io).with_args(std::env::args().skip(1).collect());
     // Como na IDE: os caminhos relativos de `Arquivos` partem da pasta do programa.
-    if let Some(dir) = std::env::current_exe()
-        .ok()
-        .and_then(|path| path.parent().map(std::path::Path::to_path_buf))
-    {
-        vm = vm.with_working_dir(dir);
-    }
+    let mut vm = Vm::new(&module, &mut io)
+        .with_args(args)
+        .with_working_dir(exe_dir);
     match vm.run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
@@ -62,17 +122,26 @@ fn run() -> ExitCode {
     }
 }
 
+#[cfg(windows)]
+unsafe extern "system" {
+    fn GetConsoleProcessList(list: *mut u32, count: u32) -> u32;
+    fn FreeConsole() -> i32;
+}
+
+/// Aberto com dois cliques, o Windows cria um console só para este processo.
+#[cfg(windows)]
+fn own_console() -> bool {
+    let mut processes = [0u32; 2];
+    // SAFETY: o buffer tem `processes.len()` posições, como a função exige.
+    let attached = unsafe { GetConsoleProcessList(processes.as_mut_ptr(), processes.len() as u32) };
+    attached == 1
+}
+
 /// No Windows, aberto com dois cliques, o console fecha assim que o programa
 /// termina; espera um Enter para dar tempo de ler a saída.
 #[cfg(windows)]
 fn pause_if_own_console() {
-    unsafe extern "system" {
-        fn GetConsoleProcessList(list: *mut u32, count: u32) -> u32;
-    }
-    let mut processes = [0u32; 2];
-    // SAFETY: o buffer tem `processes.len()` posições, como a função exige.
-    let attached = unsafe { GetConsoleProcessList(processes.as_mut_ptr(), processes.len() as u32) };
-    if attached == 1 {
+    if own_console() {
         println!();
         println!("Pressione Enter para fechar.");
         let mut line = String::new();
@@ -80,5 +149,17 @@ fn pause_if_own_console() {
     }
 }
 
+/// Um app com janelas aberto com dois cliques não precisa do console preto.
+#[cfg(all(windows, feature = "janelas"))]
+fn hide_own_console() {
+    if own_console() {
+        // SAFETY: só desliga o processo do console que ele mesmo ganhou.
+        unsafe { FreeConsole() };
+    }
+}
+
 #[cfg(not(windows))]
 fn pause_if_own_console() {}
+
+#[cfg(all(not(windows), feature = "janelas"))]
+fn hide_own_console() {}

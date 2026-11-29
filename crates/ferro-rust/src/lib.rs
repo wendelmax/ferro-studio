@@ -3,7 +3,9 @@
 mod codegen;
 mod screen;
 
-pub use screen::{ScreenCargoProject, export_project_cargo_project, export_screen_cargo_project};
+pub use screen::{
+    ScreenCargoProject, export_project_cargo_project, export_screen_cargo_project, screen_slint,
+};
 
 use ferro_hir::Diagnostic;
 

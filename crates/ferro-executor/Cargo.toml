@@ -12,9 +12,37 @@ path = "src/lib.rs"
 name = "ferro-executor"
 path = "src/main.rs"
 
+[features]
+# Apps com janelas (telas do designer) pelo interpretador do Slint. Sem ela,
+# o executor só roda programas de console.
+default = ["janelas"]
+janelas = [
+    "dep:ferro-service",
+    "dep:ferro-rust",
+    "dep:ferro-tela",
+    "dep:slint-interpreter",
+    "dep:i-slint-core",
+    "dep:i-slint-common",
+    "dep:serde_json",
+]
+
 [dependencies]
 ferro-hir = { path = "../ferro-hir" }
 ferro-frontend = { path = "../ferro-frontend" }
 ferro-bytecode = { path = "../ferro-bytecode" }
 ferro-vm = { path = "../ferro-vm" }
 miniz_oxide = "0.8"
+ferro-service = { path = "../ferro-service", optional = true }
+ferro-rust = { path = "../ferro-rust", optional = true }
+ferro-tela = { path = "../ferro-tela", optional = true }
+serde_json = { version = "1", optional = true }
+# Só o renderizador por software e o backend winit: o binário fica menor e,
+# com o fontconfig carregado só ao abrir a janela, um app de console roda até
+# num Linux sem interface gráfica (depende só da libc).
+slint-interpreter = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-18", "backend-winit", "renderer-software"], optional = true }
+i-slint-core = { version = "=1.19.1", optional = true }
+i-slint-common = { version = "=1.19.1", features = ["fontconfig-dlopen"], optional = true }
+
+[dev-dependencies]
+# Janelas sem tela nos testes (CI): o cenário de paridade roda pela ponte Slint.
+i-slint-backend-testing = "=1.19.1"
