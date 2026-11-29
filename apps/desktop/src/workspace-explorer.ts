@@ -66,11 +66,40 @@ function screenFolder(folder: Extract<WorkspaceEntry, { kind: "folder" }>): Scre
   };
 }
 
-/** Entrada exibida no Explorador: a listagem do backend com os nós de tela. */
+/**
+ * Entrada exibida no Explorador: a listagem do backend com os nós de tela.
+ * Uma pasta com `.ferproj` é um projeto, como no Visual Studio: o nó mostra o
+ * projeto com tudo dentro, e o manifesto fica em `project` (abre pelas
+ * propriedades do projeto), fora da lista de arquivos.
+ */
 export type ExplorerEntry =
-  | { kind: "folder"; name: string; path: string; entries: ExplorerEntry[] }
+  | { kind: "folder"; name: string; path: string; entries: ExplorerEntry[]; project?: WorkspaceFileEntry }
   | WorkspaceFileEntry
   | ScreenEntry;
+
+/** Caminho do nó do projeto quando a pasta aberta é o próprio projeto. */
+export const PROJECT_ROOT_PATH = "#projeto";
+
+function isManifest(entry: WorkspaceEntry): entry is WorkspaceFileEntry {
+  return entry.kind === "file" && classifyFile(entry.name)?.kind === "manifest";
+}
+
+/** O `.ferproj` de uma pasta (o primeiro em ordem alfabética), se houver. */
+function manifestOf(entries: readonly WorkspaceEntry[]): WorkspaceFileEntry | undefined {
+  return entries.filter(isManifest).sort((a, b) => a.name.localeCompare(b.name))[0];
+}
+
+/**
+ * A árvore do Explorador: telas agrupadas e pastas de projeto como nós de
+ * projeto. Quando a pasta aberta é um projeto, tudo fica dentro de um nó com
+ * o nome dela ({@link PROJECT_ROOT_PATH}).
+ */
+export function explorerTree(name: string, entries: readonly WorkspaceEntry[]): ExplorerEntry[] {
+  const grouped = groupScreens(entries);
+  const manifest = manifestOf(entries);
+  if (!manifest) return grouped;
+  return [{ kind: "folder", name, path: PROJECT_ROOT_PATH, project: manifest, entries: grouped.filter((entry) => entry !== manifest) }];
+}
 
 export const SCREEN_PATH_SUFFIX = "#tela";
 
@@ -92,7 +121,11 @@ export function groupScreens(entries: readonly WorkspaceEntry[]): ExplorerEntry[
   const grouped: ExplorerEntry[] = [];
   for (const entry of entries) {
     if (entry.kind === "folder") {
-      grouped.push(screenFolder(entry) ?? { ...entry, entries: groupScreens(entry.entries) });
+      const manifest = manifestOf(entry.entries);
+      const children = groupScreens(entry.entries);
+      grouped.push(screenFolder(entry) ?? (manifest
+        ? { ...entry, project: manifest, entries: children.filter((child) => child !== manifest) }
+        : { ...entry, entries: children }));
       continue;
     }
     const kind = classifyFile(entry.name)?.kind;

@@ -246,9 +246,9 @@ test("groups each .design with .fer of the same name into a screen node", async 
   assert.deepEqual(app.entries.map((entry) => [entry.kind, entry.name]), [
     ["screen", "Cadastro"],
     ["screen", "JanelaPrincipal"],
-    ["file", "meu-app.ferproj"],
     ["file", "util.fer"],
   ]);
+  assert.equal(app.project.path, "App/meu-app.ferproj", "a pasta com .ferproj é um projeto");
   const [cadastro, principal] = app.entries;
   assert.equal(cadastro.code, null);
   assert.equal(cadastro.duplicateCode, false);
@@ -268,7 +268,6 @@ test("groups each .design with .fer of the same name into a screen node", async 
     ["JanelaPrincipal", 1],
     ["JanelaPrincipal.DESIGN", 2],
     ["JanelaPrincipal.fer", 2],
-    ["meu-app.ferproj", 1],
     ["util.fer", 1],
     ["solto.fer", 0],
   ]);
@@ -289,7 +288,6 @@ test("a pasta Nome.tela com o .design e o .fer vira um nó de tela (Emenda 6)", 
   assert.deepEqual(app.entries.map((entry) => [entry.kind, entry.name]), [
     ["screen", "TelaPrincipal"],
     ["folder", "Vazia.tela"],
-    ["file", "app.ferproj"],
   ]);
   const [principal] = app.entries;
   assert.equal(principal.path, `App/TelaPrincipal.tela${SCREEN_PATH_SUFFIX}`);
@@ -299,4 +297,22 @@ test("a pasta Nome.tela com o .design e o .fer vira um nó de tela (Emenda 6)", 
   assert.deepEqual(screensContaining([app], "App/TelaPrincipal.tela/TelaPrincipal.fer"), [principal.path]);
   assert.equal(screenOfFolder("X.TELA"), "X");
   assert.equal(screenOfFolder(".tela"), null);
+});
+
+test("a pasta com .ferproj vira um nó de projeto com tudo dentro, como no Visual Studio", async () => {
+  const { explorerTree, PROJECT_ROOT_PATH } = await import("../src/workspace-explorer.ts");
+  const file = (path) => ({ kind: "file", name: path.split("/").pop(), path });
+  const folder = (path, entries) => ({ kind: "folder", name: path.split("/").pop(), path, entries });
+  const tela = folder("JanelaPrincipal.tela", [file("JanelaPrincipal.tela/JanelaPrincipal.design"), file("JanelaPrincipal.tela/JanelaPrincipal.fer")]);
+  const [root] = explorerTree("Meu App", [tela, file("meu-app.ferproj"), folder("recursos", [])]);
+  assert.equal(root.path, PROJECT_ROOT_PATH);
+  assert.equal(root.name, "Meu App");
+  assert.equal(root.project.path, "meu-app.ferproj");
+  assert.deepEqual(root.entries.map((entry) => [entry.kind, entry.name]), [["screen", "JanelaPrincipal"], ["folder", "recursos"]]);
+
+  // Sem .ferproj na raiz, a árvore fica como era; um projeto numa subpasta vira nó de projeto ali.
+  const nested = explorerTree("Aulas", [folder("App", [file("App/app.ferproj"), file("App/util.fer")]), file("solto.fer")]);
+  assert.deepEqual(nested.map((entry) => entry.name), ["App", "solto.fer"]);
+  assert.equal(nested[0].project.path, "App/app.ferproj");
+  assert.deepEqual(nested[0].entries.map((entry) => entry.name), ["util.fer"]);
 });
