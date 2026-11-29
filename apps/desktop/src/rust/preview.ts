@@ -35,6 +35,8 @@ export interface RustPreviewHost {
   onRendered(): void;
   /** Abre o Rust desvinculado numa nova aba `.rs`. */
   openDetachedRust(code: string): void;
+  /** Tradução para Rust; o código de uma tela usa os tipos do `.design`. */
+  exportSource?(source: string, tab: Tab): Promise<api.RustExport>;
 }
 
 export function renderGeneratedRustDiff(container: HTMLElement, previous: string, current: string) {
@@ -201,7 +203,7 @@ export function mountRustPreview(host: RustPreviewHost) {
     rustExportTimer = window.setTimeout(async () => {
       let result: api.RustExport;
       try {
-        result = await api.exportFerroRust(source);
+        result = await (host.exportSource ? host.exportSource(source, tab) : api.exportFerroRust(source));
       } catch (error) {
         if (generation !== rustExportGeneration || activeTab()?.id !== tabId || view.state.doc.toString() !== source) return;
         tab.rustPreview = failRustPreview(tab.rustPreview ?? { pending: false, stale: false }, "Falha ao solicitar a tradução: " + String(error));

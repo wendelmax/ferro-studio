@@ -129,3 +129,16 @@ test("o projeto de uma tela em pasta é a pasta de cima (Emenda 6)", async () =>
   assert.equal(projectFolderOf("App/TelaPrincipal.design"), "App");
   assert.equal(projectFolderOf("App/Tela.tela/Outra.fer"), "App/Tela.tela");
 });
+
+test("modo Ponte: o código de uma tela vai para o Rust com os tipos do .design", async () => {
+  const { exportSource } = await import("../src/designer/screen-files.ts");
+  const calls = [];
+  const exporters = {
+    exportFerroRust: async (source) => (calls.push(["programa", source]), { code: "", diagnostic: null, sourceMap: [] }),
+    exportCodeBehind: async (source, design) => (calls.push(["tela", source, design]), { code: "", diagnostic: null, sourceMap: [] }),
+  };
+  const h = host({ files: ["App/J.tela/J.design", "App/J.tela/J.fer"], disk: { "App/J.tela/J.design": "<Janela />" } });
+  await exportSource(h, exporters, "codigo", { id: 1, workspaceId: "w", workspacePath: "App/J.tela/J.fer" });
+  await exportSource(h, exporters, "solto", { id: 2, workspaceId: "w", workspacePath: "App/outro.fer" });
+  assert.deepEqual(calls, [["tela", "codigo", "<Janela />"], ["programa", "solto"]]);
+});
