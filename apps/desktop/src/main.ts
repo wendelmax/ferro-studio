@@ -1,6 +1,7 @@
 import { redo, undo } from "@codemirror/commands";
 import { mountTips } from "./tips";
 import { mountThemeEditor } from "./themes";
+import { createContextualGuidance } from "./contextual-guidance";
 // IDE: abas de arquivos, editor CodeMirror, console e execução.
 //
 // Atalhos seguem convenções de IDEs educacionais:
@@ -369,6 +370,7 @@ function syncLanguageControls(tab: Tab) {
 // Arquivos
 // ---------------------------------------------------------------------------
 
+const contextualGuidance = createContextualGuidance();
 const workspaceFilesShell = createWorkspaceFilesShell({
   state: {
     tabs: tabCollection.tabs,
@@ -398,6 +400,7 @@ const workspaceFilesShell = createWorkspaceFilesShell({
       if (checked) forceLinting(view);
     },
     screenOpened: () => designer?.screenOpened(),
+    contextualGuidance,
   },
   files: {
     readFile: api.readFile,
@@ -449,6 +452,18 @@ const workspaceFilesShell = createWorkspaceFilesShell({
   },
 });
 const { fileIO, recentFiles, recentFilesView, workspaceExplorer } = workspaceFilesShell;
+const guidanceLevel = $<HTMLSelectElement>("settings-guidance-level");
+guidanceLevel.value = contextualGuidance.level();
+guidanceLevel.onchange = () => {
+  if (guidanceLevel.value === "complete" || guidanceLevel.value === "reduced" || guidanceLevel.value === "off") {
+    contextualGuidance.setLevel(guidanceLevel.value);
+    workspaceExplorer.render();
+  }
+};
+$("settings-guidance-reset").addEventListener("click", () => {
+  contextualGuidance.restore();
+  workspaceExplorer.render();
+});
 
 designer = mountDesignerShell({
   area: document.querySelector<HTMLElement>(".editor-area")!,

@@ -63,7 +63,12 @@
         </header>
         <p id="workspace-name" class="workspace-name" hidden></p>
         <ul id="workspace-tree" role="tree" aria-label="Arquivos do projeto" data-testid="project-tree"></ul>
-        <p id="workspace-tree-state" class="workspace-tree-state" role="status" aria-live="polite">Abra uma pasta para navegar pelos arquivos do projeto.</p>
+        <p id="workspace-tree-state" class="workspace-tree-state" role="status" aria-live="polite">Nenhum projeto aberto.</p>
+        <section id="workspace-tree-guidance" class="workspace-tree-guidance" aria-label="Dica do Explorador" hidden>
+          <p id="workspace-tree-guidance-summary"></p>
+          <p id="workspace-tree-guidance-tip" class="workspace-tree-guidance-tip">Atalho: Ctrl+Shift+E mostra ou oculta o Explorador.</p>
+          <button id="workspace-tree-guidance-dismiss" type="button">Não mostrar esta dica novamente</button>
+        </section>
       </aside>
       <div id="workspace-explorer-splitter" class="splitter" role="separator" aria-label="Redimensionar Explorador" aria-controls="workspace-explorer" aria-orientation="vertical" aria-valuemin="180" aria-valuemax="420" aria-valuenow="240" aria-keyshortcuts="ArrowLeft ArrowRight Home End" title="Arraste ou use as setas; Home e End definem os limites" tabindex="0" hidden></div>
       <div class="workspace">
@@ -746,6 +751,15 @@
             <input id="settings-tips-startup" type="checkbox" />
             Mostrar dicas ao iniciar
           </label>
+          <label for="settings-guidance-level">Ajuda contextual
+            <select id="settings-guidance-level">
+              <option value="complete">Completa</option>
+              <option value="reduced">Reduzida</option>
+              <option value="off">Desativada</option>
+            </select>
+          </label>
+          <p class="settings-hint">Controla explicações da interface. Recursos, comandos e diagnósticos continuam disponíveis.</p>
+          <button id="settings-guidance-reset" type="button">Restaurar dicas dispensadas</button>
           <button id="editor-themes" type="button">Editar temas personalizados…</button>
         </section>
 
