@@ -152,6 +152,8 @@ function e2eHarnessScript(scenario, width, height, runId) {
       check("home-btn-" + id, isVisible(el), JSON.stringify(rect(el)));
     }
 
+    check("start-window-only-home", document.body.classList.contains("start-window")
+      && !isVisible(document.querySelector(".activity-rail")) && !isVisible(document.getElementById("tabs")));
     check("home-start-view", isVisible(document.getElementById("home-start")) && !isVisible(document.getElementById("home-learn")));
     check("home-continue-learning", isVisible(document.getElementById("home-continue-learning")));
 
@@ -192,6 +194,8 @@ function e2eHarnessScript(scenario, width, height, runId) {
     // 2. Criar novo arquivo .fer e validar shell + TitleBar sem sobreposição
     document.getElementById("home-new").click();
     await sleep(250);
+    check("start-window-leaves-to-ide", !document.body.classList.contains("start-window")
+      && isVisible(document.querySelector(".activity-rail")) && isVisible(document.getElementById("tabs")));
     const code = document.getElementById("code");
     check("code-workspace-visible", isVisible(code));
     check("editor-no-horizontal-overflow", document.documentElement.scrollWidth <= window.innerWidth + 1,

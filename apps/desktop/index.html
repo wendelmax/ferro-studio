@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ferro Studio</title>
   </head>
-  <body>
+  <body class="start-window">
     <header class="titlebar">
       <div class="app-brand"><span class="app-brand-mark" aria-hidden="true">Fe</span>Ferro Studio</div>
       <div class="titlebar-context" aria-label="Projeto">
@@ -125,7 +125,10 @@
                   <span class="home-action-text"><strong id="home-continue-title">Aprender a programar</strong><small id="home-continue-detail">Trilha com lições, desafios e exemplos.</small></span>
                 </button>
               </div>
-              <button id="home-help" class="home-link-button" type="button" title="Ajuda (F1)"><span data-icon="book-open"></span>Ajuda e referência da linguagem</button>
+              <div class="home-start-links">
+                <button id="home-help" class="home-link-button" type="button" title="Ajuda (F1)"><span data-icon="book-open"></span>Ajuda e referência da linguagem</button>
+                <button id="home-skip" class="home-link-button" type="button" data-testid="home-skip" title="Ir para a IDE sem abrir nenhum arquivo">Continuar sem abrir nada ›</button>
+              </div>
             </section>
           </section>
 

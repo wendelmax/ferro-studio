@@ -52,8 +52,10 @@ que o formato não é suportado, sem converter nem modificar o arquivo.
 
 ### Início
 
-A página inicial abre com a IDE, como a janela de início do Visual Studio, e
-tem duas vistas:
+Ao abrir a IDE, a página inicial ocupa a janela sozinha, como a janela de
+início do Visual Studio: sem abas, painéis ou barra de atividades. Criar, abrir
+ou retomar algo (ou *Continuar sem abrir nada*) revela a IDE completa; depois
+disso, a página inicial segue como a guia Início. Ela tem duas vistas:
 
 - **Começar:** à esquerda, *Abrir recente* (nome e pasta de cada arquivo); à
   direita, os cartões Novo Projeto, Novo Arquivo (Ferro `.fer`, ou Rust `.rs`

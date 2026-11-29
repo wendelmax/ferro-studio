@@ -833,3 +833,42 @@
     order: -1;
   }
 }
+
+/* Janela de início: ao abrir a IDE, só a página inicial ocupa a janela (como
+   no Visual Studio). Escolher o que fazer revela a IDE completa. */
+body.start-window .titlebar-context,
+body.start-window .titlebar-actions,
+body.start-window .activity-rail,
+body.start-window #workspace-explorer,
+body.start-window #workspace-explorer-splitter,
+body.start-window #utilities,
+body.start-window #utilities-splitter,
+body.start-window .statusbar,
+body.start-window .code .workspace > :not(#home) {
+  display: none !important;
+}
+
+body.start-window .code .workspace {
+  flex: 1;
+}
+
+body.start-window .home {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-top: clamp(var(--space-5), 6vh, 64px);
+}
+
+#home-skip {
+  display: none;
+}
+
+body.start-window #home-skip {
+  display: inline-flex;
+}
+
+.home-start-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
