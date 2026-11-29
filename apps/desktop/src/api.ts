@@ -18,7 +18,12 @@ export interface DiagnosticInfo {
   help: string | null;
   start: Position;
   end: Position;
+  /** Correção que Ctrl+. aplica (ou o botão no aviso). */
+  fix?: QuickFix;
 }
+
+/** Correção rápida de um diagnóstico. */
+export type QuickFix = { kind: "add-permission"; module: string };
 
 export interface TraceFrame {
   function: string;
@@ -429,6 +434,9 @@ export const createWorkspaceScreen = (workspaceId: string, name: string, folder:
 /** Renomeia uma tela; `changed` são arquivos que só mudaram de texto (outras telas, `.ferproj`). */
 export const renameWorkspaceScreen = (workspaceId: string, designPath: string, newName: string) =>
   invoke<WorkspaceScreenResult & { changed: string[] }>("workspace_rename_screen", { workspaceId, designPath, newName });
+/** Correção rápida: acrescenta o serviço em `Permissoes` no `.ferproj` do projeto da tela. */
+export const addWorkspacePermission = (workspaceId: string, designPath: string, module: string) =>
+  invoke<{ manifestPath: string; source: string }>("workspace_add_permission", { workspaceId, designPath, module });
 /** Põe uma tela solta na pasta `Nome.tela`. */
 export const convertWorkspaceScreen = (workspaceId: string, designPath: string) =>
   invoke<WorkspaceScreenResult>("workspace_convert_screen", { workspaceId, designPath });

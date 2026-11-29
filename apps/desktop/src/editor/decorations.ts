@@ -5,6 +5,7 @@ import { RangeSet, StateEffect, StateField, type EditorState } from "@codemirror
 import { Decoration, EditorView, GutterMarker, gutter, type DecorationSet } from "@codemirror/view";
 import type { Diagnostic } from "@codemirror/lint";
 import type { DiagnosticInfo } from "../api";
+import { quickFixActions } from "./quick-fix.ts";
 
 /** Destaque da linha onde ocorreu o erro de execução. */
 export const setRuntimeError = StateEffect.define<{ from: number; to: number } | null>();
@@ -110,5 +111,6 @@ export function toCodeMirror(info: DiagnosticInfo, length: number): Diagnostic {
     severity: info.severity,
     source: info.code,
     message: info.help ? `${info.message}\nAjuda: ${info.help}` : info.message,
+    ...(info.fix ? { actions: quickFixActions(info.fix) } : {}),
   };
 }

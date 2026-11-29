@@ -548,3 +548,41 @@
   background: var(--editor-selection);
 }
 
+
+/* Correções rápidas: o botão no aviso e a lista do Ctrl+. */
+.cm-diagnosticAction {
+  margin-top: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.quick-fix-menu {
+  position: fixed;
+  z-index: 50;
+  display: grid;
+  min-width: 220px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+}
+
+.quick-fix-menu button {
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.quick-fix-menu button:hover,
+.quick-fix-menu button:focus-visible {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  outline: none;
+}

@@ -1,3 +1,4 @@
+import { runQuickFix } from "./quick-fix.ts";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import {
   EditorView, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars,
@@ -30,6 +31,8 @@ export interface EditorExtensionDependencies {
   editorSearchKeys: KeyBinding[];
   onEditorClick: (event: Event, editor: EditorView) => boolean;
   onGoToDeclaration: () => boolean;
+  /** Mensagem na barra de status (Ctrl+. sem correção ali). */
+  reportStatus?: (message: string) => void;
   onUpdate: (update: ViewUpdate) => void;
 }
 
@@ -81,6 +84,7 @@ export function createEditorExtensionFactory(dependencies: EditorExtensionDepend
       EditorView.domEventHandlers({ click: dependencies.onEditorClick }),
       keymap.of([
         { key: "F12", run: dependencies.onGoToDeclaration },
+        { key: "Mod-.", run: (view) => runQuickFix(view, dependencies.reportStatus) },
         ...closeBracketsKeymap, ...defaultKeymap, ...dependencies.editorSearchKeys,
         ...historyKeymap, ...completionKeymap, ...foldKeymap, indentWithTab,
       ]),

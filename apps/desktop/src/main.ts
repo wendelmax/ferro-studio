@@ -59,6 +59,8 @@ import { mountSystemFilesShell } from "./files/system-files-shell";
 import { mountPaneLayout } from "./layout/panes";
 import { createPanelNavigation } from "./layout/panel-navigation";
 import { setStatus } from "./shell/status";
+import { runQuickFix, setQuickFixHandler } from "./editor/quick-fix";
+import { fileKind } from "./file-formats";
 import { mountStatusBar } from "./shell/status-bar";
 import { mountFontSizeControls } from "./shell/font-size";
 import { appendConsole, appendProcessOutput, clearConsole, consoleText } from "./run/console";
@@ -68,7 +70,7 @@ import { mountDesignerShell, textChange } from "./designer/designer-shell";
 import { mountCanvasInteractions } from "./designer/interactions";
 import { mountSidePanel } from "./designer/side-panel";
 import { renderToolbox } from "./designer/toolbox";
-import { inspectMarkupFile, inspectSource, isScreenFile, screenCodeFor, screenFileSource, formatSource, type ScreenFilesHost } from "./designer/screen-files";
+import { inspectMarkupFile, inspectSource, isScreenFile, screenCodeFor, screenDesignFor, screenFileSource, formatSource, type ScreenFilesHost } from "./designer/screen-files";
 import { createScreenExecution } from "./designer/screen-execution";
 import { createEditorActionsShell } from "./editor/actions-shell";
 import {
@@ -977,6 +979,7 @@ mountIdeCommandShell({
     openFolder: () => $<HTMLButtonElement>("home-open-folder").click(),
     newProject: () => $<HTMLButtonElement>("home-new-project").click(),
     newScreen: () => workspaceExplorer.newScreen(),
+    quickFix: () => runQuickFix(view, (message) => setStatus(message)),
     toggleScreenCode: () => designer?.toggleCode(),
     newRustFile: () => newTab("fn main() {\n    \n}\n", null, undefined, undefined, undefined, "rust"),
     openExercises: () => $<HTMLButtonElement>("home-exercises").click(),
@@ -1122,4 +1125,31 @@ mountSystemFilesShell({
   openExercise,
   openFile: (path) => fileIO.openFile(path),
   setStatus,
+});
+
+// Correções rápidas (Ctrl+.): a permissão que falta vai para o .ferproj do projeto da tela.
+setQuickFixHandler(async (fix) => {
+  const tab = activeTab();
+  if (!tab?.workspaceId || !tab.workspacePath) return;
+  const design = fileKind(tab.workspacePath) === "design" ? tab.workspacePath : screenDesignFor(screenFiles, tab);
+  if (!design) return;
+  const manifestTab = tabCollection.tabs().find((other) =>
+    other.workspaceId === tab.workspaceId && other.workspacePath?.toLowerCase().endsWith(".ferproj"));
+  if (manifestTab && isDirty(manifestTab)) {
+    setStatus("Salve o .ferproj antes de acrescentar a permissão.", "error");
+    return;
+  }
+  try {
+    const added = await api.addWorkspacePermission(tab.workspaceId, design, fix.module);
+    const open = tabCollection.tabs().find((other) =>
+      other.workspaceId === tab.workspaceId && other.workspacePath === added.manifestPath);
+    if (open) {
+      open.saved = added.source;
+      open.state = EditorState.create({ doc: added.source, extensions: extensions(open.language) });
+    }
+    setStatus(`Permissão ${fix.module} adicionada ao projeto (${added.manifestPath}).`, "ok");
+    forceLinting(view);
+  } catch (error) {
+    setStatus(String(error).replace(/^Error: /, ""), "error");
+  }
 });

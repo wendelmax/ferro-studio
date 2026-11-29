@@ -994,6 +994,7 @@ pub fn run_app() {
             workspace::workspace_create_screen,
             workspace::workspace_convert_screen,
             workspace::workspace_rename_screen,
+            workspace::workspace_add_permission,
             workspace::workspace_refresh,
             workspace::workspace_cargo_project_available,
             workspace::workspace_read_file,
