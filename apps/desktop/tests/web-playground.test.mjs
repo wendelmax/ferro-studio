@@ -47,10 +47,27 @@ test("web playground is organized as an editor shell with sidebar, tabs and bott
     "pg-panel-rust", "pg-panel-syntax", "pg-new-file",
     "pg-open-file", "pg-save-file", "pg-lesson-check", "pg-lesson-progress",
     "pg-lesson-title", "pg-lesson-prompt", "pg-lesson-hint", "pg-lesson-bar",
-    "pg-action", "pg-run", "pg-terminal-history", "pg-stdin",
+    "pg-run", "pg-terminal-history", "pg-stdin",
   ]) {
     assert.match(html, new RegExp(`id="${id}"`), `id ${id} ausente`);
   }
+  for (const id of [
+    "pg-menu-file", "pg-menu-edit", "pg-menu-run", "pg-menu-view", "pg-menu-help",
+    "pg-menu-file-panel", "pg-menu-edit-panel", "pg-menu-run-panel",
+    "pg-menu-view-panel", "pg-menu-help-panel",
+  ]) {
+    assert.match(html, new RegExp(`id="${id}"`), `id ${id} ausente`);
+  }
+  for (const menu of ["file", "edit", "run", "view", "help"]) {
+    assert.match(html, new RegExp(`id="pg-menu-${menu}"[^>]*aria-haspopup="menu"`));
+    assert.match(html, new RegExp(`id="pg-menu-${menu}-panel"[^>]*role="menu"[^>]*aria-labelledby="pg-menu-${menu}"`));
+    assert.match(html, new RegExp(`id="pg-menu-${menu}-panel"[^>]*role="menu"[^>]*hidden`));
+  }
+  const app = readFileSync(new URL("../../web-playground/app.mjs", import.meta.url), "utf8");
+  assert.match(app, /data-action/);
+  assert.match(app, /action: "validate"/);
+  assert.match(app, /action: "run"/);
+  assert.doesNotMatch(html, /id="pg-action"/);
   assert.doesNotMatch(html, /data-panel="ui"/, "UI.* saiu do playground");
   for (const panel of ["terminal", "rust", "syntax"]) {
     assert.match(html, new RegExp(`data-panel="${panel}"`));
@@ -66,6 +83,61 @@ test("web playground is organized as an editor shell with sidebar, tabs and bott
   for (const width of [980, 720, 420]) {
     assert.match(css, new RegExp(`@media \\(max-width: ${width}px\\)`));
   }
+});
+
+test("web playground shell is a viewport-height workbench", () => {
+  const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+
+  for (const className of ["pg-titlebar", "pg-toolbar", "pg-workspace", "pg-statusbar"]) {
+    assert.match(html, new RegExp(`class="${className}"`), `falta .${className}`);
+  }
+  assert.doesNotMatch(html, /<footer\b/);
+  assert.match(html, /class="pg-statusbar"[\s\S]*id="pg-status"/);
+
+  assert.match(css, /\.pg-app\s*\{[^}]*grid-template-rows:/);
+  assert.match(css, /100dvh/);
+  assert.match(css, /\.pg-statusbar\s*\{[^}]*display:\s*flex/);
+  assert.match(css, /\.pg-statusbar\s+\.pg-status\[data-tone="error"\]/);
+});
+
+test("web playground uses a flat professional visual system", () => {
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /radial-gradient/);
+  assert.match(css, /--pg-accent:\s*#c2410c/);
+  assert.match(css, /:root\[data-theme="dark"\][\s\S]*--pg-accent:\s*#fb923c/);
+  assert.match(css, /\.pg-menu\[role="menu"\]/);
+  assert.match(css, /\.pg-menu\[role="menu"\]\s*\{[^}]*border-radius:\s*[68]px/);
+  assert.match(css, /\[hidden\][^{}]*\{[^}]*display:\s*none\s*!important\s*;/);
+});
+
+test("web playground keeps responsive and accessibility fallbacks", () => {
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+  const readme = readFileSync(new URL("../../web-playground/README.md", import.meta.url), "utf8");
+
+  assert.match(css, /@media \(max-width: 980px\)[\s\S]*\.pg-workspace/);
+  assert.match(css, /@media \(max-width: 720px\)[\s\S]*\.pg-sidebar/);
+  assert.match(css, /@media \(max-width: 420px\)[\s\S]*\.pg-toolbar/);
+  assert.match(css, /@media \(forced-colors: active\)[\s\S]*\.pg-highlight\s*\{[^}]*display:\s*none/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(readme, /Arquivo.*Editar.*Executar.*Exibir.*Ajuda/s);
+  assert.match(readme, /Ctrl\/Cmd\+Enter/);
+});
+
+test("web playground shrinks the sidebar before turning it into a strip", () => {
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+  assert.match(
+    css,
+    /@media \(max-width: 980px\)\s*\{[^@]*?\.pg-workspace\s*\{[^}]*grid-template-columns:\s*200px/,
+  );
+  assert.match(
+    css,
+    /@media \(max-width: 720px\)\s*\{[^@]*?\.pg-sidebar\s*\{[^}]*flex-direction:\s*row/,
+  );
+  assert.match(
+    css,
+    /@media \(max-width: 720px\)\s*\{[^@]*?\.pg-sidebar\s*\{[^}]*overflow-x:\s*auto/,
+  );
 });
 
 test("web playground CSS keeps elements with hidden attribute out of layout", () => {
@@ -93,6 +165,208 @@ test("web playground exposes a persistent theme toggle and a safe syntax highlig
   const app = readFileSync(new URL("../../web-playground/app.mjs", import.meta.url), "utf8");
   assert.match(app, /localStorage\.setItem\(THEME_STORAGE_KEY/);
   assert.match(app, /document\.createTextNode\(/);
+});
+
+test("web playground theme control is a sliding sun and moon switch", () => {
+  const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+  const button = html.match(/<button id="pg-theme"[\s\S]*?<\/button>/)?.[0] ?? "";
+
+  assert.match(button, /class="pg-theme-track"/);
+  assert.match(button, /class="pg-theme-thumb"/);
+  assert.match(button, /class="pg-theme-icon pg-theme-icon-sun"/);
+  assert.match(button, /class="pg-theme-icon pg-theme-icon-moon"/);
+  assert.doesNotMatch(button, /Tema: claro|Tema: escuro/);
+
+  const rule = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.notEqual(start, -1, `regra ${selector} deve existir`);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  assert.match(rule(".pg-theme-thumb"), /transition:[^}]*transform/);
+  assert.match(rule(':root[data-theme="dark"] .pg-theme-thumb'), /transform:\s*translateX/);
+  assert.match(rule(".pg-theme-icon-moon"), /display:\s*none/);
+  assert.match(rule(':root[data-theme="dark"] .pg-theme-icon-sun'), /display:\s*none/);
+  assert.match(rule(':root[data-theme="dark"] .pg-theme-icon-moon'), /display:\s*(block|grid|inline)/);
+
+  const reducedMotion = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reducedMotion, /\.pg-theme-thumb/);
+});
+
+test("theme switch keeps its icons while flipping theme state", async () => {
+  const h = createEditorHarness("theme-switch-icons");
+  try {
+    const button = h.get("pg-theme");
+    const sun = h.get("theme-sun-icon");
+    const moon = h.get("theme-moon-icon");
+    sun.textContent = "☀";
+    moon.textContent = "☾";
+    button.append(sun, moon);
+
+    await h.load();
+    assert.equal(button.textContent, "☀☾");
+    assert.equal(button.getAttribute("aria-label"), "Ativar tema escuro");
+    assert.equal(button.getAttribute("aria-pressed"), "false");
+
+    button.fire("click");
+    assert.equal(button.textContent, "☀☾");
+    assert.equal(button.getAttribute("aria-label"), "Ativar tema claro");
+    assert.equal(button.getAttribute("aria-pressed"), "true");
+    assert.equal(h.storage.get("pg-theme"), "dark");
+  } finally {
+    h.restore();
+  }
+});
+
+test("web playground tabs show a close icon and an add button", () => {
+  const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+
+  assert.match(html, /<button id="pg-add-tab"[^>]*aria-label="Nova aba"[^>]*>\s*\+\s*<\/button>/);
+
+  const rule = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.notEqual(start, -1, `regra ${selector} deve existir`);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  assert.match(rule(".pg-tab-item"), /display:\s*inline-flex/);
+  assert.match(rule(".pg-tab-item"), /align-items:\s*center/);
+  assert.match(rule('.pg-tab-item[data-selected="true"]'), /background/);
+  assert.match(rule(".pg-tab-close"), /color:\s*var\(--pg-muted\)/);
+  assert.match(rule(".pg-add-tab"), /min-width:\s*28px/);
+});
+
+test("plus button creates and activates a new tab", async () => {
+  const h = createEditorHarness("add-tab-button");
+  try {
+    await h.load();
+    const tabs = h.get("pg-tabs");
+    const before = h.findAll(tabs, (node) => node.dataset.tabId).length;
+
+    h.get("pg-add-tab").fire("click");
+
+    const after = h.findAll(tabs, (node) => node.dataset.tabId).length;
+    assert.equal(after, before + 1);
+    assert.match(h.get("pg-active-file").textContent, /sem-titulo-1\.fer/);
+  } finally {
+    h.restore();
+  }
+});
+
+test("web playground panel header exposes height controls", () => {
+  const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+
+  assert.match(html, /<div id="pg-bottom" class="pg-bottom">/);
+  assert.match(html, /<button id="pg-panel-smaller"[^>]*aria-label="Diminuir painel inferior"[^>]*>−<\/button>/);
+  assert.match(html, /<button id="pg-panel-larger"[^>]*aria-label="Aumentar painel inferior"[^>]*>\+<\/button>/);
+
+  const rule = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.notEqual(start, -1, `regra ${selector} deve existir`);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  assert.match(rule(".pg-panel-bar"), /display:\s*flex/);
+  assert.match(rule(".pg-panel-resize"), /gap:\s*2px/);
+  assert.match(rule(".pg-panel-resize-button"), /min-width:\s*24px/);
+});
+
+test("panel height controls grow and shrink the terminal area", async () => {
+  const h = createEditorHarness("panel-resize");
+  try {
+    await h.load();
+    const bottom = h.get("pg-bottom");
+    const smaller = h.get("pg-panel-smaller");
+    const larger = h.get("pg-panel-larger");
+
+    assert.equal(bottom.style.flexBasis, "252px");
+    larger.fire("click");
+    assert.equal(bottom.style.flexBasis, "276px");
+    smaller.fire("click");
+    assert.equal(bottom.style.flexBasis, "252px");
+    smaller.fire("click");
+    assert.equal(bottom.style.flexBasis, "228px");
+
+    for (let i = 0; i < 20; i += 1) larger.fire("click");
+    assert.equal(bottom.style.flexBasis, "480px");
+    assert.equal(larger.disabled, true);
+  } finally {
+    h.restore();
+  }
+});
+
+test("web playground sidebar sections expose collapse controls", () => {
+  const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+
+  for (const [key, listId] of [
+    ["file", "pg-file-list"],
+    ["example", "pg-example-list"],
+    ["lesson", "pg-lesson-list"],
+  ]) {
+    assert.match(
+      html,
+      new RegExp(`id="pg-section-${key}-toggle"[^>]*aria-expanded="true"[^>]*aria-controls="${listId}"`),
+    );
+    assert.match(html, new RegExp(`id="pg-section-${key}"[^>]*data-collapsed="false"`));
+  }
+
+  const rule = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.notEqual(start, -1, `regra ${selector} deve existir`);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  assert.match(rule(".pg-section-toggle"), /display:\s*flex/);
+  assert.match(rule('.pg-sidebar-section[data-collapsed="true"] .pg-section-chevron'), /rotate\(-90deg\)/);
+});
+
+test("sidebar section toggle hides and restores its list", async () => {
+  const h = createEditorHarness("sidebar-section-toggle");
+  try {
+    await h.load();
+    const toggle = h.get("pg-section-example-toggle");
+    const section = h.get("pg-section-example");
+    const list = h.get("pg-example-list");
+
+    toggle.fire("click");
+    assert.equal(list.hidden, true);
+    assert.equal(section.dataset.collapsed, "true");
+    assert.equal(toggle.getAttribute("aria-expanded"), "false");
+
+    toggle.fire("click");
+    assert.equal(list.hidden, false);
+    assert.equal(section.dataset.collapsed, "false");
+    assert.equal(toggle.getAttribute("aria-expanded"), "true");
+    assert.ok(h.findByDataset(list, "exampleId", "vetores"));
+  } finally {
+    h.restore();
+  }
+});
+
+test("web playground keeps the editor and terminal inside the viewport", () => {
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+  const rule = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.notEqual(start, -1, `regra ${selector} deve existir`);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  assert.match(rule("body"), /height:\s*100dvh/);
+  assert.match(rule("body"), /overflow:\s*hidden/);
+  assert.match(rule(".pg-app"), /height:\s*100dvh/);
+  assert.match(rule(".pg-app"), /overflow:\s*hidden/);
+  assert.match(rule(".pg-workspace"), /min-height:\s*0/);
+  assert.match(rule(".pg-sidebar"), /min-height:\s*0/);
+  assert.match(rule(".pg-sidebar"), /overflow:\s*auto/);
+  assert.match(rule(".pg-editor-area"), /min-height:\s*0/);
+
+  const shortViewport = css.slice(css.indexOf("@media (max-height: 560px)"));
+  assert.match(shortViewport, /\.pg-editor-wrap\s*\{[^}]*min-height:\s*88px/);
+  assert.match(shortViewport, /\.pg-bottom\s*\{[^}]*flex:\s*0 0 128px/);
 });
 
 test("playground runtime encodes/decodes UTF-8 across linear memory for validate/run", () => {
@@ -151,6 +425,7 @@ class FakeElement {
   children = [];
   dataset = {};
   className = "";
+  style = {};
   _text = null;
   value = "";
   hidden = false;
@@ -640,11 +915,12 @@ test("web playground terminal shows stdin history and literal stdout with the ac
       { kind: "output", text: "<script>x</script>" },
     ]);
 
-    const action = getElement("pg-action");
-    action.value = "validate";
-    action.fire("change");
+    const validate = getElement("pg-menu-edit-panel").children.find(
+      (node) => node.dataset?.action === "validate",
+    );
+    assert.ok(validate, "item Validar deve existir");
+    validate.fire("click");
     assert.match(getElement("pg-status-text").textContent, /válido/);
-    assert.equal(action.value, "");
   } finally {
     for (const [key, descriptor] of Object.entries(previous)) {
       const target = key === "instantiate" ? WebAssembly : globalThis;
@@ -665,6 +941,7 @@ class EditorFakeElement {
   disabled = false;
   className = "";
   placeholder = "";
+  style = {};
   scrollTop = 0;
   scrollLeft = 0;
   selectionStart = 0;
@@ -772,11 +1049,21 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
     revokeObjectURL: Object.getOwnPropertyDescriptor(URL, "revokeObjectURL"),
   };
 
+  const documentListeners = new Map();
   const documentFake = {
     documentElement: new EditorFakeElement("html"),
     body: new EditorFakeElement("body"),
     activeElement: null,
     getElementById: getElement,
+    addEventListener(type, fn) {
+      if (!documentListeners.has(type)) documentListeners.set(type, []);
+      documentListeners.get(type).push(fn);
+    },
+    fire(type, event = {}) {
+      for (const fn of documentListeners.get(type) ?? []) {
+        fn({ preventDefault() {}, stopPropagation() {}, ...event });
+      }
+    },
     createElement: (tag) => {
       const node = new EditorFakeElement(tag);
       created.push(node);
@@ -818,6 +1105,7 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
 
   return {
     get: getElement,
+    fireDocument: (type, event) => documentFake.fire(type, event),
     created,
     storage,
     runCalls,
@@ -841,6 +1129,94 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
     },
   };
 }
+
+test("playground menus expose real menus and keep actions reachable", async () => {
+  const h = createEditorHarness("menu-contract", { wasm: true });
+  try {
+    await h.load();
+    const trigger = h.get("pg-menu-edit");
+    const panel = h.get("pg-menu-edit-panel");
+
+    trigger.fire("click");
+    assert.equal(trigger.attributes.get("aria-expanded"), "true");
+    assert.equal(panel.hidden, false);
+
+    const validate = h.findByDataset(panel, "action", "validate");
+    assert.ok(validate, "item Validar deve existir");
+    validate.fire("click");
+    assert.equal(panel.hidden, true);
+    assert.equal(trigger.attributes.get("aria-expanded"), "false");
+    assert.match(h.get("pg-status-text").textContent, /válido/);
+
+    trigger.fire("click");
+    trigger.fire("keydown", { key: "Escape", preventDefault() {} });
+    assert.equal(panel.hidden, true);
+
+    const app = readFileSync(new URL("../../web-playground/app.mjs", import.meta.url), "utf8");
+    assert.doesNotMatch(app, /byId\("pg-action"\)/);
+  } finally {
+    h.restore();
+  }
+});
+
+test("playground menus work with HTMLCollection-style children", async () => {
+  const h = createEditorHarness("menu-htmlcollection", { wasm: true });
+  try {
+    await h.load();
+    const trigger = h.get("pg-menu-edit");
+    const panel = h.get("pg-menu-edit-panel");
+    const items = [...panel.children];
+    panel.children = Object.assign(
+      { length: items.length, item: (index) => items[index] ?? null },
+      items,
+    );
+
+    trigger.fire("click");
+    assert.equal(panel.hidden, false);
+    const validate = items.find((node) => node.dataset.action === "validate");
+    validate.fire("keydown", { key: "ArrowDown", preventDefault() {} });
+    validate.fire("click");
+    assert.match(h.get("pg-status-text").textContent, /válido/);
+  } finally {
+    h.restore();
+  }
+});
+
+test("playground menus answer ArrowDown, Tab and document Escape", async () => {
+  const h = createEditorHarness("menu-keyboard", { wasm: true });
+  try {
+    await h.load();
+    const trigger = h.get("pg-menu-edit");
+    const panel = h.get("pg-menu-edit-panel");
+
+    trigger.fire("keydown", { key: "ArrowDown", preventDefault() {} });
+    assert.equal(panel.hidden, false);
+    assert.equal(trigger.attributes.get("aria-expanded"), "true");
+
+    h.fireDocument("keydown", { key: "Tab" });
+    assert.equal(panel.hidden, true);
+    assert.equal(trigger.attributes.get("aria-expanded"), "false");
+
+    trigger.fire("click");
+    h.fireDocument("keydown", { key: "Escape" });
+    assert.equal(panel.hidden, true);
+    assert.equal(trigger.attributes.get("aria-expanded"), "false");
+  } finally {
+    h.restore();
+  }
+});
+
+test("playground keeps help reachable when WASM is unavailable", async () => {
+  const h = createEditorHarness("menu-wasm-off");
+  try {
+    await h.load();
+    assert.equal(h.get("pg-run").disabled, true);
+    assert.equal(h.get("pg-menu-file").disabled, true);
+    assert.equal(h.get("pg-menu-help").disabled, false);
+  } finally {
+    h.restore();
+  }
+});
 
 function setEditorSource(editor, source) {
   editor.value = source;
@@ -952,7 +1328,7 @@ test("playground save button downloads the active buffer and clears the dirty ma
     await new Promise((resolve) => setTimeout(resolve, 0));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    const anchors = h.created.filter((node) => node.tag === "a");
+    const anchors = h.created.filter((node) => node.tag === "a" && node.download);
     assert.equal(anchors.length, 1);
     assert.equal(anchors[0].download, "boas-vindas.fer");
     assert.match(h.get("pg-status-text").textContent, /baixado|salvo/i);

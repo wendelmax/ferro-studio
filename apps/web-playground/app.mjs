@@ -24,9 +24,13 @@ const lessonPromptEl = byId("pg-lesson-prompt");
 const lessonHintEl = byId("pg-lesson-hint");
 const lessonCheckButton = byId("pg-lesson-check");
 const newFileButton = byId("pg-new-file");
+const addTabButton = byId("pg-add-tab");
 const openFileButton = byId("pg-open-file");
 const saveFileButton = byId("pg-save-file");
 const panelTabsEl = byId("pg-panel-tabs");
+const bottomEl = byId("pg-bottom");
+const panelSmallerButton = byId("pg-panel-smaller");
+const panelLargerButton = byId("pg-panel-larger");
 const panelEls = {
   terminal: byId("pg-panel-terminal"),
   tela: byId("pg-panel-tela"),
@@ -42,7 +46,6 @@ const terminalBadgeEl = byId("pg-terminal-badge");
 const rustSectionEl = byId("pg-rust-section");
 const rustCodeEl = byId("pg-rust-code");
 const btnCopyRust = byId("pg-copy-rust");
-const actionSelect = byId("pg-action");
 const btnRun = byId("pg-run");
 
 let runtime = null;
@@ -79,7 +82,6 @@ function applyTheme(theme, persist = true) {
   const resolved = theme === "dark" ? "dark" : "light";
   const usingDark = resolved === "dark";
   document.documentElement.dataset.theme = resolved;
-  themeButton.textContent = usingDark ? "Tema: escuro" : "Tema: claro";
   themeButton.setAttribute("aria-label", usingDark ? "Ativar tema claro" : "Ativar tema escuro");
   themeButton.setAttribute("aria-pressed", String(usingDark));
   if (persist) {
@@ -319,7 +321,10 @@ function renderTerminal(stdin, stdout, diagnostics) {
 
 function setControlsEnabled(enabled) {
   btnRun.disabled = !enabled;
-  actionSelect.disabled = !enabled;
+  for (const key of ["file", "edit", "run", "view"]) {
+    const trigger = byId(`pg-menu-${key}`);
+    if (trigger) trigger.disabled = !enabled;
+  }
 }
 
 function activatePanel(name) {
@@ -361,6 +366,7 @@ function renderTabs() {
   for (const tab of tabs) {
     const item = document.createElement("div");
     item.className = "pg-tab-item";
+    item.dataset.selected = String(tab.id === activeTabId);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "pg-tab";
@@ -868,33 +874,286 @@ function runExportRust(announce = true) {
   }
 }
 
+const PANEL_HEIGHT_STEP = 24;
+const PANEL_HEIGHT_MIN = 120;
+const panelViewportHeight = () => {
+  const candidate = globalThis.window?.innerHeight;
+  return Number.isFinite(candidate) ? candidate : 900;
+};
+const panelHeightMax = () => Math.min(480, Math.max(PANEL_HEIGHT_MIN + 40, panelViewportHeight() - 280));
+
+function measuredPanelHeight() {
+  const rect = bottomEl?.getBoundingClientRect?.();
+  if (rect && Number.isFinite(rect.height) && rect.height > 0) return rect.height;
+  return Math.round(Math.min(260, Math.max(180, panelViewportHeight() * 0.28)));
+}
+
+let bottomHeight = measuredPanelHeight();
+
+function applyBottomHeight() {
+  if (!bottomEl?.style) return;
+  const max = panelHeightMax();
+  bottomHeight = Math.round(Math.min(max, Math.max(PANEL_HEIGHT_MIN, bottomHeight)));
+  bottomEl.style.flexBasis = `${bottomHeight}px`;
+  bottomEl.style.height = `${bottomHeight}px`;
+  if (panelSmallerButton) panelSmallerButton.disabled = bottomHeight <= PANEL_HEIGHT_MIN;
+  if (panelLargerButton) panelLargerButton.disabled = bottomHeight >= max;
+}
+
+panelSmallerButton?.addEventListener("click", () => {
+  bottomHeight -= PANEL_HEIGHT_STEP;
+  applyBottomHeight();
+});
+panelLargerButton?.addEventListener("click", () => {
+  bottomHeight += PANEL_HEIGHT_STEP;
+  applyBottomHeight();
+});
+
 renderPanelTabs();
+applyBottomHeight();
+
+for (const key of ["file", "example", "lesson"]) {
+  const section = byId(`pg-section-${key}`);
+  const toggle = byId(`pg-section-${key}-toggle`);
+  const list = byId(`${key === "lesson" ? "pg-lesson" : `pg-${key}`}-list`);
+  toggle?.addEventListener("click", () => {
+    const collapsed = section.dataset.collapsed !== "true";
+    section.dataset.collapsed = String(collapsed);
+    toggle.setAttribute("aria-expanded", String(!collapsed));
+    list.hidden = collapsed;
+  });
+}
+
 renderExampleList();
 renderLessonList();
 
 applyTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light", false);
-themeButton.addEventListener("click", () => {
+function toggleTheme() {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   applyTheme(next);
-});
+}
+themeButton.addEventListener("click", toggleTheme);
 syntaxSearchEl.addEventListener("input", () => renderSyntaxPanel(syntaxSearchEl.value));
 
 newFileButton.addEventListener("click", newFile);
+addTabButton.addEventListener("click", newFile);
 openFileButton.addEventListener("click", () => { void openFile(); });
 saveFileButton.addEventListener("click", () => { void saveFile(); });
 lessonCheckButton.addEventListener("click", checkCurrentLesson);
 btnRun.addEventListener("click", runActive);
-const ACTION_HANDLERS = {
+const ACTIONS = {
+  new: newFile,
+  open: () => { void openFile(); },
+  save: () => { void saveFile(); },
+  "download-ide": () => {},
   validate: runValidate,
   format: runFormat,
-  rust: () => runExportRust(),
+  "copy-rust": () => { void copyRust(); },
+  run: runActive,
+  "lesson-check": checkCurrentLesson,
+  "panel:terminal": () => activatePanel("terminal"),
+  "panel:tela": () => activatePanel("tela"),
+  "panel:rust": () => activatePanel("rust"),
+  "panel:syntax": () => activatePanel("syntax"),
+  theme: toggleTheme,
+  "focus-syntax": () => {
+    activatePanel("syntax");
+    syntaxSearchEl.focus?.();
+  },
+  "help-github": () => {},
 };
-actionSelect.addEventListener("change", () => {
-  const action = ACTION_HANDLERS[actionSelect.value];
-  actionSelect.value = "";
-  if (action) action();
-});
-btnCopyRust.addEventListener("click", async () => {
+
+const MENU_DEFINITIONS = [
+  {
+    key: "file",
+    items: [
+      { label: "Novo", action: "new" },
+      { label: "Abrir .fer…", action: "open" },
+      { label: "Salvar", action: "save" },
+      { label: "Baixar IDE desktop", action: "download-ide", href: "https://github.com/wendelmax/ferro-studio/releases" },
+    ],
+  },
+  {
+    key: "edit",
+    items: [
+      { label: "Validar", action: "validate" },
+      { label: "Formatar", action: "format" },
+      { label: "Copiar Rust", action: "copy-rust" },
+    ],
+  },
+  {
+    key: "run",
+    items: [
+      { label: "Executar", action: "run", shortcut: "Ctrl+Enter" },
+      { label: "Verificar lição", action: "lesson-check" },
+      { label: "Ver Rust", action: "panel:rust" },
+    ],
+  },
+  {
+    key: "view",
+    items: [
+      { label: "Terminal", action: "panel:terminal" },
+      { label: "Tela", action: "panel:tela" },
+      { label: "Rust gerado", action: "panel:rust" },
+      { label: "Referência de sintaxe", action: "panel:syntax" },
+      { label: "Alternar tema", action: "theme" },
+    ],
+  },
+  {
+    key: "help",
+    items: [
+      { label: "Referência de sintaxe", action: "focus-syntax" },
+      { label: "GitHub", action: "help-github", href: "https://github.com/wendelmax/ferro-studio" },
+    ],
+  },
+];
+
+const MENU_KEYS = MENU_DEFINITIONS.map((menu) => menu.key);
+const menuItems = (panel) => Array.from(panel.children ?? []);
+let openMenuKey = null;
+
+function populateMenus() {
+  for (const menu of MENU_DEFINITIONS) {
+    const panel = byId(`pg-menu-${menu.key}-panel`);
+    if (!panel) continue;
+    for (const entry of menu.items) {
+      const item = document.createElement(entry.href ? "a" : "button");
+      item.className = "pg-menu-item";
+      item.setAttribute("role", "menuitem");
+      item.setAttribute("data-action", entry.action);
+      item.dataset.action = entry.action;
+      item.textContent = entry.shortcut ? `${entry.label}\u2003${entry.shortcut}` : entry.label;
+      if (entry.href) {
+        item.setAttribute("href", entry.href);
+        item.setAttribute("target", "_blank");
+        item.setAttribute("rel", "noopener noreferrer");
+      } else {
+        item.setAttribute("type", "button");
+      }
+      panel.append(item);
+    }
+  }
+}
+
+function closeMenus() {
+  for (const key of MENU_KEYS) {
+    const trigger = byId(`pg-menu-${key}`);
+    const panel = byId(`pg-menu-${key}-panel`);
+    if (!trigger || !panel) continue;
+    panel.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+  }
+  openMenuKey = null;
+}
+
+function openMenu(key) {
+  closeMenus();
+  const trigger = byId(`pg-menu-${key}`);
+  const panel = byId(`pg-menu-${key}-panel`);
+  if (!trigger || !panel) return;
+  panel.hidden = false;
+  trigger.setAttribute("aria-expanded", "true");
+  openMenuKey = key;
+  const first = menuItems(panel).find((item) => typeof item.focus === "function");
+  first?.focus?.();
+}
+
+function setupMenus() {
+  MENU_KEYS.forEach((key, index) => {
+    const trigger = byId(`pg-menu-${key}`);
+    const panel = byId(`pg-menu-${key}-panel`);
+    if (!trigger || !panel) return;
+
+    trigger.addEventListener("click", () => {
+      if (openMenuKey === key) closeMenus();
+      else openMenu(key);
+    });
+    trigger.addEventListener("mouseenter", () => {
+      if (openMenuKey && openMenuKey !== key) openMenu(key);
+    });
+    trigger.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeMenus();
+        event.preventDefault?.();
+        return;
+      }
+      if (event.key === "ArrowDown") {
+        openMenu(key);
+        event.preventDefault?.();
+        return;
+      }
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        const delta = event.key === "ArrowRight" ? 1 : -1;
+        const next = (index + delta + MENU_KEYS.length) % MENU_KEYS.length;
+        openMenu(MENU_KEYS[next]);
+        event.preventDefault?.();
+      }
+    });
+
+    for (const item of menuItems(panel)) {
+      const actionName = item.dataset.action;
+      if (!actionName) continue;
+      item.addEventListener("click", (event) => {
+        const action = ACTIONS[actionName];
+        closeMenus();
+        trigger.focus?.();
+        if (action) {
+          if (!item.getAttribute?.("href")) event?.preventDefault?.();
+          action();
+        }
+      });
+      item.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          closeMenus();
+          trigger.focus?.();
+          event.preventDefault?.();
+          return;
+        }
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          const items = menuItems(panel).filter((node) => typeof node.focus === "function");
+          const at = items.indexOf(item);
+          const delta = event.key === "ArrowDown" ? 1 : -1;
+          items[(at + delta + items.length) % items.length]?.focus?.();
+          event.preventDefault?.();
+        }
+      });
+    }
+  });
+
+  if (typeof document.addEventListener === "function") {
+    document.addEventListener("click", (event) => {
+      if (!openMenuKey) return;
+      const target = event?.target;
+      const insideMenu = MENU_KEYS.some((key) => {
+        const trigger = byId(`pg-menu-${key}`);
+        const panel = byId(`pg-menu-${key}-panel`);
+        return trigger?.contains?.(target) || panel?.contains?.(target);
+      });
+      if (!insideMenu) closeMenus();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (openMenuKey && (event.key === "Escape" || event.key === "Tab")) {
+        const key = openMenuKey;
+        closeMenus();
+        if (event.key === "Escape") {
+          byId(`pg-menu-${key}`)?.focus?.();
+          event.preventDefault?.();
+        }
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && document.activeElement !== editorEl) {
+        event.preventDefault?.();
+        closeCompletions();
+        closeMenus();
+        runActive();
+      }
+    });
+  }
+}
+
+populateMenus();
+setupMenus();
+async function copyRust() {
   if (!rustCodeEl.textContent) return;
   try {
     await navigator.clipboard.writeText(rustCodeEl.textContent);
@@ -902,7 +1161,8 @@ btnCopyRust.addEventListener("click", async () => {
   } catch {
     setStatus("Não foi possível copiar automaticamente; selecione o código manualmente.", "error");
   }
-});
+}
+btnCopyRust.addEventListener("click", () => { void copyRust(); });
 
 editorEl.addEventListener("input", () => {
   commitEditorChange();
