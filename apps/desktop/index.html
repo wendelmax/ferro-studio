@@ -60,6 +60,7 @@
             <button id="workspace-refresh" title="Atualizar lista de arquivos do projeto" aria-label="Atualizar projeto" disabled>↻</button>
             <button id="workspace-export" title="Exportar arquivos do projeto localmente" aria-label="Exportar projeto" disabled>⇧</button>
             <button id="workspace-new-file" title="Novo arquivo .fer ou .rs" aria-label="Novo arquivo" disabled>＋</button>
+            <button id="workspace-new-screen" title="Nova tela: uma janela com desenho e código" aria-label="Nova tela" disabled><span data-icon="layout"></span></button>
             <button id="workspace-new-project" title="Novo projeto (Ctrl+Shift+N)" aria-label="Novo projeto"><span data-icon="folder-plus"></span></button>
             <button id="workspace-open-folder" title="Abrir outra pasta" aria-label="Abrir outra pasta"><span data-icon="folder"></span></button>
           </div>
@@ -448,6 +449,21 @@
         <div class="dialog-actions">
           <button id="workspace-create-submit" type="submit">Criar e abrir</button>
           <button id="workspace-create-cancel" type="button">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="screen-create-dialog" aria-labelledby="screen-create-title" aria-describedby="screen-create-description">
+      <h2 id="screen-create-title">Nova tela</h2>
+      <p id="screen-create-description">Cria a pasta <code>Nome.tela</code> com o desenho (<code>.design</code>) e o código (<code>.fer</code>) da janela.</p>
+      <form id="screen-create-form">
+        <label for="screen-create-name">Nome da tela</label>
+        <input id="screen-create-name" type="text" required maxlength="64" autocomplete="off" spellcheck="false" placeholder="ex.: TelaCadastro" aria-describedby="screen-create-error" />
+        <p id="screen-create-folder" class="screen-create-folder"></p>
+        <p id="screen-create-error" role="status" aria-live="polite" hidden></p>
+        <div class="dialog-actions">
+          <button id="screen-create-submit" type="submit">Criar e abrir</button>
+          <button id="screen-create-cancel" type="button">Cancelar</button>
         </div>
       </form>
     </dialog>

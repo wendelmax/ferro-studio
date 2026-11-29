@@ -971,6 +971,7 @@ mountIdeCommandShell({
     toggleUiPreview: () => $<HTMLButtonElement>("btn-ui-preview").click(),
     openFolder: () => $<HTMLButtonElement>("home-open-folder").click(),
     newProject: () => $<HTMLButtonElement>("home-new-project").click(),
+    newScreen: () => workspaceExplorer.newScreen(),
     toggleScreenCode: () => designer?.toggleCode(),
     newRustFile: () => newTab("fn main() {\n    \n}\n", null, undefined, undefined, undefined, "rust"),
     openExercises: () => $<HTMLButtonElement>("home-exercises").click(),

@@ -106,15 +106,22 @@ dialog h2 {
 /* Diálogos de workspace e Cargo */
 #workspace-create-dialog,
 #workspace-rename-dialog,
+#screen-create-dialog,
 #desktop-project-dialog {
   width: min(360px, calc(100% - 24px));
 }
 
 #workspace-create-form,
 #workspace-rename-form,
+#screen-create-form,
 #desktop-project-form {
   display: grid;
   gap: var(--space-2);
+}
+
+.screen-create-folder {
+  margin: 0;
+  color: var(--muted);
 }
 
 .project-kind {
@@ -159,6 +166,7 @@ dialog h2 {
 
 #workspace-create-error,
 #workspace-rename-error,
+#screen-create-error,
 #desktop-project-error {
   margin: 0;
   color: var(--error);

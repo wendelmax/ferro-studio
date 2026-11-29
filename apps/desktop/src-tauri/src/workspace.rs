@@ -139,6 +139,53 @@ mod tests {
     }
 
     #[test]
+    fn creates_a_screen_folder_with_design_and_code() {
+        let temp = TempDir::new();
+        let design = super::create_screen_in(&temp.0, " TelaCadastro ").unwrap();
+        assert!(design.ends_with("TelaCadastro.tela/TelaCadastro.design"));
+        let code = fs::read_to_string(temp.0.join("TelaCadastro.tela/TelaCadastro.fer")).unwrap();
+        assert!(code.contains("Código da tela TelaCadastro"), "{code}");
+        let again = super::create_screen_in(&temp.0, "TelaCadastro").unwrap_err();
+        assert!(again.contains("já tem a tela"), "{again}");
+        fs::write(temp.0.join("Solta.design"), "<Janela />").unwrap();
+        assert!(
+            super::create_screen_in(&temp.0, "Solta").is_err(),
+            "nem com a solta"
+        );
+        assert!(super::create_screen_in(&temp.0, "Tela Nova").is_err());
+        assert!(!temp.0.join("Tela Nova.tela").exists());
+    }
+
+    #[test]
+    fn converts_a_loose_screen_into_its_folder() {
+        let temp = TempDir::new();
+        fs::write(temp.0.join("Sobre.design"), "<Janela />").unwrap();
+        fs::write(temp.0.join("Sobre.fer"), "// sobre").unwrap();
+        let moves = super::convert_screen_in(&temp.0.join("Sobre.design")).unwrap();
+        assert_eq!(moves.len(), 2);
+        assert!(!temp.0.join("Sobre.design").exists());
+        assert_eq!(
+            fs::read_to_string(temp.0.join("Sobre.tela/Sobre.fer")).unwrap(),
+            "// sobre"
+        );
+        let twice = super::convert_screen_in(&temp.0.join("Sobre.tela/Sobre.design")).unwrap_err();
+        assert!(twice.contains("já está na pasta"), "{twice}");
+
+        fs::write(temp.0.join("Ajuda.design"), "<Janela />").unwrap();
+        super::convert_screen_in(&temp.0.join("Ajuda.design")).unwrap();
+        assert!(
+            temp.0.join("Ajuda.tela/Ajuda.fer").is_file(),
+            "cria o código"
+        );
+
+        fs::write(temp.0.join("Fim.design"), "<Janela />").unwrap();
+        fs::create_dir(temp.0.join("Fim.tela")).unwrap();
+        let taken = super::convert_screen_in(&temp.0.join("Fim.design")).unwrap_err();
+        assert!(taken.contains("Já existe a pasta"), "{taken}");
+        assert!(temp.0.join("Fim.design").is_file(), "não mexe na tela");
+    }
+
+    #[test]
     fn creates_a_program_project_that_runs() {
         let temp = TempDir::new();
         let folder = super::create_program_project_in(&temp.0, "Notas {da} turma").unwrap();
@@ -1920,6 +1967,137 @@ fn all_extensions() -> String {
     ferro_formatos::describe(&ferro_formatos::all_kinds())
 }
 
+/// Subpasta existente do workspace (`""` é a raiz), sem links simbólicos.
+fn checked_folder(root: &Path, folder: &str) -> Result<PathBuf, String> {
+    let root = fs::canonicalize(root)
+        .map_err(|_| "A pasta aberta não está mais disponível.".to_string())?;
+    let mut candidate = root.clone();
+    for segment in folder.split('/').filter(|segment| !segment.is_empty()) {
+        let path = Path::new(segment);
+        if !matches!(path.components().next(), Some(Component::Normal(_)))
+            || path.components().count() != 1
+        {
+            return Err("A pasta é inválida.".into());
+        }
+        candidate.push(segment);
+        let metadata = fs::symlink_metadata(&candidate)
+            .map_err(|_| "A pasta não está mais disponível.".to_string())?;
+        if metadata.file_type().is_symlink() || !metadata.is_dir() {
+            return Err("A pasta é inválida.".into());
+        }
+    }
+    Ok(candidate)
+}
+
+/// Cria a tela `name` na pasta `project`: `name.tela/` com o `.design` e o
+/// `.fer` (ADR 0018, Emenda 6). Devolve o caminho do `.design`.
+fn create_screen_in(project: &Path, name: &str) -> Result<PathBuf, String> {
+    let name = name.trim();
+    let files = ferro_tela::project::screen_template(name, name)?;
+    if ferro_tela::project::find_screen(project, name).is_some() {
+        return Err(format!("O projeto já tem a tela `{name}`."));
+    }
+    let folder = project.join(ferro_tela::project::screen_folder(name));
+    fs::create_dir(&folder).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::AlreadyExists {
+            format!("Já existe a pasta `{name}.tela`.")
+        } else {
+            format!("Não foi possível criar a pasta da tela: {error}")
+        }
+    })?;
+    let written = files.iter().try_for_each(|file| {
+        use std::io::Write as _;
+        fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(project.join(&file.path))?
+            .write_all(file.content.as_bytes())
+    });
+    if let Err(error) = written {
+        let _ = fs::remove_dir_all(&folder);
+        return Err(format!(
+            "Não foi possível criar os arquivos da tela: {error}"
+        ));
+    }
+    Ok(project.join(&files[0].path))
+}
+
+/// Põe uma tela solta (`Nome.design` com o `Nome.fer` ao lado) na pasta
+/// `Nome.tela`. Sem `.fer`, cria o código da tela. Devolve os arquivos
+/// movidos, de onde para onde, já com o `.design` primeiro.
+fn convert_screen_in(design: &Path) -> Result<Vec<(PathBuf, PathBuf)>, String> {
+    let name = design
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .ok_or_else(|| "O nome da tela é inválido.".to_string())?;
+    ferro_tela::project::validate_screen_name(name)?;
+    let project = design
+        .parent()
+        .ok_or_else(|| "A tela não está numa pasta.".to_string())?;
+    if ferro_tela::project::project_folder_of(design) != project {
+        return Err(format!("A tela `{name}` já está na pasta `{name}.tela`."));
+    }
+    let folder = project.join(ferro_tela::project::screen_folder(name));
+    fs::create_dir(&folder).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::AlreadyExists {
+            format!("Já existe a pasta `{name}.tela`; mova ou apague a outra antes de converter.")
+        } else {
+            format!("Não foi possível criar a pasta da tela: {error}")
+        }
+    })?;
+    let code = design.with_extension("fer");
+    let mut moves = vec![(
+        design.to_path_buf(),
+        folder.join(format!("{name}.{}", ferro_tela::FILE_EXTENSION)),
+    )];
+    if code.is_file() {
+        moves.push((code, folder.join(format!("{name}.fer"))));
+    }
+    let mut done: Vec<&(PathBuf, PathBuf)> = Vec::new();
+    for pair in &moves {
+        if let Err(error) = fs::rename(&pair.0, &pair.1) {
+            for (from, to) in done.iter().rev() {
+                let _ = fs::rename(to, from);
+            }
+            let _ = fs::remove_dir(&folder);
+            return Err(format!(
+                "Não foi possível mover {}: {error}",
+                pair.0.display()
+            ));
+        }
+        done.push(pair);
+    }
+    if moves.len() == 1 {
+        let code = folder.join(format!("{name}.fer"));
+        if let Err(error) = fs::write(&code, ferro_tela::project::code_behind_template(name)) {
+            eprintln!("Não foi possível criar {}: {error}", code.display());
+        }
+    }
+    Ok(moves)
+}
+
+fn listing_of(workspace_id: String, root: &Path) -> Result<WorkspaceListing, String> {
+    Ok(WorkspaceListing {
+        id: workspace_id,
+        name: root
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("Projeto")
+            .to_string(),
+        preference_key: workspace_preference_key(root),
+        entries: list_entries(root)?,
+    })
+}
+
+fn file_path_of(root: &Path, path: &Path) -> Result<WorkspaceFilePath, String> {
+    Ok(WorkspaceFilePath {
+        path: path.to_str().map(str::to_string).ok_or_else(|| {
+            "O caminho do arquivo não pode ser representado nesta interface.".to_string()
+        })?,
+        relative_path: relative_path(root, path)?,
+    })
+}
+
 fn relative_path(root: &Path, path: &Path) -> Result<String, String> {
     let relative = path
         .strip_prefix(root)
@@ -2660,6 +2838,70 @@ pub fn workspace_create_file(
         name,
         preference_key: workspace_preference_key(&root),
         entries,
+    })
+}
+
+/// Tela criada ou convertida: a listagem nova e os arquivos que mudaram de
+/// lugar (para as abas abertas acompanharem).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceScreenResult {
+    listing: WorkspaceListing,
+    /// O `.design` da tela, relativo ao workspace.
+    design_path: String,
+    moved: Vec<WorkspaceMovedFile>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceMovedFile {
+    from: String,
+    to: WorkspaceFilePath,
+}
+
+/// *Nova tela*: cria `Nome.tela/` na pasta `folder` do workspace.
+#[tauri::command]
+pub fn workspace_create_screen(
+    workspace_id: String,
+    folder: Option<String>,
+    name: String,
+    session: State<'_, WorkspaceSession>,
+) -> Result<WorkspaceScreenResult, String> {
+    let root = fs::canonicalize(session.root(&workspace_id)?)
+        .map_err(|_| "A pasta aberta não está mais disponível.".to_string())?;
+    let project = checked_folder(&root, folder.as_deref().unwrap_or(""))?;
+    let design = create_screen_in(&project, &name)?;
+    Ok(WorkspaceScreenResult {
+        design_path: relative_path(&root, &design)?,
+        listing: listing_of(workspace_id, &root)?,
+        moved: Vec::new(),
+    })
+}
+
+/// Converte uma tela solta para a pasta `Nome.tela` (Emenda 6).
+#[tauri::command]
+pub fn workspace_convert_screen(
+    workspace_id: String,
+    design_path: String,
+    session: State<'_, WorkspaceSession>,
+) -> Result<WorkspaceScreenResult, String> {
+    let root = fs::canonicalize(session.root(&workspace_id)?)
+        .map_err(|_| "A pasta aberta não está mais disponível.".to_string())?;
+    let design = checked_file(&root, Path::new(&design_path), false)?;
+    let moves = convert_screen_in(&design)?;
+    let moved = moves
+        .iter()
+        .map(|(from, to)| {
+            Ok(WorkspaceMovedFile {
+                from: relative_path(&root, from)?,
+                to: file_path_of(&root, to)?,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok(WorkspaceScreenResult {
+        design_path: moved[0].to.relative_path.clone(),
+        listing: listing_of(workspace_id, &root)?,
+        moved,
     })
 }
 

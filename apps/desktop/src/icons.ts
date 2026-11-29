@@ -49,6 +49,11 @@ const SVG_ICONS: Readonly<Record<string, readonly SvgPrimitive[]>> = {
   folder: [
     p("M3 7a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.6.8L12.6 8H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"),
   ],
+  layout: [
+    rect("3", "4", "18", "16", "2"),
+    line("3", "9", "21", "9"),
+    line("9", "9", "9", "20"),
+  ],
   "folder-plus": [
     p("M3 7a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.6.8L12.6 8H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"),
     line("12", "11", "12", "17"),

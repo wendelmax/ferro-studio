@@ -991,6 +991,8 @@ pub fn run_app() {
             write_file,
             workspace::workspace_open,
             workspace::workspace_create_desktop_project,
+            workspace::workspace_create_screen,
+            workspace::workspace_convert_screen,
             workspace::workspace_refresh,
             workspace::workspace_cargo_project_available,
             workspace::workspace_read_file,
