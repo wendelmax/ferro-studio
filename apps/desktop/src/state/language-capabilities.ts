@@ -17,9 +17,14 @@ export interface LanguageControlState {
   libraryNames: string[];
 }
 
+/**
+ * `screen` diz se a aba é uma tela (o `.design` ou o `.fer` dela): a tela
+ * executa e exporta pelos mesmos botões da barra de título que um programa.
+ */
 export function deriveLanguageControls(
   tab: Pick<Tab, "language" | "workspaceId" | "workspacePath" | "cargoProject" | "symbols">,
   state: LanguageControlState,
+  screen = false,
 ) {
   const ferro = tab.language === "ferro-rust";
   const rustFile = tab.language === "rust";
@@ -27,7 +32,10 @@ export function deriveLanguageControls(
   const buttons = Object.fromEntries(LANGUAGE_BUTTON_IDS.map((id) => {
     const isRun = id === "btn-run";
     const cargoDetectionPending = rustFile && Boolean(tab.workspaceId && tab.workspacePath) && tab.cargoProject === undefined;
-    const runtimeUnavailable = isRun
+    const screenDebug = screen && id === "btn-debug";
+    const runtimeUnavailable = screen
+      ? screenDebug
+      : isRun
       ? !canRunSource(tab.language, state.rustcAvailable) || cargoDetectionPending || (rustFile && tab.cargoProject === true && state.cargoAvailable === false)
       : !canDebugSource(tab.language);
     const stateDisabled = id === "btn-debug-pause"
@@ -35,7 +43,11 @@ export function deriveLanguageControls(
       : id === "btn-run" || id === "btn-debug"
         ? state.busy && state.paused === null
         : state.paused === null;
-    const unavailableReason = markupFile
+    const unavailableReason = screenDebug
+      ? "A tela executa numa janela própria; a depuração passo a passo vale para programas."
+      : screen
+      ? ""
+      : markupFile
       ? "Arquivos de marcação descrevem a tela; ela executa pelo projeto desktop."
       : cargoDetectionPending
       ? "Verificando se este arquivo pertence a um projeto Cargo."
@@ -47,6 +59,7 @@ export function deriveLanguageControls(
             ? "Depuração Rust ainda não está disponível."
             : "";
     const title = unavailableReason
+      || (screen && isRun ? "Executar a tela numa janela própria (Shift+F6)" : "")
       || (ferro && isRun ? "Executar na VM do Ferro (Shift+F6)" : "")
       || (rustFile && isRun && tab.cargoProject === true ? "Compilar e executar o projeto Cargo (scripts e dependências executam localmente)" : "")
       || (rustFile && isRun ? "Compilar e executar Rust 2021 com rustc (execução sem sandbox)" : "")
@@ -54,6 +67,13 @@ export function deriveLanguageControls(
       || "";
     return [id, { disabled: runtimeUnavailable || stateDisabled, title, description: unavailableReason }];
   }));
+  const exportControl = screen
+    ? { disabled: state.busy, title: "Exportar a tela como projeto Rust (Cargo) com a interface em Slint (Ctrl+Shift+B)" }
+    : ferro
+      ? { disabled: state.busy, title: "Exportar o programa como projeto Rust (Cargo) (Ctrl+Shift+B)" }
+      : rustFile
+        ? { disabled: true, title: "Este arquivo já é Rust; use Salvar." }
+        : { disabled: true, title: "Abra um programa ou uma tela para exportar." };
   const argumentsControl = {
     disabled: !rustFile,
     title: markupFile
@@ -95,5 +115,5 @@ const FERRO_LIBRARY_NAMES: ReadonlySet<string> = new Set(FERRO_STDLIB_MODULES);
         : "",
   };
 
-  return { buttons, arguments: argumentsControl, format, libraries, symbolActions };
+  return { buttons, export: exportControl, arguments: argumentsControl, format, libraries, symbolActions };
 }

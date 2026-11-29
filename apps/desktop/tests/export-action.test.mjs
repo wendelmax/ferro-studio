@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createExportAction, packageNameFor } from "../src/run/export-action.ts";
+
+function fixture(tab, generated = { code: "fn main() {}", diagnostic: null }) {
+  const calls = [];
+  const status = [];
+  const run = createExportAction({
+    activeTab: () => tab,
+    currentSource: () => "programa {}",
+    screen: {
+      handles: (t) => t.screen === true,
+      exportCargo: async (t) => { calls.push(["screen", t.path]); },
+    },
+    exportFerroRust: async (source) => { calls.push(["ferro", source]); return generated; },
+    exportCargoProject: async (name, code) => { calls.push(["cargo", name, code]); return { packageName: name, projectDir: "/x" }; },
+    setStatus: (message, kind) => status.push([message, kind]),
+  });
+  return { run, calls, status };
+}
+
+test("a screen exports through the screen exporter", async () => {
+  const f = fixture({ language: "markup", path: "/p/Tela.tela/Tela.design", screen: true });
+  await f.run();
+  assert.deepEqual(f.calls, [["screen", "/p/Tela.tela/Tela.design"]]);
+});
+
+test("a Ferro program exports the generated Rust as a Cargo project", async () => {
+  const f = fixture({ language: "ferro-rust", path: "/p/ola.fer" });
+  await f.run();
+  assert.deepEqual(f.calls, [["ferro", "programa {}"], ["cargo", "ola", "fn main() {}"]]);
+  assert.equal(f.status[0][1], "ok");
+});
+
+test("a program with errors is not exported", async () => {
+  const f = fixture({ language: "ferro-rust", path: "/p/ola.fer" }, { code: null, diagnostic: { message: "falta }" } });
+  await f.run();
+  assert.equal(f.calls.length, 1);
+  assert.match(f.status[0][0], /falta \}/);
+  assert.equal(f.status[0][1], "error");
+});
+
+test("Rust files are not exported", async () => {
+  const f = fixture({ language: "rust", path: "/p/main.rs" });
+  await f.run();
+  assert.deepEqual(f.calls, []);
+});
+
+test("package names drop the extension", () => {
+  assert.equal(packageNameFor({ path: "C:\\\\a\\\\soma.fer" }), "soma");
+  assert.equal(packageNameFor({ path: null, exampleName: "Contador" }), "Contador");
+  assert.equal(packageNameFor({ path: null }), "programa_ferro");
+});

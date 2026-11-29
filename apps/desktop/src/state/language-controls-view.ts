@@ -13,6 +13,8 @@ export interface LanguageControlsViewDependencies {
   formatButton: () => Button;
   libraryButtons: () => ReadonlyMap<string, Button>;
   state: () => Omit<LanguageControlState, "defaultTitles" | "libraryNames">;
+  /** A aba é uma tela (`.design` ou o `.fer` dela). */
+  isScreen?: (tab: Tab) => boolean;
 }
 
 /** Applies language-specific availability and descriptions to the shell controls. */
@@ -30,7 +32,7 @@ export function createLanguageControlsView(dependencies: LanguageControlsViewDep
       ...dependencies.state(),
       defaultTitles,
       libraryNames: [...libraries.keys()],
-    });
+    }, dependencies.isScreen?.(tab) ?? false);
 
     for (const id of LANGUAGE_BUTTON_IDS) {
       const button = dependencies.button(id);
@@ -38,6 +40,10 @@ export function createLanguageControlsView(dependencies: LanguageControlsViewDep
       button.title = controls.buttons[id].title;
       button.setAttribute("aria-description", controls.buttons[id].description);
     }
+
+    const exportButton = dependencies.button("btn-export");
+    exportButton.disabled = controls.export.disabled;
+    exportButton.title = controls.export.title;
 
     const args = dependencies.argumentsInput();
     args.disabled = controls.arguments.disabled;

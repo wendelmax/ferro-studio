@@ -115,6 +115,11 @@ const SVG_ICONS: Readonly<Record<string, readonly SvgPrimitive[]>> = {
     p("M5 6.5L13 12 5 17.5z"),
     line("17", "6", "17", "18"),
   ],
+  package: [
+    p("M21 8l-9-5-9 5v8l9 5 9-5z"),
+    p("M3 8l9 5 9-5"),
+    line("12", "13", "12", "21"),
+  ],
   square: [
     rect("6", "6", "12", "12", "2", { fill: "currentColor" }),
   ],

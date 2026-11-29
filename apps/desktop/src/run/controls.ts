@@ -5,6 +5,8 @@ export interface RunControlsDependencies {
   canRun: (language: SourceLanguage, rustcAvailable: boolean | null) => boolean;
   canDebug: (language: SourceLanguage) => boolean;
   canPause?: () => boolean;
+  /** A aba ativa é uma tela: executa numa janela própria e não depura. */
+  isScreen?: () => boolean;
   rustcAvailable: () => boolean | null;
   runId: () => number | null;
   paused: () => { variables: unknown[] } | null;
@@ -19,8 +21,9 @@ export interface RunControlsDependencies {
 export function createRunControls(dependencies: RunControlsDependencies) {
   function setRunning(running: boolean) {
     const language = dependencies.activeLanguage();
-    const canRun = language !== undefined && dependencies.canRun(language, dependencies.rustcAvailable());
-    const canDebug = language !== undefined && dependencies.canDebug(language);
+    const screen = dependencies.isScreen?.() ?? false;
+    const canRun = screen || (language !== undefined && dependencies.canRun(language, dependencies.rustcAvailable()));
+    const canDebug = !screen && language !== undefined && dependencies.canDebug(language);
     const canPause = dependencies.canPause ? dependencies.canPause() : true;
     const paused = dependencies.paused();
     const isBusy = running && paused === null;

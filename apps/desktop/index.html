@@ -16,6 +16,7 @@
         <button id="btn-run" class="titlebar-run-btn" data-testid="run" title="Executar na VM do Ferro (Shift+F6)" aria-label="Executar"><span data-icon="play"></span><span>Executar</span></button>
         <button id="btn-debug" class="titlebar-action-btn" data-testid="debug" title="Executar passo a passo (Shift+F5)" aria-label="Depurar"><span data-icon="step-forward"></span><span>Depurar</span></button>
         <button id="btn-stop" class="titlebar-action-btn titlebar-stop-btn" data-testid="stop" title="Interromper a execução ou depuração (Shift+F7)" aria-label="Interromper" disabled><span data-icon="square"></span><span>Parar</span></button>
+        <button id="btn-export" class="titlebar-action-btn" data-testid="export" title="Exportar como projeto Rust (Cargo) (Ctrl+Shift+B)" aria-label="Exportar" disabled><span data-icon="package"></span><span>Exportar</span></button>
         <span class="titlebar-divider" aria-hidden="true"></span>
         <button id="btn-rust" class="titlebar-pill-btn" title="Comparar e exportar este programa para Rust" aria-label="Ver tradução para Rust" aria-pressed="false">Rust</button>
         <button id="btn-ui-preview" class="titlebar-pill-btn" title="Prévia da tela: abre o designer do .design aberto" aria-label="Prévia da tela" aria-pressed="false">Tela</button>
@@ -141,9 +142,6 @@
             <button id="design-view-text" type="button" aria-pressed="true" title="Só a marcação (pseudo-XAML)">Marcação</button>
             <button id="design-view-code" type="button" disabled>Código</button>
             <span class="design-toolbar-separator" aria-hidden="true"></span>
-            <button id="design-run" type="button" title="Executar a tela numa janela própria (Shift+F6)">Executar</button>
-            <button id="design-export" type="button" title="Exportar a tela como projeto Rust (Cargo) com a interface em Slint">Exportar Rust</button>
-            <span class="design-toolbar-separator" aria-hidden="true"></span>
             <button id="design-undo" type="button" title="Desfazer (Ctrl+Z)">Desfazer</button>
             <button id="design-redo" type="button" title="Refazer (Ctrl+Y)">Refazer</button>
             <span id="design-status" class="design-status" role="status" aria-live="polite"></span>
@@ -166,7 +164,6 @@
                 <div>
                   <button id="rust-copy" disabled>Copiar</button>
                   <button id="rust-save" disabled>Salvar .rs</button>
-                  <button id="rust-export-cargo" title="Exportar projeto Cargo completo (Cargo.toml + src/main.rs)" disabled>Exportar Cargo</button>
                   <button id="rust-diff-toggle" aria-pressed="false" disabled>Mostrar diferenças</button>
                   <button id="rust-detach" disabled>Desvincular e editar</button>
                   <button id="rust-close" aria-label="Fechar prévia Rust">×</button>

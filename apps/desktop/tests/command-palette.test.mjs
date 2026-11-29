@@ -22,7 +22,7 @@ test("builds palette capabilities from the active tab and current execution stat
 
   assert.deepEqual(context, {
     language: "rust", cargoProject: true, cargoAvailable: true, canRunAsRust: false,
-    runActive: true, paused: true, ferroRunPending: false,
+    runActive: true, paused: true, ferroRunPending: false, screen: false,
   });
 });
 
@@ -37,7 +37,7 @@ test("empty palette context does not advertise a language or Cargo project", () 
     canRunAsRust: () => true,
   }), {
     language: null, cargoProject: false, cargoAvailable: true, canRunAsRust: false,
-    runActive: false, paused: false, ferroRunPending: false,
+    runActive: false, paused: false, ferroRunPending: false, screen: false,
   });
 });
 
@@ -142,4 +142,15 @@ test("markup tabs hide run, debug and FERRO symbol commands but keep formatting"
   }
   assert.equal(isPaletteCommandAvailable("Formatar código-fonte", context), true);
   assert.equal(isPaletteCommandAvailable("Executar como Rust", context), false);
+});
+
+test("a screen offers run and export in the palette but no debugging", () => {
+  const context = {
+    language: "markup", cargoProject: false, cargoAvailable: false, canRunAsRust: false,
+    runActive: false, paused: false, ferroRunPending: false, screen: true,
+  };
+  assert.equal(isPaletteCommandAvailable("Executar", context), true);
+  assert.equal(isPaletteCommandAvailable("Exportar para Rust (Cargo)", context), true);
+  assert.equal(isPaletteCommandAvailable("Depurar", context), false);
+  assert.equal(isPaletteCommandAvailable("Exportar para Rust (Cargo)", { ...context, screen: false }), false);
 });
