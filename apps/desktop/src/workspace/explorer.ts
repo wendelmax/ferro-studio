@@ -141,9 +141,11 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         button.title = screen.code
           ? `Tela ${screen.name}: ${screen.design.name} (desenho) e ${screen.code.name} (código)`
           : `Tela ${screen.name}: ${screen.design.name} (desenho); o código é criado no primeiro evento`;
+        if (screen.folder) button.title += ` · pasta ${screen.folder.split("/").pop()}`;
         button.onclick = () => {
           selectedWorkspacePath = screen.design.path;
-          const parents = workspaceParentFolders(screen.design.path);
+          // Arquivos novos vão para a pasta do projeto, não para dentro da pasta da tela.
+          const parents = workspaceParentFolders(screen.folder ?? screen.design.path);
           selectedWorkspaceFolder = parents.length ? parents[parents.length - 1] : null;
           expandedWorkspaceFolders.add(screen.path);
           renderWorkspaceExplorer();

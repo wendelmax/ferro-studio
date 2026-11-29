@@ -9,6 +9,7 @@
 //! ```
 
 use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 
 use ferro_hir::{Diagnostic, Span};
 
@@ -21,6 +22,9 @@ pub const MANIFEST_EXTENSION: &str = ferro_formatos::extension(ferro_formatos::K
 pub const RESOURCES_DIR: &str = "recursos";
 /// Nome da janela criada pelo modelo.
 pub const DEFAULT_WINDOW: &str = "JanelaPrincipal";
+/// Extensão da pasta de uma tela (Emenda 6): `JanelaPrincipal.tela/` guarda
+/// `JanelaPrincipal.design` e `JanelaPrincipal.fer`.
+pub const SCREEN_FOLDER_EXTENSION: &str = "tela";
 /// Tamanho máximo do nome do projeto, em caracteres.
 pub const MAX_NAME_CHARS: usize = 64;
 
@@ -285,17 +289,26 @@ fn check_name(attribute: &Attribute, diagnostics: &mut Vec<Diagnostic>) -> Optio
     }
 }
 
-/// Confere se `<JanelaInicial>.design` está entre os arquivos `.design` da
-/// pasta do projeto (nomes de arquivo, com extensão).
+/// Confere se a tela `JanelaInicial` está entre os `.design` do projeto
+/// (caminhos relativos à pasta do projeto, como `JanelaPrincipal.design` ou
+/// `JanelaPrincipal.tela/JanelaPrincipal.design`).
 pub fn check_start_window(manifest: &Manifest, design_files: &[&str]) -> Option<Diagnostic> {
-    let expected = format!("{}.{}", manifest.start_window, crate::FILE_EXTENSION);
-    if design_files.contains(&expected.as_str()) {
+    let start = manifest.start_window.as_str();
+    let found = design_files.iter().any(|path| {
+        let path = Path::new(path);
+        path.extension()
+            .is_some_and(|ext| ext == crate::FILE_EXTENSION)
+            && path.file_stem().is_some_and(|stem| stem == start)
+    });
+    if found {
         return None;
     }
     Some(
         Diagnostic::error(
             "projeto.missing-start-window",
-            format!("A janela inicial `{expected}` não existe na pasta do projeto"),
+            format!(
+                "A janela inicial `{start}` não existe na pasta do projeto (`{start}.{SCREEN_FOLDER_EXTENSION}`)"
+            ),
             manifest.start_window_span,
         )
         .with_help("Crie a tela ou escolha em `JanelaInicial` uma tela que já exista."),
@@ -403,11 +416,11 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[ExampleProject {
     description: "Um botão que soma 1 e um rótulo que mostra a contagem com {dados.contagem}.",
     files: &[
         (
-            "JanelaPrincipal.design",
+            "JanelaPrincipal.tela/JanelaPrincipal.design",
             include_str!("../assets/exemplos/contador/JanelaPrincipal.design"),
         ),
         (
-            "JanelaPrincipal.fer",
+            "JanelaPrincipal.tela/JanelaPrincipal.fer",
             include_str!("../assets/exemplos/contador/JanelaPrincipal.fer"),
         ),
     ],
@@ -441,16 +454,17 @@ pub fn example_template(id: &str, name: &str) -> Result<Template, String> {
     }));
     Ok(Template {
         files,
-        directories: vec![RESOURCES_DIR.to_owned()],
+        directories: vec![
+            RESOURCES_DIR.to_owned(),
+            screen_folder(DEFAULT_WINDOW).to_owned(),
+        ],
     })
 }
 
 /// Monta o modelo *Aplicativo Desktop FERRO* para um projeto com este nome.
 ///
-/// O modelo cria o manifesto, a tela inicial e a pasta de recursos. O
-/// code-behind `.fer` não é criado: uma tela sem `.fer` é uma tela sem
-/// comportamento, e o designer cria o arquivo no primeiro duplo clique num
-/// controle (ADR 0018, Emenda 2).
+/// O modelo cria o manifesto, a pasta de recursos e a tela inicial na pasta
+/// `JanelaPrincipal.tela`, com o desenho e o código (ADR 0018, Emenda 6).
 pub fn desktop_template(name: &str) -> Result<Template, String> {
     validate_project_name(name)?;
     let name = name.trim();
@@ -458,29 +472,155 @@ pub fn desktop_template(name: &str) -> Result<Template, String> {
         "<Projeto Nome=\"{}\" Versao=\"0.1.0\" JanelaInicial=\"{DEFAULT_WINDOW}\" />\n",
         escape(name, false)
     );
-    let design = format!(
-        "<Janela Nome=\"{DEFAULT_WINDOW}\" Titulo=\"{}\" Largura=\"400\" Altura=\"300\">\n\
-         <!-- Arraste controles da caixa de ferramentas para a janela. -->\n\
-         <Rotulo Nome=\"lblBoasVindas\" X=\"16\" Y=\"16\" Texto=\"Olá! Esta é a sua primeira tela.\" />\n\
-         </Janela>\n",
-        escape(name, true)
-    );
     let canonical = |source: String| {
         crate::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
     };
+    let mut files = vec![TemplateFile {
+        path: format!("{}.{MANIFEST_EXTENSION}", file_stem(name)),
+        content: canonical(manifest)?,
+    }];
+    files.extend(screen_template(DEFAULT_WINDOW, name)?);
     Ok(Template {
-        files: vec![
-            TemplateFile {
-                path: format!("{}.{MANIFEST_EXTENSION}", file_stem(name)),
-                content: canonical(manifest)?,
-            },
-            TemplateFile {
-                path: format!("{DEFAULT_WINDOW}.{}", crate::FILE_EXTENSION),
-                content: canonical(design)?,
-            },
+        files,
+        directories: vec![
+            RESOURCES_DIR.to_owned(),
+            screen_folder(DEFAULT_WINDOW).to_owned(),
         ],
-        directories: vec![RESOURCES_DIR.to_owned()],
     })
+}
+
+/// Nome da pasta de uma tela: `JanelaPrincipal` → `JanelaPrincipal.tela`.
+pub fn screen_folder(name: &str) -> String {
+    format!("{name}.{SCREEN_FOLDER_EXTENSION}")
+}
+
+/// Nome da tela de uma pasta `Nome.tela`; `None` para outras pastas.
+pub fn screen_of_folder(folder: &str) -> Option<&str> {
+    folder
+        .strip_suffix(SCREEN_FOLDER_EXTENSION)?
+        .strip_suffix('.')
+        .filter(|name| !name.is_empty())
+}
+
+/// Uma tela nova, relativa à pasta do projeto: `Nome.tela/Nome.design` com
+/// uma janela vazia e `Nome.tela/Nome.fer` com o cabeçalho do código.
+/// `title` é o título da janela, guardado como texto.
+pub fn screen_template(name: &str, title: &str) -> Result<Vec<TemplateFile>, String> {
+    validate_screen_name(name)?;
+    let design = format!(
+        "<Janela Nome=\"{name}\" Titulo=\"{}\" Largura=\"400\" Altura=\"300\">\n\
+         <!-- Arraste controles da caixa de ferramentas para a janela. -->\n\
+         <Rotulo Nome=\"lblBoasVindas\" X=\"16\" Y=\"16\" Texto=\"Olá! Esta é a sua primeira tela.\" />\n\
+         </Janela>\n",
+        escape(title, true)
+    );
+    let design =
+        crate::format_source(&design).map_err(|d| format!("modelo inválido: {}", d.message))?;
+    let folder = screen_folder(name);
+    Ok(vec![
+        TemplateFile {
+            path: format!("{folder}/{name}.{}", crate::FILE_EXTENSION),
+            content: design,
+        },
+        TemplateFile {
+            path: format!("{folder}/{name}.fer"),
+            content: code_behind_template(name),
+        },
+    ])
+}
+
+/// Nome de tela: começa com letra e tem só letras, dígitos e `_`, porque vira
+/// o nome do registro da janela no código.
+pub fn validate_screen_name(name: &str) -> Result<(), String> {
+    let mut chars = name.chars();
+    let starts = chars.next().is_some_and(char::is_alphabetic);
+    if !starts || !chars.all(|c| c.is_alphanumeric() || c == '_') {
+        return Err(format!(
+            "`{name}` não serve de nome de tela: use letras, dígitos e `_`, começando com letra (ex.: TelaPrincipal)."
+        ));
+    }
+    Ok(())
+}
+
+/// Cabeçalho do code-behind de uma tela nova, igual ao que o designer cria.
+pub fn code_behind_template(window: &str) -> String {
+    format!(
+        "// Código da tela {window}. Cada evento ligado na tela chama uma função\n\
+         // que recebe a janela e devolve a janela atualizada.\n"
+    )
+}
+
+/// Os arquivos de uma tela no disco.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScreenFiles {
+    pub name: String,
+    pub design: PathBuf,
+    /// O `.fer` da tela, que pode ainda não existir.
+    pub code: PathBuf,
+}
+
+/// Pasta do projeto de um `.design`: a pasta dele, ou a de cima quando ele
+/// está na pasta da própria tela (`Nome.tela/Nome.design`).
+pub fn project_folder_of(design: &Path) -> &Path {
+    let folder = design.parent().unwrap_or(Path::new(""));
+    let in_own_folder = folder
+        .file_name()
+        .and_then(|name| name.to_str())
+        .and_then(screen_of_folder)
+        .is_some_and(|name| design.file_stem().is_some_and(|stem| stem == name));
+    if in_own_folder {
+        folder.parent().unwrap_or(Path::new(""))
+    } else {
+        folder
+    }
+}
+
+/// A tela `name` na pasta do projeto: `name.tela/name.design` ou, numa tela
+/// solta, `name.design` com o `name.fer` ao lado.
+pub fn find_screen(project: &Path, name: &str) -> Option<ScreenFiles> {
+    let folder = project.join(screen_folder(name));
+    let design = folder.join(format!("{name}.{}", crate::FILE_EXTENSION));
+    if design.is_file() {
+        return Some(ScreenFiles {
+            name: name.to_owned(),
+            design,
+            code: folder.join(format!("{name}.fer")),
+        });
+    }
+    let design = project.join(format!("{name}.{}", crate::FILE_EXTENSION));
+    design.is_file().then(|| ScreenFiles {
+        name: name.to_owned(),
+        code: project.join(format!("{name}.fer")),
+        design,
+    })
+}
+
+/// As telas da pasta do projeto, em ordem de nome. Quando a mesma tela existe
+/// em pasta e solta, vale a pasta.
+pub fn list_screens(project: &Path) -> Vec<ScreenFiles> {
+    let Ok(entries) = std::fs::read_dir(project) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            let file_name = path.file_name()?.to_str()?;
+            if path.is_dir() {
+                screen_of_folder(file_name).map(str::to_owned)
+            } else if path.extension()? == crate::FILE_EXTENSION {
+                path.file_stem()?.to_str().map(str::to_owned)
+            } else {
+                None
+            }
+        })
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+        .iter()
+        .filter_map(|name| find_screen(project, name))
+        .collect()
 }
 
 /// Escapa texto para um valor de atributo. Com `braces`, também escapa as

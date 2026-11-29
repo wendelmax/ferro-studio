@@ -236,8 +236,8 @@ fn exemplo_do_contador_roda_como_tela() {
             .clone()
     };
     let (mut run, start) = ScreenRun::start(
-        &file("JanelaPrincipal.design"),
-        &file("JanelaPrincipal.fer"),
+        &file("JanelaPrincipal.tela/JanelaPrincipal.design"),
+        &file("JanelaPrincipal.tela/JanelaPrincipal.fer"),
     )
     .unwrap();
     assert_eq!(

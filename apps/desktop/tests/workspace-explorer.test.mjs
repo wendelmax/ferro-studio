@@ -273,3 +273,30 @@ test("groups each .design with .fer of the same name into a screen node", async 
     ["solto.fer", 0],
   ]);
 });
+
+test("a pasta Nome.tela com o .design e o .fer vira um nó de tela (Emenda 6)", async () => {
+  const { groupScreens, screensContaining, screenOfFolder, SCREEN_PATH_SUFFIX } = await import("../src/workspace-explorer.ts");
+  const file = (path) => ({ kind: "file", name: path.split("/").pop(), path });
+  const folder = (path, entries) => ({ kind: "folder", name: path.split("/").pop(), path, entries });
+  const entries = [
+    folder("App", [
+      folder("App/TelaPrincipal.tela", [file("App/TelaPrincipal.tela/TelaPrincipal.design"), file("App/TelaPrincipal.tela/TelaPrincipal.fer")]),
+      folder("App/Vazia.tela", [file("App/Vazia.tela/notas.txt")]),
+      file("App/app.ferproj"),
+    ]),
+  ];
+  const [app] = groupScreens(entries);
+  assert.deepEqual(app.entries.map((entry) => [entry.kind, entry.name]), [
+    ["screen", "TelaPrincipal"],
+    ["folder", "Vazia.tela"],
+    ["file", "app.ferproj"],
+  ]);
+  const [principal] = app.entries;
+  assert.equal(principal.path, `App/TelaPrincipal.tela${SCREEN_PATH_SUFFIX}`);
+  assert.equal(principal.folder, "App/TelaPrincipal.tela");
+  assert.equal(principal.design.path, "App/TelaPrincipal.tela/TelaPrincipal.design");
+  assert.equal(principal.code.path, "App/TelaPrincipal.tela/TelaPrincipal.fer");
+  assert.deepEqual(screensContaining([app], "App/TelaPrincipal.tela/TelaPrincipal.fer"), [principal.path]);
+  assert.equal(screenOfFolder("X.TELA"), "X");
+  assert.equal(screenOfFolder(".tela"), null);
+});

@@ -120,3 +120,12 @@ test("code-behind num projeto leva o .ferproj da pasta", async () => {
   await inspectSource(host({ files, disk }), inspectors, "codigo", { id: 2, workspaceId: "w", workspacePath: "App/J.fer" });
   assert.deepEqual(calls, [["codigo", "<Janela />", "<Projeto Permissoes=\"Dialogo\" />"]]);
 });
+
+test("o projeto de uma tela em pasta é a pasta de cima (Emenda 6)", async () => {
+  const { projectFolderOf } = await import("../src/designer/screen-files.ts");
+  assert.equal(projectFolderOf("App/TelaPrincipal.tela/TelaPrincipal.design"), "App");
+  assert.equal(projectFolderOf("App/TelaPrincipal.tela/TelaPrincipal.fer"), "App");
+  assert.equal(projectFolderOf("TelaPrincipal.tela/TelaPrincipal.fer"), "");
+  assert.equal(projectFolderOf("App/TelaPrincipal.design"), "App");
+  assert.equal(projectFolderOf("App/Tela.tela/Outra.fer"), "App/Tela.tela");
+});

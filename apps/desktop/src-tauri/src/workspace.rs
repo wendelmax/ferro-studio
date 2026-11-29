@@ -104,6 +104,12 @@ mod tests {
             super::screen_project(&session, &id, "App/JanelaPrincipal.design").unwrap();
         assert!(folder.ends_with("App"));
         assert!(manifest.unwrap().contains("Permissoes"));
+        fs::create_dir_all(temp.0.join("App/Sobre.tela")).unwrap();
+        fs::write(temp.0.join("App/Sobre.tela/Sobre.design"), "<Janela />").unwrap();
+        let (bundle, manifest) =
+            super::screen_project(&session, &id, "App/Sobre.tela/Sobre.design").unwrap();
+        assert_eq!(bundle, folder, "a pasta da tela fica dentro do projeto");
+        assert!(manifest.is_some());
         let (_, none) = super::screen_project(&session, &id, "Solta.design").unwrap();
         assert!(none.is_none(), "tela fora de um projeto não tem manifesto");
         assert!(super::screen_project(&session, &id, "../fora.design").is_err());
@@ -115,9 +121,13 @@ mod tests {
         let folder =
             super::create_desktop_project_in(&temp.0, "Contador", Some("contador")).unwrap();
         assert!(folder.join("contador.ferproj").is_file());
-        assert!(folder.join("JanelaPrincipal.design").is_file());
         assert!(
-            fs::read_to_string(folder.join("JanelaPrincipal.fer"))
+            folder
+                .join("JanelaPrincipal.tela/JanelaPrincipal.design")
+                .is_file()
+        );
+        assert!(
+            fs::read_to_string(folder.join("JanelaPrincipal.tela/JanelaPrincipal.fer"))
                 .unwrap()
                 .contains("btnInc_clicar")
         );
@@ -150,13 +160,19 @@ mod tests {
         let folder = super::create_desktop_project_in(&temp.0, "  Meu App  ", None).unwrap();
         assert!(folder.ends_with("Meu App"));
         assert!(folder.join("meu-app.ferproj").is_file());
-        assert!(folder.join("JanelaPrincipal.design").is_file());
         assert!(folder.join("recursos").is_dir());
         let entries = list_entries(&folder).unwrap();
         let mut paths = Vec::new();
         file_paths(&entries, &mut paths);
         paths.sort();
-        assert_eq!(paths, ["JanelaPrincipal.design", "meu-app.ferproj"]);
+        assert_eq!(
+            paths,
+            [
+                "JanelaPrincipal.tela/JanelaPrincipal.design",
+                "JanelaPrincipal.tela/JanelaPrincipal.fer",
+                "meu-app.ferproj"
+            ]
+        );
 
         let again = super::create_desktop_project_in(&temp.0, "Meu App", None).unwrap_err();
         assert!(again.contains("Já existe uma pasta"), "{again}");
@@ -1041,7 +1057,8 @@ struct WorkspaceState {
 pub struct WorkspaceSession(Arc<Mutex<WorkspaceState>>);
 
 /// Pasta do projeto de uma tela e o texto do `.ferproj` dela, quando houver,
-/// a partir do caminho do `.design` no workspace (ADR 0018, permissões).
+/// a partir do caminho do `.design` no workspace (ADR 0018, permissões). A
+/// tela pode estar solta ou na pasta dela (Emenda 6).
 pub(crate) fn screen_project(
     session: &WorkspaceSession,
     workspace_id: &str,
@@ -1050,10 +1067,11 @@ pub(crate) fn screen_project(
     let root = fs::canonicalize(session.root(workspace_id)?)
         .map_err(|_| "A pasta aberta não está mais disponível.".to_string())?;
     let design = checked_file(&root, Path::new(design_path), false)?;
-    let folder = design
-        .parent()
-        .ok_or_else(|| "A tela não está numa pasta.".to_string())?
-        .to_path_buf();
+    // Numa tela em pasta (`Nome.tela/Nome.design`), o projeto é a pasta de cima.
+    let folder = ferro_tela::project::project_folder_of(&design).to_path_buf();
+    if folder.as_os_str().is_empty() {
+        return Err("A tela não está numa pasta.".into());
+    }
     let mut manifests: Vec<PathBuf> = fs::read_dir(&folder)
         .map_err(|error| format!("Não foi possível ler a pasta da tela: {error}"))?
         .flatten()
@@ -2528,9 +2546,10 @@ pub async fn workspace_create_desktop_project(
             open_path: if program {
                 PROGRAM_FILE.to_owned()
             } else {
+                let window = ferro_tela::project::DEFAULT_WINDOW;
                 format!(
-                    "{}.{}",
-                    ferro_tela::project::DEFAULT_WINDOW,
+                    "{}/{window}.{}",
+                    ferro_tela::project::screen_folder(window),
                     ferro_tela::FILE_EXTENSION
                 )
             },
