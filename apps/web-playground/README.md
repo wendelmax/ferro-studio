@@ -31,7 +31,7 @@ O playground ocupa a viewport como um workbench: **Arquivo · Editar · Executar
 - **Painéis inferiores**: `Exibir` alterna entre Terminal, Tela, Rust gerado e
   Referência de sintaxe (pesquisável; clique insere o trecho no editor).
 - **Executar** (toolbar ou menu) ou `Ctrl/Cmd+Enter` roda a aba ativa.
-  `Exibir → Alternar tema` muda entre claro/escuro; o botão `Tema` faz o mesmo.
+  `Exibir → Alternar tema` muda entre claro/escuro; o ícone deslizante na toolbar faz o mesmo.
 
 ## Build local
 

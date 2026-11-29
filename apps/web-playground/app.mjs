@@ -78,7 +78,6 @@ function applyTheme(theme, persist = true) {
   const resolved = theme === "dark" ? "dark" : "light";
   const usingDark = resolved === "dark";
   document.documentElement.dataset.theme = resolved;
-  themeButton.textContent = usingDark ? "Tema: escuro" : "Tema: claro";
   themeButton.setAttribute("aria-label", usingDark ? "Ativar tema claro" : "Ativar tema escuro");
   themeButton.setAttribute("aria-pressed", String(usingDark));
   if (persist) {

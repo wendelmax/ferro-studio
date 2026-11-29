@@ -167,6 +167,58 @@ test("web playground exposes a persistent theme toggle and a safe syntax highlig
   assert.match(app, /document\.createTextNode\(/);
 });
 
+test("web playground theme control is a sliding sun and moon switch", () => {
+  const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+  const button = html.match(/<button id="pg-theme"[\s\S]*?<\/button>/)?.[0] ?? "";
+
+  assert.match(button, /class="pg-theme-track"/);
+  assert.match(button, /class="pg-theme-thumb"/);
+  assert.match(button, /class="pg-theme-icon pg-theme-icon-sun"/);
+  assert.match(button, /class="pg-theme-icon pg-theme-icon-moon"/);
+  assert.doesNotMatch(button, /Tema: claro|Tema: escuro/);
+
+  const rule = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.notEqual(start, -1, `regra ${selector} deve existir`);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  assert.match(rule(".pg-theme-thumb"), /transition:[^}]*transform/);
+  assert.match(rule(':root[data-theme="dark"] .pg-theme-thumb'), /transform:\s*translateX/);
+  assert.match(rule(".pg-theme-icon-moon"), /display:\s*none/);
+  assert.match(rule(':root[data-theme="dark"] .pg-theme-icon-sun'), /display:\s*none/);
+  assert.match(rule(':root[data-theme="dark"] .pg-theme-icon-moon'), /display:\s*(block|grid|inline)/);
+
+  const reducedMotion = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reducedMotion, /\.pg-theme-thumb/);
+});
+
+test("theme switch keeps its icons while flipping theme state", async () => {
+  const h = createEditorHarness("theme-switch-icons");
+  try {
+    const button = h.get("pg-theme");
+    const sun = h.get("theme-sun-icon");
+    const moon = h.get("theme-moon-icon");
+    sun.textContent = "☀";
+    moon.textContent = "☾";
+    button.append(sun, moon);
+
+    await h.load();
+    assert.equal(button.textContent, "☀☾");
+    assert.equal(button.getAttribute("aria-label"), "Ativar tema escuro");
+    assert.equal(button.getAttribute("aria-pressed"), "false");
+
+    button.fire("click");
+    assert.equal(button.textContent, "☀☾");
+    assert.equal(button.getAttribute("aria-label"), "Ativar tema claro");
+    assert.equal(button.getAttribute("aria-pressed"), "true");
+    assert.equal(h.storage.get("pg-theme"), "dark");
+  } finally {
+    h.restore();
+  }
+});
+
 test("playground runtime encodes/decodes UTF-8 across linear memory for validate/run", () => {
   const memory = new WebAssembly.Memory({ initial: 1 });
   let nextPtr = 64;

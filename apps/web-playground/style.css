@@ -293,6 +293,70 @@ button:disabled {
   opacity: 0.75;
 }
 
+body,
+.pg-app,
+.pg-titlebar,
+.pg-toolbar,
+.pg-sidebar,
+.pg-editor-area,
+.pg-statusbar {
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.pg-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  width: 54px;
+  min-height: 28px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--pg-surface-soft);
+}
+
+.pg-theme-track {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 20px;
+}
+
+.pg-theme-thumb {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--pg-accent);
+  color: var(--pg-accent-fg);
+  transition: transform 0.18s ease, background-color 0.18s ease;
+}
+
+:root[data-theme="dark"] .pg-theme-thumb {
+  transform: translateX(26px);
+}
+
+.pg-theme-icon {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+}
+
+.pg-theme-icon-moon {
+  display: none;
+}
+
+:root[data-theme="dark"] .pg-theme-icon-sun {
+  display: none;
+}
+
+:root[data-theme="dark"] .pg-theme-icon-moon {
+  display: block;
+}
+
 .pg-workspace {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
@@ -1009,7 +1073,15 @@ textarea.pg-stdin {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  button {
+  button,
+  body,
+  .pg-app,
+  .pg-titlebar,
+  .pg-toolbar,
+  .pg-sidebar,
+  .pg-editor-area,
+  .pg-statusbar,
+  .pg-theme-thumb {
     transition: none;
   }
 
