@@ -31,7 +31,28 @@ function placementAttributes(target: DropTarget): [string, string][] {
 
 /** Soltar um controle novo da caixa de ferramentas. */
 /** O que um controle novo já traz: as `Abas` vêm com duas páginas e a `Tabela` com colunas. */
-const STARTERS: Record<string, { attributes?: [string, string][]; children?: { tag: string; attributes: [string, string][] }[] }> = {
+type Starter = { tag: string; attributes: [string, string][]; children?: Starter[] };
+
+/** Data e hora de agora, para os seletores novos começarem em hoje. */
+function now(): { date: [string, string][]; time: [string, string][] } {
+  const today = new Date();
+  return {
+    date: [["Dia", String(today.getDate())], ["Mes", String(today.getMonth() + 1)], ["Ano", String(today.getFullYear())]],
+    time: [["Hora", String(today.getHours())], ["Minuto", String(today.getMinutes())]],
+  };
+}
+
+const STARTERS: Record<string, { attributes?: [string, string][] | (() => [string, string][]); children?: Starter[] }> = {
+  Menu: { children: [
+    { tag: "ItemMenu", attributes: [["Texto", "_Arquivo"]], children: [
+      { tag: "ItemMenu", attributes: [["Nome", "mnuSair"], ["Texto", "_Sair"]] },
+    ] },
+  ] },
+  MenuContexto: { attributes: [["Alvo", ""]], children: [
+    { tag: "ItemMenu", attributes: [["Nome", "mnuOpcao1"], ["Texto", "Opção 1"]] },
+  ] },
+  SeletorData: { attributes: () => now().date },
+  SeletorHora: { attributes: () => now().time },
   Abas: { children: [
     { tag: "Aba", attributes: [["Titulo", "Aba 1"]] },
     { tag: "Aba", attributes: [["Titulo", "Aba 2"]] },
@@ -40,25 +61,38 @@ const STARTERS: Record<string, { attributes?: [string, string][]; children?: { t
   Aba: { attributes: [["Titulo", "Nova aba"]] },
 };
 
+function starterAttributes(tag: string): [string, string][] {
+  const attributes = STARTERS[tag]?.attributes;
+  return typeof attributes === "function" ? attributes() : (attributes ?? []);
+}
+
+/** As inserções dos filhos que o controle novo já traz, em profundidade. */
+function starterChildren(children: readonly Starter[] | undefined, parent: number[], edits: DesignEdit[]) {
+  children?.forEach((child, index) => {
+    edits.push({ kind: "insert", parent, index, tag: child.tag, attributes: child.attributes });
+    starterChildren(child.children, [...parent, index], edits);
+  });
+}
+
 export function planInsert(tag: string, target: DropTarget): DropPlan {
-  const starter = STARTERS[tag];
   const path = [...target.parent, target.index];
   // Na Aba, a posição livre não vale: ela ocupa a página das Abas.
   const placement = tag === "Aba" ? [] : placementAttributes(target);
   const edits: DesignEdit[] = [{
     kind: "insert", parent: target.parent, index: target.index, tag,
-    attributes: [...placement, ...(starter?.attributes ?? [])],
+    attributes: [...placement, ...starterAttributes(tag)],
   }];
-  starter?.children?.forEach((child, index) => {
-    edits.push({ kind: "insert", parent: path, index, tag: child.tag, attributes: child.attributes });
-  });
+  starterChildren(STARTERS[tag]?.children, path, edits);
   return { edits, select: path };
 }
 
-/** Componente sem aparência: sempre no fim da `Janela`. */
+/** Componente sem aparência: sempre no fim da `Janela` (o `Menu` já vem com Arquivo › Sair). */
 export function planInsertComponent(tag: string, root: DesignNode): DropPlan {
   const index = root.children.length;
-  return { edits: [{ kind: "insert", parent: [], index, tag }], select: [index] };
+  const attributes = starterAttributes(tag);
+  const edits: DesignEdit[] = [{ kind: "insert", parent: [], index, tag, ...(attributes.length ? { attributes } : {}) }];
+  starterChildren(STARTERS[tag]?.children, [index], edits);
+  return { edits, select: [index] };
 }
 
 const samePath = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((v, i) => v === b[i]);

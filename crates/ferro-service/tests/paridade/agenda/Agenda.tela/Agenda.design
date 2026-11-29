@@ -1,0 +1,19 @@
+<Janela Nome="Agenda" Titulo="Agenda" Largura="360" Altura="260">
+    <Menu>
+        <ItemMenu Texto="_Arquivo">
+            <ItemMenu Nome="mnuLimpar" Texto="_Limpar" AoClicar="mnuLimpar_clicar" />
+            <Separador />
+            <ItemMenu Nome="mnuSair" Texto="Sair" Habilitado="falso" />
+        </ItemMenu>
+    </Menu>
+    <SeletorData Nome="dtConsulta" X="8" Y="8" Dia="15" Mes="3" Ano="2026" AoAlterar="data_mudou" />
+    <SeletorHora Nome="hrConsulta" X="180" Y="8" Hora="9" Minuto="30" />
+    <Lista Nome="lstNotas" X="8" Y="44" Largura="200" Altura="100">
+        <Item>Levar exames</Item>
+    </Lista>
+    <MenuContexto Nome="ctxNotas" Alvo="lstNotas">
+        <ItemMenu Nome="mnuApagar" Texto="Apagar" AoClicar="mnuApagar_clicar" />
+    </MenuContexto>
+    <Rotulo Nome="lblStatus" Texto="pronto" X="8" Y="150" Largura="300" />
+    <Botao Nome="btnAmanha" Texto="Amanhã" X="220" Y="44" AoClicar="btnAmanha_clicar" />
+</Janela>

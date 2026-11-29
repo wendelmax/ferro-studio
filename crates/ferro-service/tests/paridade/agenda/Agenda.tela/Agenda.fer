@@ -1,0 +1,25 @@
+funcao mnuLimpar_clicar(tela: Agenda) -> Agenda {
+    seja mutavel t: Agenda = tela;
+    t.lstNotas.itens = [];
+    retorne t;
+}
+
+funcao mnuApagar_clicar(tela: Agenda) -> Agenda {
+    seja mutavel t: Agenda = tela;
+    t.lblStatus.texto = "apagado";
+    retorne t;
+}
+
+funcao data_mudou(tela: Agenda) -> Agenda {
+    seja mutavel t: Agenda = tela;
+    t.lblStatus.texto = "data trocada";
+    retorne t;
+}
+
+funcao btnAmanha_clicar(tela: Agenda) -> Agenda {
+    seja mutavel t: Agenda = tela;
+    t.dtConsulta.dia = t.dtConsulta.dia + 1;
+    t.hrConsulta.hora = 10;
+    t.lblStatus.texto = "amanhã";
+    retorne t;
+}

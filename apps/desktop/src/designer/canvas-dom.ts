@@ -10,6 +10,8 @@ import { tableCells, type CanvasBox, type CanvasModel, type TextRun } from "./ca
 const LABELS: Record<string, string> = {
   Temporizador: "Temporizador",
   DialogoArquivo: "Diálogo de arquivo",
+  Menu: "Menu",
+  MenuContexto: "Menu de contexto",
 };
 
 /** Escreve o texto num único `span`, para que o layout flexível do controle não separe os pedaços. */
@@ -105,6 +107,17 @@ function content(element: HTMLElement, box: CanvasBox): void {
       ring.className = `design-spinner-ring${box.busy ? " is-busy" : ""}`;
       ring.setAttribute("aria-hidden", "true");
       element.append(ring);
+      break;
+    }
+    case "date":
+    case "time": {
+      const value = document.createElement("span");
+      value.textContent = box.stamp?.shown ?? "";
+      const button = document.createElement("span");
+      button.className = "design-picker-button";
+      button.setAttribute("aria-hidden", "true");
+      button.textContent = "…";
+      element.append(value, button);
       break;
     }
     case "tabs": {
@@ -224,7 +237,24 @@ export function renderCanvas(model: CanvasModel): HTMLElement {
 
   const window = build(model.window);
   window.classList.add("design-window");
-  frame.append(titleBar, window);
+  frame.append(titleBar);
+  if (model.menuBar) {
+    // A barra de menus: clicar num item seleciona o <ItemMenu>.
+    const bar = document.createElement("div");
+    bar.className = "design-menu-bar";
+    for (const entry of model.menuBar) {
+      const item = document.createElement("span");
+      item.className = "design-menu-title";
+      item.dataset.path = entry.path;
+      item.textContent = entry.title || "(sem texto)";
+      item.title = entry.children.length
+        ? `${entry.title}: ${entry.children.filter((child) => !child.separator).map((child) => child.title).join(", ")}`
+        : entry.title;
+      bar.append(item);
+    }
+    frame.append(bar);
+  }
+  frame.append(window);
 
   if (model.components.length) {
     const tray = document.createElement("div");

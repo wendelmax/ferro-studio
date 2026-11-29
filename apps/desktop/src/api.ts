@@ -176,8 +176,8 @@ export type DesignElementInfo = {
   name: string;
   label: string;
   description: string;
-  category: "control" | "container" | "component";
-  layout: "none" | "free" | "stack" | "grid" | "dock" | "items" | "tabs";
+  category: "control" | "container" | "component" | "menuItem";
+  layout: "none" | "free" | "stack" | "grid" | "dock" | "items" | "tabs" | "menu";
   defaultEvent: string | null;
   defaultWidth: number;
   defaultHeight: number;

@@ -206,3 +206,28 @@ test("controles das Fases 1 e 2 no desenho: valores, abas que seguem a seleção
   assert.equal(following.children[0].children[0].tag, "Rotulo");
   assert.deepEqual(scroll.content, [null, 500]);
 });
+
+test("Fase 3 no desenho: barra de menus, menu de contexto e seletores de data e hora", () => {
+  const child = (tag, attributes = {}, children = [], text = null) => (path) => node(tag, attributes, children, path, text);
+  const root = node("Janela", { Largura: "300", Altura: "200" }, [
+    child("Menu", {}, [
+      child("ItemMenu", { Texto: "_Arquivo" }, [
+        child("ItemMenu", { Nome: "mnuSair", Texto: "_Sair", Habilitado: "falso" }),
+        child("Separador"),
+      ]),
+    ]),
+    child("SeletorData", { Nome: "dt", X: "0", Y: "0", Dia: "5", Mes: "3", Ano: "2026" }),
+    child("SeletorHora", { X: "0", Y: "30", Hora: "9", Minuto: "7" }),
+    child("MenuContexto", { Alvo: "dt" }, [child("ItemMenu", { Nome: "mnuHoje", Texto: "Hoje" })]),
+  ]);
+  const model = buildCanvasModel(root);
+  assert.deepEqual(model.menuBar.map((entry) => entry.title), ["Arquivo"]);
+  const [sair, separator] = model.menuBar[0].children;
+  assert.deepEqual([sair.name, sair.title, sair.enabled], ["mnuSair", "Sair", false]);
+  assert.equal(separator.separator, true);
+  assert.deepEqual(model.contextMenus.map((menu) => [menu.target, menu.items[0].name]), [["dt", "mnuHoje"]]);
+  const [date, time] = model.window.children;
+  assert.deepEqual(date.stamp, { shown: "05/03/2026", iso: "2026-03-05" });
+  assert.deepEqual(time.stamp, { shown: "09:07", iso: "09:07" });
+  assert.deepEqual(model.components.map((component) => component.tag), ["Menu", "MenuContexto"]);
+});

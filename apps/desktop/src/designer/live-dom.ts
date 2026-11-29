@@ -3,7 +3,7 @@
  * com controles de verdade — botões, campos, caixas de seleção e listas — que
  * avisam os eventos para a VM. Só `createElement` e `textContent`.
  */
-import { tableCells, type CanvasBox, type CanvasModel, type TextRun } from "./canvas-model.ts";
+import { tableCells, type CanvasBox, type CanvasModel, type MenuEntry, type TextRun } from "./canvas-model.ts";
 import { scrollSpace } from "./canvas-dom.ts";
 
 /** Evento de um controle, no formato da sessão de execução. */
@@ -93,6 +93,15 @@ function control(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement 
       ring.setAttribute("aria-label", "Ocupado");
       return ring;
     }
+    case "date":
+    case "time": {
+      const input = document.createElement("input");
+      input.type = box.kind;
+      input.value = box.stamp?.iso ?? "";
+      input.disabled = box.disabled;
+      input.addEventListener("change", () => { if (input.value) send("AoAlterar", input.value); });
+      return input;
+    }
     case "table": {
       const table = document.createElement("table");
       const head = document.createElement("tr");
@@ -160,11 +169,82 @@ function control(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement 
 
 const CONTROLS = new Set([
   "button", "textbox", "checkbox", "radio", "combo", "list", "label", "image",
-  "slider", "spinbox", "switch", "progress", "spinner", "table",
+  "slider", "spinbox", "switch", "progress", "spinner", "table", "date", "time",
 ]);
 
-function build(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement {
+/** Lista de opções de um menu, para a barra e para o menu de contexto. */
+function menuList(entries: readonly MenuEntry[], emit: (event: LiveEvent) => void, close: () => void): HTMLElement {
+  const list = document.createElement("div");
+  list.className = "live-menu";
+  list.setAttribute("role", "menu");
+  for (const entry of entries) {
+    if (entry.separator) {
+      const line = document.createElement("hr");
+      line.className = "live-menu-separator";
+      list.append(line);
+      continue;
+    }
+    const item = document.createElement("button");
+    item.type = "button";
+    item.setAttribute("role", "menuitem");
+    item.className = "live-menu-item";
+    item.textContent = entry.title;
+    item.disabled = !entry.enabled;
+    if (entry.children.length) {
+      // Submenu: abre ao lado, ao passar o mouse ou focar.
+      const wrapper = document.createElement("div");
+      wrapper.className = "live-submenu";
+      item.textContent = `${entry.title} ▸`;
+      wrapper.append(item, menuList(entry.children, emit, close));
+      list.append(wrapper);
+      continue;
+    }
+    item.addEventListener("click", () => {
+      close();
+      if (entry.name) emit({ control: entry.name, event: "AoClicar" });
+    });
+    list.append(item);
+  }
+  return list;
+}
+
+let openPopup: HTMLElement | null = null;
+
+function closePopup() {
+  openPopup?.remove();
+  openPopup = null;
+}
+
+/** Abre um menu solto (o de contexto, ou um da barra) na posição dada. */
+function popup(entries: readonly MenuEntry[], x: number, y: number, emit: (event: LiveEvent) => void) {
+  closePopup();
+  const menu = menuList(entries, emit, closePopup);
+  menu.classList.add("live-menu-popup");
+  menu.style.left = `${x}px`;
+  menu.style.top = `${y}px`;
+  document.body.append(menu);
+  openPopup = menu;
+  menu.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+  const dismiss = (event: Event) => {
+    if (event instanceof KeyboardEvent && event.key !== "Escape") return;
+    if (event instanceof MouseEvent && menu.contains(event.target as Node)) return;
+    closePopup();
+    document.removeEventListener("mousedown", dismiss, true);
+    document.removeEventListener("keydown", dismiss, true);
+  };
+  document.addEventListener("mousedown", dismiss, true);
+  document.addEventListener("keydown", dismiss, true);
+}
+
+function build(box: CanvasBox, emit: (event: LiveEvent) => void, menus: CanvasModel["contextMenus"] = []): HTMLElement {
   const element = document.createElement("div");
+  const contextMenu = box.name ? menus.find((menu) => menu.target === box.name) : undefined;
+  if (contextMenu) {
+    element.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      popup(contextMenu.items, event.clientX, event.clientY, emit);
+    });
+  }
   element.className = `live-el live-${box.kind}`;
   for (const [property, value] of Object.entries(box.style)) {
     if (property === "opacity") continue;
@@ -198,15 +278,38 @@ function build(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement {
     runs(legend, box.text);
     element.append(legend);
   }
-  for (const child of box.children) element.append(build(child, emit));
+  for (const child of box.children) element.append(build(child, emit, menus));
   return element;
 }
 
 /** A janela em execução (sem a barra de título: ela é a do sistema). */
 export function renderLive(model: CanvasModel, emit: (event: LiveEvent) => void): HTMLElement {
-  const window = build(model.window, emit);
+  const window = build(model.window, emit, model.contextMenus);
   window.classList.add("live-window");
-  return window;
+  if (!model.menuBar) return window;
+  // Com <Menu>, a barra fica acima da área da janela.
+  const app = document.createElement("div");
+  app.className = "live-app";
+  const bar = document.createElement("div");
+  bar.className = "live-menu-bar";
+  bar.setAttribute("role", "menubar");
+  for (const entry of model.menuBar) {
+    const title = document.createElement("button");
+    title.type = "button";
+    title.className = "live-menu-title";
+    title.textContent = entry.title;
+    title.addEventListener("click", () => {
+      if (entry.children.length) {
+        const rect = title.getBoundingClientRect();
+        popup(entry.children, rect.left, rect.bottom, emit);
+      } else if (entry.name) {
+        emit({ control: entry.name, event: "AoClicar" });
+      }
+    });
+    bar.append(title);
+  }
+  app.append(bar, window);
+  return app;
 }
 
 /** Foco e cursor do controle focado, para não perder a digitação ao redesenhar. */

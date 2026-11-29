@@ -585,7 +585,7 @@ fn esquema_e_consistente() {
             );
         }
         assert_eq!(
-            element.category == Category::Component,
+            matches!(element.category, Category::Component | Category::MenuItem),
             element.default_size == (0, 0),
             "{}",
             element.name
@@ -623,4 +623,54 @@ fn formatar_duas_vezes_nao_muda_nada() {
             "formatar mudou os diagnósticos: {source}"
         );
     }
+}
+
+#[test]
+fn menus_abas_e_tabela_tem_regras_de_filhos() {
+    let window = |body: &str| {
+        format!(
+            "<Janela Nome=\"J\" Titulo=\"T\" Largura=\"300\" Altura=\"200\">\n{body}\n</Janela>"
+        )
+    };
+    let ok = window(
+        "<Menu><ItemMenu Texto=\"_Arquivo\"><ItemMenu Nome=\"mnuSair\" Texto=\"Sair\" AoClicar=\"sair\" /><Separador /></ItemMenu></Menu>\n\
+         <Lista Nome=\"lst\" X=\"0\" Y=\"0\" />\n\
+         <MenuContexto Alvo=\"lst\"><ItemMenu Nome=\"mnuApagar\" Texto=\"Apagar\" /></MenuContexto>\n\
+         <Abas Nome=\"abas\" X=\"0\" Y=\"0\"><Aba Titulo=\"Um\"><Rotulo X=\"0\" Y=\"0\" /></Aba></Abas>\n\
+         <Tabela X=\"0\" Y=\"0\" Colunas=\"Nome,Nota\"><Item>Ana;9</Item></Tabela>\n\
+         <SeletorData Nome=\"dt\" X=\"0\" Y=\"0\" Dia=\"28\" Mes=\"11\" Ano=\"2026\" />",
+    );
+    assert_eq!(codes(&ok), Vec::<&str>::new());
+    assert_eq!(
+        codes(&window("<Menu><Botao /></Menu>")),
+        ["design.menu-children"]
+    );
+    assert_eq!(
+        codes(&window("<ItemMenu Texto=\"x\" />")),
+        ["design.menu-item-outside-menu"]
+    );
+    assert_eq!(
+        codes(&window(
+            "<Menu><ItemMenu Texto=\"x\" AoClicar=\"f\" /></Menu>"
+        )),
+        ["design.menu-item-name"]
+    );
+    assert_eq!(
+        codes(&window(
+            "<MenuContexto Alvo=\"nada\"><ItemMenu Texto=\"x\" /></MenuContexto>"
+        )),
+        ["design.context-menu-target"]
+    );
+    assert_eq!(
+        codes(&window("<Abas X=\"0\" Y=\"0\"><Rotulo /></Abas>")),
+        ["design.tabs-children"]
+    );
+    assert_eq!(
+        codes(&window("<Aba Titulo=\"x\" />")),
+        ["design.tab-outside-tabs"]
+    );
+    assert_eq!(
+        codes(&window("<Tabela X=\"0\" Y=\"0\" Colunas=\"Nome,,Nota\" />")),
+        ["design.invalid-names"]
+    );
 }

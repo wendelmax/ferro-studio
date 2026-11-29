@@ -112,6 +112,32 @@ impl Validator {
             );
         }
 
+        // O `Alvo` do menu de contexto é o nome de um controle da tela.
+        let names: Vec<String> = document
+            .descendants()
+            .into_iter()
+            .filter_map(|e| e.control_name().map(|n| n.value.clone()))
+            .collect();
+        for menu in root.elements().filter(|e| e.name.text == "MenuContexto") {
+            if let Some(target) = menu.attribute("Alvo")
+                && !names.iter().any(|name| name == target.value.trim())
+            {
+                let mut diagnostic = Diagnostic::error(
+                    "design.context-menu-target",
+                    format!(
+                        "O `Alvo` do menu de contexto (`{}`) não é o nome de um controle da tela",
+                        target.value.trim()
+                    ),
+                    target.value_span,
+                );
+                if let Some(suggestion) =
+                    closest(target.value.trim(), names.iter().map(String::as_str))
+                {
+                    diagnostic = diagnostic.with_help(format!("Você quis dizer `{suggestion}`?"));
+                }
+                self.push(diagnostic);
+            }
+        }
         if let Some(span) = self.first_binding
             && root.attribute("Dados").is_none()
         {
@@ -197,6 +223,36 @@ impl Validator {
             );
             return;
         }
+        let menu_item = schema.category == Category::MenuItem;
+        if context.layout == Layout::Menu && !menu_item {
+            self.error(
+                "design.menu-children",
+                format!(
+                    "`<{}>` só aceita `<ItemMenu>` e `<Separador>`",
+                    context.parent.name.text
+                ),
+                element.name.span,
+            );
+            return;
+        }
+        if menu_item && context.layout != Layout::Menu {
+            self.error(
+                "design.menu-item-outside-menu",
+                format!("`<{tag}>` só pode ficar dentro de `<Menu>`, `<MenuContexto>` ou de outro `<ItemMenu>`"),
+                element.name.span,
+            );
+            return;
+        }
+        if tag == "ItemMenu"
+            && element.attribute("AoClicar").is_some()
+            && element.control_name().is_none()
+        {
+            self.error(
+                "design.menu-item-name",
+                "Um `<ItemMenu>` com `AoClicar` precisa de `Nome`, para a tela saber qual opção foi escolhida",
+                element.name.span,
+            );
+        }
         if context.layout == Layout::Items {
             self.error(
                 "design.list-children",
@@ -233,6 +289,20 @@ impl Validator {
                             "`<{tag}>` não pode conter outros elementos; use uma `<Pilha>`, `<Grade>` ou `<Painel>` para agrupar"
                         ),
                         first.name.span,
+                    );
+                }
+            }
+            Layout::Menu => {
+                for child in children {
+                    self.element(
+                        child,
+                        Context {
+                            parent: element,
+                            layout: Layout::Menu,
+                            in_window: false,
+                            sole_child: false,
+                            depth: context.depth + 1,
+                        },
                     );
                 }
             }

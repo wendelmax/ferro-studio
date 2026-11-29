@@ -1305,3 +1305,104 @@ textarea.pg-stdin {
 .pg-screen-body .live-table tr.is-selected td {
   background: color-mix(in srgb, var(--design-binding) 22%, transparent);
 }
+
+/* Controles da Fase 3 em execução: barra de menus, menus soltos e seletores. */
+.pg-screen-body .live-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.pg-screen-body .live-app > .live-window {
+  flex: 1 1 auto;
+}
+
+.pg-screen-body .live-menu-bar {
+  display: flex;
+  gap: 2px;
+  padding: 1px 4px;
+  border-bottom: 1px solid var(--design-border);
+  background: var(--design-control-bg);
+}
+
+.pg-screen-body .live-menu-title {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pg-screen-body .live-menu-title:hover,
+.pg-screen-body .live-menu-title:focus-visible {
+  background: var(--design-title-bg);
+}
+
+/* Menus soltos (barra e contexto) vão para o <body>, fora do painel: as cores
+   têm valores de reserva. */
+.live-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--design-border, #9ca3af);
+  border-radius: 6px;
+  background: var(--design-control-bg, #ffffff);
+  color: var(--design-window-text, #111827);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
+  font: 13px system-ui, sans-serif;
+}
+
+.live-menu-popup {
+  position: fixed;
+  z-index: 100;
+}
+
+.live-menu-item {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.live-menu-item:hover:not(:disabled),
+.live-menu-item:focus-visible {
+  background: var(--design-title-bg, #e5e7eb);
+  outline: none;
+}
+
+.live-menu-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.live-menu-separator {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--design-border, #9ca3af);
+}
+
+.live-submenu {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.live-submenu > .live-menu {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  display: none;
+}
+
+.live-submenu:hover > .live-menu,
+.live-submenu:focus-within > .live-menu {
+  display: flex;
+}

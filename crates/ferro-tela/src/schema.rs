@@ -101,6 +101,9 @@ pub enum Layout {
     Items,
     /// Só aceita `<Aba>` (`Abas`).
     Tabs,
+    /// Só aceita `<ItemMenu>` e `<Separador>` (`Menu`, `MenuContexto` e o
+    /// próprio `ItemMenu`, para submenus).
+    Menu,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,6 +112,8 @@ pub enum Category {
     Container,
     /// Componente sem aparência, que fica direto na `<Janela>`.
     Component,
+    /// Item de um menu (`ItemMenu`, `Separador`): só dentro de um menu.
+    MenuItem,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -507,6 +512,60 @@ pub const ELEMENTS: &[ElementSchema] = &[
         ],
     },
     ElementSchema {
+        name: "SeletorData",
+        label: "Seletor de data",
+        description: "Campo de data com um calendário para escolher o dia",
+        category: Category::Control,
+        layout: Layout::None,
+        default_event: Some("AoAlterar"),
+        default_size: (160, 28),
+        attributes: &[
+            attr(
+                "Dia",
+                ValueType::Integer { min: 1, max: 31 },
+                "Dia do mês (1 se omitido)",
+            )
+            .two_way(),
+            attr(
+                "Mes",
+                ValueType::Integer { min: 1, max: 12 },
+                "Mês, de 1 a 12 (1 se omitido)",
+            )
+            .two_way(),
+            attr(
+                "Ano",
+                ValueType::Integer { min: 1, max: 9999 },
+                "Ano (2000 se omitido)",
+            )
+            .two_way(),
+            ON_CHANGE,
+        ],
+    },
+    ElementSchema {
+        name: "SeletorHora",
+        label: "Seletor de hora",
+        description: "Campo de hora com um relógio para escolher a hora",
+        category: Category::Control,
+        layout: Layout::None,
+        default_event: Some("AoAlterar"),
+        default_size: (120, 28),
+        attributes: &[
+            attr(
+                "Hora",
+                ValueType::Integer { min: 0, max: 23 },
+                "Hora, de 0 a 23",
+            )
+            .two_way(),
+            attr(
+                "Minuto",
+                ValueType::Integer { min: 0, max: 59 },
+                "Minuto, de 0 a 59",
+            )
+            .two_way(),
+            ON_CHANGE,
+        ],
+    },
+    ElementSchema {
         name: "Imagem",
         label: "Imagem",
         description: "Imagem da pasta do projeto",
@@ -683,6 +742,68 @@ pub const ELEMENTS: &[ElementSchema] = &[
         ],
     },
     ElementSchema {
+        name: "Menu",
+        label: "Menu",
+        description: "Barra de menus no alto da janela; os filhos são elementos <ItemMenu>",
+        category: Category::Component,
+        layout: Layout::Menu,
+        default_event: None,
+        default_size: (0, 0),
+        attributes: &[],
+    },
+    ElementSchema {
+        name: "MenuContexto",
+        label: "Menu de contexto",
+        description: "Menu que abre com o botão direito sobre um controle; os filhos são elementos <ItemMenu>",
+        category: Category::Component,
+        layout: Layout::Menu,
+        default_event: None,
+        default_size: (0, 0),
+        attributes: &[
+            NAME,
+            attr(
+                "Alvo",
+                ValueType::Text,
+                "Nome do controle em que o botão direito abre o menu",
+            )
+            .required(),
+        ],
+    },
+    ElementSchema {
+        name: "ItemMenu",
+        label: "Item de menu",
+        description: "Uma opção do menu; com itens dentro, vira um submenu",
+        category: Category::MenuItem,
+        layout: Layout::Menu,
+        default_event: Some("AoClicar"),
+        default_size: (0, 0),
+        attributes: &[
+            NAME,
+            TEXT,
+            attr(
+                "Habilitado",
+                ValueType::Bool,
+                "Se a opção pode ser escolhida",
+            )
+            .one_way(),
+            attr(
+                "AoClicar",
+                ValueType::Event,
+                "Executado ao escolher a opção",
+            ),
+        ],
+    },
+    ElementSchema {
+        name: "Separador",
+        label: "Separador",
+        description: "Linha que separa grupos de opções num menu",
+        category: Category::MenuItem,
+        layout: Layout::None,
+        default_event: None,
+        default_size: (0, 0),
+        attributes: &[],
+    },
+    ElementSchema {
         name: "DialogoArquivo",
         label: "Diálogo de arquivo",
         description: "Diálogo do sistema para abrir ou salvar arquivos",
@@ -728,7 +849,8 @@ pub fn tag_names() -> impl Iterator<Item = &'static str> {
 
 impl ElementSchema {
     pub fn is_visual(&self) -> bool {
-        self.category != Category::Component && self.name != WINDOW.name
+        !matches!(self.category, Category::Component | Category::MenuItem)
+            && self.name != WINDOW.name
     }
 
     /// Atributo do elemento, incluindo os comuns aos visuais. Um atributo
