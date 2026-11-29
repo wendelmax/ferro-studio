@@ -1121,7 +1121,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         return;
       }
       $<HTMLDialogElement>("workspace-export-dialog").close();
-      setStatus(`${result.fileCount} ${result.fileCount === 1 ? "arquivo exportado" : "arquivos exportados"} para a pasta “${result.projectName}”.`, "ok");
+      setStatus(`${result.fileCount} ${result.fileCount === 1 ? "arquivo copiado" : "arquivos copiados"} para a pasta “${result.projectName}”.`, "ok");
     } catch (message) {
       error.textContent = typeof message === "string" ? message : String(message);
       error.hidden = false;

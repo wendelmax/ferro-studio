@@ -44,6 +44,6 @@ test("Rust export command is registered and uses the native folder picker", () =
 });
 
 test("cancelled export keeps its cancellation message after controls refresh", () => {
-  assert.equal(workspaceExportStatus(1, "cancelled"), "Exportação cancelada. Nenhum arquivo foi copiado.");
+  assert.equal(workspaceExportStatus(1, "cancelled"), "Cópia cancelada. Nenhum arquivo foi copiado.");
   assert.equal(workspaceExportStatus(1, "selection"), "1 arquivo selecionado.");
 });
