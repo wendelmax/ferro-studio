@@ -1,0 +1,9 @@
+<Janela Nome="NovaMateria" Titulo="Nova matéria" Largura="320" Altura="200" Dados="Materia">
+    <Rotulo Texto="Nome da matéria:" X="12" Y="12" Largura="290" />
+    <CaixaTexto Nome="txtNome" Texto="{dados.nome}" TextoVazio="ex.: Geografia" X="12" Y="34" Largura="296" />
+    <Rotulo Texto="Meta por semana (minutos):" X="12" Y="72" Largura="290" />
+    <CaixaNumero Nome="numMeta" Valor="{dados.meta}" Minimo="15" Maximo="1200" X="12" Y="94" Largura="120" />
+    <Rotulo Nome="lblErro" Texto="" X="12" Y="128" Largura="296" />
+    <Botao Nome="btnSalvar" Texto="_Salvar" X="112" Y="158" Largura="94" AoClicar="btnSalvar_clicar" />
+    <Botao Nome="btnCancelar" Texto="_Cancelar" X="214" Y="158" Largura="94" AoClicar="btnCancelar_clicar" />
+</Janela>

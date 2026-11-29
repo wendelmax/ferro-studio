@@ -1,0 +1,25 @@
+// Código da tela NovaMateria. Ela recebe uma matéria em branco de quem a
+// abriu e devolve a matéria preenchida com Telas.concluir().
+
+registro Materia {
+    nome: cadeia,
+    meta: inteiro
+}
+
+funcao btnSalvar_clicar(tela: NovaMateria) -> NovaMateria {
+    seja mutavel t: NovaMateria = tela;
+    seja nome = Texto.aparar(t.dados.nome);
+    se (nome == "") {
+        t.lblErro.texto = "Escreva o nome da matéria.";
+        retorne t;
+    }
+    // O ; separa as colunas da tabela: não pode ficar dentro do nome.
+    t.dados.nome = Texto.substituir(nome, ";", ",");
+    Telas.concluir();
+    retorne t;
+}
+
+funcao btnCancelar_clicar(tela: NovaMateria) -> NovaMateria {
+    Telas.fechar();
+    retorne tela;
+}

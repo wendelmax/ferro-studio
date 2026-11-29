@@ -278,6 +278,26 @@ mod tests {
     }
 
     #[test]
+    fn creates_the_study_diary_example_with_its_three_screens() {
+        let temp = TempDir::new();
+        let folder =
+            super::create_desktop_project_in(&temp.0, "Diário de Estudos", Some("estudos"))
+                .unwrap();
+        for screen in ["JanelaPrincipal", "NovaMateria", "Sobre"] {
+            assert!(
+                folder
+                    .join(format!("{screen}.tela/{screen}.design"))
+                    .is_file(),
+                "{screen}"
+            );
+            assert!(
+                folder.join(format!("{screen}.tela/{screen}.fer")).is_file(),
+                "{screen}"
+            );
+        }
+    }
+
+    #[test]
     fn creates_a_desktop_project_folder_without_overwriting() {
         let temp = TempDir::new();
         let folder = super::create_desktop_project_in(&temp.0, "  Meu App  ", None).unwrap();

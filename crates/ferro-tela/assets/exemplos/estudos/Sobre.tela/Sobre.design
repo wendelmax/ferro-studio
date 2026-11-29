@@ -1,0 +1,6 @@
+<Janela Nome="Sobre" Titulo="Sobre o Diário" Largura="320" Altura="170">
+    <Rotulo Texto="Diário de Estudos" X="12" Y="12" Largura="296" />
+    <Rotulo Texto="Um exemplo do Ferro Studio com abas, tabela," X="12" Y="44" Largura="296" />
+    <Rotulo Texto="menus, seletores, temporizador e várias telas." X="12" Y="66" Largura="296" />
+    <Botao Nome="btnFechar" Texto="_Fechar" X="214" Y="126" Largura="94" AoClicar="btnFechar_clicar" />
+</Janela>

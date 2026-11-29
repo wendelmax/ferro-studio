@@ -1,0 +1,26 @@
+# Diário de Estudos: o exemplo completo de telas, testado na VM e no Slint.
+inicio JanelaPrincipal
+confere JanelaPrincipal lblMaterias.texto 3 matérias
+confere JanelaPrincipal barMeta.valor 27
+confere JanelaPrincipal btnRemover.habilitado falso
+aba JanelaPrincipal abaPrincipal 1
+clicar JanelaPrincipal btnRegistrar
+confere JanelaPrincipal lblRegistro.texto Sessão registrada!
+confere JanelaPrincipal barMeta.valor 38
+aba JanelaPrincipal abaPrincipal 0
+clicar JanelaPrincipal btnNova
+aberta NovaMateria
+confere NovaMateria numMeta.valor 60
+clicar NovaMateria btnSalvar
+confere NovaMateria lblErro.texto Escreva o nome da matéria.
+digitar NovaMateria txtNome Geografia
+clicar NovaMateria btnSalvar
+fechada NovaMateria
+confere JanelaPrincipal lblMaterias.texto 4 matérias
+clicar JanelaPrincipal btnNova
+clicar NovaMateria btnCancelar
+fechada NovaMateria
+confere JanelaPrincipal lblMaterias.texto 4 matérias
+aba JanelaPrincipal abaPrincipal 2
+clicar JanelaPrincipal btnZerar
+confere JanelaPrincipal lblCronometro.texto 00:00

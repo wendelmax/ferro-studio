@@ -365,3 +365,30 @@ fn acrescenta_permissao_no_manifesto() {
     assert!(project::add_permission(base, "Rede").is_err());
     assert!(project::add_permission("<Projeto", "Dialogo").is_err());
 }
+
+#[test]
+fn exemplo_diario_de_estudos_tem_tres_telas_validas() {
+    let template = project::example_template("estudos", "Diário de Estudos").unwrap();
+    let designs: Vec<_> = template
+        .files
+        .iter()
+        .filter(|f| f.path.ends_with(".design"))
+        .collect();
+    assert_eq!(designs.len(), 3);
+    for design in designs {
+        let analysis = analyze(&design.content);
+        assert!(
+            analysis.diagnostics.is_empty(),
+            "{}: {:?}",
+            design.path,
+            analysis.diagnostics
+        );
+    }
+    for folder in ["JanelaPrincipal.tela", "NovaMateria.tela", "Sobre.tela"] {
+        assert!(template.directories.iter().any(|d| d == folder), "{folder}");
+    }
+    let manifest = analyze_manifest(&template.files[0].content)
+        .manifest
+        .unwrap();
+    assert_eq!(manifest.start_window, "JanelaPrincipal");
+}

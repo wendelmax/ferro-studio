@@ -57,7 +57,10 @@ pub fn screen_opens(source: &str) -> Vec<(String, Option<String>)> {
         let mut cursor = index + 3;
         while cursor < tokens.len() {
             match &tokens[cursor].kind {
-                Kind::LParen => depth += 1,
+                // Um registro (`Materia { nome: "", meta: 60 }`) ou um vetor
+                // no argumento tem vírgulas e textos que não são da chamada.
+                Kind::LParen | Kind::LBrace | Kind::LBracket => depth += 1,
+                Kind::RBrace | Kind::RBracket => depth = depth.saturating_sub(1),
                 Kind::RParen => {
                     depth -= 1;
                     if depth == 0 {

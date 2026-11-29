@@ -410,21 +410,56 @@ pub struct ExampleProject {
 }
 
 /// Exemplos de projeto desktop.
-pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[ExampleProject {
-    id: "contador",
-    name: "Contador",
-    description: "Um botão que soma 1 e um rótulo que mostra a contagem com {dados.contagem}.",
-    files: &[
-        (
-            "JanelaPrincipal.tela/JanelaPrincipal.design",
-            include_str!("../assets/exemplos/contador/JanelaPrincipal.design"),
-        ),
-        (
-            "JanelaPrincipal.tela/JanelaPrincipal.fer",
-            include_str!("../assets/exemplos/contador/JanelaPrincipal.fer"),
-        ),
-    ],
-}];
+pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
+    ExampleProject {
+        id: "contador",
+        name: "Contador",
+        description: "Um botão que soma 1 e um rótulo que mostra a contagem com {dados.contagem}.",
+        files: &[
+            (
+                "JanelaPrincipal.tela/JanelaPrincipal.design",
+                include_str!("../assets/exemplos/contador/JanelaPrincipal.design"),
+            ),
+            (
+                "JanelaPrincipal.tela/JanelaPrincipal.fer",
+                include_str!("../assets/exemplos/contador/JanelaPrincipal.fer"),
+            ),
+        ],
+    },
+    ExampleProject {
+        id: "estudos",
+        name: "Diário de Estudos",
+        description: "Projeto completo com três telas: abas, tabela, menus, seletores de data e hora, temporizador e uma tela que devolve dados.",
+        files: &[
+            (
+                "JanelaPrincipal.tela/JanelaPrincipal.design",
+                include_str!(
+                    "../assets/exemplos/estudos/JanelaPrincipal.tela/JanelaPrincipal.design"
+                ),
+            ),
+            (
+                "JanelaPrincipal.tela/JanelaPrincipal.fer",
+                include_str!("../assets/exemplos/estudos/JanelaPrincipal.tela/JanelaPrincipal.fer"),
+            ),
+            (
+                "NovaMateria.tela/NovaMateria.design",
+                include_str!("../assets/exemplos/estudos/NovaMateria.tela/NovaMateria.design"),
+            ),
+            (
+                "NovaMateria.tela/NovaMateria.fer",
+                include_str!("../assets/exemplos/estudos/NovaMateria.tela/NovaMateria.fer"),
+            ),
+            (
+                "Sobre.tela/Sobre.design",
+                include_str!("../assets/exemplos/estudos/Sobre.tela/Sobre.design"),
+            ),
+            (
+                "Sobre.tela/Sobre.fer",
+                include_str!("../assets/exemplos/estudos/Sobre.tela/Sobre.fer"),
+            ),
+        ],
+    },
+];
 
 /// Modelo de um projeto de exemplo, com o nome escolhido no manifesto.
 pub fn example_template(id: &str, name: &str) -> Result<Template, String> {
@@ -452,13 +487,16 @@ pub fn example_template(id: &str, name: &str) -> Result<Template, String> {
         path: (*path).to_owned(),
         content: (*content).to_owned(),
     }));
-    Ok(Template {
-        files,
-        directories: vec![
-            RESOURCES_DIR.to_owned(),
-            screen_folder(DEFAULT_WINDOW).to_owned(),
-        ],
-    })
+    // A pasta de recursos e a pasta de cada tela do exemplo.
+    let mut directories = vec![RESOURCES_DIR.to_owned()];
+    for (path, _) in example.files {
+        if let Some((folder, _)) = path.rsplit_once('/')
+            && !directories.iter().any(|d| d == folder)
+        {
+            directories.push(folder.to_owned());
+        }
+    }
+    Ok(Template { files, directories })
 }
 
 /// Monta o modelo *Aplicativo Desktop FERRO* para um projeto com este nome.

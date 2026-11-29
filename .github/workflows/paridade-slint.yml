@@ -1,8 +1,8 @@
 name: Paridade Slint
 
 # Compara a execução das telas na IDE (VM) com o programa exportado para
-# Rust com Slint: os cenários de crates/ferro-service/tests/paridade rodam nos
-# dois. Compilar o Slint leva alguns minutos, por isso este workflow só roda
+# Rust com Slint: os cenários de crates/ferro-service/tests/paridade e dos
+# projetos de exemplo (crates/ferro-tela/assets/exemplos) rodam nos dois. Compilar o Slint leva alguns minutos, por isso este workflow só roda
 # quando muda o tradutor, o gerador Rust ou os cenários.
 
 on:
@@ -14,6 +14,8 @@ on:
       - 'crates/ferro-service/src/screen_run.rs'
       - 'crates/ferro-service/tests/paridade/**'
       - 'crates/ferro-service/tests/paridade_telas.rs'
+      - 'crates/ferro-tela/assets/exemplos/**'
+      - 'crates/ferro-frontend/src/lib.rs'
       - '.github/workflows/paridade-slint.yml'
   push:
     branches: [main]
@@ -24,6 +26,8 @@ on:
       - 'crates/ferro-service/src/screen_run.rs'
       - 'crates/ferro-service/tests/paridade/**'
       - 'crates/ferro-service/tests/paridade_telas.rs'
+      - 'crates/ferro-tela/assets/exemplos/**'
+      - 'crates/ferro-frontend/src/lib.rs'
       - '.github/workflows/paridade-slint.yml'
   workflow_dispatch:
 

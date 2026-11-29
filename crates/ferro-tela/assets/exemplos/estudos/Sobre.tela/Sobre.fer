@@ -1,0 +1,6 @@
+// Código da tela Sobre: só fecha a janela.
+
+funcao btnFechar_clicar(tela: Sobre) -> Sobre {
+    Telas.fechar();
+    retorne tela;
+}
