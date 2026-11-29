@@ -32,6 +32,8 @@ O playground ocupa a viewport como um workbench: **Arquivo · Editar · Executar
   Referência de sintaxe (pesquisável; clique insere o trecho no editor).
 - **Executar** (toolbar ou menu) ou `Ctrl/Cmd+Enter` roda a aba ativa.
   `Exibir → Alternar tema` muda entre claro/escuro; o ícone deslizante na toolbar faz o mesmo.
+- **Layout**: o editor e o painel inferior ficam sempre dentro da janela, sem
+  rolagem da página; a lateral com arquivos, exemplos e trilha rola à parte.
 
 ## Build local
 

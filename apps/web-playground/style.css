@@ -84,7 +84,8 @@ html {
 
 body {
   margin: 0;
-  min-height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   background: var(--pg-bg);
   color: var(--pg-text);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -134,7 +135,8 @@ button:disabled {
 .pg-app {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .pg-titlebar {
@@ -370,6 +372,7 @@ body,
   flex-direction: column;
   gap: 0;
   min-width: 0;
+  min-height: 0;
   overflow: auto;
   border: 1px solid var(--pg-border);
   border-right: 0;
@@ -1045,6 +1048,24 @@ textarea.pg-stdin {
 
   .pg-status-meta {
     gap: 8px;
+  }
+}
+
+@media (max-height: 560px) {
+  .pg-titlebar {
+    height: 32px;
+  }
+
+  .pg-toolbar {
+    padding: 3px 8px;
+  }
+
+  .pg-editor-wrap {
+    min-height: 88px;
+  }
+
+  .pg-bottom {
+    flex: 0 0 128px;
   }
 }
 

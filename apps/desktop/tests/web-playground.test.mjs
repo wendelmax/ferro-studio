@@ -219,6 +219,28 @@ test("theme switch keeps its icons while flipping theme state", async () => {
   }
 });
 
+test("web playground keeps the editor and terminal inside the viewport", () => {
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+  const rule = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.notEqual(start, -1, `regra ${selector} deve existir`);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  assert.match(rule("body"), /height:\s*100dvh/);
+  assert.match(rule("body"), /overflow:\s*hidden/);
+  assert.match(rule(".pg-app"), /height:\s*100dvh/);
+  assert.match(rule(".pg-app"), /overflow:\s*hidden/);
+  assert.match(rule(".pg-workspace"), /min-height:\s*0/);
+  assert.match(rule(".pg-sidebar"), /min-height:\s*0/);
+  assert.match(rule(".pg-sidebar"), /overflow:\s*auto/);
+  assert.match(rule(".pg-editor-area"), /min-height:\s*0/);
+
+  const shortViewport = css.slice(css.indexOf("@media (max-height: 560px)"));
+  assert.match(shortViewport, /\.pg-editor-wrap\s*\{[^}]*min-height:\s*88px/);
+  assert.match(shortViewport, /\.pg-bottom\s*\{[^}]*flex:\s*0 0 128px/);
+});
+
 test("playground runtime encodes/decodes UTF-8 across linear memory for validate/run", () => {
   const memory = new WebAssembly.Memory({ initial: 1 });
   let nextPtr = 64;
