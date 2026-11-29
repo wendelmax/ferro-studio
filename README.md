@@ -149,7 +149,7 @@ ferro novo --desktop "Meu App" --exemplo contador # cria projeto desktop de exem
 ferro formatar programa.fer                    # formata (--check só confere)
 ferro exportar-rust programa.fer               # imprime o Rust gerado
 ferro exportar-cargo programa.fer projeto      # gera um projeto Cargo
-ferro exportar-cargo App/JanelaPrincipal.design projeto # exporta tela em Slint
+ferro exportar-cargo App/JanelaPrincipal.tela/JanelaPrincipal.design projeto # exporta tela em Slint
 ferro ajuda executar                           # ajuda de um comando
 ferro sintaxe                                  # resumo da sintaxe Ferro
 ferro --version
@@ -158,9 +158,9 @@ ferro --version
 No repositório clonado, `cargo run -p ferro-cli -- ...` continua disponível
 para desenvolvimento; ele não é necessário para quem instalou o produto.
 
-Cada projeto desktop Ferro tem um manifesto `.ferproj` e telas descritas por
-pares de arquivos: `Nome.design` (o desenho em pseudo-XAML) e `Nome.fer` (o
-code-behind). `formatar` também aceita `.design` e `.ferproj`.
+Cada projeto desktop Ferro tem um manifesto `.ferproj` e telas em pastas
+`Nome.tela`, cada uma com `Nome.design` (o desenho em pseudo-XAML) e
+`Nome.fer` (o code-behind). `formatar` também aceita `.design` e `.ferproj`.
 
 `executar --bytecode` mostra as instruções geradas para a máquina virtual,
 útil para quem estuda compiladores. `valida --quiet` lista apenas os arquivos
