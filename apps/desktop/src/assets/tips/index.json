@@ -9,7 +9,7 @@
   },
   {
     "id": "ponte-rust",
-    "badge": "Ponte para Rust",
+    "badge": "Prévia Rust",
     "title": "Compare seu código com Rust lado a lado",
     "shortcut": "Botão Rust",
     "visual": "rust-bridge",

@@ -157,7 +157,7 @@ function e2eHarnessScript(scenario, width, height, runId) {
       "scrollWidth=" + document.documentElement.scrollWidth + " innerWidth=" + window.innerWidth);
 
     const titlebarIds = [
-      "titlebar-workspace", "titlebar-learning-mode",
+      "titlebar-workspace",
       "btn-run", "btn-debug", "btn-stop", "btn-rust", "btn-ui-preview"
     ];
     const rects = [];
@@ -178,13 +178,10 @@ function e2eHarnessScript(scenario, width, height, runId) {
     }
     check("titlebar-no-overlaps", overlapPair === "", overlapPair);
 
-    // 3. Alternar modo para "bridge" pelo seletor da TitleBar e validar sync + split/tabs
-    const titleMode = document.getElementById("titlebar-learning-mode");
-    titleMode.value = "bridge";
-    titleMode.dispatchEvent(new Event("change", { bubbles: true }));
+    // 3. Abrir a prévia Rust pelo botão Rust (ADR 0024) e validar split/tabs
+    if (document.getElementById("btn-rust").getAttribute("aria-pressed") !== "true") document.getElementById("btn-rust").click();
     await sleep(350);
-    check("mode-synced-settings", document.getElementById("learning-mode").value === "bridge",
-      "settings value=" + document.getElementById("learning-mode").value);
+    check("rust-preview-pressed", document.getElementById("btn-rust").getAttribute("aria-pressed") === "true");
     if (window.innerWidth > 1280) {
       const previewHeader = document.querySelector("#rust-preview header");
       const editorOptionsSummary = document.querySelector("#editor-options > summary");
@@ -314,8 +311,8 @@ function shotSetupScript(scenario) {
     const t = document.getElementById("theme");
     if (t) { t.value = "preset:intellij-rust-dark"; t.dispatchEvent(new Event("change", { bubbles: true })); }
     document.getElementById("home-new")?.click();
-    const mode = document.getElementById("titlebar-learning-mode");
-    if (mode) { mode.value = "bridge"; mode.dispatchEvent(new Event("change", { bubbles: true })); }
+    const rust = document.getElementById("btn-rust");
+    if (rust && rust.getAttribute("aria-pressed") !== "true") rust.click();
   });
 })();
 </script>`;

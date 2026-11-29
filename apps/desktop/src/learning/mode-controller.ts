@@ -23,7 +23,9 @@ export interface LearningModeControllerDependencies {
 /** Coordena a seleção do modo e os efeitos do laboratório sem acoplar o fluxo ao DOM. */
 export function createLearningModeController(dependencies: LearningModeControllerDependencies) {
   return (mode: LearningMode, persist = true): LearningMode => {
-    const availableMode = mode === "rust" && dependencies.rustcAvailable() !== true ? "beginner" : mode;
+    // A visão vem do arquivo: um `.rs` mostra os exemplos Rust mesmo sem a
+    // toolchain (só a execução precisa dela).
+    const availableMode = mode;
     dependencies.setMode(availableMode);
     dependencies.setSelectorValue(availableMode);
     if (persist) dependencies.persist(availableMode, dependencies.activeTab()?.workspacePreferenceKey);

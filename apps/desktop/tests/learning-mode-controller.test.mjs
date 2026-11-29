@@ -24,16 +24,16 @@ function fixture(overrides = {}) {
   return { controller, events, getMode: () => mode, setTab: (next) => { tab = next; } };
 }
 
-test("Rust mode falls back to beginner until rustc is available", () => {
+test("um arquivo .rs mostra a visão Rust mesmo sem a toolchain (só a execução precisa dela)", () => {
   const { controller, events, getMode } = fixture({ rustcAvailable: () => false });
 
   const selected = controller("rust", false);
 
-  assert.equal(selected, "beginner");
-  assert.equal(getMode(), "beginner");
+  assert.equal(selected, "rust");
+  assert.equal(getMode(), "rust");
   assert.deepEqual(events, [
-    ["mode", "beginner"],
-    ["selector", "beginner"],
+    ["mode", "rust"],
+    ["selector", "rust"],
     ["preview-hidden", true],
     ["mapping"],
     ["pressed", false],

@@ -34,7 +34,7 @@ import { detectSourceLanguage, ensureSourceExtension, type SourceLanguage } from
 import { canRunAsRust } from "./runtime-capabilities";
 import { isExecutionBusy } from "./run/execution-state";
 import { createRunShell } from "./run/run-shell";
-import { loadLearningMode, type LearningMode } from "./learning-mode";
+import { learningModeFor, loadRustPreviewOpen, type LearningMode } from "./learning-mode";
 import { createPaletteContext } from "./command-palette";
 import { markRustPreviewStale } from "./rust-preview-state";
 import * as api from "./api";
@@ -251,7 +251,9 @@ function languageToolsFor(language: SourceLanguage) {
 const homeId = 0;
 const helpId = -1;
 let helpOpen = false;
-let learningMode: LearningMode = loadLearningMode();
+// A prévia Rust (botão Rust) e, com o arquivo aberto, a visão do painel Aprender.
+let rustPreviewOpen = loadRustPreviewOpen();
+let learningMode: LearningMode = learningModeFor(rustPreviewOpen, undefined);
 let exerciseWorkbench: ReturnType<typeof createExerciseWorkbenchShell> | null = null;
 function activate(id: number) {
   if (id > 0) lastCodeTabId = id;
@@ -691,7 +693,7 @@ const tabActivator = createTabActivationShell({
     },
   },
   learning: {
-    applyForTab: (tab) => applyLearningMode(loadLearningMode(undefined, tab.workspacePreferenceKey), false),
+    applyForTab: (tab) => learningView.refresh(tab.language),
     bridgeMode: () => learningMode === "bridge",
   },
 });
@@ -823,7 +825,7 @@ function returnToEditor() {
 function openOwnershipLabView() {
   if (!tabCollection.tabs().length) newTab();
   else returnToEditor();
-  if (learningMode === "beginner") applyLearningMode("bridge");
+  if (!rustPreviewOpen) learningView.setRustPreview(true);
   showPanel("learning");
   activityBarControls?.setPressed("learn");
   learningPanel.selectConcept("ownership");
@@ -856,9 +858,9 @@ $("utilities-close").onclick = () => {
 };
 $("btn-save").onclick = () => void fileIO.save();
 $("btn-save-as").onclick = () => void fileIO.save(true);
-const applyLearningMode = mountLearningModeShell({
-  initialMode: learningMode,
-  currentMode: () => learningMode,
+const learningView = mountLearningModeShell({
+  rustPreviewOpen: () => rustPreviewOpen,
+  setRustPreviewOpen: (open) => { rustPreviewOpen = open; },
   rustcAvailable: toolchainState.rustcAvailable,
   activeTab,
   setMode: (mode) => { learningMode = mode; renderStatusBar(); },
@@ -1096,7 +1098,7 @@ showUtilities(window.innerWidth >= 1440);
 mountToolchainStatusShell({
   state: toolchainState,
   restoreLearningMode: () => {
-    applyLearningMode(loadLearningMode(undefined, activeTab()?.workspacePreferenceKey), false);
+    learningView.refresh();
     renderStatusBar();
   },
   activeTab,

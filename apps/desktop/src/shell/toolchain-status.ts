@@ -7,7 +7,6 @@ export interface ToolchainStatusDependencies {
   setRustcAvailable: (available: boolean) => void;
   setCargoAvailable: (available: boolean) => void;
   setRustfmtAvailable: (available: boolean) => void;
-  setRustOptionDisabled: (disabled: boolean) => void;
   setRustHelpText: (text: string) => void;
   restoreLearningMode: () => void;
   activeTab: () => Tab | undefined;
@@ -21,14 +20,12 @@ export function createToolchainStatusController(dependencies: ToolchainStatusDep
     try {
       const available = await dependencies.checkRust();
       dependencies.setRustcAvailable(available);
-      dependencies.setRustOptionDisabled(!available);
       dependencies.setRustHelpText(available
-        ? "Toolchain rustc disponível. Novo Rust cria um arquivo .rs; trocar de nível não altera o arquivo aberto."
-        : "Instale a toolchain Rust (rustc) para habilitar este nível e executar arquivos .rs.");
+        ? "Toolchain Rust (rustc) instalada: arquivos .rs são executados com ela."
+        : "Toolchain Rust (rustc) não encontrada: instale-a para executar arquivos .rs.");
     } catch {
       dependencies.setRustcAvailable(false);
-      dependencies.setRustOptionDisabled(true);
-      dependencies.setRustHelpText("Não foi possível verificar rustc. Instale ou configure a toolchain Rust para habilitar este nível.");
+      dependencies.setRustHelpText("Não foi possível verificar o rustc. Instale ou configure a toolchain Rust para executar arquivos .rs.");
     }
     dependencies.restoreLearningMode();
     const tab = dependencies.activeTab();

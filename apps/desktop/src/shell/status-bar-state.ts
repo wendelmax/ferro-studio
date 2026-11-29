@@ -31,10 +31,11 @@ const languages: Record<SourceLanguage, string> = {
   markup: "Marcação (pseudo-XAML)",
 };
 
+/** Só aparece com a prévia Rust aberta: a linguagem já diz o resto. */
 const modes: Record<LearningMode, string> = {
-  beginner: "Iniciante",
-  bridge: "Ponte para Rust",
-  rust: "Rust",
+  beginner: "",
+  bridge: "Prévia Rust aberta",
+  rust: "",
 };
 
 function countDiagnostics(diagnostics: DiagnosticSummary[], severity: string) {
