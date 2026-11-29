@@ -36,8 +36,8 @@
 - **Fase 4:** issue #354 suprime o CTA “Ver exercícios” após seu uso, mantendo
   a explicação e oferecendo restauração em Configurações. Não usar sucessos de
   execução para suprimir erros ou explicações de diagnóstico.
-- **Fase 5:** revisão visual e acessível de teclado, foco, leitor de tela,
-  contraste e janelas estreitas.
+- **Fase 5:** issue #356 revisa acessibilidade e larguras estreitas dos estados
+  adaptativos; corrigir as lacunas encontradas antes de encerrar o plano.
 
 ## Entrega
 

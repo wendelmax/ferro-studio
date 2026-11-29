@@ -17,7 +17,7 @@ function diagnosticTable(
   const table = document.querySelector<HTMLTableElement>("#diagnostic-table")!;
   document.querySelector<HTMLElement>("#no-diagnostics")!.hidden = diagnostics.length > 0;
   table.hidden = diagnostics.length === 0;
-  table.tBodies[0].replaceChildren(...diagnostics.map((diagnostic) => {
+  table.tBodies[0].replaceChildren(...diagnostics.map((diagnostic, index) => {
     const row = document.createElement("tr");
     row.className = diagnostic.severity;
     const severity = row.insertCell();
@@ -44,9 +44,11 @@ function diagnosticTable(
     if (guidance) {
       const explanation = document.createElement("span");
       explanation.className = "diagnostic-explanation";
+      explanation.id = `diagnostic-guidance-${index}`;
       explanation.textContent = helpLevel === "complete"
         ? `O que significa: ${guidance.summary} Como corrigir: ${guidance.action}`
         : guidance.summary;
+      button.setAttribute("aria-describedby", explanation.id);
       message.append(explanation);
     }
     if (diagnostic.help) {
