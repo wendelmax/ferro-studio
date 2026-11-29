@@ -269,3 +269,102 @@ body {
 .live-table tr.is-selected td {
   background: color-mix(in srgb, var(--design-binding) 22%, transparent);
 }
+
+/* Controles da Fase 3 em execução: barra de menus, menus soltos e seletores. */
+.live-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.live-app > .live-window {
+  flex: 1 1 auto;
+}
+
+.live-menu-bar {
+  display: flex;
+  gap: 2px;
+  padding: 1px 4px;
+  border-bottom: 1px solid var(--design-border);
+  background: var(--design-control-bg);
+}
+
+.live-menu-title {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.live-menu-title:hover,
+.live-menu-title:focus-visible {
+  background: var(--design-title-bg);
+}
+
+.live-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--design-border);
+  border-radius: 6px;
+  background: var(--design-control-bg);
+  color: var(--design-window-text);
+  box-shadow: var(--shadow-menu);
+  font: 13px var(--font-sans);
+}
+
+.live-menu-popup {
+  position: fixed;
+  z-index: 100;
+}
+
+.live-menu-item {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.live-menu-item:hover:not(:disabled),
+.live-menu-item:focus-visible {
+  background: var(--design-title-bg);
+  outline: none;
+}
+
+.live-menu-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.live-menu-separator {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--design-border);
+}
+
+.live-submenu {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.live-submenu > .live-menu {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  display: none;
+}
+
+.live-submenu:hover > .live-menu,
+.live-submenu:focus-within > .live-menu {
+  display: flex;
+}

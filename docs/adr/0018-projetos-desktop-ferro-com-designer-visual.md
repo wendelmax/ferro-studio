@@ -216,8 +216,12 @@ Controles: `Rotulo`, `Botao`, `CaixaTexto` (com `Multilinha`),
 `CaixaSelecao`, `BotaoOpcao`, `Lista`, `Combo`, `Imagem`, `Deslizante`,
 `CaixaNumero`, `Interruptor`, `BarraProgresso`, `IndicadorOcupado` e
 `Tabela` (cada `<Item>` é uma linha, com as células separadas por `;`, e as
-colunas vêm de `Colunas="Nome,Nota"`). Componentes não visuais:
-`Temporizador` e `DialogoArquivo`, que ficam direto na `<Janela>`.
+colunas vêm de `Colunas="Nome,Nota"`), `SeletorData` (`Dia`, `Mes`, `Ano`) e
+`SeletorHora` (`Hora`, `Minuto`). Componentes não visuais: `Temporizador`,
+`DialogoArquivo`, `Menu` (a barra de menus) e `MenuContexto` (abre com o
+botão direito sobre o controle do `Alvo`), que ficam direto na `<Janela>`. Os
+menus têm `<ItemMenu Nome Texto AoClicar>`, que vira submenu quando tem itens
+dentro, e `<Separador />`; um item com `AoClicar` precisa de `Nome`.
 Contêineres: `Painel`, `Grupo` (moldura com título), `Abas` (com uma `<Aba>`
 por página, cada uma de posição livre), `Rolagem` (conteúdo maior que a área,
 com `LarguraConteudo` e `AlturaConteudo`), `Pilha`, `Grade` e `Encaixe`,
@@ -229,7 +233,13 @@ vira `Slider`; `CaixaNumero`, `SpinBox`; `Interruptor`, `Switch`;
 `BarraProgresso` (`Valor` de 0 a 100), `ProgressIndicator`;
 `IndicadorOcupado`, `Spinner`; `Grupo`, `GroupBox`; `Abas` e `Aba`,
 `TabWidget` e `Tab` (o `AoSelecionar` vira `changed current-index`);
-`Rolagem`, `ScrollView`; e `Tabela`, `StandardTableView`. O `Valor` do
+`Rolagem`, `ScrollView`; `Tabela`, `StandardTableView`; `Menu`,
+`MenuBar` com `Menu`, `MenuItem` e `MenuSeparator`; `MenuContexto`,
+`ContextMenuArea` dentro do controle do `Alvo`; e `SeletorData` e
+`SeletorHora`, um campo com um botão que abre o `DatePickerPopup` ou o
+`TimePickerPopup`. Os seletores guardam números (`dia`, `mes`, `ano`; `hora`,
+`minuto`), como o `DateTimePicker` do Windows Forms, para o código não
+precisar ler datas em texto. O `Valor` do
 `Deslizante` é `inteiro` no código, embora o `Slider` guarde `float`: o
 programa exportado arredonda.
 

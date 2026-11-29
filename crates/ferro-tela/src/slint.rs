@@ -59,6 +59,7 @@ const WIDGETS: &[&str] = &[
     "Button",
     "CheckBox",
     "ComboBox",
+    "DatePickerPopup",
     "GroupBox",
     "LineEdit",
     "ProgressIndicator",
@@ -71,7 +72,27 @@ const WIDGETS: &[&str] = &[
     "Switch",
     "TabWidget",
     "TextEdit",
+    "TimePickerPopup",
 ];
+
+/// Texto de menu sem o `_` da tecla de acesso (`_Arquivo` → `Arquivo`; `__`
+/// é um sublinhado).
+fn without_access_key(raw: &str) -> String {
+    let mut out = String::new();
+    let mut chars = raw.chars().peekable();
+    let mut used = false;
+    while let Some(c) = chars.next() {
+        if c == '_' && chars.peek() == Some(&'_') {
+            chars.next();
+            out.push('_');
+        } else if c == '_' && !used && chars.peek().is_some() {
+            used = true;
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
 
 /// Campos que o widget do Slint guarda como `float`, embora o Ferro os trate
 /// como `inteiro`: os do `Slider`. O adaptador arredonda ao ler.
@@ -182,6 +203,10 @@ struct Writer<'a> {
     callbacks: Vec<String>,
     /// Os botões de opção, com o id no Slint e o `Grupo` de cada um.
     radios: Vec<(*const Element, String, String)>,
+    /// Os `MenuContexto` da janela, ligados ao controle do `Alvo`.
+    menus: Vec<Element>,
+    /// Seletores de data e hora sem nome, para dar id ao calendário.
+    picker_count: usize,
 }
 
 /// Id Slint de cada `BotaoOpcao`: o `Nome`, ou um gerado (`opcao-1`), para
@@ -653,6 +678,10 @@ impl Writer<'_> {
                 self.common_visible_only(element, depth + 1);
                 self.children_free(element, depth + 1);
             }
+            "SeletorData" | "SeletorHora" => {
+                self.picker(element, parent, depth, &id);
+                return;
+            }
             "Combo" => {
                 self.push_line(depth, format!("{id}ComboBox {{"));
                 self.geometry(element, parent, depth + 1);
@@ -741,6 +770,193 @@ impl Writer<'_> {
             }
             _ => return,
         }
+        self.context_menu(element, depth + 1);
+        self.push_line(depth, "}".into());
+    }
+
+    /// `MenuContexto` com `Alvo` neste controle: um `ContextMenuArea` dentro
+    /// dele, com os itens.
+    fn context_menu(&mut self, element: &Element, depth: usize) {
+        let Some(name) = element.control_name().map(|n| n.value.clone()) else {
+            return;
+        };
+        let menus: Vec<Element> = self
+            .menus
+            .iter()
+            .filter(|menu| {
+                menu.attribute("Alvo")
+                    .is_some_and(|a| a.value.trim() == name)
+            })
+            .cloned()
+            .collect();
+        for menu in menus {
+            self.push_line(depth, "ContextMenuArea {".into());
+            self.push_line(depth + 1, "Menu {".into());
+            self.menu_items(&menu, depth + 2);
+            self.push_line(depth + 1, "}".into());
+            self.push_line(depth, "}".into());
+        }
+    }
+
+    /// Itens de um menu: `ItemMenu` com itens dentro vira `Menu` (submenu),
+    /// sem itens vira `MenuItem`; `Separador` vira `MenuSeparator`.
+    fn menu_items(&mut self, menu: &Element, depth: usize) {
+        for item in menu.elements() {
+            match item.name.text.as_str() {
+                "Separador" => self.push_line(depth, "MenuSeparator {}".into()),
+                "ItemMenu" => {
+                    let submenu = item.elements().next().is_some();
+                    self.push_line(
+                        depth,
+                        format!("{} {{", if submenu { "Menu" } else { "MenuItem" }),
+                    );
+                    self.menu_title(item, depth + 1);
+                    if submenu {
+                        self.menu_items(item, depth + 1);
+                    } else {
+                        if let Some(enabled) = self.bool_expression(item, "Habilitado") {
+                            self.push_line(depth + 1, format!("enabled: {enabled};"));
+                        }
+                        self.callback(item, "AoClicar", "activated", depth + 1);
+                    }
+                    self.push_line(depth, "}".into());
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn menu_title(&mut self, item: &Element, depth: usize) {
+        if let Some(value) = self.property(item, "Texto") {
+            self.push_line(depth, format!("title: {value};"));
+        } else if let Some(text) = item.attribute("Texto") {
+            let raw = without_access_key(&text.raw);
+            self.push_line(depth, format!("title: {};", text_expression(&raw)));
+        }
+    }
+
+    /// A barra de menus, direto na janela.
+    fn menu_bar(&mut self, root: &Element, depth: usize) {
+        for bar in root.elements().filter(|e| e.name.text == "Menu") {
+            self.push_line(depth, "MenuBar {".into());
+            for item in bar.elements().filter(|e| e.name.text == "ItemMenu") {
+                // Na barra, cada item é um menu que abre (mesmo sem subitens).
+                self.push_line(depth + 1, "Menu {".into());
+                self.menu_title(item, depth + 2);
+                self.menu_items(item, depth + 2);
+                self.push_line(depth + 1, "}".into());
+            }
+            self.push_line(depth, "}".into());
+        }
+    }
+
+    /// Valor de um campo do seletor e, quando dá para escrever, o alvo da
+    /// atribuição (o vínculo ou a propriedade do controle nomeado).
+    fn picker_field(
+        &self,
+        element: &Element,
+        attribute: &str,
+        default: i64,
+    ) -> (String, Option<String>) {
+        let value = self.number_expression(element, attribute, default);
+        let target = element
+            .attribute(attribute)
+            .and_then(|a| single_binding(&a.raw))
+            .or_else(|| self.property(element, attribute));
+        (value, target)
+    }
+
+    /// `SeletorData` e `SeletorHora`: o valor num campo só de leitura e um
+    /// botão que abre o calendário (`DatePickerPopup`) ou o relógio
+    /// (`TimePickerPopup`) do Slint.
+    fn picker(&mut self, element: &Element, parent: Parent, depth: usize, id: &str) {
+        let date = element.name.text == "SeletorData";
+        self.picker_count += 1;
+        let popup = match element.control_name() {
+            Some(name) => format!("{}-escolha", name.value),
+            None => format!("seletor-{}", self.picker_count),
+        };
+        let fields: Vec<(&str, &str, i64)> = if date {
+            vec![
+                ("Dia", "day", 1),
+                ("Mes", "month", 1),
+                ("Ano", "year", 2000),
+            ]
+        } else {
+            vec![("Hora", "hour", 0), ("Minuto", "minute", 0)]
+        };
+        let values: Vec<(String, Option<String>, &str)> = fields
+            .iter()
+            .map(|(attribute, slint, default)| {
+                let (value, target) = self.picker_field(element, attribute, *default);
+                (value, target, *slint)
+            })
+            .collect();
+        let pad = |value: &str| format!("({value} < 10 ? \"0\" : \"\") + \"\\{{{value}}}\"");
+        let text = if date {
+            format!(
+                "{} + \"/\" + {} + \"/\\{{{}}}\"",
+                pad(&values[0].0),
+                pad(&values[1].0),
+                values[2].0
+            )
+        } else {
+            format!("{} + \":\" + {}", pad(&values[0].0), pad(&values[1].0))
+        };
+        self.push_line(depth, format!("{id}Rectangle {{"));
+        self.geometry(element, parent, depth + 1);
+        self.common_visible_only(element, depth + 1);
+        self.push_line(depth + 1, "HorizontalLayout {".into());
+        self.push_line(depth + 2, "spacing: 4px;".into());
+        self.push_line(depth + 2, "LineEdit {".into());
+        self.push_line(depth + 3, "read-only: true;".into());
+        self.push_line(depth + 3, format!("text: {text};"));
+        self.push_line(depth + 2, "}".into());
+        self.push_line(depth + 2, "Button {".into());
+        self.push_line(depth + 3, "text: \"...\";".into());
+        self.push_line(depth + 3, "width: 32px;".into());
+        self.push_line(depth + 3, format!("clicked => {{ {popup}.show(); }}"));
+        self.common(element, depth + 3);
+        self.push_line(depth + 2, "}".into());
+        self.push_line(depth + 1, "}".into());
+        let (widget, value_property) = if date {
+            ("DatePickerPopup", "date")
+        } else {
+            ("TimePickerPopup", "time")
+        };
+        self.push_line(depth + 1, format!("{popup} := {widget} {{"));
+        let initial: Vec<String> = values
+            .iter()
+            .map(|(value, _, slint)| format!("{slint}: {value}"))
+            .collect();
+        self.push_line(
+            depth + 2,
+            format!("{value_property}: {{ {} }};", initial.join(", ")),
+        );
+        let assignments: String = values
+            .iter()
+            .filter_map(|(_, target, slint)| {
+                target
+                    .as_ref()
+                    .map(|t| format!(" {t} = escolhido.{slint};"))
+            })
+            .collect();
+        let handler = element
+            .attribute("AoAlterar")
+            .map(|a| a.value.trim().to_owned())
+            .filter(|h| !h.is_empty());
+        if let Some(handler) = &handler
+            && !self.callbacks.contains(handler)
+        {
+            self.callbacks.push(handler.clone());
+        }
+        let call = handler.map(|h| format!(" root.{h}();")).unwrap_or_default();
+        self.push_line(
+            depth + 2,
+            format!("accepted(escolhido) => {{{assignments} {popup}.close();{call} }}"),
+        );
+        self.push_line(depth + 2, format!("canceled => {{ {popup}.close(); }}"));
+        self.push_line(depth + 1, "}".into());
         self.push_line(depth, "}".into());
     }
 
@@ -992,6 +1208,8 @@ fn initial(element: &Element, field: &crate::codebehind::FieldDef) -> Option<Str
         (FieldType::Integer, None) => match attribute {
             "Selecionado" => Some("-1".into()),
             "Maximo" => Some("100".into()),
+            "Dia" | "Mes" => Some("1".into()),
+            "Ano" => Some("2000".into()),
             "Largura" | "Altura" => schema::element(&element.name.text).map(|s| {
                 (if attribute == "Largura" {
                     s.default_size.0
@@ -1006,9 +1224,15 @@ fn initial(element: &Element, field: &crate::codebehind::FieldDef) -> Option<Str
         (FieldType::Bool, None) => {
             matches!(attribute, "Visivel" | "Habilitado").then(|| "true".into())
         }
-        (_, Some(_)) => Some(text_expression(
-            &element.attribute(attribute).expect("atributo").raw,
-        )),
+        (_, Some(_)) => {
+            let raw = &element.attribute(attribute).expect("atributo").raw;
+            // Menus não mostram a tecla de acesso: `_Limpar` vira `Limpar`.
+            if element.name.text == "ItemMenu" && attribute == "Texto" {
+                Some(text_expression(&without_access_key(raw)))
+            } else {
+                Some(text_expression(raw))
+            }
+        }
         _ => None,
     }
 }
@@ -1177,6 +1401,13 @@ fn export_screen_with(
         screen,
         callbacks: Vec::new(),
         radios: radio_ids(document),
+        menus: document
+            .root
+            .elements()
+            .filter(|e| e.name.text == "MenuContexto")
+            .cloned()
+            .collect(),
+        picker_count: 0,
     };
     writer.push_line(0, format!("export component {window} inherits Window {{"));
     if root.attribute("Titulo").is_some() {
@@ -1253,6 +1484,7 @@ fn export_screen_with(
     }
 
     let body_start = writer.out.len();
+    writer.menu_bar(root, 1);
     writer.children_free(root, 1);
     writer.timers(root, 1);
     let body = writer.out.split_off(body_start);

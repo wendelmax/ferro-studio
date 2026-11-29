@@ -294,7 +294,9 @@ pub enum DesignEdit {
 
 fn names_automatically(tag: &str) -> bool {
     schema::element(tag).is_some_and(|s| {
-        s.name != schema::WINDOW.name && (s.category != Category::Container || s.name == "Painel")
+        s.name != schema::WINDOW.name
+            && s.attribute("Nome").is_some()
+            && (s.category != Category::Container || matches!(s.name, "Painel" | "Abas"))
     })
 }
 
@@ -415,6 +417,7 @@ fn element_info(element: &ElementSchema) -> ElementInfo {
             Category::Control => "control",
             Category::Container => "container",
             Category::Component => "component",
+            Category::MenuItem => "menuItem",
         },
         layout: match element.layout {
             Layout::None => "none",
@@ -424,6 +427,7 @@ fn element_info(element: &ElementSchema) -> ElementInfo {
             Layout::Dock => "dock",
             Layout::Items => "items",
             Layout::Tabs => "tabs",
+            Layout::Menu => "menu",
         },
         default_event: element.default_event,
         default_width: element.default_size.0,

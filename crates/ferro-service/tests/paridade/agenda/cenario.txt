@@ -1,0 +1,8 @@
+# Controles da Fase 3: menu, menu de contexto e seletores de data e hora.
+inicio Agenda
+confere Agenda dtConsulta.dia 15
+confere Agenda hrConsulta.minuto 30
+clicar Agenda btnAmanha
+confere Agenda dtConsulta.dia 16
+confere Agenda hrConsulta.hora 10
+confere Agenda lblStatus.texto amanhã

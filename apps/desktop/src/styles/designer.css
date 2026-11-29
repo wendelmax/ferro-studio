@@ -681,3 +681,45 @@
   background: var(--design-title-bg);
   font-weight: 600;
 }
+
+/* Controles da Fase 3: barra de menus e seletores de data e hora. */
+.design-menu-bar {
+  display: flex;
+  gap: 2px;
+  padding: 1px 4px;
+  border-bottom: 1px solid var(--design-border);
+  background: var(--design-control-bg);
+  color: var(--design-window-text);
+}
+
+.design-menu-title {
+  padding: 2px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.design-menu-title.is-selected,
+.design-menu-title:hover {
+  background: var(--design-title-bg);
+}
+
+.design-date,
+.design-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 0 6px;
+  border: 1px solid var(--design-border);
+  border-radius: 4px;
+  background: var(--design-control-bg);
+  overflow: hidden;
+}
+
+.design-picker-button {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border-left: 1px solid var(--design-border);
+  background: var(--design-button-bg);
+}

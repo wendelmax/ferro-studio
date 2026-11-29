@@ -310,6 +310,8 @@ fn attribute_value(element: &Element, attribute: &str, ty: &FieldType) -> Screen
             let default = match attribute {
                 "Selecionado" => -1,
                 "Maximo" => 100,
+                "Dia" | "Mes" => 1,
+                "Ano" => 2000,
                 "Largura" | "Altura" => schema::element(&element.name.text).map_or(0, |s| {
                     let (width, height) = s.default_size;
                     (if attribute == "Largura" {
@@ -900,6 +902,22 @@ impl ScreenRun {
                     }
                 }
                 self.set_property(control, "Marcado", ScreenValue::Bool(*checked));
+            }
+            ("SeletorData", Json::String(date)) => {
+                // `AAAA-MM-DD`, como o campo de data do navegador manda.
+                let parts: Vec<i32> = date.split('-').filter_map(|p| p.parse().ok()).collect();
+                if let [year, month, day] = parts[..] {
+                    self.set_property(control, "Ano", ScreenValue::Int(year));
+                    self.set_property(control, "Mes", ScreenValue::Int(month));
+                    self.set_property(control, "Dia", ScreenValue::Int(day));
+                }
+            }
+            ("SeletorHora", Json::String(time)) => {
+                let parts: Vec<i32> = time.split(':').filter_map(|p| p.parse().ok()).collect();
+                if let [hour, minute, ..] = parts[..] {
+                    self.set_property(control, "Hora", ScreenValue::Int(hour));
+                    self.set_property(control, "Minuto", ScreenValue::Int(minute));
+                }
             }
             ("Abas", Json::Number(index)) => {
                 let index = index.as_i64().unwrap_or(0).clamp(0, 99) as i32;

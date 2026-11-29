@@ -41,6 +41,8 @@ export type CanvasKind =
   | "tab"
   | "scroll"
   | "table"
+  | "date"
+  | "time"
   | "unknown";
 
 export type CanvasBox = {
@@ -73,7 +75,19 @@ export type CanvasBox = {
   columns: string[];
   /** Tamanho do conteúdo da `Rolagem`, quando declarado. */
   content: [number | null, number | null] | null;
+  /** `SeletorData` e `SeletorHora`: o valor para mostrar (`15/03/2026`) e no formato do navegador (`2026-03-15`). */
+  stamp: { shown: string; iso: string } | null;
   children: CanvasBox[];
+};
+
+/** Um item de menu: opção (com `name` para o evento), submenu ou separador. */
+export type MenuEntry = {
+  path: string;
+  name: string | null;
+  title: string;
+  enabled: boolean;
+  separator: boolean;
+  children: MenuEntry[];
 };
 
 /** Componente sem aparência, mostrado na faixa abaixo da janela. */
@@ -83,6 +97,10 @@ export type CanvasModel = {
   window: CanvasBox;
   title: TextRun[];
   components: CanvasComponent[];
+  /** Os itens da barra de menus (`<Menu>`), ou `null` sem menu. */
+  menuBar: MenuEntry[] | null;
+  /** Menus de contexto, pelo nome do controle do `Alvo`. */
+  contextMenus: { target: string; items: MenuEntry[] }[];
 };
 
 /** Tamanho inicial de cada controle quando não há `Largura`/`Altura` (vem do esquema). */
@@ -117,9 +135,11 @@ const KINDS: Record<string, CanvasKind> = {
   Aba: "tab",
   Rolagem: "scroll",
   Tabela: "table",
+  SeletorData: "date",
+  SeletorHora: "time",
 };
-const COMPONENTS = new Set(["Temporizador", "DialogoArquivo"]);
-const NOT_VISUAL = new Set(["Item", "DadosExemplo", ...COMPONENTS]);
+const COMPONENTS = new Set(["Temporizador", "DialogoArquivo", "Menu", "MenuContexto"]);
+const NOT_VISUAL = new Set(["Item", "DadosExemplo", "ItemMenu", "Separador", ...COMPONENTS]);
 const LAYOUTS = new Set<CanvasKind>(["stack", "grid", "dock"]);
 const ALIGN: Record<string, string> = { Inicio: "start", Centro: "center", Fim: "end", Esticar: "stretch" };
 
@@ -280,6 +300,7 @@ function box(node: DesignNode, kind: CanvasKind, style: CanvasStyle, sample: Sam
     pages: [],
     columns: [],
     content: null,
+    stamp: null,
     children: [],
   };
 }
@@ -399,6 +420,21 @@ function element(node: DesignNode, parent: ParentLayout, ctx: BuildContext): Can
       result.children = children(node, "free", ctx);
       break;
     }
+    case "date": {
+      const two = (n: number) => String(n).padStart(2, "0");
+      const day = integer(sampled(attrs.get("Dia"), ctx.sample)) ?? 1;
+      const month = integer(sampled(attrs.get("Mes"), ctx.sample)) ?? 1;
+      const year = integer(sampled(attrs.get("Ano"), ctx.sample)) ?? 2000;
+      result.stamp = { shown: `${two(day)}/${two(month)}/${year}`, iso: `${String(year).padStart(4, "0")}-${two(month)}-${two(day)}` };
+      break;
+    }
+    case "time": {
+      const two = (n: number) => String(n).padStart(2, "0");
+      const hour = integer(sampled(attrs.get("Hora"), ctx.sample)) ?? 0;
+      const minute = integer(sampled(attrs.get("Minuto"), ctx.sample)) ?? 0;
+      result.stamp = { shown: `${two(hour)}:${two(minute)}`, iso: `${two(hour)}:${two(minute)}` };
+      break;
+    }
     case "table":
       result.columns = (attrs.get("Colunas") ?? "").split(",").map((title) => title.trim()).filter(Boolean);
       result.items = node.children.filter((child) => child.tag === "Item").map((child) => child.text ?? "");
@@ -481,6 +517,7 @@ function dock(nodes: DesignNode[], ctx: BuildContext): CanvasBox {
     pages: [],
     columns: [],
     content: null,
+    stamp: null,
     children: [],
   };
   const [first, ...others] = nodes;
@@ -514,7 +551,17 @@ export function buildCanvasModel(root: DesignNode, sizes: DefaultSizes = {}, use
   const components = root.children
     .filter((child) => COMPONENTS.has(child.tag))
     .map((child) => ({ path: pathKey(child.path), tag: child.tag, name: attributes(child).get("Nome") ?? null }));
-  return { window, title: textRuns(attrs.get("Titulo") ?? "", false, ctx.sample), components };
+  const bar = root.children.find((child) => child.tag === "Menu");
+  const contextMenus = root.children
+    .filter((child) => child.tag === "MenuContexto")
+    .map((menu) => ({ target: attributeOf(menu, "Alvo") ?? "", items: menuEntries(menu) }));
+  return {
+    window,
+    title: textRuns(attrs.get("Titulo") ?? "", false, ctx.sample),
+    components,
+    menuBar: bar ? menuEntries(bar) : null,
+    contextMenus,
+  };
 }
 
 /** Caminho do elemento mais interno cuja tag contém `offset` (UTF-16), para seguir o cursor do editor. */
@@ -545,4 +592,23 @@ export function hasTabs(root: DesignNode): boolean {
 /** Células de uma linha da `Tabela` (`"Ana;30"` → `["Ana", "30"]`). */
 export function tableCells(row: string): string[] {
   return row.split(";").map((cell) => cell.trim());
+}
+
+/** Texto de menu sem o `_` da tecla de acesso (`_Arquivo` → `Arquivo`). */
+export function withoutAccessKey(text: string): string {
+  return textRuns(text).map((run) => run.text).join("");
+}
+
+/** Os itens de um `<Menu>`, `<MenuContexto>` ou submenu. */
+export function menuEntries(menu: DesignNode): MenuEntry[] {
+  return menu.children
+    .filter((child) => child.tag === "ItemMenu" || child.tag === "Separador")
+    .map((child) => ({
+      path: pathKey(child.path),
+      name: attributeOf(child, "Nome") ?? null,
+      title: withoutAccessKey(attributeOf(child, "Texto") ?? ""),
+      enabled: attributeOf(child, "Habilitado") !== "falso",
+      separator: child.tag === "Separador",
+      children: menuEntries(child),
+    }));
 }
