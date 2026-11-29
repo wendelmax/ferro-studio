@@ -29,6 +29,12 @@ export interface TabsShellDependencies {
   /** Mostra o arquivo da aba no Explorador. */
   reveal?: (tab: Tab) => void;
   setStatus?: (message: string, kind?: "error" | "ok") => void;
+  /** Aba mostrada no editor ao lado (Ctrl+\), para marcá-la na faixa. */
+  splitTabId?: () => number | null;
+  /** "Abrir ao lado" do menu da aba. */
+  openToSide?: (tab: Tab) => void;
+  /** Depois de redesenhar a faixa (fechar, reordenar, recarregar…). */
+  afterRender?: () => void;
 }
 
 /** Composes tab state, lifecycle, rendering, and cursor presentation for the IDE shell. */
@@ -59,6 +65,7 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     // Editar uma aba de visualização a mantém aberta.
     for (const tab of tabCollection.tabs()) if (tab.preview && isDirty(tab)) tab.preview = false;
     tabsView.render();
+    dependencies.afterRender?.();
   }
 
   const tabCloser = createTabCloser({
@@ -128,6 +135,9 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
       { label: "Fechar todas", disabled: !closable("all"), action: () => closeScope(tab.id, "all") },
       "separator",
       { label: tab.pinned ? "Desafixar" : "Fixar", action: () => togglePin(tab.id) },
+      ...(dependencies.openToSide
+        ? [{ label: "Abrir ao lado", shortcut: "Ctrl+\\", disabled: tabs.length < 2, action: () => dependencies.openToSide?.(tab) }]
+        : []),
       ...(tab.preview ? [{ label: "Manter aberta", action: () => keepTab(tab.id) }] : []),
       "separator",
       { label: "Copiar caminho", disabled: !tab.path || !dependencies.copyText, action: () => copy(tab.path ?? "", "Caminho") },
@@ -148,6 +158,7 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     homeId: dependencies.homeId,
     helpId: dependencies.helpId,
     helpOpen: dependencies.helpOpen,
+    splitTabId: dependencies.splitTabId,
     tabName,
     isDirty,
     icon: dependencies.icon,

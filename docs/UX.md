@@ -73,6 +73,11 @@ que o formato não é suportado, sem converter nem modificar o arquivo.
   "outras/todas". Um clique no Explorador abre o arquivo numa aba de
   visualização (em itálico), que o próximo clique substitui; dois cliques ou
   uma edição a mantêm aberta.
+- **Editor dividido:** Ctrl+\ (ou *Abrir ao lado* no menu da aba) mostra
+  outra aba ao lado da ativa. O editor ativo é o que salva, executa e mostra
+  diagnósticos; o do lado só exibe. Clicar no lado troca as abas de editor
+  sem mudar as posições, e a aba que está ao lado fica sublinhada na faixa.
+  Ctrl+\ de novo, ou o × do painel, fecha a divisão.
 - **Painel de saída (Console, Testes, Mensagens, Depuração):** Ctrl+J mostra
   ou oculta; os botões no canto do painel o movem para baixo ou para a direita
   do editor, maximizam (o painel ocupa o lugar do editor) e ocultam. Clicar de

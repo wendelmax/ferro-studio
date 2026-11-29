@@ -8,6 +8,7 @@ export interface TabsViewDependencies {
   homeId: number;
   helpId: number;
   helpOpen: () => boolean;
+  splitTabId?: () => number | null;
   tabName: (tab: Tab) => string;
   isDirty: (tab: Tab) => boolean;
   icon: (file: string) => HTMLElement;
@@ -66,7 +67,8 @@ export function createTabsView(dependencies: TabsViewDependencies) {
         element.className = "file-tab tab"
           + (tab.id === activeId ? " active" : "")
           + (tab.pinned ? " pinned" : "")
-          + (tab.preview ? " preview" : "");
+          + (tab.preview ? " preview" : "")
+          + (tab.id === dependencies.splitTabId?.() ? " in-split" : "");
         element.title = (tab.path ?? "Arquivo ainda não salvo")
           + (tab.preview ? " · visualização: dois cliques mantêm a aba aberta" : "");
         const name = document.createElement("button");

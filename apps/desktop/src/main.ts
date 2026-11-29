@@ -11,7 +11,7 @@ import "./style.css";
 import license from "../../../LICENSE?raw";
 import { version } from "../package.json";
 
-import { EditorView } from "@codemirror/view";
+import { EditorView, lineNumbers } from "@codemirror/view";
 import { EditorState } from "@codemirror/state";
 import { forceLinting, setDiagnostics } from "@codemirror/lint";
 import { openSearchPanel } from "@codemirror/search";
@@ -44,6 +44,8 @@ import { createTabsShell } from "./state/tabs-shell";
 import { createLanguageControlsView } from "./state/language-controls-view";
 import { createExportAction } from "./run/export-action";
 import { showContextMenu } from "./shell/context-menu";
+import { createSplitEditor } from "./editor/split-editor";
+import { editorColors } from "./editor/theme";
 import { createTabActivationShell } from "./state/tab-activation-shell";
 import type { WorkspaceExerciseRef } from "./state/exercise-tab";
 import { mountLearningModeShell } from "./learning/mode-shell";
@@ -257,11 +259,14 @@ let helpOpen = false;
 let rustPreviewOpen = loadRustPreviewOpen();
 let learningMode: LearningMode = learningModeFor(rustPreviewOpen, undefined);
 let exerciseWorkbench: ReturnType<typeof createExerciseWorkbenchShell> | null = null;
+let splitEditor: ReturnType<typeof createSplitEditor> | null = null;
 function activate(id: number) {
   if (id > 0) lastCodeTabId = id;
+  splitEditor?.beforeActivate(id);
   try {
     return tabActivator.activate(id);
   } finally {
+    splitEditor?.refresh();
     designer?.sync();
     // O irmão da tela pode ter mudado desde a última análise desta aba.
     if (isScreenFile(screenFiles, activeTab())) forceLinting(view);
@@ -288,6 +293,28 @@ tabsShell = createTabsShell({
   copyText: (text) => navigator.clipboard.writeText(text),
   reveal: (tab) => workspaceExplorer.reveal(tab.workspaceId, tab.workspacePath ?? ""),
   setStatus: (message, kind) => setStatus(message, kind),
+  splitTabId: () => splitEditor?.secondaryId() ?? null,
+  openToSide: (tab) => splitEditor?.openToSide(tab.id),
+  afterRender: () => splitEditor?.refresh(),
+});
+splitEditor = createSplitEditor({
+  area: document.querySelector<HTMLElement>(".editor-area")!,
+  mainView: view,
+  tabs: () => tabsShell.tabCollection.tabs(),
+  activeId: () => tabsShell.tabCollection.activeId(),
+  activate,
+  extensions: (tab) => [
+    lineNumbers(),
+    languageSupportFor(tab.language),
+    editorColors,
+    editorTheme(),
+    editorPreferenceExtensions(editorPreferences),
+    EditorState.readOnly.of(true),
+    EditorView.editable.of(false),
+  ],
+  tabName,
+  changed: () => tabsShell.renderTabs(),
+  setStatus,
 });
 const { tabCollection } = tabsShell;
 
@@ -847,6 +874,7 @@ function openOwnershipLabView() {
 function applyEditorPreferences(next: EditorPreferences) {
   editorPreferences = next;
   saveEditorPreferences(localStorage, next);
+  splitEditor?.restyle();
   $<HTMLInputElement>("editor-word-wrap").checked = next.wordWrap;
   $<HTMLSelectElement>("editor-tab-size").value = String(next.tabSize);
   const effect = preferences.reconfigure(editorPreferenceExtensions(next));
@@ -1011,6 +1039,7 @@ mountIdeCommandShell({
       showPanel("learning");
       activityBarControls?.setPressed("learn");
     },
+    toggleSplitEditor: () => splitEditor?.toggle(),
     togglePanel: () => panes.togglePanel(),
     togglePanelMaximized: () => panes.togglePanelMaximized(),
     togglePanelPosition: () => panes.togglePanelPosition(),
@@ -1067,7 +1096,10 @@ mountWindowControls(() => {
 const themeSelect = $<HTMLSelectElement>("theme");
 const themeEditor = mountThemeEditor(themeSelect, applyTheme);
 themeSelect.value = themeChoice();
-themeSelect.onchange = () => applyTheme(themeSelect.value);
+themeSelect.onchange = () => {
+  applyTheme(themeSelect.value);
+  splitEditor?.restyle();
+};
 $("editor-themes").onclick = () => {
   if (settingsDialog.open) settingsDialog.close();
   themeEditor.open();
