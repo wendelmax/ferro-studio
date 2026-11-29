@@ -1,0 +1,11 @@
+<Janela Nome="Controles" Titulo="Controles" Largura="360" Altura="300">
+    <Deslizante Nome="sldVolume" X="8" Y="8" Valor="30" />
+    <CaixaNumero Nome="numIdade" X="8" Y="44" Valor="10" Minimo="0" Maximo="120" />
+    <Interruptor Nome="swtLigado" Texto="Ligado" X="8" Y="80" />
+    <BarraProgresso Nome="barProgresso" X="8" Y="116" Valor="0" />
+    <IndicadorOcupado Nome="spnOcupado" X="200" Y="80" />
+    <Grupo Nome="grpNotas" Titulo="Notas" X="8" Y="140" Largura="340" Altura="110">
+        <CaixaTexto Nome="txtNotas" Multilinha="verdadeiro" X="8" Y="8" Largura="200" Altura="60" />
+    </Grupo>
+    <Botao Nome="btnAplicar" Texto="Aplicar" X="240" Y="44" AoClicar="btnAplicar_clicar" />
+</Janela>

@@ -16,8 +16,11 @@ import { TOOL_MIME } from "./interactions.ts";
  */
 const GROUPS: { id: string; title: string; tags: string[]; category: DesignElementInfo["category"] }[] = [
   { id: "comuns", title: "Controles comuns", category: "control",
-    tags: ["Botao", "BotaoOpcao", "CaixaSelecao", "CaixaTexto", "Combo", "Imagem", "Lista", "Rotulo"] },
-  { id: "conteineres", title: "Contêineres", category: "container", tags: ["Encaixe", "Grade", "Painel", "Pilha"] },
+    tags: [
+      "BarraProgresso", "Botao", "BotaoOpcao", "CaixaNumero", "CaixaSelecao", "CaixaTexto", "Combo",
+      "Deslizante", "Imagem", "IndicadorOcupado", "Interruptor", "Lista", "Rotulo",
+    ] },
+  { id: "conteineres", title: "Contêineres", category: "container", tags: ["Encaixe", "Grade", "Grupo", "Painel", "Pilha"] },
   { id: "componentes", title: "Componentes", category: "component", tags: ["Temporizador"] },
   { id: "dialogos", title: "Diálogos", category: "component", tags: ["DialogoArquivo"] },
 ];
@@ -32,6 +35,12 @@ export const TOOL_ICONS: Record<string, string> = {
   Combo: "tool-combo",
   Lista: "tool-lista",
   Imagem: "tool-imagem",
+  Deslizante: "tool-deslizante",
+  CaixaNumero: "tool-caixa-numero",
+  Interruptor: "tool-interruptor",
+  BarraProgresso: "tool-barra-progresso",
+  IndicadorOcupado: "tool-indicador-ocupado",
+  Grupo: "tool-grupo",
   Painel: "tool-painel",
   Pilha: "tool-pilha",
   Grade: "tool-grade",

@@ -300,6 +300,16 @@ const SELECTED: AttributeSchema = attr(
     "Posição do item selecionado, começando em 0; -1 para nenhum",
 )
 .two_way();
+const NUMBER: ValueType = ValueType::Integer {
+    min: -1_000_000_000,
+    max: 1_000_000_000,
+};
+const PERCENT: ValueType = ValueType::Integer { min: 0, max: 100 };
+const VALUE: AttributeSchema = attr("Valor", NUMBER, "Número escolhido").two_way();
+const MINIMUM: AttributeSchema =
+    attr("Minimo", NUMBER, "Menor valor aceito (0 se omitido)").one_way();
+const MAXIMUM: AttributeSchema =
+    attr("Maximo", NUMBER, "Maior valor aceito (100 se omitido)").one_way();
 const ON_CHANGE: AttributeSchema = attr(
     "AoAlterar",
     ValueType::Event,
@@ -416,6 +426,64 @@ pub const ELEMENTS: &[ElementSchema] = &[
         attributes: &[SELECTED, ON_SELECT],
     },
     ElementSchema {
+        name: "Deslizante",
+        label: "Deslizante",
+        description: "Escolhe um número arrastando a alça, entre o mínimo e o máximo",
+        category: Category::Control,
+        layout: Layout::None,
+        default_event: Some("AoAlterar"),
+        default_size: (160, 28),
+        attributes: &[VALUE, MINIMUM, MAXIMUM, ON_CHANGE],
+    },
+    ElementSchema {
+        name: "CaixaNumero",
+        label: "Caixa de número",
+        description: "Campo de número com setas para aumentar e diminuir",
+        category: Category::Control,
+        layout: Layout::None,
+        default_event: Some("AoAlterar"),
+        default_size: (120, 28),
+        attributes: &[VALUE, MINIMUM, MAXIMUM, ON_CHANGE],
+    },
+    ElementSchema {
+        name: "Interruptor",
+        label: "Interruptor",
+        description: "Liga e desliga uma opção, como num celular",
+        category: Category::Control,
+        layout: Layout::None,
+        default_event: Some("AoAlterar"),
+        default_size: (140, 28),
+        attributes: &[TEXT, CHECKED, ON_CHANGE],
+    },
+    ElementSchema {
+        name: "BarraProgresso",
+        label: "Barra de progresso",
+        description: "Mostra quanto de uma tarefa já foi feito, de 0 a 100",
+        category: Category::Control,
+        layout: Layout::None,
+        default_event: None,
+        default_size: (160, 16),
+        attributes: &[
+            attr("Valor", PERCENT, "Quanto já foi feito, de 0 a 100").one_way(),
+            attr(
+                "Indeterminado",
+                ValueType::Bool,
+                "Anima sem mostrar quanto falta, para tarefas de duração desconhecida",
+            )
+            .one_way(),
+        ],
+    },
+    ElementSchema {
+        name: "IndicadorOcupado",
+        label: "Indicador de ocupado",
+        description: "Animação que mostra que o programa está trabalhando",
+        category: Category::Control,
+        layout: Layout::None,
+        default_event: None,
+        default_size: (32, 32),
+        attributes: &[attr("Ativo", ValueType::Bool, "Se a animação está girando").one_way()],
+    },
+    ElementSchema {
         name: "Imagem",
         label: "Imagem",
         description: "Imagem da pasta do projeto",
@@ -442,6 +510,16 @@ pub const ELEMENTS: &[ElementSchema] = &[
             attr("Borda", ValueType::Bool, "Desenha uma borda em volta"),
             PADDING,
         ],
+    },
+    ElementSchema {
+        name: "Grupo",
+        label: "Grupo",
+        description: "Moldura com título que agrupa controles relacionados; X e Y dos filhos são relativos ao grupo",
+        category: Category::Container,
+        layout: Layout::Free,
+        default_event: None,
+        default_size: (220, 140),
+        attributes: &[attr("Titulo", ValueType::Text, "Título no alto da moldura").one_way()],
     },
     ElementSchema {
         name: "Pilha",

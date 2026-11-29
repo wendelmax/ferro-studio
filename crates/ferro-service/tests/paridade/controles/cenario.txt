@@ -1,0 +1,11 @@
+# Controles da Fase 1: deslizante, número, interruptor, progresso, ocupado, grupo e texto multilinha.
+inicio Controles
+confere Controles barProgresso.valor 0
+confere Controles numIdade.maximo 120
+clicar Controles btnAplicar
+confere Controles barProgresso.valor 40
+confere Controles swtLigado.marcado verdadeiro
+confere Controles spnOcupado.ativo verdadeiro
+confere Controles txtNotas.texto pronto
+digitar Controles txtNotas outro
+confere Controles txtNotas.texto outro

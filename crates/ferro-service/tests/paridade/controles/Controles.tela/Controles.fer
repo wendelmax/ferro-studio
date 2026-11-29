@@ -1,0 +1,8 @@
+funcao btnAplicar_clicar(tela: Controles) -> Controles {
+    seja mutavel t: Controles = tela;
+    t.barProgresso.valor = t.sldVolume.valor + t.numIdade.valor;
+    t.swtLigado.marcado = verdadeiro;
+    t.spnOcupado.ativo = verdadeiro;
+    t.txtNotas.texto = "pronto";
+    retorne t;
+}
