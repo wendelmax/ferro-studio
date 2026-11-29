@@ -79,16 +79,31 @@
 
       <div class="pg-workspace">
         <aside id="pg-sidebar" class="pg-sidebar" aria-label="Arquivos, exemplos e trilha">
-          <section class="pg-sidebar-section">
-            <h2>Arquivos</h2>
+          <section id="pg-section-file" class="pg-sidebar-section" data-collapsed="false">
+            <h2>
+              <button id="pg-section-file-toggle" class="pg-section-toggle" type="button" aria-expanded="true" aria-controls="pg-file-list">
+                <span class="pg-section-chevron" aria-hidden="true">▾</span>
+                Arquivos
+              </button>
+            </h2>
             <div id="pg-file-list" class="pg-sidebar-list"></div>
           </section>
-          <section class="pg-sidebar-section">
-            <h2>Exemplos</h2>
+          <section id="pg-section-example" class="pg-sidebar-section" data-collapsed="false">
+            <h2>
+              <button id="pg-section-example-toggle" class="pg-section-toggle" type="button" aria-expanded="true" aria-controls="pg-example-list">
+                <span class="pg-section-chevron" aria-hidden="true">▾</span>
+                Exemplos
+              </button>
+            </h2>
             <div id="pg-example-list" class="pg-sidebar-list"></div>
           </section>
-          <section class="pg-sidebar-section">
-            <h2>Trilha</h2>
+          <section id="pg-section-lesson" class="pg-sidebar-section" data-collapsed="false">
+            <h2>
+              <button id="pg-section-lesson-toggle" class="pg-section-toggle" type="button" aria-expanded="true" aria-controls="pg-lesson-list">
+                <span class="pg-section-chevron" aria-hidden="true">▾</span>
+                Trilha
+              </button>
+            </h2>
             <div id="pg-lesson-list" class="pg-sidebar-list"></div>
           </section>
         </aside>
@@ -96,6 +111,7 @@
         <section class="pg-editor-area" aria-label="Editor Ferro">
           <div class="pg-editor-toolbar">
             <div id="pg-tabs" class="pg-tabs" role="tablist" aria-label="Arquivos abertos"></div>
+            <button id="pg-add-tab" class="pg-add-tab" type="button" aria-label="Nova aba">+</button>
             <span class="pg-badge" id="pg-active-file"></span>
           </div>
 
@@ -121,12 +137,18 @@
             <ul id="pg-completions" class="pg-completions" role="listbox" aria-label="Sugestões de sintaxe Ferro" hidden></ul>
           </div>
 
-          <div class="pg-bottom">
-            <div id="pg-panel-tabs" class="pg-panel-tabs" role="tablist" aria-label="Painéis de saída">
-              <button type="button" data-panel="terminal" aria-selected="true">Terminal</button>
-              <button type="button" data-panel="tela" aria-selected="false">Tela</button>
-              <button type="button" data-panel="rust" aria-selected="false">Rust</button>
-              <button type="button" data-panel="syntax" aria-selected="false">Referência</button>
+          <div id="pg-bottom" class="pg-bottom">
+            <div class="pg-panel-bar">
+              <div id="pg-panel-tabs" class="pg-panel-tabs" role="tablist" aria-label="Painéis de saída">
+                <button type="button" data-panel="terminal" aria-selected="true">Terminal</button>
+                <button type="button" data-panel="tela" aria-selected="false">Tela</button>
+                <button type="button" data-panel="rust" aria-selected="false">Rust</button>
+                <button type="button" data-panel="syntax" aria-selected="false">Referência</button>
+              </div>
+              <div class="pg-panel-resize" aria-label="Altura do painel">
+                <button id="pg-panel-smaller" class="pg-panel-resize-button" type="button" aria-label="Diminuir painel inferior">−</button>
+                <button id="pg-panel-larger" class="pg-panel-resize-button" type="button" aria-label="Aumentar painel inferior">+</button>
+              </div>
             </div>
 
             <section id="pg-panel-terminal" class="pg-panel" aria-label="Terminal">

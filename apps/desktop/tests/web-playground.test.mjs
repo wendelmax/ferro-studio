@@ -219,6 +219,134 @@ test("theme switch keeps its icons while flipping theme state", async () => {
   }
 });
 
+test("web playground tabs show a close icon and an add button", () => {
+  const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+
+  assert.match(html, /<button id="pg-add-tab"[^>]*aria-label="Nova aba"[^>]*>\s*\+\s*<\/button>/);
+
+  const rule = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.notEqual(start, -1, `regra ${selector} deve existir`);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  assert.match(rule(".pg-tab-item"), /display:\s*inline-flex/);
+  assert.match(rule(".pg-tab-item"), /align-items:\s*center/);
+  assert.match(rule('.pg-tab-item[data-selected="true"]'), /background/);
+  assert.match(rule(".pg-tab-close"), /color:\s*var\(--pg-muted\)/);
+  assert.match(rule(".pg-add-tab"), /min-width:\s*28px/);
+});
+
+test("plus button creates and activates a new tab", async () => {
+  const h = createEditorHarness("add-tab-button");
+  try {
+    await h.load();
+    const tabs = h.get("pg-tabs");
+    const before = h.findAll(tabs, (node) => node.dataset.tabId).length;
+
+    h.get("pg-add-tab").fire("click");
+
+    const after = h.findAll(tabs, (node) => node.dataset.tabId).length;
+    assert.equal(after, before + 1);
+    assert.match(h.get("pg-active-file").textContent, /sem-titulo-1\.fer/);
+  } finally {
+    h.restore();
+  }
+});
+
+test("web playground panel header exposes height controls", () => {
+  const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+
+  assert.match(html, /<div id="pg-bottom" class="pg-bottom">/);
+  assert.match(html, /<button id="pg-panel-smaller"[^>]*aria-label="Diminuir painel inferior"[^>]*>−<\/button>/);
+  assert.match(html, /<button id="pg-panel-larger"[^>]*aria-label="Aumentar painel inferior"[^>]*>\+<\/button>/);
+
+  const rule = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.notEqual(start, -1, `regra ${selector} deve existir`);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  assert.match(rule(".pg-panel-bar"), /display:\s*flex/);
+  assert.match(rule(".pg-panel-resize"), /gap:\s*2px/);
+  assert.match(rule(".pg-panel-resize-button"), /min-width:\s*24px/);
+});
+
+test("panel height controls grow and shrink the terminal area", async () => {
+  const h = createEditorHarness("panel-resize");
+  try {
+    await h.load();
+    const bottom = h.get("pg-bottom");
+    const smaller = h.get("pg-panel-smaller");
+    const larger = h.get("pg-panel-larger");
+
+    assert.equal(bottom.style.flexBasis, "252px");
+    larger.fire("click");
+    assert.equal(bottom.style.flexBasis, "276px");
+    smaller.fire("click");
+    assert.equal(bottom.style.flexBasis, "252px");
+    smaller.fire("click");
+    assert.equal(bottom.style.flexBasis, "228px");
+
+    for (let i = 0; i < 20; i += 1) larger.fire("click");
+    assert.equal(bottom.style.flexBasis, "480px");
+    assert.equal(larger.disabled, true);
+  } finally {
+    h.restore();
+  }
+});
+
+test("web playground sidebar sections expose collapse controls", () => {
+  const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+
+  for (const [key, listId] of [
+    ["file", "pg-file-list"],
+    ["example", "pg-example-list"],
+    ["lesson", "pg-lesson-list"],
+  ]) {
+    assert.match(
+      html,
+      new RegExp(`id="pg-section-${key}-toggle"[^>]*aria-expanded="true"[^>]*aria-controls="${listId}"`),
+    );
+    assert.match(html, new RegExp(`id="pg-section-${key}"[^>]*data-collapsed="false"`));
+  }
+
+  const rule = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.notEqual(start, -1, `regra ${selector} deve existir`);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  assert.match(rule(".pg-section-toggle"), /display:\s*flex/);
+  assert.match(rule('.pg-sidebar-section[data-collapsed="true"] .pg-section-chevron'), /rotate\(-90deg\)/);
+});
+
+test("sidebar section toggle hides and restores its list", async () => {
+  const h = createEditorHarness("sidebar-section-toggle");
+  try {
+    await h.load();
+    const toggle = h.get("pg-section-example-toggle");
+    const section = h.get("pg-section-example");
+    const list = h.get("pg-example-list");
+
+    toggle.fire("click");
+    assert.equal(list.hidden, true);
+    assert.equal(section.dataset.collapsed, "true");
+    assert.equal(toggle.getAttribute("aria-expanded"), "false");
+
+    toggle.fire("click");
+    assert.equal(list.hidden, false);
+    assert.equal(section.dataset.collapsed, "false");
+    assert.equal(toggle.getAttribute("aria-expanded"), "true");
+    assert.ok(h.findByDataset(list, "exampleId", "vetores"));
+  } finally {
+    h.restore();
+  }
+});
+
 test("web playground keeps the editor and terminal inside the viewport", () => {
   const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
   const rule = (selector) => {
@@ -297,6 +425,7 @@ class FakeElement {
   children = [];
   dataset = {};
   className = "";
+  style = {};
   _text = null;
   value = "";
   hidden = false;
@@ -812,6 +941,7 @@ class EditorFakeElement {
   disabled = false;
   className = "";
   placeholder = "";
+  style = {};
   scrollTop = 0;
   scrollLeft = 0;
   selectionStart = 0;

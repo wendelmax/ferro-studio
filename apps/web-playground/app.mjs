@@ -24,9 +24,13 @@ const lessonPromptEl = byId("pg-lesson-prompt");
 const lessonHintEl = byId("pg-lesson-hint");
 const lessonCheckButton = byId("pg-lesson-check");
 const newFileButton = byId("pg-new-file");
+const addTabButton = byId("pg-add-tab");
 const openFileButton = byId("pg-open-file");
 const saveFileButton = byId("pg-save-file");
 const panelTabsEl = byId("pg-panel-tabs");
+const bottomEl = byId("pg-bottom");
+const panelSmallerButton = byId("pg-panel-smaller");
+const panelLargerButton = byId("pg-panel-larger");
 const panelEls = {
   terminal: byId("pg-panel-terminal"),
   tela: byId("pg-panel-tela"),
@@ -362,6 +366,7 @@ function renderTabs() {
   for (const tab of tabs) {
     const item = document.createElement("div");
     item.className = "pg-tab-item";
+    item.dataset.selected = String(tab.id === activeTabId);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "pg-tab";
@@ -869,7 +874,56 @@ function runExportRust(announce = true) {
   }
 }
 
+const PANEL_HEIGHT_STEP = 24;
+const PANEL_HEIGHT_MIN = 120;
+const panelViewportHeight = () => {
+  const candidate = globalThis.window?.innerHeight;
+  return Number.isFinite(candidate) ? candidate : 900;
+};
+const panelHeightMax = () => Math.min(480, Math.max(PANEL_HEIGHT_MIN + 40, panelViewportHeight() - 280));
+
+function measuredPanelHeight() {
+  const rect = bottomEl?.getBoundingClientRect?.();
+  if (rect && Number.isFinite(rect.height) && rect.height > 0) return rect.height;
+  return Math.round(Math.min(260, Math.max(180, panelViewportHeight() * 0.28)));
+}
+
+let bottomHeight = measuredPanelHeight();
+
+function applyBottomHeight() {
+  if (!bottomEl?.style) return;
+  const max = panelHeightMax();
+  bottomHeight = Math.round(Math.min(max, Math.max(PANEL_HEIGHT_MIN, bottomHeight)));
+  bottomEl.style.flexBasis = `${bottomHeight}px`;
+  bottomEl.style.height = `${bottomHeight}px`;
+  if (panelSmallerButton) panelSmallerButton.disabled = bottomHeight <= PANEL_HEIGHT_MIN;
+  if (panelLargerButton) panelLargerButton.disabled = bottomHeight >= max;
+}
+
+panelSmallerButton?.addEventListener("click", () => {
+  bottomHeight -= PANEL_HEIGHT_STEP;
+  applyBottomHeight();
+});
+panelLargerButton?.addEventListener("click", () => {
+  bottomHeight += PANEL_HEIGHT_STEP;
+  applyBottomHeight();
+});
+
 renderPanelTabs();
+applyBottomHeight();
+
+for (const key of ["file", "example", "lesson"]) {
+  const section = byId(`pg-section-${key}`);
+  const toggle = byId(`pg-section-${key}-toggle`);
+  const list = byId(`${key === "lesson" ? "pg-lesson" : `pg-${key}`}-list`);
+  toggle?.addEventListener("click", () => {
+    const collapsed = section.dataset.collapsed !== "true";
+    section.dataset.collapsed = String(collapsed);
+    toggle.setAttribute("aria-expanded", String(!collapsed));
+    list.hidden = collapsed;
+  });
+}
+
 renderExampleList();
 renderLessonList();
 
@@ -882,6 +936,7 @@ themeButton.addEventListener("click", toggleTheme);
 syntaxSearchEl.addEventListener("input", () => renderSyntaxPanel(syntaxSearchEl.value));
 
 newFileButton.addEventListener("click", newFile);
+addTabButton.addEventListener("click", newFile);
 openFileButton.addEventListener("click", () => { void openFile(); });
 saveFileButton.addEventListener("click", () => { void saveFile(); });
 lessonCheckButton.addEventListener("click", checkCurrentLesson);
