@@ -21,6 +21,8 @@ export interface LearningPanelHost {
   openFerroExercise(id: string): Promise<void>;
   /** Abre um exemplo .fer do catálogo pelo nome de arquivo (ex.: `01-ola-variaveis.fer`). */
   openFerroExample?(fileName: string): Promise<void>;
+  /** Mostra a trilha de lições na página inicial. */
+  openTrail?(): void;
   /** Abre o Laboratório de Ownership em modo expandido no painel. */
   openOwnershipLab?(): void;
   ownership?: OwnershipLabHost;
@@ -32,31 +34,6 @@ export function mountLearningPanel(host: LearningPanelHost) {
   let selectedLearningConceptId = "variables";
   let learningConceptManuallySelected = false;
   let learningPracticeBusy = false;
-
-  async function openTrailExample(fileName: string) {
-    const message = $("learning-trail-message");
-    try {
-      await host.openFerroExample?.(fileName);
-      message.textContent = `Exemplo ${fileName} aberto em uma nova aba.`;
-    } catch {
-      message.textContent = `Não foi possível abrir o exemplo ${fileName}.`;
-    }
-  }
-
-  async function openTrailExercise(exerciseId: string) {
-    if (learningPracticeBusy) return;
-    learningPracticeBusy = true;
-    const message = $("learning-trail-message");
-    message.textContent = "Abrindo exercício…";
-    try {
-      await host.openFerroExercise(exerciseId);
-    } catch {
-      message.textContent = "Não foi possível abrir o exercício. Tente novamente pela lista de exercícios.";
-    } finally {
-      learningPracticeBusy = false;
-      renderLearningPanel();
-    }
-  }
 
   function renderLearningPanel() {
     const learningMode = host.learningMode();
@@ -77,77 +54,8 @@ export function mountLearningPanel(host: LearningPanelHost) {
 
     const trail = learningTrailProgress(LEARNING_TRAIL, exerciseProgress.hasPassed);
     $("learning-trail-count").textContent = trail.status === "empty"
-      ? "Sem exercícios"
+      ? "Sem lições"
       : `${trail.completedStages} de ${trail.totalStages} etapas concluídas`;
-    $("learning-trail-message").textContent = trail.message;
-    const trailStages = $<HTMLOListElement>("learning-trail-stages");
-    const currentStageIndex = trail.stages.findIndex(({ completed }) => !completed);
-    trailStages.replaceChildren(...trail.stages.map(({ stage, completed, completedExercises }, index) => {
-      const item = document.createElement("li");
-      item.className = completed ? "is-complete" : index === currentStageIndex ? "is-current" : "";
-      if (index === currentStageIndex) item.setAttribute("aria-current", "step");
-      const heading = document.createElement("div");
-      heading.className = "learning-trail-stage-heading";
-      const title = document.createElement("strong");
-      title.textContent = stage.title;
-      const status = document.createElement("span");
-      status.textContent = completed
-        ? "Concluída"
-        : index === currentStageIndex || completedExercises > 0
-          ? `${completedExercises}/${stage.exercises.length} exercícios`
-          : "Não iniciada";
-      heading.append(title, status);
-      const description = document.createElement("p");
-      description.textContent = stage.description;
-      const examples = document.createElement("div");
-      examples.className = "learning-trail-links";
-      const examplesLabel = document.createElement("small");
-      examplesLabel.textContent = "Exemplos:";
-      examples.append(examplesLabel);
-      for (const path of stage.examplePaths) {
-        const link = document.createElement("button");
-        link.type = "button";
-        link.className = "learning-trail-link";
-        link.textContent = path;
-        link.title = `Abrir o exemplo ${path} em uma nova aba`;
-        link.dataset.examplePath = path;
-        link.onclick = () => void openTrailExample(path);
-        examples.append(link);
-      }
-      const exercises = document.createElement("div");
-      exercises.className = "learning-trail-links";
-      const exercisesLabel = document.createElement("small");
-      exercisesLabel.textContent = "Exercícios:";
-      exercises.append(exercisesLabel);
-      for (const exercise of stage.exercises) {
-        const link = document.createElement("button");
-        link.type = "button";
-        link.className = "learning-trail-link";
-        const done = exerciseProgress.hasPassed(`ferro:${exercise.id}`);
-        link.textContent = done ? `✓ ${exercise.title}` : exercise.title;
-        link.title = `Abrir o exercício “${exercise.title}”`;
-        link.dataset.exerciseId = exercise.id;
-        link.disabled = learningPracticeBusy;
-        link.onclick = () => void openTrailExercise(exercise.id);
-        exercises.append(link);
-      }
-      item.append(heading, description, examples, exercises);
-      if (stage.id === "ownership" && host.openOwnershipLab) {
-        const lab = document.createElement("button");
-        lab.type = "button";
-        lab.className = "learning-trail-link learning-trail-lab";
-        lab.textContent = "Abrir Laboratório de Ownership";
-        lab.onclick = () => host.openOwnershipLab?.();
-        item.append(lab);
-      }
-      return item;
-    }));
-    const nextButton = $<HTMLButtonElement>("learning-trail-next");
-    nextButton.disabled = !trail.suggestedExercise || learningPracticeBusy;
-    nextButton.textContent = trail.suggestedExercise
-      ? `Resolver: ${trail.suggestedExercise.title}`
-      : trail.status === "completed" ? "Trilha concluída" : "Sem exercícios disponíveis";
-    nextButton.dataset.exerciseId = trail.suggestedExercise ? String(trail.suggestedExercise.id) : "";
 
     const picker = $<HTMLSelectElement>("learning-concept");
     picker.replaceChildren(...concepts.map((item) => {
@@ -258,24 +166,8 @@ export function mountLearningPanel(host: LearningPanelHost) {
     }
   };
 
-  $<HTMLButtonElement>("learning-trail-next").onclick = async (event) => {
-    if (learningPracticeBusy) return;
-    const button = event.currentTarget as HTMLButtonElement;
-    const exerciseId = button.dataset.exerciseId;
-    if (!exerciseId) return;
-
-    learningPracticeBusy = true;
-    button.disabled = true;
-    $("learning-trail-message").textContent = `Abrindo ${button.textContent}…`;
-    try {
-      await host.openFerroExercise(exerciseId);
-    } catch {
-      $("learning-trail-message").textContent = "Não foi possível abrir o próximo exercício. Tente novamente pela lista de exercícios.";
-    } finally {
-      learningPracticeBusy = false;
-      renderLearningPanel();
-    }
-  };
+  // A trilha mora na página inicial (Aprender); o painel só leva até ela.
+  $<HTMLButtonElement>("learning-trail-next").onclick = () => host.openTrail?.();
 
   exerciseProgress.subscribe(renderLearningPanel);
 

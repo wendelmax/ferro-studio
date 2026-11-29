@@ -50,6 +50,9 @@ import { createTabActivationShell } from "./state/tab-activation-shell";
 import type { WorkspaceExerciseRef } from "./state/exercise-tab";
 import { mountLearningModeShell } from "./learning/mode-shell";
 import { createExerciseWorkbenchShell } from "./learning/exercise-workbench";
+import { browserLearningBackend, configureLearningStore, createLearningStore } from "./learning/progress-store";
+import { mountLessonBar, mountStartPage } from "./learning/start-page";
+import { notifyExerciseProgressChanged } from "./exercise-progress";
 import { cycleIdeTab } from "./commands/keyboard-dispatch";
 import { mountIdeCommandShell } from "./commands/ide-command-shell";
 import { mountProjectDialogs } from "./shell/project-dialogs";
@@ -186,12 +189,8 @@ const {
   },
   learningPanel: {
     openFerroExercise: async (exerciseId) => { await exerciseWorkbench?.openFerroById(exerciseId); },
-    openFerroExample: async (fileName) => {
-      const examples = await api.listFerroExamples();
-      const example = examples.find((item) => item.file_name === fileName);
-      if (!example) throw new Error(`Exemplo ${fileName} não encontrado`);
-      newTab(example.source, null, example.file_name, undefined, undefined, "ferro-rust");
-    },
+    openFerroExample: (fileName) => openCatalogExample(fileName),
+    openTrail: () => startPage.show("learn"),
     openOwnershipLab: () => openOwnershipLabView(),
     ownership: {
       isRustcAvailable: () => toolchainState.rustcAvailable() === true,
@@ -252,6 +251,24 @@ function languageToolsFor(language: SourceLanguage) {
 // Abas
 // ---------------------------------------------------------------------------
 
+// Progresso de aprendizado em `aprendizado.json` (pasta de configuração da IDE);
+// fora do app, no localStorage. Lido antes de tudo para a trilha continuar de onde parou.
+const learningLocalStorage = (() => {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+})();
+const learningStore = createLearningStore(
+  "__TAURI_INTERNALS__" in window
+    ? { load: api.loadLearningProgress, save: api.saveLearningProgress }
+    : browserLearningBackend(learningLocalStorage),
+  learningLocalStorage,
+);
+configureLearningStore(learningStore);
+void learningStore.hydrate().then(notifyExerciseProgressChanged);
+
 const homeId = 0;
 const helpId = -1;
 let helpOpen = false;
@@ -260,6 +277,7 @@ let rustPreviewOpen = loadRustPreviewOpen();
 let learningMode: LearningMode = learningModeFor(rustPreviewOpen, undefined);
 let exerciseWorkbench: ReturnType<typeof createExerciseWorkbenchShell> | null = null;
 let splitEditor: ReturnType<typeof createSplitEditor> | null = null;
+let lessonBar: ReturnType<typeof mountLessonBar> | null = null;
 function activate(id: number) {
   if (id > 0) lastCodeTabId = id;
   splitEditor?.beforeActivate(id);
@@ -267,6 +285,8 @@ function activate(id: number) {
     return tabActivator.activate(id);
   } finally {
     splitEditor?.refresh();
+    lessonBar?.render();
+    if (id !== homeId) activityBarControls?.release(["home", "learn"]);
     designer?.sync();
     // O irmão da tela pode ter mudado desde a última análise desta aba.
     if (isScreenFile(screenFiles, activeTab())) forceLinting(view);
@@ -415,6 +435,7 @@ const workspaceFilesShell = createWorkspaceFilesShell({
   },
   recentView: {
     recent: $("recent"),
+    empty: $("recent-empty"),
     list: $("recent-files"),
     document,
     icon,
@@ -821,6 +842,55 @@ exerciseWorkbench = createExerciseWorkbenchShell({
   tabName,
   runCargoTests,
 });
+async function openCatalogExample(fileName: string) {
+  const examples = await api.listFerroExamples();
+  const example = examples.find((item) => item.file_name === fileName);
+  if (!example) throw new Error(`Exemplo ${fileName} não encontrado`);
+  newTab(example.source, null, example.file_name, undefined, undefined, "ferro-rust");
+}
+/** Abre a lição da trilha; se já estiver aberta numa aba, volta a ela. */
+async function openTrailLesson(id: string) {
+  const open = tabCollection.tabs().find((tab) => tab.exercise?.ferro?.id === id);
+  if (open) activate(open.id);
+  else await exerciseWorkbench?.openFerroById(id);
+  lessonBar?.render();
+}
+const startPage = mountStartPage({
+  store: learningStore,
+  activateHome: () => activate(homeId),
+  openLesson: openTrailLesson,
+  openExample: openCatalogExample,
+  openConcepts: () => {
+    returnToEditor();
+    showPanel("learning");
+  },
+  openOwnershipLab: () => openOwnershipLabView(),
+  setStatus,
+});
+learningStore.setErrorHandler((message) => setStatus(message, "error"));
+{
+  const show = startPage.show;
+  startPage.show = (view) => {
+    show(view);
+    activityBarControls?.setPressed(view);
+  };
+}
+for (const button of document.querySelectorAll<HTMLButtonElement>("[data-home-view]")) {
+  button.addEventListener("click", () => activityBarControls?.setPressed(button.dataset.homeView === "learn" ? "learn" : "home"));
+}
+lessonBar = mountLessonBar({
+  activeTab,
+  lessons: startPage.lessons,
+  passed: startPage.passed,
+  store: learningStore,
+  openLesson: (lesson) => startPage.openLesson(lesson),
+  runChecks: () => {
+    showPanel("tests");
+    void exerciseWorkbench?.runTests();
+  },
+  showTrail: () => startPage.show("learn"),
+  setStatus,
+});
 const settingsDialog = $<HTMLDialogElement>("settings-dialog");
 function openSettings(focusId = "theme") {
   editorOptions.open = false;
@@ -851,7 +921,7 @@ document.addEventListener("click", (event) => {
     if (options.open && !options.contains(event.target)) options.open = false;
   }
 });
-let activityBarControls: { setPressed: (activity: string | null) => void } | null = null;
+let activityBarControls: { setPressed: (activity: string | null) => void; release: (names: readonly string[]) => void } | null = null;
 let lastCodeTabId: number | null = null;
 function returnToEditor() {
   const openTabs = tabCollection.tabs();
@@ -889,8 +959,8 @@ function applyEditorPreferences(next: EditorPreferences) {
   renderStatusBar();
 }
 settingsDialog.addEventListener("close", () => {
-  const learningOpen = panes.utilitiesVisible() && !$<HTMLElement>("learning-panel").hidden;
-  activityBarControls?.setPressed(learningOpen ? "learn" : null);
+  const onHome = tabCollection.activeId() === homeId;
+  activityBarControls?.setPressed(onHome ? ($<HTMLElement>("home-learn").hidden ? "home" : "learn") : null);
 });
 $("utilities-close").onclick = () => {
   showUtilities(false);
@@ -927,13 +997,11 @@ $<HTMLButtonElement>("btn-ui-preview").addEventListener("click", () => {
 activityBarControls = mountActivityBar(document.querySelectorAll<HTMLButtonElement>("[data-activity]"), {
   setInspectorView,
   showPanel,
-  activateHome: () => {
-    activityBarControls?.setPressed(null);
-    activate(homeId);
-  },
+  activateHome: (view) => startPage.show(view),
+  leaveHome: () => returnToEditor(),
   showUtilities,
   openSettings: () => openSettings("theme"),
-  isLearningActive: () => panes.utilitiesVisible() && !$<HTMLElement>("learning-panel").hidden,
+  isLearningActive: () => tabCollection.activeId() === homeId && !$<HTMLElement>("home-learn").hidden,
   isDebugActive: () => panes.panelVisible() && !$<HTMLElement>("debug").hidden,
   hidePanel: () => panes.togglePanel(),
 });

@@ -9,7 +9,7 @@ const api = readFileSync(new URL("../src/api.ts", import.meta.url), "utf8");
 const tauri = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
 
 test("novo projeto na tela inicial, no editor, no Explorador e em Ctrl+Shift+N", () => {
-  assert.match(html, /id="home-new-project"[^>]*>.*Novo Projeto<\/button>/);
+  assert.match(html, /id="home-new-project"[^>]*>[\s\S]*?<strong>Novo Projeto<\/strong>[\s\S]*?<\/button>/);
   assert.match(html, /id="btn-new-project" title="Novo projeto \(Ctrl\+Shift\+N\)"/);
   assert.match(html, /id="workspace-new-project" title="Novo projeto \(Ctrl\+Shift\+N\)"/);
   const explorer = ideSource();

@@ -31,8 +31,8 @@
     <main id="code" class="code" hidden>
       <aside class="activity-rail" aria-label="Atividades">
         <nav class="activity-nav" aria-label="Painéis principais">
-          <button type="button" data-activity="learn" aria-label="Aprender" aria-controls="utilities" title="Aprender"><span data-icon="graduation-cap"></span><span class="rail-label">Aprender</span></button>
-          <button type="button" data-activity="examples" aria-label="Exemplos" title="Início e exemplos"><span data-icon="sparkles"></span><span class="rail-label">Exemplos</span></button>
+          <button type="button" data-activity="home" aria-label="Início" title="Página inicial: criar, abrir e recentes"><span data-icon="home"></span><span class="rail-label">Início</span></button>
+          <button type="button" data-activity="learn" aria-label="Aprender" title="Aprender: trilha de lições e exemplos"><span data-icon="graduation-cap"></span><span class="rail-label">Aprender</span></button>
           <button type="button" data-activity="debug" aria-label="Painel de depuração" aria-controls="bottom-panel" title="Painel de depuração"><span data-icon="bug"></span><span class="rail-label">Depurar</span></button>
           <button type="button" data-activity="settings" aria-label="Configurações da IDE" aria-controls="settings-dialog" title="Configurações (Ctrl+,)"><span data-icon="settings"></span><span class="rail-label">Ajustes</span></button>
         </nav>
@@ -69,21 +69,41 @@
       <div class="workspace">
         <nav id="tabs" data-testid="editor-tabs" class="tabs" aria-label="Abas"></nav>
         <section id="home" class="home" tabindex="-1" hidden>
-          <section class="home-welcome" aria-label="Ferro Studio">
-            <div class="home-brand">
-              <div class="home-hero">
-                <div class="home-logo" role="img" aria-label="Ferro Studio">
-                  <span class="home-logo-mark" aria-hidden="true">Fe</span>
-                  <div class="home-logo-copy">
-                    <span class="home-logo-name" aria-hidden="true">Ferro Studio</span>
-                    <p class="home-tagline">Programe em português. Crie apps e jogos. Evolua para Rust.</p>
-                  </div>
-                </div>
-                <span id="home-version"></span>
+          <header class="home-hero">
+            <div class="home-logo" role="img" aria-label="Ferro Studio">
+              <span class="home-logo-mark" aria-hidden="true">Fe</span>
+              <div class="home-logo-copy">
+                <span class="home-logo-name" aria-hidden="true">Ferro Studio</span>
+                <p class="home-tagline">Programe em português. Crie apps e jogos. Evolua para Rust.</p>
               </div>
+            </div>
+            <span id="home-version"></span>
+          </header>
+          <nav class="home-views" role="tablist" aria-label="Página inicial">
+            <button id="home-view-start" type="button" role="tab" aria-selected="true" aria-controls="home-start" data-home-view="start"><span data-icon="folder-open"></span>Começar</button>
+            <button id="home-view-learn" type="button" role="tab" aria-selected="false" aria-controls="home-learn" data-home-view="learn"><span data-icon="graduation-cap"></span>Aprender</button>
+          </nav>
+
+          <section id="home-start" class="home-start" role="tabpanel" aria-labelledby="home-view-start">
+            <section class="home-column home-recent-column" aria-labelledby="recent-title">
+              <h2 id="recent-title">Abrir recente</h2>
+              <section id="recent" hidden>
+                <div id="recent-files"></div>
+              </section>
+              <p id="recent-empty" class="home-empty">Os arquivos que você abrir aparecem aqui.</p>
+            </section>
+            <section class="home-column home-actions-column" aria-labelledby="home-actions-title">
+              <h2 id="home-actions-title">Começar</h2>
               <div class="home-actions">
+                <button id="home-new-project" class="home-action" type="button" title="Novo projeto: um programa de console ou um aplicativo com janelas (Ctrl+Shift+N)">
+                  <span data-icon="folder-plus"></span>
+                  <span class="home-action-text"><strong>Novo Projeto</strong><small>Programa de console ou aplicativo com janelas e telas.</small></span>
+                </button>
                 <div class="home-new-file-group">
-                  <button id="home-new" title="Novo arquivo Ferro (.fer) (Ctrl+N)"><span data-icon="file-plus"></span>Novo Arquivo</button>
+                  <button id="home-new" class="home-action" type="button" title="Novo arquivo Ferro (.fer) (Ctrl+N)">
+                    <span data-icon="file-plus"></span>
+                    <span class="home-action-text"><strong>Novo Arquivo</strong><small>Um programa .fer avulso, para testar uma ideia.</small></span>
+                  </button>
                   <details id="home-new-menu" class="home-new-menu" data-testid="home-new-menu">
                     <summary id="home-new-menu-toggle" aria-label="Criar arquivo em outra linguagem" aria-controls="home-new-menu-items" title="Criar arquivo em outra linguagem"><span aria-hidden="true">▾</span></summary>
                     <div id="home-new-menu-items" class="home-new-menu-items" aria-label="Outras linguagens">
@@ -92,36 +112,66 @@
                     </div>
                   </details>
                 </div>
-                <button id="home-new-project" type="button" title="Novo projeto: um programa de console ou um aplicativo com janelas (Ctrl+Shift+N)"><span data-icon="file-plus"></span>Novo Projeto</button>
-                <button id="home-open" title="Abrir arquivo (Ctrl+O)"><span data-icon="folder-open"></span>Abrir Arquivo</button>
-                <button id="home-open-folder" title="Abrir pasta de projeto"><span data-icon="folder"></span>Abrir Pasta</button>
-                <button id="home-help" title="Ajuda (F1)"><span data-icon="book-open"></span>Ajuda</button>
+                <button id="home-open-folder" class="home-action" type="button" title="Abrir pasta de projeto">
+                  <span data-icon="folder"></span>
+                  <span class="home-action-text"><strong>Abrir Pasta</strong><small>Abra a pasta de um projeto e navegue pelos arquivos.</small></span>
+                </button>
+                <button id="home-open" class="home-action" type="button" title="Abrir arquivo (Ctrl+O)">
+                  <span data-icon="folder-open"></span>
+                  <span class="home-action-text"><strong>Abrir Arquivo</strong><small>Abra um .fer, .rs, .design ou lição .licao.</small></span>
+                </button>
+                <button id="home-continue-learning" class="home-action home-action-learn" type="button" data-testid="home-continue-learning">
+                  <span data-icon="graduation-cap"></span>
+                  <span class="home-action-text"><strong id="home-continue-title">Aprender a programar</strong><small id="home-continue-detail">Trilha com lições, desafios e exemplos.</small></span>
+                </button>
               </div>
-              <section id="recent" aria-labelledby="recent-title" hidden>
-                <h2 id="recent-title">Arquivos recentes</h2>
-                <div id="recent-files"></div>
+              <button id="home-help" class="home-link-button" type="button" title="Ajuda (F1)"><span data-icon="book-open"></span>Ajuda e referência da linguagem</button>
+            </section>
+          </section>
+
+          <section id="home-learn" class="home-learn" role="tabpanel" aria-labelledby="home-view-learn" hidden>
+            <section class="home-continue" aria-labelledby="learn-continue-title">
+              <div class="home-continue-copy">
+                <small id="learn-continue-kicker">Sua trilha</small>
+                <h2 id="learn-continue-title">Comece pela primeira lição</h2>
+                <p id="learn-continue-detail"></p>
+                <div class="learn-progress" role="progressbar" aria-labelledby="learn-progress-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <span id="learn-progress-bar"></span>
+                </div>
+                <small id="learn-progress-label"></small>
+              </div>
+              <button id="learn-continue" class="primary" type="button" data-testid="learn-continue">Começar</button>
+            </section>
+            <div class="home-learn-grid">
+              <section class="home-column learn-trail-column" aria-labelledby="learn-trail-title">
+                <h2 id="learn-trail-title">Trilha de lições</h2>
+                <ol id="learn-trail" class="learn-trail" data-testid="learn-trail"></ol>
               </section>
-              <section id="home-preview" aria-labelledby="example-title" hidden>
-                <h2 id="example-title"></h2>
-                <p id="example-description"></p>
-                <img id="example-image" alt="" hidden />
-                <p id="example-error" role="alert" hidden></p>
-                <div class="example-actions">
-                  <button id="example-open" class="primary">Explorar exemplo</button>
-                  <button id="example-back">Voltar</button>
+              <section class="home-column home-examples" aria-labelledby="examples-title">
+                <h2 id="examples-title"><span data-icon="sparkles"></span>Exemplos</h2>
+                <div class="home-example-list">
+                  <input id="example-search" type="search" disabled placeholder="Buscar exemplos" aria-label="Buscar exemplos" />
+                  <div id="examples"></div>
+                  <p id="examples-empty" role="status" hidden>Nenhum exemplo encontrado.</p>
+                </div>
+                <section id="home-preview" aria-labelledby="example-title" hidden>
+                  <h2 id="example-title"></h2>
+                  <p id="example-description"></p>
+                  <img id="example-image" alt="" hidden />
+                  <p id="example-error" role="alert" hidden></p>
+                  <div class="example-actions">
+                    <button id="example-open" class="primary">Abrir exemplo</button>
+                    <button id="example-back">Voltar</button>
+                  </div>
+                </section>
+                <div class="learn-more">
+                  <button id="home-exercises" type="button"><span data-icon="check-square"></span>Todas as lições e importar .licao</button>
+                  <button id="learn-concepts" type="button"><span data-icon="book-open"></span>Conceitos ao lado do código</button>
                 </div>
               </section>
             </div>
           </section>
-          <section class="home-examples">
-            <div class="home-example-list">
-              <h2><span data-icon="sparkles"></span>Exemplos</h2>
-              <input id="example-search" type="search" disabled placeholder="Buscar exemplos (.fer)" aria-label="Buscar exemplos" />
-              <div id="examples"></div>
-              <p id="examples-empty" role="status" hidden>Nenhum exemplo encontrado.</p>
-            </div>
-            <button id="home-exercises"><span data-icon="check-square"></span>Exercícios</button>
-          </section>
+
           <footer class="home-links">
             <button id="home-tips">Dicas da IDE (F3)</button>
             <button id="home-shortcuts">Atalhos (F11)</button>
@@ -132,6 +182,19 @@
           </footer>
         </section>
         <div id="document-workbench">
+          <section id="lesson-bar" class="lesson-bar" data-testid="lesson-bar" aria-label="Lição da trilha" hidden>
+            <div class="lesson-bar-copy">
+              <small id="lesson-bar-position"></small>
+              <strong id="lesson-bar-title"></strong>
+              <span id="lesson-bar-status" role="status" aria-live="polite"></span>
+            </div>
+            <div class="lesson-bar-actions">
+              <button id="lesson-bar-trail" type="button" title="Voltar à trilha de lições">Trilha</button>
+              <button id="lesson-bar-hint" type="button" title="Mostrar uma dica para o desafio">Dica</button>
+              <button id="lesson-bar-check" type="button" title="Executar os casos de teste da lição">Verificar</button>
+              <button id="lesson-bar-next" type="button" data-testid="lesson-bar-next" title="Abrir a próxima lição da trilha">Próxima lição ›</button>
+            </div>
+          </section>
           <nav id="rust-comparison-tabs" class="rust-comparison-tabs" role="tablist" aria-label="Painéis da comparação" hidden>
             <button id="rust-comparison-source-tab" type="button" role="tab" aria-selected="true" aria-controls="editor">Ferro</button>
             <button id="rust-comparison-generated-tab" type="button" role="tab" aria-selected="false" aria-controls="rust-preview">Rust gerado</button>
@@ -261,10 +324,8 @@
                   <h3 id="learning-trail-heading">Sua trilha</h3>
                   <span id="learning-trail-count"></span>
                 </div>
-                <button id="learning-trail-next" type="button" data-testid="learning-trail-next">Próximo exercício</button>
+                <button id="learning-trail-next" type="button" data-testid="learning-trail-next" title="Abrir a trilha de lições na página inicial">Abrir a trilha</button>
               </header>
-              <p id="learning-trail-message" role="status" aria-live="polite"></p>
-              <ol id="learning-trail-stages"></ol>
             </section>
             <label class="learning-concept-picker" for="learning-concept">Conceito para estudar
               <select id="learning-concept" data-testid="learning-concept"></select>

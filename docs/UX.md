@@ -52,18 +52,36 @@ que o formato não é suportado, sem converter nem modificar o arquivo.
 
 ### Início
 
-- Criar Ferro (`.fer`) é a ação principal; Rust (`.rs`) também pode ser
-  criado pelo menu de linguagens.
-- Abrir arquivo ou pasta inicia trabalho existente em `.fer`, `.rs` ou
-  `.licao`; arquivos recentes e o catálogo 100% `.fer` de exemplos ajudam
-  a retomar ou explorar programas.
-- Exercícios `.licao`, Ajuda FERRO, Dicas de interface, Atalhos, Alertas e
-  Sobre ficam acessíveis a partir da tela inicial.
+A página inicial abre com a IDE, como a janela de início do Visual Studio, e
+tem duas vistas:
+
+- **Começar:** à esquerda, *Abrir recente* (nome e pasta de cada arquivo); à
+  direita, os cartões Novo Projeto, Novo Arquivo (Ferro `.fer`, ou Rust `.rs`
+  pelo menu ▾), Abrir Pasta, Abrir Arquivo e *Aprender a programar*, que vira
+  *Continuar aprendendo* com a lição em que o aluno parou.
+- **Aprender:** o cartão *Continue de onde parou* com a próxima lição e a
+  barra de progresso; a trilha de lições por etapa (✓ concluída, destaque na
+  atual), com os exemplos de cada etapa e o Laboratório de Ownership; o
+  catálogo de exemplos; todas as lições (e importar `.licao`); e os conceitos
+  ao lado do código (painel Aprender nos Utilitários).
+
+Ao abrir uma lição da trilha, a **barra de lição** aparece acima do editor,
+como nas trilhas do IntelliJ: posição na trilha, *Verificar* (roda os casos de
+teste), *Dica* (uma de cada vez) e *Próxima lição*, que vira o botão principal
+quando todos os casos passam.
+
+O progresso (lições concluídas e a lição atual) fica em `aprendizado.json`, na
+pasta de configuração da IDE, e é lido ao iniciar para sempre continuar de onde
+parou. O progresso antigo, guardado no navegador, é migrado para o arquivo na
+primeira vez.
+
+Ajuda FERRO, Dicas de interface, Atalhos, Alertas e Sobre ficam no rodapé da
+página inicial.
 
 ### Espaço de trabalho
 
 - **Barra superior (`TitleBar`):** monograma `Fe` da marca (ADR 0023), seletor do projeto aberto, ações primárias (`Executar`, `Depurar`, `Parar`, `Exportar`, `Rust`, `Tela`) e controles da janela. Cada ação existe num lugar só e segue o arquivo aberto: num programa, Executar roda na VM e Exportar gera o projeto Cargo com o Rust traduzido; numa tela (o `.design` ou o código dela), Executar abre a janela da tela e Exportar gera o projeto Cargo com a interface em Slint. Depurar vale só para programas.
-- **Barra de atividades (`ActivityRail`):** Aprender, Exemplos, Depurar e Ajustes (abre o diálogo dedicado de `Configurações`, `Ctrl+,`, com Tema, Fonte, a situação da toolchain Rust, Parâmetros e `Restaurar layout padrão`), além de atalhos rápidos de Explorador, Salvar, Abrir e Ajuda.
+- **Barra de atividades (`ActivityRail`):** Início (vista Começar), Aprender (vista Aprender da página inicial; clicar de novo volta ao editor), Depurar e Ajustes (abre o diálogo dedicado de `Configurações`, `Ctrl+,`, com Tema, Fonte, a situação da toolchain Rust, Parâmetros e `Restaurar layout padrão`), além de atalhos rápidos de Explorador, Salvar, Abrir e Ajuda.
 - **Explorador e abas:** navegação pela pasta aberta e pelos documentos em
   edição. O conteúdo e a extensão da aba ativa determinam a linguagem do
   documento. As abas funcionam como no VS Code: arrastar reordena, o botão do

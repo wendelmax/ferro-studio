@@ -7,9 +7,13 @@ export interface ActivityBarButton {
 export interface ActivityBarDependencies {
   setInspectorView: (visible: boolean) => void;
   showPanel: (panel: "learning" | "debug") => void;
-  activateHome: () => void;
+  /** Página inicial: "start" (Começar) ou "learn" (Aprender: trilha e exemplos). */
+  activateHome: (view: "start" | "learn") => void;
+  /** Sai da página inicial de volta ao editor. */
+  leaveHome?: () => void;
   showUtilities: (visible: boolean) => void;
   openSettings: () => void;
+  /** A vista Aprender da página inicial está à vista. */
   isLearningActive?: () => boolean;
   /** O painel de depuração está à vista: clicar de novo no ícone oculta o painel. */
   isDebugActive?: () => boolean;
@@ -33,9 +37,9 @@ export function mountActivityBar(
 
   for (const button of activities) {
     button.onclick = () => {
-      if (button.dataset.activity === "learn" && dependencies.isLearningActive?.()) {
+      if (button.dataset.activity === "learn" && dependencies.isLearningActive?.() && dependencies.leaveHome) {
         setPressed(null);
-        dependencies.showUtilities(false);
+        dependencies.leaveHome();
         return;
       }
       // Como no VS Code: clicar no ícone ativo recolhe a vista dele.
@@ -45,13 +49,13 @@ export function mountActivityBar(
         return;
       }
       setPressed(button.dataset.activity ?? null);
-      if (button.dataset.activity !== "learn") dependencies.setInspectorView(false);
+      dependencies.setInspectorView(false);
       switch (button.dataset.activity) {
         case "learn":
-          dependencies.showPanel("learning");
+          dependencies.activateHome("learn");
           break;
-        case "examples":
-          dependencies.activateHome();
+        case "home":
+          dependencies.activateHome("start");
           break;
         case "debug":
           dependencies.showUtilities(true);
@@ -64,5 +68,11 @@ export function mountActivityBar(
     };
   }
 
-  return { setPressed };
+  return {
+    setPressed,
+    /** Solta o botão se ele for uma das atividades dadas (ex.: ao sair da página inicial). */
+    release(names: readonly string[]) {
+      if (pressed !== null && names.includes(pressed)) setPressed(null);
+    },
+  };
 }

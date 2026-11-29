@@ -1,3 +1,5 @@
+import { EXERCISE_PROGRESS_KEY, sharedLearningStore } from "./learning/progress-store.ts";
+
 export interface ExerciseEvaluation {
   total: number;
   passed: number;
@@ -37,9 +39,14 @@ export interface CryptoLike {
   subtle: Pick<SubtleCrypto, "digest">;
 }
 
-const storageKey = "ferro.exercise-progress.v1";
+const storageKey = EXERCISE_PROGRESS_KEY;
 const emptyState = (): ExerciseProgressState => ({ version: 1, exercises: {} });
 const progressListeners = new Set<() => void>();
+
+/** O progresso mudou por fora (o arquivo de aprendizado foi lido): redesenha quem observa. */
+export function notifyExerciseProgressChanged() {
+  notifyProgressListeners();
+}
 
 function notifyProgressListeners() {
   for (const listener of progressListeners) {
@@ -143,18 +150,23 @@ export function createExerciseProgress(
   storage?: StorageLike | null,
   cryptoApi: CryptoLike | null | undefined = globalThis.crypto,
 ) {
-  let localStorage: StorageLike | null | undefined = storage;
-  if (arguments.length === 0) {
+  // Sem armazenamento explícito, vale o arquivo de aprendizado da IDE
+  // (`sharedLearningStore`), configurado ao iniciar; antes disso, o localStorage.
+  const useShared = arguments.length === 0;
+  const storageFor = (): StorageLike | null | undefined => {
+    if (!useShared) return storage;
+    const shared = sharedLearningStore();
+    if (shared) return shared.storage;
     try {
-      localStorage = globalThis.localStorage;
+      return globalThis.localStorage;
     } catch {
-      localStorage = null;
+      return null;
     }
-  }
+  };
 
   function read(): ExerciseProgressState {
     try {
-      return decodeState(localStorage?.getItem(storageKey) ?? null);
+      return decodeState(storageFor()?.getItem(storageKey) ?? null);
     } catch {
       return emptyState();
     }
@@ -197,8 +209,9 @@ export function createExerciseProgress(
         : previous?.completedRevision ? { completedRevision: previous.completedRevision } : {}),
     };
     try {
-      if (!localStorage) return { recorded: false, completed, revision };
-      localStorage.setItem(storageKey, JSON.stringify(state));
+      const target = storageFor();
+      if (!target) return { recorded: false, completed, revision };
+      target.setItem(storageKey, JSON.stringify(state));
       notifyProgressListeners();
       return { recorded: true, completed, revision };
     } catch {
