@@ -3,7 +3,8 @@
 
 import { ask } from "@tauri-apps/plugin-dialog";
 import * as api from "../api";
-import { ALL_FILE_KINDS, describeExtensions, fileKind } from "../file-formats.ts";
+import type { RecentWorkspaceEntry, RecentWorkspaceKind } from "../files/recent-workspaces";
+import { ALL_FILE_KINDS, describeExtensions } from "../file-formats.ts";
 import { $ } from "../dom";
 import { ferroExerciseDocument } from "../exercise-opening";
 import type { ExerciseDocument } from "../exercises";
@@ -60,10 +61,8 @@ export interface WorkspaceExplorerHost {
   };
   /** Detecção de Cargo.toml terminada para uma aba Rust (`checked` é falso se ela falhou). */
   cargoProjectDetected(tab: Tab, checked: boolean): void;
-  recentFiles: {
-    remember(path: string): void;
-    rename(oldPath: string, newPath: string): void;
-    forget(path: string): void;
+  recentWorkspaces: {
+    remember(path: string, kind: RecentWorkspaceKind): void;
   };
 }
 
@@ -363,6 +362,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       const start = projectStartFile(opened.workspace.entries);
       selectedWorkspacePath = start?.path ?? opened.manifestPath;
       renderWorkspaceExplorer();
+      const rootPath = await api.workspaceRootPath(opened.workspace.id);
+      host.recentWorkspaces.remember(rootPath, "project");
       if (start) await openWorkspaceFile(start);
       else if (!host.activeTab()) host.newTab();
       setStatus(`Projeto aberto: ${opened.workspace.name}`, "ok");
@@ -401,6 +402,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         else host.newTab();
       }
       renderWorkspaceExplorer();
+      const rootPath = await api.workspaceRootPath(selected.id);
+      host.recentWorkspaces.remember(rootPath, workspaceHasManifest(selected.entries) ? "project" : "folder");
       setStatus(`Pasta aberta: ${selected.name}`, "ok");
     } catch (error) {
       if (request === workspaceRequest) {
@@ -414,6 +417,48 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         renderWorkspaceExplorer();
       }
     }
+  }
+
+  async function openRecent(entry: RecentWorkspaceEntry) {
+    if (workspaceLoading) return;
+    const request = ++workspaceRequest;
+    workspaceLoading = true;
+    workspaceError = null;
+    renderWorkspaceExplorer();
+    try {
+      const opened = await api.openRecentWorkspace(entry.path, entry.kind === "project");
+      if (request !== workspaceRequest) return;
+      workspaceState = opened.workspace;
+      selectedWorkspaceFolder = null;
+      expandedWorkspaceFolders.clear();
+      workspaceError = null;
+      host.setExplorerVisible(true);
+      const isProject = entry.kind === "project" || workspaceHasManifest(opened.workspace.entries);
+      const start = isProject ? projectStartFile(opened.workspace.entries) : undefined;
+      selectedWorkspacePath = start?.path ?? opened.manifestPath ?? null;
+      renderWorkspaceExplorer();
+      const rootPath = await api.workspaceRootPath(opened.workspace.id);
+      host.recentWorkspaces.remember(rootPath, isProject ? "project" : "folder");
+      if (start) await openWorkspaceFile(start);
+      else if (!host.activeTab()) host.newTab();
+      setStatus(`${isProject ? "Projeto" : "Pasta de trabalho"} reaberto: ${opened.workspace.name}`, "ok");
+    } catch (error) {
+      if (request === workspaceRequest) {
+        workspaceError = String(error);
+        renderWorkspaceExplorer();
+        setStatus(String(error), "error");
+      }
+    } finally {
+      if (request === workspaceRequest) {
+        workspaceLoading = false;
+        renderWorkspaceExplorer();
+      }
+    }
+  }
+
+  function workspaceHasManifest(entries: api.WorkspaceListing["entries"]) {
+    return collectWorkspaceFiles(entries).some((file) =>
+      !file.path.includes("/") && file.path.toLowerCase().endsWith(".ferproj"));
   }
 
   /** Projeto de exemplo escolhido na lista de exemplos (`null` para o modelo vazio). */
@@ -468,6 +513,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       expandedWorkspaceFolders.clear();
       host.setExplorerVisible(true);
       renderWorkspaceExplorer();
+      const rootPath = await api.workspaceRootPath(created.listing.id);
+      host.recentWorkspaces.remember(rootPath, workspaceHasManifest(created.listing.entries) ? "project" : "folder");
       await openWorkspaceFile({
         kind: "file",
         name: created.openPath.split("/").pop() ?? created.openPath,
@@ -521,6 +568,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       expandedWorkspaceFolders.clear();
       host.setExplorerVisible(true);
       renderWorkspaceExplorer();
+      const rootPath = await api.workspaceRootPath(restored.id);
+      host.recentWorkspaces.remember(rootPath, workspaceHasManifest(restored.entries) ? "project" : "folder");
       setStatus(`Última pasta reaberta: ${restored.name}`, "ok");
     } catch (error) {
       if (request === workspaceRequest) setStatus(String(error), "error");
@@ -621,7 +670,6 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         host.cargoProjectDetected(tab, false);
       });
     }
-    host.recentFiles.remember(loaded.path);
     setStatus(`Aberto: ${entry.path}`, "ok");
   }
 
@@ -703,9 +751,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
       const renamed = await api.renameWorkspaceFile(workspace.id, original.path, newName);
       if (workspaceState?.id !== workspace.id) return;
-      for (const oldPath of applyWorkspaceRenameToTabs(openTabs, original.path, renamed.file)) {
-        host.recentFiles.rename(oldPath, renamed.file.path);
-      }
+      applyWorkspaceRenameToTabs(openTabs, original.path, renamed.file);
       workspaceState = renamed.listing;
       workspaceError = null;
       selectedWorkspacePath = renamed.file.relativePath;
@@ -714,9 +760,6 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       $<HTMLDialogElement>("workspace-rename-dialog").close();
       $<HTMLFormElement>("workspace-rename-form").reset();
       workspaceRenameTarget = null;
-      if (fileKind(renamed.file.relativePath) !== "lesson") {
-        host.recentFiles.remember(renamed.file.path);
-      }
       setStatus(`Renomeado: ${newName}`, "ok");
       queueMicrotask(() => $("workspace-tree").querySelector<HTMLButtonElement>(`[data-path="${CSS.escape(renamed.file.relativePath)}"]`)?.focus());
     } catch (error) {
@@ -811,7 +854,6 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       workspaceState = deleted.listing;
       workspaceError = null;
       if (selectedWorkspacePath === target.path) selectedWorkspacePath = null;
-      host.recentFiles.forget(deleted.file.path);
       host.replaceTabs(result.remainingTabs);
       const activeWasDeleted = result.deletedTabs.some((tab) => tab.id === host.activeId());
       renderWorkspaceExplorer();
@@ -965,9 +1007,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       if (workspaceState?.id !== workspace.id) return;
       const tabs = host.tabs().filter((tab) => tab.workspaceId === workspace.id);
       for (const move of renamed.moved) {
-        for (const oldPath of applyWorkspaceRenameToTabs(tabs, move.from, move.to)) {
-          host.recentFiles.rename(oldPath, move.to.path);
-        }
+        applyWorkspaceRenameToTabs(tabs, move.from, move.to);
       }
       // A janela renomeada e o código das outras telas mudaram no disco: as abas abertas recarregam.
       const reload = [...renamed.moved.map((move) => move.to.relativePath), ...renamed.changed];
@@ -1021,9 +1061,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       const converted = await api.convertWorkspaceScreen(workspace.id, screen.design.path);
       if (workspaceState?.id !== workspace.id) return;
       for (const move of converted.moved) {
-        for (const oldPath of applyWorkspaceRenameToTabs(openTabs, move.from, move.to)) {
-          host.recentFiles.rename(oldPath, move.to.path);
-        }
+        applyWorkspaceRenameToTabs(openTabs, move.from, move.to);
       }
       host.renderTabs();
       workspaceState = converted.listing;
@@ -1318,6 +1356,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     render: renderWorkspaceExplorer,
     restore: restoreWorkspaceOnStartup,
     openFolder: openWorkspaceFolder,
+    openRecent,
     toggleExplorer,
     reveal,
     /** Diálogo *Nova tela* (ADR 0018, Emenda 6). */

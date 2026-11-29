@@ -464,7 +464,7 @@ const workspaceFilesShell = createWorkspaceFilesShell({
     icon,
   },
 });
-const { fileIO, recentFiles, recentFilesView, workspaceExplorer } = workspaceFilesShell;
+const { fileIO, recentWorkspaces, recentWorkspacesView, workspaceExplorer } = workspaceFilesShell;
 const guidanceLevel = $<HTMLSelectElement>("settings-guidance-level");
 guidanceLevel.value = contextualGuidance.level();
 guidanceLevel.onchange = () => {
@@ -1288,7 +1288,7 @@ mountFontSizeControls(["editor-font", "console-font"]);
 }
 
 mountIcons();
-recentFilesView.render(recentFiles.list());
+recentWorkspacesView.render(recentWorkspaces.list());
 mountExamples(
   (source, file, workPath) =>
     newTab(

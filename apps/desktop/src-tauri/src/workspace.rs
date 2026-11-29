@@ -2937,6 +2937,68 @@ pub struct OpenedProject {
     manifest_path: String,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenedRecentWorkspace {
+    workspace: WorkspaceListing,
+    manifest_path: Option<String>,
+}
+
+/// Reabre uma pasta ou projeto selecionado na lista de recentes.
+#[tauri::command]
+pub async fn workspace_open_recent(
+    app: AppHandle,
+    path: String,
+    project: bool,
+    session: State<'_, WorkspaceSession>,
+) -> Result<OpenedRecentWorkspace, String> {
+    let session = session.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let selected = PathBuf::from(path);
+        if project {
+            let root = fs::canonicalize(&selected)
+                .map_err(|error| format!("Não foi possível acessar o projeto: {error}"))?;
+            if !root.is_dir() {
+                return Err("A pasta do projeto não está mais disponível.".into());
+            }
+            let manifest = project_manifest(&root)?
+                .ok_or_else(|| "Esta pasta não contém um manifesto .ferproj.".to_string())?;
+            let manifest_path = manifest
+                .file_name()
+                .and_then(|name| name.to_str())
+                .ok_or_else(|| {
+                    "O nome do manifesto não pode ser representado nesta interface.".to_string()
+                })?
+                .to_string();
+            let workspace = open_workspace_root(&app, &session, root)?;
+            Ok(OpenedRecentWorkspace {
+                workspace,
+                manifest_path: Some(manifest_path),
+            })
+        } else {
+            let workspace = open_workspace_root(&app, &session, selected)?;
+            Ok(OpenedRecentWorkspace {
+                workspace,
+                manifest_path: None,
+            })
+        }
+    })
+    .await
+    .map_err(|error| format!("Não foi possível reabrir o trabalho: {error}"))?
+}
+
+#[tauri::command]
+pub fn workspace_root_path(
+    workspace_id: String,
+    session: State<'_, WorkspaceSession>,
+) -> Result<String, String> {
+    session
+        .root(&workspace_id)?
+        .to_str()
+        .map(str::to_string)
+        .ok_or_else(|| "O caminho da pasta não pode ser representado nesta interface.".into())
+}
+
 /// A pasta do projeto e o nome do manifesto escolhido.
 fn project_root_for_manifest(manifest: &Path) -> Result<(PathBuf, String), String> {
     let is_manifest = manifest

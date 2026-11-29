@@ -819,6 +819,17 @@
   color: var(--text);
 }
 
+.home-link-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--error);
+  font-size: var(--font-size-sm);
+}
+
+.home-links .home-link-error[hidden] {
+  display: none;
+}
+
 @container workspace (max-width: 720px) {
   .home {
     padding: var(--space-3);

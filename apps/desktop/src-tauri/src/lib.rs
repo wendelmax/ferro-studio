@@ -681,7 +681,9 @@ async fn open_project_page(page: ProjectPage) -> Result<(), String> {
     let url = match page {
         ProjectPage::BugReport => "https://github.com/wendelmax/ferro-studio/issues/new",
         ProjectPage::Releases => "https://github.com/wendelmax/ferro-studio/releases",
-        ProjectPage::Contribute => "https://github.com/wendelmax/ferro-studio",
+        ProjectPage::Contribute => {
+            "https://github.com/wendelmax/ferro-studio/blob/main/CONTRIBUTING.md"
+        }
     };
     let mut command;
     #[cfg(target_os = "linux")]
@@ -1006,6 +1008,8 @@ pub fn run_app() {
             write_file,
             workspace::workspace_open,
             workspace::workspace_open_project,
+            workspace::workspace_open_recent,
+            workspace::workspace_root_path,
             workspace::workspace_create_desktop_project,
             workspace::workspace_create_screen,
             workspace::workspace_convert_screen,
