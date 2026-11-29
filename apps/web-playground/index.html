@@ -23,6 +23,10 @@
 <body>
   <div class="pg-app">
     <nav class="pg-titlebar" aria-label="Menu do playground">
+      <div class="pg-brand">
+        <span class="pg-brand-mark" aria-hidden="true">Fe</span>
+        <span class="pg-brand-label">Ferro Studio</span>
+      </div>
       <div class="pg-menus">
         <button id="pg-menu-file" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-file-panel">Arquivo</button>
         <div id="pg-menu-file-panel" class="pg-menu" role="menu" hidden></div>
@@ -37,25 +41,17 @@
       </div>
     </nav>
 
-    <header class="pg-topbar">
-      <div class="pg-brand">
-        <span class="pg-brand-mark" aria-hidden="true">Fe</span>
-        <div class="pg-brand-copy">
-          <p class="pg-eyebrow">Ferro Studio</p>
-          <h1>Playground Web</h1>
-        </div>
-      </div>
-      <div class="pg-topbar-actions">
+    <header class="pg-toolbar" aria-label="Ações do playground">
+      <h1 class="pg-toolbar-title">Playground Web</h1>
+      <div class="pg-toolbar-actions">
         <button id="pg-new-file" type="button" class="pg-file-button">Novo</button>
         <button id="pg-open-file" type="button" class="pg-file-button">Abrir .fer</button>
         <button id="pg-save-file" type="button" class="pg-file-button">Salvar</button>
         <button id="pg-run" type="button" class="pg-primary">Executar <span class="pg-shortcut" aria-hidden="true">Ctrl+Enter</span></button>
         <button id="pg-theme" class="pg-theme-toggle" type="button" aria-pressed="false">Tema: claro</button>
-        <a class="pg-repo-link" href="https://github.com/wendelmax/ferro-studio" target="_blank" rel="noopener noreferrer">GitHub</a>
       </div>
     </header>
 
-    <main class="pg-main">
       <div class="pg-workspace">
         <aside id="pg-sidebar" class="pg-sidebar" aria-label="Arquivos, exemplos e trilha">
           <section class="pg-sidebar-section">
@@ -69,7 +65,6 @@
           <section class="pg-sidebar-section">
             <h2>Trilha</h2>
             <div id="pg-lesson-list" class="pg-sidebar-list"></div>
-            <p id="pg-lesson-progress" class="pg-sidebar-note">0 de 6 lições concluídas.</p>
           </section>
         </aside>
 
@@ -77,7 +72,6 @@
           <div class="pg-editor-toolbar">
             <div id="pg-tabs" class="pg-tabs" role="tablist" aria-label="Arquivos abertos"></div>
             <span class="pg-badge" id="pg-active-file"></span>
-            <span class="pg-cursor" id="pg-cursor" aria-label="Posição do cursor">linha 1 · coluna 1</span>
           </div>
 
           <section id="pg-lesson-bar" class="pg-lesson-bar" aria-labelledby="pg-lesson-title" hidden>
@@ -88,11 +82,6 @@
             </div>
             <button id="pg-lesson-check" type="button" class="pg-primary">Verificar</button>
           </section>
-
-          <div id="pg-status" class="pg-status" role="status" aria-live="polite" data-tone="info">
-            <span class="pg-status-dot" aria-hidden="true"></span>
-            <span id="pg-status-text">Carregando módulo WebAssembly…</span>
-          </div>
 
           <div class="pg-editor-wrap">
             <pre id="pg-highlight" class="pg-highlight" aria-hidden="true"></pre>
@@ -172,12 +161,17 @@
           </div>
         </section>
       </div>
-    </main>
 
-    <footer class="pg-footer">
-      <span>Ferro Studio roda localmente no seu navegador — sem servidor e sem instalação.</span>
-      <a href="https://github.com/wendelmax/ferro-studio/releases" target="_blank" rel="noopener noreferrer">Baixar a IDE desktop</a>
-    </footer>
+      <div class="pg-statusbar">
+        <div id="pg-status" class="pg-status" role="status" aria-live="polite" data-tone="info">
+          <span class="pg-status-dot" aria-hidden="true"></span>
+          <span id="pg-status-text">Carregando módulo WebAssembly…</span>
+        </div>
+        <div class="pg-status-meta">
+          <span class="pg-cursor" id="pg-cursor" aria-label="Posição do cursor">linha 1 · coluna 1</span>
+          <span id="pg-lesson-progress" class="pg-sidebar-note">0 de 6 lições concluídas.</span>
+        </div>
+      </div>
   </div>
 
   <script type="module" src="./app.mjs"></script>

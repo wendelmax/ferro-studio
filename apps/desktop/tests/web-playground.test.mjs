@@ -84,6 +84,22 @@ test("web playground is organized as an editor shell with sidebar, tabs and bott
   }
 });
 
+test("web playground shell is a viewport-height workbench", () => {
+  const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+
+  for (const className of ["pg-titlebar", "pg-toolbar", "pg-workspace", "pg-statusbar"]) {
+    assert.match(html, new RegExp(`class="${className}"`), `falta .${className}`);
+  }
+  assert.doesNotMatch(html, /<footer\b/);
+  assert.match(html, /class="pg-statusbar"[\s\S]*id="pg-status"/);
+
+  assert.match(css, /\.pg-app\s*\{[^}]*grid-template-rows:/);
+  assert.match(css, /100dvh/);
+  assert.match(css, /\.pg-statusbar\s*\{[^}]*display:\s*flex/);
+  assert.match(css, /\.pg-statusbar\s+\.pg-status\[data-tone="error"\]/);
+});
+
 test("web playground CSS keeps elements with hidden attribute out of layout", () => {
   const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
   // Painéis como .pg-nested-section definem `display: flex`, que vence a regra da UA
