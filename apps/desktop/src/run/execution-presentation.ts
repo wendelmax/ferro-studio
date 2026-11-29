@@ -6,7 +6,7 @@ import type { Tab } from "../state/tab";
 import type { ExecutionState } from "./execution-state";
 import { createRunControls } from "./controls";
 import { createDebuggerShell } from "./debugger-shell";
-import { renderDebugInfo } from "./debug-view";
+import { clearDebugInfo, renderDebugInfo } from "./debug-view";
 import { breakpointLines, setDebugLine } from "../editor/decorations";
 
 export interface ExecutionPresentationDependencies {
@@ -78,6 +78,7 @@ export function createExecutionPresentationShell(dependencies: ExecutionPresenta
     stop: api.stop,
     runTab,
     renderDebugInfo,
+    clearDebugInfo,
     rustSourceMap: dependencies.rustSourceMap,
     activate: dependencies.activate,
     goTo: dependencies.goTo,

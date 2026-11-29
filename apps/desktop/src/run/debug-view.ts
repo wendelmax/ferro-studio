@@ -57,3 +57,12 @@ export function renderDebugInfo(
     return row;
   }));
 }
+
+/** Remove os dados da última pausa quando não há sessão pausada. */
+export function clearDebugInfo() {
+  $("debug-stack").replaceChildren();
+  const mapping = $<HTMLElement>("debug-mapping");
+  mapping.hidden = true;
+  mapping.replaceChildren();
+  $<HTMLTableElement>("debug-vars").tBodies[0].replaceChildren();
+}

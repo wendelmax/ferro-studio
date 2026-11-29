@@ -9,6 +9,7 @@ export interface PausePresentationDependencies {
   runTab: () => Tab | undefined;
   setDebugLine: (line: number | null) => void;
   setRunning: (running: boolean) => void;
+  clearDebugInfo: () => void;
   renderDebugInfo: (info: DebugInfo, onSelectFrame: (frame: DebugFrame) => void, links: SourceMapInfo[]) => void;
   rustSourceMap?: () => SourceMapInfo[];
   activate: (id: number) => void;
@@ -23,6 +24,7 @@ export function createPausePresentation(dependencies: PausePresentationDependenc
   function setPaused(info: DebugInfo | null) {
     const runTabId = dependencies.runTabId();
     dependencies.setPausedState(info);
+    if (!info && dependencies.runId() === null) dependencies.clearDebugInfo();
     if (dependencies.activeTabId() === runTabId) dependencies.setDebugLine(info?.position.line ?? null);
     dependencies.setRunning(dependencies.runId() !== null);
     if (!info) return;

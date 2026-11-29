@@ -11,8 +11,8 @@ const guidanceByCode: Record<string, DiagnosticGuidance> = {
     action: "Confira se há uma expressão depois do operador ou dentro dos parênteses.",
   },
   "ferro.expected-identifier": {
-    summary: "A linguagem esperava um nome, como o de uma variável ou função.",
-    action: "Escreva o nome logo após a palavra-chave indicada.",
+    summary: "Faltou um nome neste ponto, como o de uma variável, função ou campo.",
+    action: "Use a mensagem original para identificar o nome esperado e escreva-o no ponto marcado.",
   },
   "ferro.expected-keyword": {
     summary: "Uma palavra-chave necessária está faltando.",
