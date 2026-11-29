@@ -18,7 +18,7 @@ export interface TestsPanelView {
   setRunText: (text: string) => void;
   appendResult: (text: string) => void;
   setResultsHidden: (hidden: boolean) => void;
-  setEmptyGuidance?: (level: ContextualHelpLevel, visible: boolean) => void;
+  setEmptyGuidance?: (level: ContextualHelpLevel, visible: boolean, browseUsed: boolean) => void;
 }
 
 export interface TestsPanelDependencies {
@@ -51,6 +51,7 @@ export interface TestsPanelDependencies {
   ) => boolean;
   runCargoTests: () => Promise<void>;
   contextualHelpLevel?: () => ContextualHelpLevel;
+  exerciseBrowseUsed?: () => boolean;
   view: TestsPanelView;
 }
 
@@ -62,7 +63,7 @@ export function createTestsPanelController(dependencies: TestsPanelDependencies)
     view.clearResults();
 
     if (!tab?.exercise && tab?.language === "rust" && tab.cargoProject === true) {
-      view.setEmptyGuidance?.("off", false);
+      view.setEmptyGuidance?.("off", false, false);
       const state = dependencies.cargoTestPanelState(dependencies.currentDocument(), tab.cargoTestRun);
       view.setTitle(`Testes Cargo — ${dependencies.tabName(tab)}`);
       view.setStatus(dependencies.cargoTestStatus(state));
@@ -82,7 +83,11 @@ export function createTestsPanelController(dependencies: TestsPanelDependencies)
     }
 
     const state = dependencies.exerciseTestPanelState(tab?.exercise?.exercise, dependencies.currentDocument(), tab?.exerciseTestRun);
-    view.setEmptyGuidance?.(dependencies.contextualHelpLevel?.() ?? "complete", state.kind === "empty");
+    view.setEmptyGuidance?.(
+      dependencies.contextualHelpLevel?.() ?? "complete",
+      state.kind === "empty",
+      dependencies.exerciseBrowseUsed?.() ?? false,
+    );
     const language = tab?.exercise ? "ferro-rust" : undefined;
     view.setTitle(tab?.exercise ? `Testes — ${dependencies.tabName(tab)}` : "Testes do projeto");
     view.setStatus(dependencies.exerciseTestStatus(state, language));

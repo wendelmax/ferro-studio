@@ -33,8 +33,9 @@
 - **Fase 3:** issue #351 cobre apresentações didáticas por código de diagnóstico
   Ferro, mantendo mensagem original e localização no editor. Diagnósticos de
   `rustc` ficam técnicos até uma etapa específica.
-- **Fase 4:** regras locais de supressão por recurso com limiares simples,
-  reversíveis e explicáveis; preferência manual sempre prevalece.
+- **Fase 4:** issue #354 suprime o CTA “Ver exercícios” após seu uso, mantendo
+  a explicação e oferecendo restauração em Configurações. Não usar sucessos de
+  execução para suprimir erros ou explicações de diagnóstico.
 - **Fase 5:** revisão visual e acessível de teclado, foco, leitor de tela,
   contraste e janelas estreitas.
 

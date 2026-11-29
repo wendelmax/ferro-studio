@@ -873,6 +873,8 @@ exerciseWorkbench = createExerciseWorkbenchShell({
   tabName,
   runCargoTests,
   contextualHelpLevel: () => contextualGuidance.level(),
+  exerciseBrowseUsed: () => contextualGuidance.isUsed("tests-exercises"),
+  markExerciseBrowseUsed: () => contextualGuidance.markUsed("tests-exercises"),
 });
 async function openCatalogExample(fileName: string) {
   const examples = await api.listFerroExamples();
