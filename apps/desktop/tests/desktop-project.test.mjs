@@ -30,6 +30,9 @@ test("o diálogo oferece programa de console ou aplicativo com janelas", () => {
   assert.match(dialog, /name="project-kind" value="janelas"/);
   const open = ideSource().match(/function openDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
   assert.match(open, /\$\("desktop-project-kind"\)\.hidden = Boolean\(example\);/);
+  // `$` só acha por id: o seletor do tipo precisa de querySelector (o exemplo dava "null").
+  assert.doesNotMatch(open, /\$<HTMLInputElement>\('input\[/);
+  assert.match(open, /document\.querySelector<HTMLInputElement>\('input\[name="project-kind"\]\[value="janelas"\]'\)/);
 });
 
 test("the dialog asks for the name before the system folder picker", () => {

@@ -369,7 +369,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     $("desktop-project-kind").hidden = Boolean(example);
     if (example) {
       $<HTMLInputElement>("desktop-project-name").value = example.name;
-      $<HTMLInputElement>('input[name="project-kind"][value="janelas"]').checked = true;
+      const windows = document.querySelector<HTMLInputElement>('input[name="project-kind"][value="janelas"]');
+      if (windows) windows.checked = true;
     }
     showDesktopProjectError(null);
     dialog.showModal();
