@@ -47,6 +47,16 @@
 > resposta chega numa função de retorno, o que mantém o handler puro e
 > funciona igual na VM e no Slint exportado. Ver a seção 9.
 
+> **Emenda 6 (2026-11-28).** Substitui a parte da Emenda 2 sobre os
+> arquivos em disco. Uma tela passa a ser uma pasta `JanelaPrincipal.tela`
+> com os dois arquivos dentro, `JanelaPrincipal.design` e
+> `JanelaPrincipal.fer`. Para o sistema operacional é uma pasta comum; a IDE a
+> mostra como um item só e a abre no designer, como um pacote `.app` do macOS.
+> Mover, renomear ou apagar a tela leva os dois arquivos juntos. A tela já
+> nasce com o `.fer`, e o duplo clique num controle continua criando a função
+> do evento nele. Telas soltas (`.design` e `.fer` lado a lado) continuam
+> funcionando, e a IDE oferece converter. Ver a seção 1.
+
 > **Nota (2026-11-27, [ADR 0023](0023-identidade-e-marca-ferro-studio.md)
 > Emenda 1).** O manifesto passa a usar a extensão `.ferproj`. Como o
 > `.ferproj` nunca saiu numa versão lançada, a troca foi feita direto, sem
@@ -96,8 +106,10 @@ Um novo modelo **Aplicativo Desktop FERRO** em *Novo projeto* (ou
 
 ```
 MeuApp/
-  meu-app.ferproj       # manifesto: nome, versão, janela inicial, ícone
-  JanelaPrincipal.design # desenho da janela em pseudo-XAML, mantido pelo designer
+  meu-app.ferproj        # manifesto: nome, versão, janela inicial, ícone
+  JanelaPrincipal.tela/  # a tela (Emenda 6)
+    JanelaPrincipal.design # desenho da janela em pseudo-XAML, mantido pelo designer
+    JanelaPrincipal.fer    # code-behind: as funções dos eventos
   recursos/              # imagens e ícones referenciados pelas telas
 ```
 
@@ -118,33 +130,42 @@ de marcação:
   ponto de entrada.
 - O nome do arquivo do manifesto vem do nome do projeto, em minúsculas e sem
   acento (`"Meu App"` → `meu-app.ferproj`).
-- O code-behind `JanelaPrincipal.fer` não vem no modelo: ele é criado no
-  primeiro duplo clique num controle, conforme as regras do par abaixo.
+- O code-behind `JanelaPrincipal.fer` já vem no modelo, com o registro da
+  janela pronto para receber as funções dos eventos (Emenda 6).
 - Um projeto pode ter várias janelas.
 
 **Uma tela é a junção de dois arquivos**, ligados pelo mesmo nome: o
 `.design`, que descreve como a janela é, e o `.fer`, que diz o que ela faz.
-Não há arquivo `.tela` em disco. O compilador junta os dois pelo nome na
-análise e na execução, e o Explorador da IDE os mostra agrupados num nó de
-tela:
+Os dois ficam numa pasta com o nome da tela e a extensão `.tela` (Emenda 6).
+O compilador junta os dois pelo nome na análise e na execução, e o Explorador
+da IDE mostra a pasta como um nó de tela:
 
 ```
 MeuApp/
 ├─ meu-app.ferproj
-├─ JanelaPrincipal           ← nó de tela: abre o modo visual
+├─ JanelaPrincipal.tela      ← nó "JanelaPrincipal · tela": abre o modo visual
 │   ├─ JanelaPrincipal.design  ← abre o pseudo-XAML
 │   └─ JanelaPrincipal.fer    ← abre o code-behind
 └─ recursos/
 ```
 
-- Um `.design` sem `.fer` do mesmo nome é uma tela sem comportamento: abre e
-  executa, e o primeiro duplo clique num controle cria o `.fer`.
-- Um `.fer` só pertence a uma tela quando existe o `.design` do mesmo nome;
-  sem ele, é um arquivo FERRO comum.
-- Renomear o nó de tela renomeia os dois arquivos juntos, e o nome da janela
-  dentro do `.design`.
-- Fora da IDE, como no CLI ou num gerenciador de arquivos, aparecem só os dois
-  arquivos, o que deixa a separação explícita também ali.
+- O nome aparece em quatro lugares: a pasta `X.tela`, os arquivos `X.design`
+  e `X.fer` e o `Nome="X"` da `<Janela>`. A IDE renomeia os quatro juntos. Se
+  ficarem diferentes, por exemplo depois de renomear a pasta fora da IDE, a
+  análise explica qual nome falta trocar e a IDE oferece corrigir.
+- A pasta `.tela` guarda só esses dois arquivos. Imagens e ícones ficam em
+  `recursos/`, na pasta do projeto, e os caminhos do `.design`
+  (`Arquivo="recursos/logo.png"`) são relativos à pasta do projeto, não à
+  pasta da tela.
+- Um `.design` sem `.fer` é uma tela sem comportamento: abre e executa, e o
+  primeiro duplo clique num controle cria o `.fer`.
+- Fora da IDE, como no CLI, no Git ou num gerenciador de arquivos, aparece
+  uma pasta com os dois arquivos, o que deixa a separação explícita também
+  ali.
+- **Telas soltas.** Um `X.design` com o `X.fer` ao lado, sem a pasta, continua
+  sendo uma tela, como antes da Emenda 6. A IDE mostra o mesmo nó e oferece
+  converter para `X.tela`. Quando existem as duas formas com o mesmo nome, a
+  pasta `.tela` vale e a análise avisa da duplicada.
 
 Separar os arquivos deixa visível para o aluno que a tela é desenho mais
 lógica, como no Visual Studio, em que o formulário do Windows Forms aparece
@@ -575,6 +596,20 @@ Alternativas consideradas:
 
 ## Alternativas consideradas
 
+### Dois arquivos soltos, agrupados só no Explorador (Emenda 2)
+Substituída pela Emenda 6. Funcionava na IDE, mas fora dela renomear ou mover
+um arquivo e esquecer o outro quebrava a tela sem aviso, e a pasta do projeto
+ficava com dois arquivos por janela.
+
+### Um arquivo `.tela` com o desenho e o código juntos
+Rejeitada. Exigiria um formato novo, que mistura marcação e código, e o
+editor, a exportação e os testes de paridade passariam a separar as duas
+partes. A pasta mantém os dois formatos como são.
+
+### Um arquivo `.tela` que aponta para o `.design` e o `.fer`
+Rejeitada. Seria um terceiro arquivo para manter em sincronia com os outros
+dois; a pasta já faz esse papel.
+
 ### Sintaxe de chaves (versão inicial deste ADR)
 Substituída pela Emenda 1. Era mais curta, mas não lembrava nenhuma
 tecnologia que o aluno encontrará depois. A marcação de tags é reconhecível de
@@ -647,6 +682,9 @@ Rust do produto. Pode ser oferecida depois como "empacotar sem compilar".
   tradutor, o gerador Rust ou os cenários.
 - **Depois:** modelos de itens (`<ModeloItem>`), estilos e temas, validação
   junto do campo e células que ocupam várias linhas ou colunas.
+- **Telas em pasta (Emenda 6):** a pasta `X.tela` no modelo, no Explorador,
+  em `Telas.abrir`, na exportação e nos testes de paridade; o comando
+  *Nova tela*; a conversão das telas soltas.
 - **Várias janelas (Emenda 5):** `Telas.abrir`, `Telas.concluir` e
   `Telas.fechar` na linguagem e na VM; telas empilhadas na execução Tauri;
   exportação Slint de todas as telas do projeto.
