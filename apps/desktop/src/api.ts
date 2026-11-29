@@ -391,13 +391,17 @@ export const openWorkspace = () => invoke<WorkspaceListing | null>("workspace_op
 /** Projeto Ferro criado pelo modelo e já aberto como workspace (ADR 0018). */
 export interface DesktopProjectCreated {
   listing: WorkspaceListing;
-  /** Tela inicial, relativa à pasta do projeto. */
-  designPath: string;
+  /** Arquivo para abrir, relativo à pasta do projeto: a tela inicial ou o programa. */
+  openPath: string;
 }
-/** Pede o local ao usuário e cria o projeto; `null` se a escolha for cancelada. */
-/** Cria um projeto desktop; com `example`, a partir de um projeto de exemplo. */
-export const createDesktopProject = (name: string, example: string | null = null) =>
-  invoke<DesktopProjectCreated | null>("workspace_create_desktop_project", { name, example });
+/** `programa`: console, com `principal.fer`; `janelas`: projeto desktop com designer. */
+export type ProjectKind = "programa" | "janelas";
+/**
+ * Pede o local ao usuário e cria o projeto; `null` se a escolha for cancelada.
+ * Com `example`, cria a partir de um projeto de exemplo (sempre com janelas).
+ */
+export const createDesktopProject = (name: string, example: string | null = null, kind: ProjectKind = "janelas") =>
+  invoke<DesktopProjectCreated | null>("workspace_create_desktop_project", { name, example, kind });
 export type DesktopExampleInfo = { id: string; name: string; description: string };
 export const listDesktopExamples = () => invoke<DesktopExampleInfo[]>("desktop_example_projects");
 export const refreshWorkspace = (workspaceId: string) =>

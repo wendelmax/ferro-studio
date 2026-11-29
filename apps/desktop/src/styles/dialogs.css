@@ -117,6 +117,46 @@ dialog h2 {
   gap: var(--space-2);
 }
 
+.project-kind {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.project-kind[hidden] {
+  display: none;
+}
+
+.project-kind legend {
+  margin-bottom: var(--space-1);
+}
+
+.project-kind label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.project-kind label:has(input:checked) {
+  border-color: var(--accent);
+}
+
+.project-kind label span {
+  color: var(--muted);
+}
+
+.project-kind label b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text);
+}
+
 #workspace-create-error,
 #workspace-rename-error,
 #desktop-project-error {

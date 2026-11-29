@@ -43,6 +43,8 @@
         <nav class="code-toolbar" aria-label="Comandos do editor">
           <button id="btn-explorer" title="Mostrar ou ocultar o explorador (Ctrl+Shift+E)" aria-label="Explorador" aria-expanded="false"><span data-icon="folder"></span></button>
           <hr />
+          <button id="btn-new-project" title="Novo projeto (Ctrl+Shift+N)" aria-label="Novo projeto"><span data-icon="folder-plus"></span></button>
+          <hr />
           <button id="btn-save" data-testid="save" title="Salvar (Ctrl+S)" aria-label="Salvar"><span data-icon="save"></span></button>
           <button id="btn-save-as" title="Salvar como (Ctrl+Shift+S)" aria-label="Salvar como"><span data-icon="save-as"></span></button>
           <button id="btn-open" data-testid="open" title="Abrir (Ctrl+O)" aria-label="Abrir"><span data-icon="folder-open"></span></button>
@@ -58,6 +60,7 @@
             <button id="workspace-refresh" title="Atualizar lista de arquivos do projeto" aria-label="Atualizar projeto" disabled>↻</button>
             <button id="workspace-export" title="Exportar arquivos do projeto localmente" aria-label="Exportar projeto" disabled>⇧</button>
             <button id="workspace-new-file" title="Novo arquivo .fer ou .rs" aria-label="Novo arquivo" disabled>＋</button>
+            <button id="workspace-new-project" title="Novo projeto (Ctrl+Shift+N)" aria-label="Novo projeto"><span data-icon="folder-plus"></span></button>
             <button id="workspace-open-folder" title="Abrir outra pasta" aria-label="Abrir outra pasta"><span data-icon="folder"></span></button>
           </div>
         </header>
@@ -92,7 +95,7 @@
                     </div>
                   </details>
                 </div>
-                <button id="home-new-project" type="button" title="Novo aplicativo com uma janela montada ao arrastar controles no designer"><span data-icon="file-plus"></span>Novo Projeto</button>
+                <button id="home-new-project" type="button" title="Novo projeto: um programa de console ou um aplicativo com janelas (Ctrl+Shift+N)"><span data-icon="file-plus"></span>Novo Projeto</button>
                 <button id="home-open" title="Abrir arquivo (Ctrl+O)"><span data-icon="folder-open"></span>Abrir Arquivo</button>
                 <button id="home-open-folder" title="Abrir pasta de projeto"><span data-icon="folder"></span>Abrir Pasta</button>
                 <button id="home-help" title="Ajuda (F1)"><span data-icon="book-open"></span>Ajuda</button>
@@ -450,9 +453,14 @@
     </dialog>
 
     <dialog id="desktop-project-dialog" aria-labelledby="desktop-project-title" aria-describedby="desktop-project-description">
-      <h2 id="desktop-project-title">Novo projeto desktop</h2>
-      <p id="desktop-project-description">Cria uma pasta com o projeto, a janela principal e a pasta de recursos. Depois de dar o nome, escolha onde a pasta será criada.</p>
+      <h2 id="desktop-project-title">Novo projeto</h2>
+      <p id="desktop-project-description">Cria uma pasta para o projeto e abre no Explorador. Depois de dar o nome, escolha onde a pasta será criada.</p>
       <form id="desktop-project-form">
+        <fieldset id="desktop-project-kind" class="project-kind">
+          <legend>Tipo de projeto</legend>
+          <label><input type="radio" name="project-kind" value="programa" checked /><span><b>Programa</b>Escreve e lê no Console, a partir da função <code>inicio</code>.</span></label>
+          <label><input type="radio" name="project-kind" value="janelas" /><span><b>Aplicativo com janelas</b>Uma tela montada no designer, arrastando botões e campos.</span></label>
+        </fieldset>
         <label for="desktop-project-name">Nome do projeto</label>
         <input id="desktop-project-name" type="text" required maxlength="64" autocomplete="off" spellcheck="false" placeholder="ex.: Calculadora" aria-describedby="desktop-project-error" />
         <p id="desktop-project-error" role="status" aria-live="polite" hidden></p>
