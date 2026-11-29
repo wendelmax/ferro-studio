@@ -186,6 +186,66 @@ mod tests {
     }
 
     #[test]
+    fn renames_a_screen_and_everything_that_uses_its_name() {
+        let temp = TempDir::new();
+        let template = ferro_tela::project::example_template("contador", "Contador").unwrap();
+        let root = super::create_project_in(&temp.0, "Contador", &template).unwrap();
+        super::create_screen_in(&root, "Sobre").unwrap();
+        fs::write(
+            root.join("Sobre.tela/Sobre.fer"),
+            "funcao voltar(tela: Sobre) -> Sobre {\n    Telas.abrir(\"JanelaPrincipal\");\n    retorne tela;\n}\n",
+        )
+        .unwrap();
+        let design = root.join("JanelaPrincipal.tela/JanelaPrincipal.design");
+        let renamed = super::rename_screen_in(&design, "TelaContador").unwrap();
+
+        let folder = root.join("TelaContador.tela");
+        assert!(!root.join("JanelaPrincipal.tela").exists());
+        assert_eq!(renamed.moved[0].1, folder.join("TelaContador.design"));
+        let design = fs::read_to_string(folder.join("TelaContador.design")).unwrap();
+        assert!(design.contains("Nome=\"TelaContador\""), "{design}");
+        let code = fs::read_to_string(folder.join("TelaContador.fer")).unwrap();
+        assert!(
+            code.contains("(tela: TelaContador) -> TelaContador"),
+            "{code}"
+        );
+        assert!(
+            code.starts_with("// Código da tela TelaContador."),
+            "{code}"
+        );
+        let other = fs::read_to_string(root.join("Sobre.tela/Sobre.fer")).unwrap();
+        assert!(other.contains("Telas.abrir(\"TelaContador\")"), "{other}");
+        let manifest = fs::read_to_string(root.join("contador.ferproj")).unwrap();
+        assert!(
+            manifest.contains("JanelaInicial=\"TelaContador\""),
+            "{manifest}"
+        );
+        assert_eq!(renamed.changed.len(), 2, "{:?}", renamed.changed);
+
+        let taken = super::rename_screen_in(&folder.join("TelaContador.design"), "Sobre");
+        assert!(taken.unwrap_err().contains("já tem a tela"));
+        let invalid = super::rename_screen_in(&folder.join("TelaContador.design"), "Tela Nova");
+        assert!(invalid.is_err());
+        assert!(folder.join("TelaContador.design").is_file(), "nada mudou");
+    }
+
+    #[test]
+    fn renames_a_loose_screen_in_place() {
+        let temp = TempDir::new();
+        fs::write(
+            temp.0.join("Velha.design"),
+            "<Janela Nome=\"Velha\" Titulo=\"T\" Largura=\"10\" Altura=\"10\" />\n",
+        )
+        .unwrap();
+        let renamed = super::rename_screen_in(&temp.0.join("Velha.design"), "Nova").unwrap();
+        assert_eq!(
+            renamed.moved,
+            [(temp.0.join("Velha.design"), temp.0.join("Nova.design"))]
+        );
+        assert!(temp.0.join("Nova.design").is_file());
+    }
+
+    #[test]
     fn creates_a_program_project_that_runs() {
         let temp = TempDir::new();
         let folder = super::create_program_project_in(&temp.0, "Notas {da} turma").unwrap();
@@ -2076,6 +2136,145 @@ fn convert_screen_in(design: &Path) -> Result<Vec<(PathBuf, PathBuf)>, String> {
     Ok(moves)
 }
 
+/// Resultado de renomear uma tela: arquivos movidos (de onde para onde) e
+/// arquivos que ficaram no lugar com o texto trocado.
+#[derive(Debug)]
+struct ScreenRename {
+    moved: Vec<(PathBuf, PathBuf)>,
+    changed: Vec<PathBuf>,
+}
+
+/// Renomeia uma tela (ADR 0018, Emenda 6): a pasta `Nome.tela`, os dois
+/// arquivos, o `Nome` da `<Janela>`, o tipo da janela no `.fer`, os
+/// `Telas.abrir("Nome")` das outras telas e a `JanelaInicial` do `.ferproj`.
+/// Tudo é preparado antes de mexer no disco; a tela solta continua solta.
+fn rename_screen_in(design: &Path, new_name: &str) -> Result<ScreenRename, String> {
+    use ferro_tela::project;
+    let new_name = new_name.trim();
+    project::validate_screen_name(new_name)?;
+    let old = design
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .ok_or_else(|| "O nome da tela é inválido.".to_string())?
+        .to_owned();
+    if old == new_name {
+        return Err(format!("A tela já se chama `{new_name}`."));
+    }
+    let project_folder = project::project_folder_of(design).to_path_buf();
+    let bundle = design
+        .parent()
+        .filter(|parent| *parent != project_folder)
+        .map(Path::to_path_buf);
+    if project::find_screen(&project_folder, new_name).is_some()
+        || project_folder
+            .join(project::screen_folder(new_name))
+            .exists()
+    {
+        return Err(format!("O projeto já tem a tela `{new_name}`."));
+    }
+    let code = design.with_extension("fer");
+    let read = |path: &Path| {
+        fs::read_to_string(path)
+            .map_err(|error| format!("Não foi possível ler {}: {error}", path.display()))
+    };
+    let set_root = |source: &str, attribute: &str, value: &str| {
+        ferro_tela::edit::edit_source(
+            source,
+            &[ferro_tela::edit::Edit::SetAttribute {
+                path: Vec::new(),
+                name: attribute.into(),
+                value: value.into(),
+            }],
+        )
+        .map_err(|error| error.to_string())
+    };
+
+    // 1. Os textos novos, sem tocar no disco.
+    let mut writes: Vec<(PathBuf, String)> = vec![(
+        design.to_path_buf(),
+        set_root(&read(design)?, "Nome", new_name)?,
+    )];
+    if code.is_file() {
+        let text = read(&code)?.replacen(
+            &format!("// Código da tela {old}."),
+            &format!("// Código da tela {new_name}."),
+            1,
+        );
+        writes.push((
+            code.clone(),
+            ferro_service::rename_screen_in_code(&text, &old, new_name),
+        ));
+    }
+    for other in project::list_screens(&project_folder) {
+        if other.name == old || !other.code.is_file() {
+            continue;
+        }
+        let text = read(&other.code)?;
+        let renamed = ferro_service::rename_screen_in_code(&text, &old, new_name);
+        if renamed != text {
+            writes.push((other.code, renamed));
+        }
+    }
+    let manifests = fs::read_dir(&project_folder)
+        .map_err(|error| format!("Não foi possível ler a pasta do projeto: {error}"))?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.is_file()
+                && ferro_formatos::classify_path(path)
+                    .is_some_and(|m| m.kind() == ferro_formatos::Kind::Manifest)
+        });
+    for manifest in manifests {
+        let text = read(&manifest)?;
+        let starts_here = project::analyze_manifest(&text)
+            .manifest
+            .is_some_and(|m| m.start_window == old);
+        if starts_here {
+            writes.push((manifest, set_root(&text, "JanelaInicial", new_name)?));
+        }
+    }
+
+    // 2. Grava os textos e só então move os arquivos.
+    for (path, text) in &writes {
+        fs::write(path, text)
+            .map_err(|error| format!("Não foi possível gravar {}: {error}", path.display()))?;
+    }
+    let file = |folder: &Path, ext: &str| folder.join(format!("{new_name}.{ext}"));
+    let mut moved = Vec::new();
+    let parts_folder = bundle.clone().unwrap_or_else(|| project_folder.clone());
+    let mut parts = vec![(
+        design.to_path_buf(),
+        file(&parts_folder, ferro_tela::FILE_EXTENSION),
+    )];
+    if code.is_file() {
+        parts.push((code.clone(), file(&parts_folder, "fer")));
+    }
+    for (from, to) in &parts {
+        fs::rename(from, to)
+            .map_err(|error| format!("Não foi possível renomear {}: {error}", from.display()))?;
+    }
+    if let Some(bundle) = &bundle {
+        let target = project_folder.join(project::screen_folder(new_name));
+        fs::rename(bundle, &target).map_err(|error| {
+            format!(
+                "Não foi possível renomear a pasta {}: {error}",
+                bundle.display()
+            )
+        })?;
+        for (from, to) in parts {
+            moved.push((from, target.join(to.file_name().unwrap_or_default())));
+        }
+    } else {
+        moved = parts;
+    }
+    let changed = writes
+        .into_iter()
+        .map(|(path, _)| path)
+        .filter(|path| path != design && *path != code)
+        .collect();
+    Ok(ScreenRename { moved, changed })
+}
+
 fn listing_of(workspace_id: String, root: &Path) -> Result<WorkspaceListing, String> {
     Ok(WorkspaceListing {
         id: workspace_id,
@@ -2850,6 +3049,53 @@ pub struct WorkspaceScreenResult {
     /// O `.design` da tela, relativo ao workspace.
     design_path: String,
     moved: Vec<WorkspaceMovedFile>,
+}
+
+/// Tela renomeada: além dos arquivos movidos, os que só mudaram de texto
+/// (código de outras telas, `.ferproj`), para as abas abertas recarregarem.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceScreenRenamed {
+    #[serde(flatten)]
+    screen: WorkspaceScreenResult,
+    changed: Vec<String>,
+}
+
+/// Renomeia uma tela e tudo o que usa o nome dela no projeto.
+#[tauri::command]
+pub fn workspace_rename_screen(
+    workspace_id: String,
+    design_path: String,
+    new_name: String,
+    session: State<'_, WorkspaceSession>,
+) -> Result<WorkspaceScreenRenamed, String> {
+    let root = fs::canonicalize(session.root(&workspace_id)?)
+        .map_err(|_| "A pasta aberta não está mais disponível.".to_string())?;
+    let design = checked_file(&root, Path::new(&design_path), false)?;
+    let renamed = rename_screen_in(&design, &new_name)?;
+    let moved = renamed
+        .moved
+        .iter()
+        .map(|(from, to)| {
+            Ok(WorkspaceMovedFile {
+                from: relative_path(&root, from)?,
+                to: file_path_of(&root, to)?,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    let changed = renamed
+        .changed
+        .iter()
+        .map(|path| relative_path(&root, path))
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok(WorkspaceScreenRenamed {
+        screen: WorkspaceScreenResult {
+            design_path: moved[0].to.relative_path.clone(),
+            listing: listing_of(workspace_id, &root)?,
+            moved,
+        },
+        changed,
+    })
 }
 
 #[derive(Serialize)]

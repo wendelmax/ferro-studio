@@ -426,6 +426,9 @@ export interface WorkspaceScreenResult {
 /** *Nova tela*: cria `Nome.tela/` com o `.design` e o `.fer` na pasta `folder`. */
 export const createWorkspaceScreen = (workspaceId: string, name: string, folder: string | null) =>
   invoke<WorkspaceScreenResult>("workspace_create_screen", { workspaceId, name, folder });
+/** Renomeia uma tela; `changed` são arquivos que só mudaram de texto (outras telas, `.ferproj`). */
+export const renameWorkspaceScreen = (workspaceId: string, designPath: string, newName: string) =>
+  invoke<WorkspaceScreenResult & { changed: string[] }>("workspace_rename_screen", { workspaceId, designPath, newName });
 /** Põe uma tela solta na pasta `Nome.tela`. */
 export const convertWorkspaceScreen = (workspaceId: string, designPath: string) =>
   invoke<WorkspaceScreenResult>("workspace_convert_screen", { workspaceId, designPath });
