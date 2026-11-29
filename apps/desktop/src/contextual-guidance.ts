@@ -2,6 +2,7 @@ export type ContextualHelpLevel = "complete" | "reduced" | "off";
 
 const levelKey = "ferro.contextualHelp.level";
 const dismissedKey = "ferro.contextualHelp.dismissed";
+const usedKey = "ferro.contextualHelp.used";
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -44,6 +45,7 @@ export function createContextualGuidance(storage: StorageLike | null = appStorag
   const storedLevel = read(storage, levelKey);
   let currentLevel: ContextualHelpLevel = storedLevel === "reduced" || storedLevel === "off" ? storedLevel : "complete";
   const dismissed = parseDismissed(read(storage, dismissedKey));
+  const used = parseDismissed(read(storage, usedKey));
 
   return {
     level(): ContextualHelpLevel {
@@ -60,10 +62,19 @@ export function createContextualGuidance(storage: StorageLike | null = appStorag
       dismissed.add(id);
       write(storage, dismissedKey, JSON.stringify([...dismissed]));
     },
+    isUsed(id: string): boolean {
+      return used.has(id);
+    },
+    markUsed(id: string): void {
+      used.add(id);
+      write(storage, usedKey, JSON.stringify([...used]));
+    },
     restore(): void {
       dismissed.clear();
+      used.clear();
       try {
         storage?.removeItem(dismissedKey);
+        storage?.removeItem(usedKey);
       } catch {
         // A restauração ainda vale para a sessão atual.
       }
