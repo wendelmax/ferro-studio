@@ -1,6 +1,7 @@
 //! Paridade entre a execução na IDE (VM) e o programa exportado (Slint), ADR
-//! 0018, seção 6. Cada pasta de `tests/paridade` tem as telas de um projeto e
-//! um `cenario.txt` com os passos:
+//! 0018, seção 6. Cada pasta de `tests/paridade` tem as telas de um projeto,
+//! em pastas `Nome.tela` (Emenda 6) ou soltas, como em `soma`, e um
+//! `cenario.txt` com os passos:
 //!
 //! ```text
 //! inicio Tela                  abre a janela inicial
@@ -63,9 +64,10 @@ fn scenario(dir: &Path) -> Vec<(usize, Step)> {
 }
 
 fn sources(dir: &Path, screen: &str) -> (String, String) {
-    let design = std::fs::read_to_string(dir.join(format!("{screen}.design")))
-        .unwrap_or_else(|_| panic!("{}: falta {screen}.design", dir.display()));
-    let code = std::fs::read_to_string(dir.join(format!("{screen}.fer"))).unwrap_or_default();
+    let files = ferro_tela::project::find_screen(dir, screen)
+        .unwrap_or_else(|| panic!("{}: falta a tela {screen}", dir.display()));
+    let design = std::fs::read_to_string(&files.design).unwrap();
+    let code = std::fs::read_to_string(&files.code).unwrap_or_default();
     (design, code)
 }
 
@@ -251,16 +253,10 @@ mod paridade {{
 }
 
 fn export(dir: &Path, out: &Path) {
-    let mut names: Vec<String> = std::fs::read_dir(dir)
-        .unwrap()
-        .flatten()
-        .filter_map(|entry| {
-            let path = entry.path();
-            (path.extension()? == "design")
-                .then(|| path.file_stem()?.to_str().map(str::to_owned))?
-        })
+    let names: Vec<String> = ferro_tela::project::list_screens(dir)
+        .into_iter()
+        .map(|screen| screen.name)
         .collect();
-    names.sort();
     let initial = scenario(dir).into_iter().find_map(|(_, step)| match step {
         Step::Start(screen) => Some(screen),
         _ => None,

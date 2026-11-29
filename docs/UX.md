@@ -78,9 +78,12 @@ que o formato não é suportado, sem converter nem modificar o arquivo.
 - **Prévia Rust:** mostra Rust gerado, estado da tradução, mapeamentos de
   origem e diferenças. O usuário pode copiar, salvar ou desvincular para editar
   um arquivo `.rs` independente.
-- **Telas:** num projeto desktop, cada tela (`.design` + código) abre no
-  designer, com as vistas Design, Dividido e Código; Executar abre a tela numa
-  janela própria (ADR 0018). O botão `Tela` da barra superior leva ao designer
+- **Telas:** num projeto desktop, cada tela é uma pasta `Nome.tela` com o
+  `.design` e o código, mostrada no Explorador como um item só; *Nova tela*
+  cria outra, e o item tem ações para renomear e, nas telas antigas com os
+  arquivos soltos, para pôr os dois na pasta. A tela abre no designer, com as
+  vistas Design, Dividido e Código; Executar abre a tela numa janela própria
+  (ADR 0018). O botão `Tela` da barra superior leva ao designer
   da tela aberta.
 - **Paletas de cores padronizadas:** `Sistema` como padrão (alternando entre VS Code Light Modern e VS Code Dark Modern em `tokens.css`), `IntelliJ Rust Dark/Light`, temas populares do VS Code e `Alto contraste`, todos verificados em WCAG AA (`>= 4,5:1`) — ver [`docs/next-ui/design/COLOR_THEMES.md`](next-ui/design/COLOR_THEMES.md).
 
