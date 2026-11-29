@@ -129,6 +129,22 @@ mod tests {
     }
 
     #[test]
+    fn creates_a_program_project_that_runs() {
+        let temp = TempDir::new();
+        let folder = super::create_program_project_in(&temp.0, "Notas {da} turma").unwrap();
+        let entries = list_entries(&folder).unwrap();
+        let mut paths = Vec::new();
+        file_paths(&entries, &mut paths);
+        assert_eq!(paths, [super::PROGRAM_FILE]);
+        let source = fs::read_to_string(folder.join(super::PROGRAM_FILE)).unwrap();
+        assert!(source.starts_with("// Notas {da} turma:"), "{source}");
+        let inspection = ferro_service::inspect_ferro_rs(&source);
+        assert!(inspection.diagnostics.is_empty(), "{source}");
+        let again = super::create_program_project_in(&temp.0, "Notas {da} turma").unwrap_err();
+        assert!(again.contains("Já existe uma pasta"), "{again}");
+    }
+
+    #[test]
     fn creates_a_desktop_project_folder_without_overwriting() {
         let temp = TempDir::new();
         let folder = super::create_desktop_project_in(&temp.0, "  Meu App  ", None).unwrap();
@@ -1125,13 +1141,34 @@ pub struct WorkspaceListing {
     entries: Vec<WorkspaceEntry>,
 }
 
-/// Projeto criado pelo modelo *Aplicativo Desktop FERRO* e já aberto.
+/// Projeto criado por um modelo e já aberto.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DesktopProjectCreated {
     listing: WorkspaceListing,
-    /// Tela inicial, relativa à pasta do projeto, para abrir no editor.
-    design_path: String,
+    /// Arquivo para abrir no editor, relativo à pasta do projeto: a tela
+    /// inicial ou o programa principal.
+    open_path: String,
+}
+
+/// Programa de console que o modelo *Programa* cria.
+const PROGRAM_FILE: &str = "principal.fer";
+
+/// O nome só entra no comentário: dentro do texto, aspas e chaves teriam de
+/// ser escapadas.
+fn program_template(name: &str) -> ferro_tela::project::Template {
+    ferro_tela::project::Template {
+        files: vec![ferro_tela::project::TemplateFile {
+            path: PROGRAM_FILE.to_owned(),
+            content: format!(
+                "// {name}: execute com Shift+F6 e veja a saída no Console.\n\
+                 funcao inicio() {{\n    \
+                 escreval(\"Olá, mundo!\");\n\
+                 }}\n",
+            ),
+        }],
+        directories: Vec::new(),
+    }
 }
 
 /// Nome do projeto que também serve de nome da pasta.
@@ -1165,12 +1202,27 @@ fn create_desktop_project_in(
         Some(id) => ferro_tela::project::example_template(id, &folder_name)?,
         None => ferro_tela::project::desktop_template(&folder_name)?,
     };
+    create_project_in(parent, &folder_name, &template)
+}
+
+/// Cria a pasta `parent/name` com o modelo *Programa*: um `principal.fer`
+/// com a função `inicio`, sem manifesto nem telas.
+fn create_program_project_in(parent: &Path, name: &str) -> Result<PathBuf, String> {
+    let folder_name = desktop_project_folder_name(name)?;
+    create_project_in(parent, &folder_name, &program_template(&folder_name))
+}
+
+fn create_project_in(
+    parent: &Path,
+    folder_name: &str,
+    template: &ferro_tela::project::Template,
+) -> Result<PathBuf, String> {
     let parent = fs::canonicalize(parent)
         .map_err(|_| "A pasta escolhida não está disponível.".to_string())?;
     if !parent.is_dir() {
         return Err("A seleção não é uma pasta.".into());
     }
-    let folder = parent.join(&folder_name);
+    let folder = parent.join(folder_name);
     fs::create_dir(&folder).map_err(|error| {
         if error.kind() == std::io::ErrorKind::AlreadyExists {
             format!("Já existe uma pasta chamada \"{folder_name}\" nesse local.")
@@ -2416,15 +2468,22 @@ pub async fn workspace_open(
     .map_err(|error| format!("Não foi possível abrir a pasta do projeto: {error}"))?
 }
 
-/// Cria um projeto desktop FERRO numa pasta escolhida pelo usuário e abre o
-/// projeto como workspace. Devolve `None` se o usuário cancelar a escolha.
+/// Cria um projeto numa pasta escolhida pelo usuário e abre o projeto como
+/// workspace. `kind` é `"programa"` (console) ou `"janelas"` (desktop, o
+/// padrão). Devolve `None` se o usuário cancelar a escolha.
 #[tauri::command]
 pub async fn workspace_create_desktop_project(
     app: AppHandle,
     session: State<'_, WorkspaceSession>,
     name: String,
     example: Option<String>,
+    kind: Option<String>,
 ) -> Result<Option<DesktopProjectCreated>, String> {
+    let program = match kind.as_deref() {
+        None | Some("janelas") => false,
+        Some("programa") => true,
+        Some(other) => return Err(format!("Tipo de projeto desconhecido: `{other}`.")),
+    };
     desktop_project_folder_name(&name)?;
     let session = session.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
@@ -2439,7 +2498,11 @@ pub async fn workspace_create_desktop_project(
         let parent = selected
             .into_path()
             .map_err(|error| format!("Não foi possível usar a pasta selecionada: {error}"))?;
-        let root = create_desktop_project_in(&parent, &name, example.as_deref())?;
+        let root = if program {
+            create_program_project_in(&parent, &name)?
+        } else {
+            create_desktop_project_in(&parent, &name, example.as_deref())?
+        };
         let root = fs::canonicalize(root)
             .map_err(|error| format!("Não foi possível acessar o projeto criado: {error}"))?;
         let entries = list_entries(&root)?;
@@ -2462,11 +2525,15 @@ pub async fn workspace_create_desktop_project(
                 preference_key,
                 entries,
             },
-            design_path: format!(
-                "{}.{}",
-                ferro_tela::project::DEFAULT_WINDOW,
-                ferro_tela::FILE_EXTENSION
-            ),
+            open_path: if program {
+                PROGRAM_FILE.to_owned()
+            } else {
+                format!(
+                    "{}.{}",
+                    ferro_tela::project::DEFAULT_WINDOW,
+                    ferro_tela::FILE_EXTENSION
+                )
+            },
         }))
     })
     .await

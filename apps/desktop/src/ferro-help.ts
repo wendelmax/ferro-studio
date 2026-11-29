@@ -115,7 +115,7 @@ export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
     title: "Telas: interfaces com designer",
     summary: "Uma tela é um `.design` (o desenho, em pseudo-XAML) mais o código dela (`.fer`), num projeto desktop.",
     paragraphs: [
-      "Crie um projeto com \"Novo projeto desktop\". A tela `JanelaPrincipal` abre no modo visual: arraste controles da caixa de ferramentas, ajuste o painel de propriedades e veja a marcação na vista Dividido.",
+      "Crie um projeto com \"Novo projeto\" (Ctrl+Shift+N) e escolha \"Aplicativo com janelas\". A tela `JanelaPrincipal` abre no modo visual: arraste controles da caixa de ferramentas, ajuste o painel de propriedades e veja a marcação na vista Dividido.",
       "Dê duplo clique num controle para criar a função do evento no código da tela. Cada função recebe a janela e devolve a janela atualizada: `funcao btnSomar_clicar(tela: JanelaPrincipal) -> JanelaPrincipal`.",
       "Para mostrar o estado, declare `Dados=\"Conta\"` na janela e use `{dados.campo}` nos atributos. Nos campos de entrada, o vínculo é de mão dupla: o que o usuário digita vai para `dados`.",
       "Clique em Executar (Shift+F6) para rodar a tela numa janela própria.",

@@ -281,12 +281,17 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   /** Projeto de exemplo escolhido na lista de exemplos (`null` para o modelo vazio). */
   let desktopProjectExample: string | null = null;
 
-  /** Diálogo "Novo projeto desktop": nome do projeto, depois o local no seletor do sistema. */
+  /** Diálogo "Novo projeto": tipo e nome, depois o local no seletor do sistema. */
   function openDesktopProjectDialog(example: { id: string; name: string } | null = null) {
     const dialog = $<HTMLDialogElement>("desktop-project-dialog");
     $<HTMLFormElement>("desktop-project-form").reset();
     desktopProjectExample = example?.id ?? null;
-    if (example) $<HTMLInputElement>("desktop-project-name").value = example.name;
+    // Os exemplos de projeto são aplicativos com janelas: o tipo já está escolhido.
+    $("desktop-project-kind").hidden = Boolean(example);
+    if (example) {
+      $<HTMLInputElement>("desktop-project-name").value = example.name;
+      $<HTMLInputElement>('input[name="project-kind"][value="janelas"]').checked = true;
+    }
     showDesktopProjectError(null);
     dialog.showModal();
     $<HTMLInputElement>("desktop-project-name").focus();
@@ -311,20 +316,23 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     submit.disabled = true;
     showDesktopProjectError(null);
     try {
-      const created = await api.createDesktopProject(name, desktopProjectExample);
+      const kind = document.querySelector<HTMLInputElement>('input[name="project-kind"]:checked')?.value === "programa"
+        ? "programa"
+        : "janelas";
+      const created = await api.createDesktopProject(name, desktopProjectExample, kind);
       if (request !== workspaceRequest || !created) return;
       $<HTMLDialogElement>("desktop-project-dialog").close();
       workspaceState = created.listing;
       workspaceError = null;
-      selectedWorkspacePath = created.designPath;
+      selectedWorkspacePath = created.openPath;
       selectedWorkspaceFolder = null;
       expandedWorkspaceFolders.clear();
       host.setExplorerVisible(true);
       renderWorkspaceExplorer();
       await openWorkspaceFile({
         kind: "file",
-        name: created.designPath.split("/").pop() ?? created.designPath,
-        path: created.designPath,
+        name: created.openPath.split("/").pop() ?? created.openPath,
+        path: created.openPath,
       });
       setStatus(`Projeto criado: ${created.listing.name}`, "ok");
     } catch (message) {
@@ -831,6 +839,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
   $("home-open-folder").onclick = () => void openWorkspaceFolder();
   $("home-new-project").onclick = () => openDesktopProjectDialog();
+  $("workspace-new-project").onclick = () => openDesktopProjectDialog();
+  $("btn-new-project").onclick = () => openDesktopProjectDialog();
   $("desktop-project-form").addEventListener("submit", (event) => void submitDesktopProjectDialog(event as SubmitEvent));
   $<HTMLButtonElement>("desktop-project-cancel").onclick = () => $<HTMLDialogElement>("desktop-project-dialog").close();
   $("workspace-open-folder").onclick = () => void openWorkspaceFolder();

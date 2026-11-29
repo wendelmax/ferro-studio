@@ -35,7 +35,7 @@
     "id": "telas-designer",
     "badge": "Telas",
     "title": "Crie telas arrastando controles",
-    "shortcut": "Novo projeto desktop",
+    "shortcut": "Novo projeto",
     "visual": "ui-preview",
     "description": "Num projeto desktop, a tela abre no designer: arraste botões e campos da caixa de ferramentas, dê duplo clique para criar a função do evento e clique em Executar para abrir a tela numa janela própria."
   },
