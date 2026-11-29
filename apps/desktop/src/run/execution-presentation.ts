@@ -23,6 +23,7 @@ export interface ExecutionPresentationDependencies {
   setStatus: (message: string, kind?: "error" | "ok") => void;
   showUtilities: (visible: boolean) => void;
   showDebugPanel: () => void;
+  renderDebugGuidance: (sessionActive: boolean) => void;
   screenExecution?: { handles: (tab: Tab) => boolean };
 }
 
@@ -57,7 +58,10 @@ export function createExecutionPresentationShell(dependencies: ExecutionPresenta
     setInspectorEmptyHidden: (hidden) => { $("inspector-empty").hidden = hidden; },
     setInspectorText: (text) => { $("inspector-empty").textContent = text; },
   });
-  const setRunning = runControls.setRunning;
+  const setRunning = (running: boolean) => {
+    runControls.setRunning(running);
+    dependencies.renderDebugGuidance(running);
+  };
   const runTab = () => dependencies.tabs().find(({ id }) => id === runState.runTabId);
   const debuggerShell = createDebuggerShell({
     runId: () => runState.runId,
