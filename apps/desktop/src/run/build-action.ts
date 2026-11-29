@@ -50,9 +50,11 @@ export function compileMenuEntries(
   actions: { build: () => unknown; release: () => unknown; exportCargo: () => unknown },
 ): ContextMenuEntry[] {
   const program = kind === "program" && !busy;
+  // Numa tela, o menu diz por que só a exportação para Rust vale.
+  const why = kind === "screen" ? " (telas ainda não; só console)" : "";
   return [
-    { label: "Gerar executável", shortcut: "Ctrl+Shift+B", action: actions.build, disabled: !program },
-    { label: "Lançar release…", action: actions.release, disabled: !program },
+    { label: `Gerar executável${why}`, shortcut: "Ctrl+Shift+B", action: actions.build, disabled: !program },
+    { label: `Lançar release…${why}`, action: actions.release, disabled: !program },
     "separator",
     { label: "Exportar para Rust (Cargo)", action: actions.exportCargo, disabled: kind === "none" || busy },
   ];
