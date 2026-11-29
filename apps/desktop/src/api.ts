@@ -163,7 +163,7 @@ export type DesignEdit =
 export type DesignAttributeInfo = {
   name: string;
   description: string;
-  type: "integer" | "text" | "bool" | "event" | "type" | "name" | "choice" | "anchors" | "thickness" | "tracks" | "path";
+  type: "integer" | "text" | "bool" | "event" | "type" | "name" | "choice" | "anchors" | "thickness" | "tracks" | "path" | "names";
   min: number | null;
   max: number | null;
   choices: string[];
@@ -177,7 +177,7 @@ export type DesignElementInfo = {
   label: string;
   description: string;
   category: "control" | "container" | "component";
-  layout: "none" | "free" | "stack" | "grid" | "dock" | "items";
+  layout: "none" | "free" | "stack" | "grid" | "dock" | "items" | "tabs";
   defaultEvent: string | null;
   defaultWidth: number;
   defaultHeight: number;

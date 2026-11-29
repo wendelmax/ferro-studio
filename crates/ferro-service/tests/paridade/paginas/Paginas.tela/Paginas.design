@@ -1,0 +1,17 @@
+<Janela Nome="Paginas" Titulo="Páginas" Largura="420" Altura="320">
+    <Abas Nome="abaPrincipal" X="8" Y="8" Largura="400" Altura="200" AoSelecionar="trocou">
+        <Aba Titulo="Alunos">
+            <Tabela Nome="tabAlunos" Colunas="Nome,Nota" X="8" Y="8" Largura="300" Altura="120" AoSelecionar="escolheu">
+                <Item>Ana;9</Item>
+                <Item>Bia;7</Item>
+            </Tabela>
+        </Aba>
+        <Aba Titulo="Notas">
+            <Rolagem X="8" Y="8" Largura="200" Altura="100" AlturaConteudo="400">
+                <Rotulo Nome="lblLonga" Texto="Texto longo" X="4" Y="300" />
+            </Rolagem>
+        </Aba>
+    </Abas>
+    <Rotulo Nome="lblStatus" Texto="nada" X="8" Y="220" Largura="300" />
+    <Botao Nome="btnAdicionar" Texto="Adicionar" X="8" Y="250" AoClicar="btnAdicionar_clicar" />
+</Janela>

@@ -1021,6 +1021,7 @@ textarea.pg-stdin {
   --design-border: #9ca3af;
   --design-title-bg: #e5e7eb;
   --design-muted: #6b7280;
+  --design-binding: #1d4ed8;
 }
 
 .pg-screen-stage {
@@ -1242,4 +1243,65 @@ textarea.pg-stdin {
 .pg-screen-body .live-group {
   border: 1px solid var(--design-border);
   border-radius: 4px;
+}
+
+/* Controles da Fase 2 em execução: abas, rolagem e tabela. */
+.pg-screen-body .live-tabs {
+  border: 1px solid var(--design-border);
+  border-radius: 4px;
+}
+
+.pg-screen-body .live-tab-strip {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px 2px 0;
+  border-bottom: 1px solid var(--design-border);
+}
+
+.pg-screen-body .live-tab-strip > button {
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pg-screen-body .live-tab-strip > button.is-current {
+  border-color: var(--design-border);
+  background: var(--design-control-bg);
+}
+
+.pg-screen-body .live-scroll {
+  border: 1px solid var(--design-border);
+}
+
+.pg-screen-body .live-table {
+  overflow: auto;
+  border: 1px solid var(--design-border);
+  border-radius: 4px;
+  background: var(--design-control-bg);
+}
+
+.pg-screen-body .live-table > table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pg-screen-body .live-table th,
+.pg-screen-body .live-table td {
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--design-border);
+  text-align: start;
+}
+
+.pg-screen-body .live-table th {
+  background: var(--design-title-bg);
+}
+
+.pg-screen-body .live-table tr.is-selected td {
+  background: color-mix(in srgb, var(--design-binding) 22%, transparent);
 }

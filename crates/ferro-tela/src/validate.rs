@@ -178,6 +178,25 @@ impl Validator {
             return;
         };
 
+        if context.layout == Layout::Tabs && tag != "Aba" {
+            self.error(
+                "design.tabs-children",
+                format!(
+                    "`<{}>` só aceita elementos `<Aba>`",
+                    context.parent.name.text
+                ),
+                element.name.span,
+            );
+            return;
+        }
+        if tag == "Aba" && context.layout != Layout::Tabs {
+            self.error(
+                "design.tab-outside-tabs",
+                "`<Aba>` só pode ficar dentro de `<Abas>`",
+                element.name.span,
+            );
+            return;
+        }
         if context.layout == Layout::Items {
             self.error(
                 "design.list-children",
@@ -673,6 +692,15 @@ impl Validator {
                 }
             }
             ValueType::ResourcePath => self.resource_path(text, span),
+            ValueType::Names => {
+                if text.split(',').any(|name| name.trim().is_empty()) {
+                    self.error(
+                        "design.invalid-names",
+                        "Escreva os nomes separados por vírgula, sem nomes vazios, como \"Nome,Idade\"",
+                        span,
+                    );
+                }
+            }
         }
     }
 

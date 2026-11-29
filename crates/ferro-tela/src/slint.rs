@@ -64,9 +64,12 @@ const WIDGETS: &[&str] = &[
     "ProgressIndicator",
     "Slider",
     "SpinBox",
+    "ScrollView",
     "Spinner",
     "StandardListView",
+    "StandardTableView",
     "Switch",
+    "TabWidget",
     "TextEdit",
 ];
 
@@ -582,6 +585,74 @@ impl Writer<'_> {
                 self.children_free(element, depth + 2);
                 self.push_line(depth + 1, "}".into());
             }
+            "Tabela" => {
+                self.push_line(depth, format!("{id}StandardTableView {{"));
+                self.geometry(element, parent, depth + 1);
+                let columns: Vec<String> = element
+                    .attribute("Colunas")
+                    .map(|a| {
+                        a.value
+                            .split(',')
+                            .map(|title| format!("{{ title: {} }}", slint_string(title.trim())))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                self.push_line(depth + 1, format!("columns: [{}];", columns.join(", ")));
+                self.table_rows(element, depth + 1);
+                self.two_way(element, "Selecionado", "current-row", depth + 1);
+                self.common(element, depth + 1);
+                self.callback(
+                    element,
+                    "AoSelecionar",
+                    "current-row-changed(index)",
+                    depth + 1,
+                );
+            }
+            "Abas" => {
+                self.push_line(depth, format!("{id}TabWidget {{"));
+                self.geometry(element, parent, depth + 1);
+                self.two_way(element, "AbaAtual", "current-index", depth + 1);
+                self.common_visible_only(element, depth + 1);
+                if let Some(handler) = element
+                    .attribute("AoSelecionar")
+                    .map(|a| a.value.trim().to_owned())
+                    .filter(|h| !h.is_empty())
+                {
+                    if !self.callbacks.contains(&handler) {
+                        self.callbacks.push(handler.clone());
+                    }
+                    self.push_line(
+                        depth + 1,
+                        format!("changed current-index => {{ root.{handler}(); }}"),
+                    );
+                }
+                for tab in element.elements().filter(|child| child.name.text == "Aba") {
+                    self.push_line(depth + 1, "Tab {".into());
+                    self.text(tab, "Titulo", "title", depth + 2);
+                    // A página guarda a posição livre dos filhos, como o Painel.
+                    self.push_line(depth + 2, "Rectangle {".into());
+                    self.children_free(tab, depth + 3);
+                    self.push_line(depth + 2, "}".into());
+                    self.push_line(depth + 1, "}".into());
+                }
+            }
+            "Rolagem" => {
+                self.push_line(depth, format!("{id}ScrollView {{"));
+                self.geometry(element, parent, depth + 1);
+                for (attribute, slint) in [
+                    ("LarguraConteudo", "content-width"),
+                    ("AlturaConteudo", "content-height"),
+                ] {
+                    if let Some(size) = element
+                        .attribute(attribute)
+                        .and_then(|a| a.value.trim().parse::<i64>().ok())
+                    {
+                        self.push_line(depth + 1, format!("{slint}: {size}px;"));
+                    }
+                }
+                self.common_visible_only(element, depth + 1);
+                self.children_free(element, depth + 1);
+            }
             "Combo" => {
                 self.push_line(depth, format!("{id}ComboBox {{"));
                 self.geometry(element, parent, depth + 1);
@@ -756,6 +827,33 @@ impl Writer<'_> {
             items.join(", ")
         };
         self.push_line(depth, format!("{slint}: [{model}];"));
+    }
+
+    /// Linhas da `Tabela`: cada `<Item>` é uma linha, com as células
+    /// separadas por `;`. Numa tabela nomeada, vêm da propriedade que o
+    /// adaptador monta a partir de `itens`.
+    fn table_rows(&mut self, element: &Element, depth: usize) {
+        if let Some(name) = element.control_name() {
+            self.push_line(
+                depth,
+                format!(
+                    "rows: root.{};",
+                    control_property(&name.value, "itens-tabela")
+                ),
+            );
+            return;
+        }
+        let rows: Vec<String> = Self::items(element)
+            .iter()
+            .map(|row| {
+                let cells: Vec<String> = row
+                    .split(';')
+                    .map(|cell| format!("{{ text: {} }}", slint_string(cell.trim())))
+                    .collect();
+                format!("[{}]", cells.join(", "))
+            })
+            .collect();
+        self.push_line(depth, format!("rows: [{}];", rows.join(", ")));
     }
 
     fn layout_spacing(&mut self, element: &Element, depth: usize) {
@@ -1127,17 +1225,28 @@ fn export_screen_with(
             };
             writer.push_line(1, text);
         }
-        if let Some(owner) = owner
+        if let Some(owner) = &owner
             && fields
                 .iter()
-                .any(|p| p.slint == control_property(&owner, "itens"))
-            && control_tag(root, screen, &owner) == Some("Lista")
+                .any(|p| p.slint == control_property(owner, "itens"))
+            && control_tag(root, screen, owner) == Some("Lista")
         {
             writer.push_line(
                 1,
                 format!(
                     "in-out property <[StandardListViewItem]> {};",
-                    control_property(&owner, "itens-lista")
+                    control_property(owner, "itens-lista")
+                ),
+            );
+        }
+        if let Some(owner) = &owner
+            && control_tag(root, screen, owner) == Some("Tabela")
+        {
+            writer.push_line(
+                1,
+                format!(
+                    "in-out property <[[StandardListViewItem]]> {};",
+                    control_property(owner, "itens-tabela")
                 ),
             );
         }
@@ -1458,6 +1567,14 @@ fn adapter_core(
                     }
                     let value = format!("tela.{name}.{}", rust_name(&control_field.name));
                     let _ = writeln!(out, "{INDENT}{}", write_control(property, &value));
+                    if tag == "Tabela" && control_field.name == "itens" {
+                        let _ = writeln!(
+                            out,
+                            "{INDENT}ui.set_{}({});",
+                            control_property(&field.name, "itens-tabela").replace('-', "_"),
+                            table_model(&value)
+                        );
+                    }
                     if tag == "Lista" && control_field.name == "itens" {
                         let _ = writeln!(
                             out,
@@ -1485,11 +1602,36 @@ fn adapter_core(
 }
 
 /// As listas começam com os itens do `.design`.
+/// O modelo de linhas da `Tabela` a partir de `itens` (`vetor<cadeia>`, com
+/// as células separadas por `;`).
+fn table_model(items: &str) -> String {
+    format!(
+        "slint::ModelRc::new(slint::VecModel::from({items}.iter().map(|linha| slint::ModelRc::new(slint::VecModel::from(linha.split(';').map(|celula| slint::StandardListViewItem::from(celula.trim())).collect::<Vec<_>>()))).collect::<Vec<_>>()))"
+    )
+}
+
 fn list_init(document: &Document, screen: &ScreenType) -> String {
     let root = &document.root;
     let groups = properties(root, screen);
     let mut out = String::new();
     for (owner, fields) in &groups {
+        if let Some(owner) = owner
+            && control_tag(root, screen, owner) == Some("Tabela")
+            && fields
+                .iter()
+                .any(|p| p.slint == control_property(owner, "itens"))
+        {
+            let items = format!(
+                "ui.get_{}().iter().map(|item| item.to_string()).collect::<Vec<String>>()",
+                control_property(owner, "itens").replace('-', "_")
+            );
+            let _ = writeln!(
+                out,
+                "{INDENT}ui.set_{}({});",
+                control_property(owner, "itens-tabela").replace('-', "_"),
+                table_model(&items)
+            );
+        }
         if let Some(owner) = owner
             && control_tag(root, screen, owner) == Some("Lista")
             && fields

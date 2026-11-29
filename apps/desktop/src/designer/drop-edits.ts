@@ -30,11 +30,29 @@ function placementAttributes(target: DropTarget): [string, string][] {
 }
 
 /** Soltar um controle novo da caixa de ferramentas. */
+/** O que um controle novo já traz: as `Abas` vêm com duas páginas e a `Tabela` com colunas. */
+const STARTERS: Record<string, { attributes?: [string, string][]; children?: { tag: string; attributes: [string, string][] }[] }> = {
+  Abas: { children: [
+    { tag: "Aba", attributes: [["Titulo", "Aba 1"]] },
+    { tag: "Aba", attributes: [["Titulo", "Aba 2"]] },
+  ] },
+  Tabela: { attributes: [["Colunas", "Nome,Valor"]] },
+  Aba: { attributes: [["Titulo", "Nova aba"]] },
+};
+
 export function planInsert(tag: string, target: DropTarget): DropPlan {
-  return {
-    edits: [{ kind: "insert", parent: target.parent, index: target.index, tag, attributes: placementAttributes(target) }],
-    select: [...target.parent, target.index],
-  };
+  const starter = STARTERS[tag];
+  const path = [...target.parent, target.index];
+  // Na Aba, a posição livre não vale: ela ocupa a página das Abas.
+  const placement = tag === "Aba" ? [] : placementAttributes(target);
+  const edits: DesignEdit[] = [{
+    kind: "insert", parent: target.parent, index: target.index, tag,
+    attributes: [...placement, ...(starter?.attributes ?? [])],
+  }];
+  starter?.children?.forEach((child, index) => {
+    edits.push({ kind: "insert", parent: path, index, tag: child.tag, attributes: child.attributes });
+  });
+  return { edits, select: path };
 }
 
 /** Componente sem aparência: sempre no fim da `Janela`. */

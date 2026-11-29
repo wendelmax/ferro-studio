@@ -1,0 +1,7 @@
+# Controles da Fase 2: abas, tabela e rolagem.
+inicio Paginas
+confere Paginas abaPrincipal.aba_atual 0
+confere Paginas tabAlunos.selecionado -1
+clicar Paginas btnAdicionar
+confere Paginas lblStatus.texto 3 alunos
+confere Paginas abaPrincipal.aba_atual 1

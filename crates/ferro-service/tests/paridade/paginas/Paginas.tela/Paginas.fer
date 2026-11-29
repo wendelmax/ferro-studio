@@ -1,0 +1,19 @@
+funcao trocou(tela: Paginas) -> Paginas {
+    seja mutavel t: Paginas = tela;
+    t.lblStatus.texto = "aba trocada";
+    retorne t;
+}
+
+funcao escolheu(tela: Paginas) -> Paginas {
+    seja mutavel t: Paginas = tela;
+    t.lblStatus.texto = "linha escolhida";
+    retorne t;
+}
+
+funcao btnAdicionar_clicar(tela: Paginas) -> Paginas {
+    seja mutavel t: Paginas = tela;
+    t.tabAlunos.itens = ["Ana;9", "Bia;7", "Caio;8"];
+    t.abaPrincipal.aba_atual = 1;
+    t.lblStatus.texto = "3 alunos";
+    retorne t;
+}

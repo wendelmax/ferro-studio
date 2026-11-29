@@ -175,3 +175,34 @@ test("caminhos, nó por caminho e nó sob o cursor", () => {
   assert.deepEqual(pathAtOffset(root, root.from), []);
   assert.equal(pathAtOffset(root, root.to + 5), null);
 });
+
+test("controles das Fases 1 e 2 no desenho: valores, abas que seguem a seleção, tabela e rolagem", () => {
+  const child = (tag, attributes = {}, children = [], text = null) => (path) => node(tag, attributes, children, path, text);
+  const root = node("Janela", { Largura: "400", Altura: "300" }, [
+    child("Deslizante", { X: "0", Y: "0", Valor: "25", Minimo: "0", Maximo: "50" }),
+    child("CaixaTexto", { X: "0", Y: "30", Multilinha: "verdadeiro" }),
+    child("Abas", { X: "0", Y: "60", AbaAtual: "1" }, [
+      child("Aba", { Titulo: "Um" }, [child("Rotulo", { X: "0", Y: "0", Texto: "a" })]),
+      child("Aba", { Titulo: "Dois" }, [
+        child("Tabela", { X: "0", Y: "0", Colunas: "Nome, Nota" }, [child("Item", {}, [], "Ana;9")]),
+      ]),
+    ]),
+    child("Rolagem", { X: "0", Y: "200", AlturaConteudo: "500" }),
+  ]);
+  const [slider, textbox, tabs, scroll] = buildCanvasModel(root).window.children;
+  assert.equal(slider.kind, "slider");
+  assert.equal(slider.value, 25);
+  assert.deepEqual(slider.range, [0, 50]);
+  assert.equal(textbox.multiline, true);
+  assert.deepEqual(tabs.pages.map((page) => page.title[0].text), ["Um", "Dois"]);
+  assert.equal(tabs.selected, 1, "sem seleção, abre a AbaAtual");
+  const table = tabs.children[0].children[0];
+  assert.equal(table.kind, "table");
+  assert.deepEqual(table.columns, ["Nome", "Nota"]);
+  assert.deepEqual(table.items, ["Ana;9"]);
+  // Com o rótulo da primeira aba selecionado, o designer mostra essa aba.
+  const following = buildCanvasModel(root, {}, true, "2.0.0").window.children[2];
+  assert.equal(following.selected, 0);
+  assert.equal(following.children[0].children[0].tag, "Rotulo");
+  assert.deepEqual(scroll.content, [null, 500]);
+});
