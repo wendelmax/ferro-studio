@@ -1,0 +1,101 @@
+// Correções rápidas: o diagnóstico traz a correção, o aviso mostra um botão
+// e Ctrl+. aplica a correção do diagnóstico sob o cursor (ou da linha dele),
+// como no Visual Studio e no IntelliJ.
+
+import { forEachDiagnostic, type Action, type Diagnostic } from "@codemirror/lint";
+import type { EditorView } from "@codemirror/view";
+import type { QuickFix } from "../api";
+
+type QuickFixHandler = (fix: QuickFix) => void | Promise<void>;
+
+let handler: QuickFixHandler | null = null;
+
+/** Quem sabe aplicar as correções (a IDE, que tem o projeto aberto). */
+export function setQuickFixHandler(next: QuickFixHandler | null) {
+  handler = next;
+}
+
+export function quickFixTitle(fix: QuickFix): string {
+  switch (fix.kind) {
+    case "add-permission":
+      return `Adicionar a permissão ${fix.module} ao projeto`;
+  }
+}
+
+/** Ações do CodeMirror para a correção de um diagnóstico. */
+export function quickFixActions(fix: QuickFix | undefined): Action[] | undefined {
+  if (!fix) return undefined;
+  return [{ name: quickFixTitle(fix), apply: () => { void handler?.(fix); } }];
+}
+
+/** As ações dos diagnósticos sob o cursor; sem nenhuma ali, as da linha do cursor. */
+export function actionsAt(view: EditorView): { action: Action; diagnostic: Diagnostic }[] {
+  const head = view.state.selection.main.head;
+  const line = view.state.doc.lineAt(head);
+  const here: { action: Action; diagnostic: Diagnostic }[] = [];
+  const onLine: { action: Action; diagnostic: Diagnostic }[] = [];
+  forEachDiagnostic(view.state, (diagnostic, from, to) => {
+    for (const action of diagnostic.actions ?? []) {
+      if (head >= from && head <= to) here.push({ action, diagnostic: { ...diagnostic, from, to } });
+      else if (from <= line.to && to >= line.from) onLine.push({ action, diagnostic: { ...diagnostic, from, to } });
+    }
+  });
+  return here.length ? here : onLine;
+}
+
+let openMenu: HTMLElement | null = null;
+
+function closeMenu(view: EditorView) {
+  openMenu?.remove();
+  openMenu = null;
+  view.focus();
+}
+
+/** Ctrl+.: aplica a única correção ou mostra a lista para escolher. */
+export function runQuickFix(view: EditorView, report: (message: string) => void = () => {}): boolean {
+  const actions = actionsAt(view);
+  if (actions.length === 0) {
+    report("Nenhuma correção rápida aqui.");
+    return true;
+  }
+  if (actions.length === 1) {
+    const [{ action, diagnostic }] = actions;
+    action.apply(view, diagnostic.from, diagnostic.to);
+    return true;
+  }
+  closeMenu(view);
+  const coords = view.coordsAtPos(view.state.selection.main.head);
+  const menu = document.createElement("div");
+  menu.className = "quick-fix-menu";
+  menu.setAttribute("role", "menu");
+  menu.setAttribute("aria-label", "Correções rápidas");
+  menu.style.left = `${coords?.left ?? 0}px`;
+  menu.style.top = `${coords?.bottom ?? 0}px`;
+  for (const { action, diagnostic } of actions) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.setAttribute("role", "menuitem");
+    item.textContent = action.name;
+    item.onclick = () => {
+      closeMenu(view);
+      action.apply(view, diagnostic.from, diagnostic.to);
+    };
+    menu.append(item);
+  }
+  menu.addEventListener("keydown", (event) => {
+    const items = [...menu.querySelectorAll<HTMLButtonElement>("button")];
+    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.key === "Escape") closeMenu(view);
+    else if (event.key === "ArrowDown") items[(index + 1) % items.length]?.focus();
+    else if (event.key === "ArrowUp") items[(index - 1 + items.length) % items.length]?.focus();
+    else return;
+    event.preventDefault();
+  });
+  menu.addEventListener("focusout", (event) => {
+    if (!menu.contains(event.relatedTarget as Node | null)) closeMenu(view);
+  });
+  document.body.append(menu);
+  openMenu = menu;
+  menu.querySelector<HTMLButtonElement>("button")?.focus();
+  return true;
+}

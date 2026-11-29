@@ -86,6 +86,17 @@ pub struct DiagnosticInfo {
     pub help: Option<String>,
     pub start: Position,
     pub end: Position,
+    /// Correção que a IDE aplica com Ctrl+. (ou pelo botão no aviso).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fix: Option<QuickFix>,
+}
+
+/// Correção rápida de um diagnóstico. A IDE sabe aplicar cada tipo.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum QuickFix {
+    /// Acrescenta o serviço em `Permissoes` no `.ferproj` do projeto.
+    AddPermission { module: String },
 }
 
 #[derive(Serialize)]
@@ -206,15 +217,18 @@ pub fn inspect_code_behind_in_project(
         let index = position::LineIndex::new(source);
         inspection.diagnostics.extend(
             missing_permissions(source, &manifest.permissions)
-                .iter()
-                .map(|diagnostic| describe(&index, diagnostic)),
+                .into_iter()
+                .map(|(module, diagnostic)| DiagnosticInfo {
+                    fix: Some(QuickFix::AddPermission { module }),
+                    ..describe(&index, &diagnostic)
+                }),
         );
     }
     inspection
 }
 
 /// Um aviso por serviço usado e não declarado, no primeiro uso dele.
-fn missing_permissions(source: &str, permissions: &[String]) -> Vec<Diagnostic> {
+fn missing_permissions(source: &str, permissions: &[String]) -> Vec<(String, Diagnostic)> {
     let mut seen: Vec<String> = Vec::new();
     ferro_frontend::module_uses(source, ferro_tela::project::PERMISSIONS)
         .into_iter()
@@ -229,14 +243,15 @@ fn missing_permissions(source: &str, permissions: &[String]) -> Vec<Diagnostic> 
             } else {
                 format!("Permissoes=\"{},{module}\"", permissions.join(","))
             };
-            Some(
-                Diagnostic::warning(
-                    "design.missing-permission",
-                    format!("A tela usa `{module}`, mas o projeto não pede essa permissão; na execução, a chamada é recusada."),
-                    span,
-                )
-                .with_help(format!("Acrescente `{module}` no .ferproj: {current}.")),
+            let diagnostic = Diagnostic::warning(
+                "design.missing-permission",
+                format!("A tela usa `{module}`, mas o projeto não pede essa permissão; na execução, a chamada é recusada."),
+                span,
             )
+            .with_help(format!(
+                "Acrescente `{module}` no .ferproj: {current}. Ctrl+. faz isso por você."
+            ));
+            Some((module, diagnostic))
         })
         .collect()
 }
@@ -406,6 +421,7 @@ pub(crate) fn describe(index: &position::LineIndex, diagnostic: &Diagnostic) -> 
         help: diagnostic.help.clone(),
         start: index.position(diagnostic.span.start),
         end: index.position(diagnostic.span.end.max(diagnostic.span.start)),
+        fix: None,
     }
 }
 

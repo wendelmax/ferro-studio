@@ -246,6 +246,22 @@ mod tests {
     }
 
     #[test]
+    fn adds_a_permission_to_the_project_of_a_screen() {
+        let temp = TempDir::new();
+        let template = ferro_tela::project::desktop_template("App").unwrap();
+        let root = super::create_project_in(&temp.0, "App", &template).unwrap();
+        let design = root.join("JanelaPrincipal.tela/JanelaPrincipal.design");
+        let (manifest, source) = super::add_permission_in(&design, "Dialogo").unwrap();
+        assert_eq!(manifest, root.join("app.ferproj"));
+        assert!(source.contains("Permissoes=\"Dialogo\""), "{source}");
+        assert_eq!(fs::read_to_string(&manifest).unwrap(), source);
+        assert!(super::add_permission_in(&design, "Rede").is_err());
+        fs::write(temp.0.join("Solta.design"), "<Janela />").unwrap();
+        let without = super::add_permission_in(&temp.0.join("Solta.design"), "Dialogo");
+        assert!(without.unwrap_err().contains(".ferproj"));
+    }
+
+    #[test]
     fn creates_a_program_project_that_runs() {
         let temp = TempDir::new();
         let folder = super::create_program_project_in(&temp.0, "Notas {da} turma").unwrap();
@@ -1179,7 +1195,19 @@ pub(crate) fn screen_project(
     if folder.as_os_str().is_empty() {
         return Err("A tela não está numa pasta.".into());
     }
-    let mut manifests: Vec<PathBuf> = fs::read_dir(&folder)
+    let manifest = match project_manifest(&folder)?.as_ref() {
+        Some(path) => Some(
+            fs::read_to_string(path)
+                .map_err(|error| format!("Não foi possível ler o manifesto: {error}"))?,
+        ),
+        None => None,
+    };
+    Ok((folder, manifest))
+}
+
+/// O `.ferproj` da pasta do projeto (o primeiro em ordem alfabética).
+fn project_manifest(folder: &Path) -> Result<Option<PathBuf>, String> {
+    let mut manifests: Vec<PathBuf> = fs::read_dir(folder)
         .map_err(|error| format!("Não foi possível ler a pasta da tela: {error}"))?
         .flatten()
         .map(|entry| entry.path())
@@ -1190,14 +1218,23 @@ pub(crate) fn screen_project(
         })
         .collect();
     manifests.sort();
-    let manifest = match manifests.first() {
-        Some(path) => Some(
-            fs::read_to_string(path)
-                .map_err(|error| format!("Não foi possível ler o manifesto: {error}"))?,
-        ),
-        None => None,
-    };
-    Ok((folder, manifest))
+    Ok(manifests.into_iter().next())
+}
+
+/// Correção rápida: acrescenta `module` em `Permissoes` no `.ferproj` do
+/// projeto da tela. Devolve o caminho do manifesto e o texto novo.
+fn add_permission_in(design: &Path, module: &str) -> Result<(PathBuf, String), String> {
+    let folder = ferro_tela::project::project_folder_of(design);
+    let manifest = project_manifest(folder)?
+        .ok_or_else(|| "A tela não está num projeto com .ferproj.".to_string())?;
+    let source = fs::read_to_string(&manifest)
+        .map_err(|error| format!("Não foi possível ler o .ferproj: {error}"))?;
+    let updated = ferro_tela::project::add_permission(&source, module)?;
+    if updated != source {
+        fs::write(&manifest, &updated)
+            .map_err(|error| format!("Não foi possível gravar o .ferproj: {error}"))?;
+    }
+    Ok((manifest, updated))
 }
 
 impl WorkspaceSession {
@@ -3103,6 +3140,32 @@ pub fn workspace_rename_screen(
 pub struct WorkspaceMovedFile {
     from: String,
     to: WorkspaceFilePath,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspacePermissionAdded {
+    /// O `.ferproj`, relativo ao workspace.
+    manifest_path: String,
+    source: String,
+}
+
+/// Correção rápida *Adicionar a permissão ao projeto* (Ctrl+.).
+#[tauri::command]
+pub fn workspace_add_permission(
+    workspace_id: String,
+    design_path: String,
+    module: String,
+    session: State<'_, WorkspaceSession>,
+) -> Result<WorkspacePermissionAdded, String> {
+    let root = fs::canonicalize(session.root(&workspace_id)?)
+        .map_err(|_| "A pasta aberta não está mais disponível.".to_string())?;
+    let design = checked_file(&root, Path::new(&design_path), false)?;
+    let (manifest, source) = add_permission_in(&design, &module)?;
+    Ok(WorkspacePermissionAdded {
+        manifest_path: relative_path(&root, &manifest)?,
+        source,
+    })
 }
 
 /// *Nova tela*: cria `Nome.tela/` na pasta `folder` do workspace.

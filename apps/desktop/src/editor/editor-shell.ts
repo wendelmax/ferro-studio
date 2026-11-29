@@ -1,3 +1,4 @@
+import { setStatus } from "../shell/status";
 import { EditorView } from "@codemirror/view";
 import type { EditorSetupDependencies } from "./setup";
 import { createEditorSetup } from "./setup";
@@ -74,6 +75,7 @@ export function createEditorShell(dependencies: EditorShellDependencies) {
     editorTheme,
     onEditorClick: editorNavigation.onEditorClick,
     onGoToDeclaration: editorNavigation.onGoToDeclaration,
+    reportStatus: (message) => setStatus(message),
     onUpdate: editorUpdateHandler,
   });
   const editorThemeController = createEditorThemeController({

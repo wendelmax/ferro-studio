@@ -489,6 +489,36 @@ pub fn desktop_template(name: &str) -> Result<Template, String> {
     })
 }
 
+/// O `.ferproj` com `module` acrescentado em `Permissoes`, no fim da lista.
+/// Sem mudança se o serviço já está lá; erro se o serviço não existe ou se o
+/// manifesto tem erro de sintaxe.
+pub fn add_permission(manifest_source: &str, module: &str) -> Result<String, String> {
+    if !PERMISSIONS.contains(&module) {
+        return Err(format!(
+            "`{module}` não é um serviço que o projeto possa pedir. Serviços: {}.",
+            PERMISSIONS.join(", ")
+        ));
+    }
+    let analysis = analyze_manifest(manifest_source);
+    let Some(manifest) = analysis.manifest else {
+        return Err("Corrija os erros do .ferproj antes de acrescentar a permissão.".into());
+    };
+    if manifest.permissions.iter().any(|p| p == module) {
+        return Ok(manifest_source.to_owned());
+    }
+    let mut permissions = manifest.permissions;
+    permissions.push(module.to_owned());
+    crate::edit::edit_source(
+        manifest_source,
+        &[crate::edit::Edit::SetAttribute {
+            path: Vec::new(),
+            name: "Permissoes".into(),
+            value: permissions.join(","),
+        }],
+    )
+    .map_err(|error| error.to_string())
+}
+
 /// Nome da pasta de uma tela: `JanelaPrincipal` → `JanelaPrincipal.tela`.
 pub fn screen_folder(name: &str) -> String {
     format!("{name}.{SCREEN_FOLDER_EXTENSION}")

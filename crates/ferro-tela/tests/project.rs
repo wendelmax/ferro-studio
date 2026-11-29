@@ -347,3 +347,21 @@ fn janela_inicial_em_pasta_ou_solta() {
         missing.message
     );
 }
+
+#[test]
+fn acrescenta_permissao_no_manifesto() {
+    let base = "<Projeto Nome=\"A\" Versao=\"0.1.0\" JanelaInicial=\"Principal\" />\n";
+    let one = project::add_permission(base, "Dialogo").unwrap();
+    assert_eq!(
+        analyze_manifest(&one).manifest.unwrap().permissions,
+        ["Dialogo"]
+    );
+    let two = project::add_permission(&one, "Arquivos").unwrap();
+    assert_eq!(
+        analyze_manifest(&two).manifest.unwrap().permissions,
+        ["Dialogo", "Arquivos"]
+    );
+    assert_eq!(project::add_permission(&two, "Dialogo").unwrap(), two);
+    assert!(project::add_permission(base, "Rede").is_err());
+    assert!(project::add_permission("<Projeto", "Dialogo").is_err());
+}

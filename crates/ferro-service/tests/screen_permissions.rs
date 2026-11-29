@@ -125,8 +125,14 @@ fn analise_avisa_servico_sem_permissao_no_primeiro_uso() {
     assert_eq!(
         warnings[0].help.as_deref(),
         Some(
-            "Acrescente `AreaTransferencia` no .ferproj: Permissoes=\"Dialogo,AreaTransferencia\"."
+            "Acrescente `AreaTransferencia` no .ferproj: Permissoes=\"Dialogo,AreaTransferencia\". Ctrl+. faz isso por você."
         )
+    );
+    assert_eq!(
+        warnings[0].fix,
+        Some(ferro_service::QuickFix::AddPermission {
+            module: "AreaTransferencia".into()
+        })
     );
     assert!(warnings[1].message.contains("`Arquivos`"));
     let line = code
