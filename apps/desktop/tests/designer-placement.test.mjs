@@ -161,6 +161,34 @@ test("caixa de ferramentas agrupa por categoria e deixa a Janela de fora", () =>
     ],
   };
   const groups = toolboxGroups(schema);
-  assert.deepEqual(groups.map((group) => group.title), ["Controles", "Contêineres", "Componentes"]);
+  assert.deepEqual(groups.map((group) => group.title), ["Controles comuns", "Contêineres", "Componentes"]);
   assert.deepEqual(groups[0].tools.map((tool) => tool.name), ["Botao", "Rotulo"]);
+});
+
+test("caixa de ferramentas: grupos do Windows Forms, ícone em cada controle e busca sem acento", async () => {
+  const { toolboxGroups, toolMatches, TOOL_ICONS } = await import("../src/designer/toolbox.ts");
+  const { resolveIconName } = await import("../src/icons.ts");
+  const element = (name, label, category) => ({ name, label, category, description: label });
+  const schema = {
+    window: { name: "Janela", category: "container" },
+    elements: [
+      element("Rotulo", "Rótulo", "control"),
+      element("Botao", "Botão", "control"),
+      element("Pilha", "Pilha", "container"),
+      element("Temporizador", "Temporizador", "component"),
+      element("DialogoArquivo", "Diálogo de arquivo", "component"),
+      element("Deslizante", "Deslizante", "control"),
+    ],
+  };
+  const groups = toolboxGroups(schema);
+  assert.deepEqual(groups.map((group) => [group.title, group.tools.map((tool) => tool.name)]), [
+    ["Controles comuns", ["Botao", "Deslizante", "Rotulo"]],
+    ["Contêineres", ["Pilha"]],
+    ["Componentes", ["Temporizador"]],
+    ["Diálogos", ["DialogoArquivo"]],
+  ], "um controle novo do esquema entra no grupo da categoria dele");
+  assert.ok(toolMatches(schema.elements[1], "botao"));
+  assert.ok(toolMatches(schema.elements[4], "DIALOGO"));
+  assert.ok(!toolMatches(schema.elements[0], "lista"));
+  for (const name of Object.values(TOOL_ICONS)) assert.ok(resolveIconName(name), name);
 });
