@@ -372,6 +372,18 @@ function syncLanguageControls(tab: Tab) {
 // ---------------------------------------------------------------------------
 
 const contextualGuidance = createContextualGuidance();
+let debugSessionActive = false;
+function renderDebugEmptyGuidance(sessionActive = debugSessionActive) {
+  debugSessionActive = sessionActive;
+  const guidance = $<HTMLElement>("debug-empty-guidance");
+  const copy = $("debug-empty-guidance-copy");
+  const level = contextualGuidance.level();
+  const empty = $<HTMLOListElement>("debug-stack").childElementCount === 0;
+  guidance.hidden = level === "off" || sessionActive || !empty;
+  copy.textContent = level === "complete"
+    ? "Clique na margem esquerda do editor para marcar um ponto de parada e use Depurar. Quando pausar, a pilha de chamadas e as variáveis aparecem aqui."
+    : "Marque um ponto de parada na margem do editor e inicie Depurar.";
+}
 const workspaceFilesShell = createWorkspaceFilesShell({
   state: {
     tabs: tabCollection.tabs,
@@ -461,6 +473,7 @@ guidanceLevel.onchange = () => {
     workspaceExplorer.render();
     exerciseWorkbench?.renderTests();
     renderMessages();
+    renderDebugEmptyGuidance();
   }
 };
 $("settings-guidance-reset").addEventListener("click", () => {
@@ -468,6 +481,7 @@ $("settings-guidance-reset").addEventListener("click", () => {
   workspaceExplorer.render();
   exerciseWorkbench?.renderTests();
   renderMessages();
+  renderDebugEmptyGuidance();
 });
 
 designer = mountDesignerShell({
@@ -581,8 +595,10 @@ const runShell = createRunShell({
   debugStepOut: api.debugStepOut,
   renderMessages,
   renderExerciseTests,
+  renderDebugGuidance: renderDebugEmptyGuidance,
   screenExecution,
 });
+renderDebugEmptyGuidance(false);
 void api.listenScreenOutput((output) => appendConsole(output.text, output.error ? "error" : undefined));
 const exportActive = createExportAction({
   activeTab,

@@ -1,46 +1,41 @@
-# Plano: ajuda contextual adaptativa
+# Plano entregue: ajuda contextual adaptativa
 
-## Mapa dos arquivos da primeira entrega
+## Entregas
 
-- `apps/desktop/src/contextual-guidance.ts`: níveis, persistência e ações para
-  dispensar/restaurar dicas.
-- `apps/desktop/index.html`: seletor em Configurações e blocos do empty state.
-- `apps/desktop/src/main.ts`: conecta preferências, Configurações e Explorador.
-- `apps/desktop/src/files/workspace-files-shell.ts` e
-  `apps/desktop/src/workspace/explorer.ts`: injeta o estado e aplica nível,
-  visibilidade e dispensa ao renderizar a árvore.
-- `apps/desktop/src/styles/shell.css`: apresentação compacta e alinhada aos
-  tokens existentes.
+- **Preferências e Explorador — issue #343, PR #344:** níveis Complete,
+  Reduced e Off; estado essencial separado da orientação; dispensa restaurável.
+- **Estados vazios — issue #346, PR #350, e issue #358, PR #359:** orientação
+  adaptada nos painéis Testes e Depuração. Começar e Aprender já fazem parte da
+  aba inicial, então não foi adicionado um walkthrough redundante.
+- **Diagnósticos didáticos — issue #351, PR #352:** explicações por código
+  conhecido da Ferro, mantendo mensagem técnica e navegação à origem.
+- **Supressão após uso — issue #354, PR #355:** o CTA “Ver exercícios” deixa de
+  aparecer depois de usado; a explicação continua disponível e Configurações
+  restaura o CTA.
+- **Acessibilidade e telas estreitas — issue #356, PR #357:** `hidden` respeitado
+  no estado vazio de Testes, explicações associadas por `aria-describedby`,
+  foco visível, contraste no foco/hover e quebra de mensagens longas.
 
-## Fase 1 — preferência e dica do Explorador (issue #343)
+## Regras adaptativas
 
-1. Criar a persistência tipada dos níveis `complete`, `reduced` e `off`, com
-   fallback para Complete quando o armazenamento está indisponível ou inválido.
-2. Criar Configurações para escolher o nível e restaurar as dicas dispensadas.
-3. Separar o estado essencial “Nenhum projeto aberto” da explicação contextual
-   e do atalho opcional do Explorador.
-4. Manter os botões Abrir pasta/Novo projeto sempre operacionais e acessíveis.
-5. Persistir dispensa da dica do Explorador e permitir restaurá-la.
-6. Rodar `npm run build` e `git diff --check` no frontend. Não mexer nos testes
-   nesta sessão por instrução do ambiente; registrar isso na descrição do PR.
+- A preferência manual Complete/Reduced/Off continua prevalecendo.
+- O único sinal automático persistido é o uso explícito do CTA de exercícios.
+- Sucesso de execução, atalhos e tempo de uso não são usados como proxy de
+  proficiência. Erros, avisos e explicações de diagnóstico não são suprimidos.
+- Preferências e sinais ficam no dispositivo e podem ser restaurados em
+  Configurações.
 
-## Fases seguintes
+## Limitações registradas
 
-- **Fase 2:** issue #346 explica o estado vazio de Testes por nível de ajuda.
-  A `main` atual já oferece Começar e Aprender na aba inicial; não duplicar esse
-  onboarding com outro walkthrough. Revisar lacunas específicas remanescentes
-  nos estados vazios de Depuração.
-- **Fase 3:** issue #351 cobre apresentações didáticas por código de diagnóstico
-  Ferro, mantendo mensagem original e localização no editor. Diagnósticos de
-  `rustc` ficam técnicos até uma etapa específica.
-- **Fase 4:** issue #354 suprime o CTA “Ver exercícios” após seu uso, mantendo
-  a explicação e oferecendo restauração em Configurações. Não usar sucessos de
-  execução para suprimir erros ou explicações de diagnóstico.
-- **Fase 5:** issue #356 revisa acessibilidade e larguras estreitas dos estados
-  adaptativos; corrigir as lacunas encontradas antes de encerrar o plano.
+- Diagnósticos de `rustc` permanecem técnicos; o catálogo atual cobre códigos
+  conhecidos da linguagem Ferro.
+- A revisão de acessibilidade foi estática. Não houve sessão manual com leitor
+  de tela nem captura manual da IDE em 360 px; essas limitações permanecem
+  explícitas para uma validação de produto dedicada.
 
-## Entrega
+## Verificação
 
-Manter a branch associada à issue #343, enviar commits convencionais, atualizar
-o PR em rascunho, validar build/diff e marcar pronto quando a primeira fase
-estiver revisável.
+- `npm ci && npm run build` passou nos PRs de implementação.
+- Os PRs foram integrados por squash após o CI multiplataforma ficar verde.
+- Testes automatizados foram executados pelo CI; não foram adicionados ou
+  executados testes manualmente nesta sessão.

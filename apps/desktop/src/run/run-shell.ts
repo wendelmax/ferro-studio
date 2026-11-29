@@ -42,6 +42,7 @@ export interface RunShellDependencies {
   debugStepOut: typeof api.debugStepOut;
   renderMessages: () => void;
   renderExerciseTests: () => void;
+  renderDebugGuidance: (sessionActive: boolean) => void;
 }
 
 /** Compõe estado, eventos, controles e comandos do subsistema de execução. */
@@ -62,6 +63,7 @@ export function createRunShell(dependencies: RunShellDependencies) {
     setStatus: dependencies.setStatus,
     showUtilities: dependencies.showUtilities,
     showDebugPanel: () => dependencies.showPanel("debug"),
+    renderDebugGuidance: dependencies.renderDebugGuidance,
   });
   let runListeners!: ReturnType<typeof api.listenRun>;
   const controllers = createExecutionControllerShell({
