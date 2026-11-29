@@ -97,3 +97,32 @@ test("main delegates tab shell lifecycle to its composition module", async () =>
   assert.match(main, /const \{ tabCollection \} = tabsShell/);
   assert.match(main, /function activeTab\(\) \{ return tabsShell\.activeTab\(\); \}/);
 });
+
+test("tab menu closes others but keeps pinned tabs, and pinning moves the tab left", async () => {
+  const f = fixture();
+  const a = f.shell.newTab("a", "/tmp/a.fer");
+  const b = f.shell.newTab("b", "/tmp/b.fer");
+  const c = f.shell.newTab("c", "/tmp/c.fer");
+  f.setCurrentText("c");
+  f.shell.togglePin(b.id);
+  assert.deepEqual(f.shell.tabCollection.tabs().map((tab) => tab.id), [b.id, a.id, c.id]);
+
+  const menu = f.shell.menuFor(c);
+  const labels = menu.filter((entry) => entry !== "separator").map((entry) => entry.label);
+  assert.ok(labels.includes("Fechar outras"));
+  assert.ok(labels.includes("Desafixar") === false && labels.includes("Fixar"));
+  await menu.find((entry) => entry.label === "Fechar outras").action();
+  assert.deepEqual(f.shell.tabCollection.tabs().map((tab) => tab.id), [b.id, c.id]);
+});
+
+test("an edited preview tab becomes a regular tab", () => {
+  const f = fixture();
+  const tab = f.shell.newTab("original", "/tmp/a.fer");
+  tab.preview = true;
+  f.setCurrentText("original");
+  f.shell.renderTabs();
+  assert.equal(tab.preview, true);
+  f.setCurrentText("mudou");
+  f.shell.renderTabs();
+  assert.equal(tab.preview, false);
+});

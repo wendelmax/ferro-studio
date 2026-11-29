@@ -115,6 +115,10 @@ const SVG_ICONS: Readonly<Record<string, readonly SvgPrimitive[]>> = {
     p("M5 6.5L13 12 5 17.5z"),
     line("17", "6", "17", "18"),
   ],
+  pin: [
+    line("12", "17", "12", "22"),
+    p("M5 17h14v-1.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.8a2 2 0 0 1-1.1 1.7l-1.8.9A2 2 0 0 0 5 15.2z"),
+  ],
   package: [
     p("M21 8l-9-5-9 5v8l9 5 9-5z"),
     p("M3 8l9 5 9-5"),

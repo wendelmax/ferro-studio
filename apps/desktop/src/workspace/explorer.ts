@@ -163,7 +163,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
           selectedWorkspaceFolder = parents.length ? parents[parents.length - 1] : null;
           expandedWorkspaceFolders.add(screen.path);
           renderWorkspaceExplorer();
-          void openWorkspaceFile(screen.design).then(() => host.screenOpened?.()).catch((error) => {
+          void openWorkspaceFile(screen.design, { preview: true }).then(() => host.screenOpened?.()).catch((error) => {
             workspaceError = String(error);
             renderWorkspaceExplorer();
             setStatus(String(error), "error");
@@ -194,13 +194,16 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
           const parents = workspaceParentFolders(entry.path);
           selectedWorkspaceFolder = parents.length ? parents[parents.length - 1] : null;
           renderWorkspaceExplorer();
-          void openWorkspaceFile(entry).catch((error) => {
+          void openWorkspaceFile(entry, { preview: true }).catch((error) => {
             workspaceError = String(error);
             renderWorkspaceExplorer();
             setStatus(String(error), "error");
           });
         };
       }
+      // Clique simples abre em visualização; dois cliques mantêm a aba (VS Code).
+      const keepPath = entry.kind === "screen" ? entry.design.path : isFolder ? null : entry.path;
+      if (keepPath) button.ondblclick = () => keepOpen(keepPath);
       button.append(marker, label);
       if (isScreen || project) {
         const badge = document.createElement("span");
@@ -468,7 +471,29 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     }
   }
 
-  async function openWorkspaceFile(entry: WorkspaceFile) {
+  /** A aba de visualização do arquivo vira uma aba comum. */
+  function keepOpen(path: string) {
+    const tab = host.tabs().find((candidate) => candidate.workspaceId === workspaceState?.id && candidate.workspacePath === path);
+    if (!tab?.preview) return;
+    tab.preview = false;
+    host.renderTabs();
+  }
+
+  /** Mostra o arquivo no Explorador: abre as pastas acima dele e o seleciona. */
+  function reveal(workspaceId: string | undefined, path: string) {
+    if (!workspaceState || workspaceId !== workspaceState.id) return;
+    selectedWorkspacePath = path;
+    for (const folder of workspaceParentFolders(path)) expandedWorkspaceFolders.add(folder);
+    rootProjectCollapsed = false;
+    host.setExplorerVisible(true);
+    renderWorkspaceExplorer();
+    const row = $("workspace-tree").querySelector<HTMLButtonElement>(`[data-path="${CSS.escape(path)}"]`)
+      ?? $("workspace-tree").querySelector<HTMLButtonElement>(".is-selected, [aria-selected=\"true\"]");
+    row?.scrollIntoView({ block: "nearest" });
+    row?.focus();
+  }
+
+  async function openWorkspaceFile(entry: WorkspaceFile, options: { preview?: boolean } = {}) {
     const selected = workspaceState;
     if (!selected) return;
     const kind = workspaceFileKind(entry.path);
@@ -502,9 +527,12 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
     const existing = host.tabs().find((tab) => tab.workspaceId === selected.id && tab.workspacePath === entry.path);
     if (existing) {
+      if (!options.preview && existing.preview) existing.preview = false;
       host.activate(existing.id);
       return;
     }
+    // Só uma aba de visualização: a nova toma o lugar da anterior, se ela não foi editada.
+    const previous = options.preview ? host.tabs().find((tab) => tab.preview && !host.isDirty(tab)) : undefined;
     const loaded = await api.readWorkspaceFile(selected.id, entry.path);
     if (workspaceState?.id !== selected.id) return;
     const current = host.activeTab();
@@ -517,6 +545,16 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       preferenceKey: selected.preferenceKey,
     });
     tab.workspacePath = loaded.relativePath;
+    if (options.preview) tab.preview = true;
+    if (previous) {
+      const others = host.tabs().filter((candidate) => candidate !== tab);
+      const index = others.indexOf(previous);
+      if (index >= 0) {
+        others.splice(index, 1, tab);
+        host.replaceTabs(others);
+        host.renderTabs();
+      }
+    }
     if (tab.language === "rust") {
       void api.workspaceCargoProjectAvailable(selected.id, loaded.relativePath).then((available) => {
         tab.cargoProject = available;
@@ -1224,6 +1262,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     restore: restoreWorkspaceOnStartup,
     openFolder: openWorkspaceFolder,
     toggleExplorer,
+    reveal,
     /** Diálogo *Nova tela* (ADR 0018, Emenda 6). */
     newScreen: openScreenCreateDialog,
     /** Abre o diálogo "Novo projeto desktop" já com um projeto de exemplo. */

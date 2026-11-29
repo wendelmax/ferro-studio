@@ -43,6 +43,7 @@ import { FERRO_TEMPLATE, tabName } from "./state/tabs";
 import { createTabsShell } from "./state/tabs-shell";
 import { createLanguageControlsView } from "./state/language-controls-view";
 import { createExportAction } from "./run/export-action";
+import { showContextMenu } from "./shell/context-menu";
 import { createTabActivationShell } from "./state/tab-activation-shell";
 import type { WorkspaceExerciseRef } from "./state/exercise-tab";
 import { mountLearningModeShell } from "./learning/mode-shell";
@@ -283,6 +284,10 @@ tabsShell = createTabsShell({
   confirmDiscard: (tab) => ask(`"${tabName(tab)}" tem alterações não salvas. Fechar mesmo assim?`, {
     title: "Fechar aba", kind: "warning", okLabel: "Fechar sem salvar", cancelLabel: "Cancelar",
   }),
+  showMenu: (entries, x, y) => showContextMenu(entries, x, y, "Ações da aba"),
+  copyText: (text) => navigator.clipboard.writeText(text),
+  reveal: (tab) => workspaceExplorer.reveal(tab.workspaceId, tab.workspacePath ?? ""),
+  setStatus: (message, kind) => setStatus(message, kind),
 });
 const { tabCollection } = tabsShell;
 
