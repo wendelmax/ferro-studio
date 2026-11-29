@@ -54,7 +54,7 @@
           <h2 id="workspace-title">Explorador</h2>
           <div class="workspace-explorer-actions">
             <button id="workspace-refresh" title="Atualizar lista de arquivos do projeto" aria-label="Atualizar projeto" disabled>↻</button>
-            <button id="workspace-export" title="Exportar arquivos do projeto localmente" aria-label="Exportar projeto" disabled>⇧</button>
+            <button id="workspace-export" title="Copiar arquivos do projeto para outra pasta" aria-label="Copiar arquivos do projeto" disabled>⧉</button>
             <button id="workspace-new-file" title="Novo arquivo .fer ou .rs" aria-label="Novo arquivo" disabled>＋</button>
             <button id="workspace-new-screen" title="Nova tela: uma janela com desenho e código" aria-label="Nova tela" disabled><span data-icon="layout"></span></button>
             <button id="workspace-new-project" title="Novo projeto (Ctrl+Shift+N)" aria-label="Novo projeto"><span data-icon="folder-plus"></span></button>
@@ -577,18 +577,18 @@
     </dialog>
 
     <dialog id="workspace-export-dialog" aria-labelledby="workspace-export-title" aria-describedby="workspace-export-description">
-      <h2 id="workspace-export-title">Exportar projeto</h2>
+      <h2 id="workspace-export-title">Copiar arquivos do projeto</h2>
       <p id="workspace-export-description">Cópia local: escolha os arquivos que deseja copiar para uma nova pasta. O projeto original não será alterado.</p>
       <div class="workspace-export-selection-actions">
         <button id="workspace-export-select-all" type="button">Selecionar todos</button>
         <button id="workspace-export-select-none" type="button">Limpar seleção</button>
       </div>
-      <div id="workspace-export-files" role="group" aria-label="Arquivos para exportar"></div>
+      <div id="workspace-export-files" role="group" aria-label="Arquivos para copiar"></div>
       <p id="workspace-export-empty" role="status" hidden>Nenhum arquivo compatível neste projeto.</p>
       <p id="workspace-export-status" role="status" aria-live="polite"></p>
       <p id="workspace-export-error" role="alert" aria-live="assertive" hidden></p>
       <div class="dialog-actions">
-        <button id="workspace-export-submit" type="button" disabled>Exportar selecionados</button>
+        <button id="workspace-export-submit" type="button" disabled>Copiar selecionados</button>
         <button id="workspace-export-cancel" type="button">Cancelar</button>
       </div>
     </dialog>

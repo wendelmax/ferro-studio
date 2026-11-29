@@ -3399,7 +3399,7 @@ pub async fn workspace_export(
         let Some(selected) = app
             .dialog()
             .file()
-            .set_title("Exportar projeto para uma pasta")
+            .set_title("Copiar arquivos do projeto para uma pasta")
             .blocking_pick_folder()
         else {
             return Ok(None);
