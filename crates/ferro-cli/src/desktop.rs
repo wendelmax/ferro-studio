@@ -46,14 +46,15 @@ pub(crate) fn diagnose(path: &Path, source: &str) -> Vec<Diagnostic> {
     diagnostics
 }
 
+/// Os `.design` das telas do projeto, em pasta (`Nome.tela/Nome.design`) ou
+/// soltos, relativos à pasta do projeto.
 fn design_files(folder: &Path) -> Vec<String> {
-    let Ok(entries) = fs::read_dir(folder) else {
-        return Vec::new();
-    };
-    entries
-        .flatten()
-        .filter(|entry| entry.path().is_file() && is_design_file(&entry.path()))
-        .filter_map(|entry| entry.file_name().to_str().map(str::to_owned))
+    project::list_screens(folder)
+        .into_iter()
+        .filter_map(|screen| {
+            let relative = screen.design.strip_prefix(folder).ok()?;
+            relative.to_str().map(|path| path.replace('\\', "/"))
+        })
         .collect()
 }
 

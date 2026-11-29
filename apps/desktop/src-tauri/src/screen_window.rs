@@ -349,9 +349,11 @@ fn open_screen(app: &AppHandle, parent: &str, open: &ScreenOpen) -> Result<(), S
         })?;
         let name = screen_file_name(&open.screen)
             .ok_or_else(|| format!("`{}` não é um nome de tela.", open.screen))?;
-        let design = std::fs::read_to_string(folder.join(format!("{name}.design")))
-            .map_err(|_| format!("O projeto não tem a tela `{name}` ({name}.design)."))?;
-        let code = std::fs::read_to_string(folder.join(format!("{name}.fer"))).unwrap_or_default();
+        let files = ferro_tela::project::find_screen(&folder, name)
+            .ok_or_else(|| format!("O projeto não tem a tela `{name}` ({name}.tela)."))?;
+        let design = std::fs::read_to_string(&files.design)
+            .map_err(|error| format!("Não foi possível ler a tela `{name}`: {error}"))?;
+        let code = std::fs::read_to_string(&files.code).unwrap_or_default();
         let (run, step) = session
             .run
             .open(open, &design, &code)
@@ -538,8 +540,8 @@ pub async fn screen_export_cargo(
     .map_err(|error| error.to_string())?
 }
 
-/// As telas da pasta do projeto: cada `.design` com o `.fer` do mesmo nome.
-/// A tela `current` usa o texto do editor, que pode não estar salvo.
+/// As telas da pasta do projeto, em pasta ou soltas, cada uma com o `.fer`
+/// dela. A tela `current` usa o texto do editor, que pode não estar salvo.
 fn project_screens(
     folder: &std::path::Path,
     current: &str,
@@ -547,24 +549,14 @@ fn project_screens(
     code_source: String,
 ) -> Result<Vec<(String, String, String)>, String> {
     let mut screens = vec![(current.to_owned(), design_source, code_source)];
-    let mut others: Vec<PathBuf> = std::fs::read_dir(folder)
-        .map_err(|error| format!("Não foi possível ler a pasta da tela: {error}"))?
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| path.is_file() && path.extension().is_some_and(|ext| ext == "design"))
-        .collect();
-    others.sort();
-    for path in others {
-        let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) else {
-            continue;
-        };
-        if stem == current {
+    for files in ferro_tela::project::list_screens(folder) {
+        if files.name == current {
             continue;
         }
-        let design = std::fs::read_to_string(&path)
-            .map_err(|error| format!("Não foi possível ler {}: {error}", path.display()))?;
-        let code = std::fs::read_to_string(path.with_extension("fer")).unwrap_or_default();
-        screens.push((stem.to_owned(), design, code));
+        let design = std::fs::read_to_string(&files.design)
+            .map_err(|error| format!("Não foi possível ler {}: {error}", files.design.display()))?;
+        let code = std::fs::read_to_string(&files.code).unwrap_or_default();
+        screens.push((files.name, design, code));
     }
     Ok(screens)
 }
@@ -636,6 +628,28 @@ mod export_tests {
         let error =
             super::write_screen_project(&project, &screen, &base.join("saida2")).unwrap_err();
         assert!(error.contains("fora da pasta"), "{error}");
+        std::fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn junta_as_telas_em_pasta_e_soltas_do_projeto() {
+        let base = std::env::temp_dir().join(format!("ferro-telas-projeto-{}", std::process::id()));
+        std::fs::create_dir_all(base.join("Principal.tela")).unwrap();
+        std::fs::create_dir_all(base.join("Editar.tela")).unwrap();
+        std::fs::write(base.join("Principal.tela/Principal.design"), "salvo").unwrap();
+        std::fs::write(base.join("Editar.tela/Editar.design"), "<Editar/>").unwrap();
+        std::fs::write(base.join("Editar.tela/Editar.fer"), "// editar").unwrap();
+        std::fs::write(base.join("Sobre.design"), "<Sobre/>").unwrap();
+        let screens =
+            super::project_screens(&base, "Principal", "editor".into(), "codigo".into()).unwrap();
+        assert_eq!(
+            screens,
+            [
+                ("Principal".into(), "editor".into(), "codigo".into()),
+                ("Editar".into(), "<Editar/>".into(), "// editar".into()),
+                ("Sobre".into(), "<Sobre/>".into(), String::new()),
+            ]
+        );
         std::fs::remove_dir_all(&base).unwrap();
     }
 }

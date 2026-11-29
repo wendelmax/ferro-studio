@@ -117,10 +117,19 @@ fn modelo_desktop_e_valido_e_canonico() {
         paths,
         [
             format!("calculadora-de-medias.{MANIFEST_EXTENSION}").as_str(),
-            format!("{DEFAULT_WINDOW}.design").as_str()
+            format!("{DEFAULT_WINDOW}.tela/{DEFAULT_WINDOW}.design").as_str(),
+            format!("{DEFAULT_WINDOW}.tela/{DEFAULT_WINDOW}.fer").as_str(),
         ]
     );
-    assert_eq!(template.directories, [project::RESOURCES_DIR]);
+    assert_eq!(
+        template.directories,
+        [project::RESOURCES_DIR, "JanelaPrincipal.tela"]
+    );
+    let code = &template.files[2].content;
+    assert!(
+        code.starts_with("// Código da tela JanelaPrincipal."),
+        "{code}"
+    );
 
     let manifest = &template.files[0].content;
     let analysis = analyze_manifest(manifest);
@@ -186,8 +195,8 @@ fn exemplo_do_contador_e_um_projeto_valido() {
         paths,
         [
             format!("meu-contador.{MANIFEST_EXTENSION}").as_str(),
-            "JanelaPrincipal.design",
-            "JanelaPrincipal.fer"
+            "JanelaPrincipal.tela/JanelaPrincipal.design",
+            "JanelaPrincipal.tela/JanelaPrincipal.fer"
         ]
     );
     let manifest = analyze_manifest(&template.files[0].content);
@@ -244,4 +253,97 @@ fn permissoes_do_projeto() {
     );
     assert_eq!(repeated.diagnostics[0].code, "projeto.duplicate-permission");
     assert_eq!(repeated.manifest.unwrap().permissions, ["Dialogo"]);
+}
+
+#[test]
+fn pasta_da_tela() {
+    assert_eq!(
+        project::screen_folder("TelaPrincipal"),
+        "TelaPrincipal.tela"
+    );
+    assert_eq!(
+        project::screen_of_folder("TelaPrincipal.tela"),
+        Some("TelaPrincipal")
+    );
+    assert_eq!(project::screen_of_folder(".tela"), None);
+    assert_eq!(project::screen_of_folder("recursos"), None);
+    assert_eq!(project::screen_of_folder("Xtela"), None);
+
+    use std::path::Path;
+    let project_of = |path: &str| project::project_folder_of(Path::new(path)).to_owned();
+    assert_eq!(project_of("App/Tela.tela/Tela.design"), Path::new("App"));
+    assert_eq!(project_of("Tela.tela/Tela.design"), Path::new(""));
+    assert_eq!(project_of("App/Tela.design"), Path::new("App"));
+    // Um .design com outro nome dentro de uma pasta .tela não é a tela dela.
+    assert_eq!(
+        project_of("App/Tela.tela/Outra.design"),
+        Path::new("App/Tela.tela")
+    );
+}
+
+#[test]
+fn nova_tela_vem_com_desenho_e_codigo() {
+    let files = project::screen_template("TelaCadastro", "Cadastro {novo}").unwrap();
+    assert_eq!(files[0].path, "TelaCadastro.tela/TelaCadastro.design");
+    assert_eq!(files[1].path, "TelaCadastro.tela/TelaCadastro.fer");
+    let design = analyze(&files[0].content);
+    assert!(design.diagnostics.is_empty(), "{:?}", design.diagnostics);
+    assert_eq!(
+        design
+            .document
+            .unwrap()
+            .root
+            .attribute("Nome")
+            .unwrap()
+            .value,
+        "TelaCadastro"
+    );
+    for name in ["", "1Tela", "Tela Nova", "Tela-Nova", "a/b"] {
+        assert!(project::screen_template(name, "x").is_err(), "{name:?}");
+    }
+}
+
+#[test]
+fn acha_telas_em_pasta_e_soltas() {
+    let root = std::env::temp_dir().join(format!("ferro-telas-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("Principal.tela")).unwrap();
+    std::fs::create_dir_all(root.join("Vazia.tela")).unwrap();
+    std::fs::create_dir_all(root.join("recursos")).unwrap();
+    std::fs::write(root.join("Principal.tela/Principal.design"), "<Janela />").unwrap();
+    std::fs::write(root.join("Principal.design"), "<Janela />").unwrap();
+    std::fs::write(root.join("Sobre.design"), "<Janela />").unwrap();
+    std::fs::write(root.join("Sobre.fer"), "").unwrap();
+
+    let screens = project::list_screens(&root);
+    let names: Vec<_> = screens.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(
+        names,
+        ["Principal", "Sobre"],
+        "a pasta sem .design não é tela"
+    );
+    assert_eq!(
+        screens[0].design,
+        root.join("Principal.tela/Principal.design")
+    );
+    assert_eq!(screens[0].code, root.join("Principal.tela/Principal.fer"));
+    assert_eq!(screens[1].code, root.join("Sobre.fer"));
+    assert!(project::find_screen(&root, "Nada").is_none());
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+fn janela_inicial_em_pasta_ou_solta() {
+    let manifest =
+        analyze_manifest("<Projeto Nome=\"A\" Versao=\"0.1.0\" JanelaInicial=\"Principal\" />")
+            .manifest
+            .unwrap();
+    assert!(check_start_window(&manifest, &["Principal.tela/Principal.design"]).is_none());
+    assert!(check_start_window(&manifest, &["Principal.design"]).is_none());
+    let missing = check_start_window(&manifest, &["Outra.design"]).unwrap();
+    assert!(
+        missing.message.contains("`Principal.tela`"),
+        "{}",
+        missing.message
+    );
 }

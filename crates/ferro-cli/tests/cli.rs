@@ -283,7 +283,7 @@ fn creates_validates_and_formats_desktop_projects() {
         .unwrap();
     assert!(created.status.success(), "{created:?}");
     let manifest = project.join("meu-app.ferproj");
-    let design = project.join("JanelaPrincipal.design");
+    let design = project.join("JanelaPrincipal.tela/JanelaPrincipal.design");
     assert!(manifest.is_file());
     assert!(design.is_file());
     assert!(project.join("recursos").is_dir());
@@ -315,7 +315,7 @@ fn creates_validates_and_formats_desktop_projects() {
     // Valida a pasta inteira e cada arquivo.
     let checked = cli().arg(&project).output().unwrap();
     assert!(checked.status.success(), "{checked:?}");
-    assert!(String::from_utf8_lossy(&checked.stdout).contains("2 arquivo(s), 0 com erro(s)"));
+    assert!(String::from_utf8_lossy(&checked.stdout).contains("3 arquivo(s), 0 com erro(s)"));
 
     for file in [&design, &manifest] {
         let formatted = cli()
@@ -438,7 +438,11 @@ fn creates_the_counter_example_and_it_validates() {
         .output()
         .unwrap();
     assert!(created.status.success(), "{created:?}");
-    assert!(project.join("JanelaPrincipal.fer").is_file());
+    assert!(
+        project
+            .join("JanelaPrincipal.tela/JanelaPrincipal.fer")
+            .is_file()
+    );
     let checked = cli().arg(&project).output().unwrap();
     assert!(checked.status.success(), "{checked:?}");
     assert!(String::from_utf8_lossy(&checked.stdout).contains("3 arquivo(s), 0 com erro(s)"));
@@ -458,7 +462,7 @@ fn exports_a_screen_as_a_slint_cargo_project() {
     let target = dir.0.join("contador-slint");
     let exported = cli()
         .args(["exportar-cargo"])
-        .arg(project.join("JanelaPrincipal.design"))
+        .arg(project.join("JanelaPrincipal.tela/JanelaPrincipal.design"))
         .arg(&target)
         .output()
         .unwrap();
@@ -479,10 +483,10 @@ fn exports_a_screen_as_a_slint_cargo_project() {
     let main = fs::read_to_string(target.join("src/main.rs")).unwrap();
     assert!(main.contains("ui.on_btnInc_clicar(move || {"));
 
-    fs::remove_file(project.join("JanelaPrincipal.fer")).unwrap();
+    fs::remove_file(project.join("JanelaPrincipal.tela/JanelaPrincipal.fer")).unwrap();
     let missing = cli()
         .args(["exportar-cargo"])
-        .arg(project.join("JanelaPrincipal.design"))
+        .arg(project.join("JanelaPrincipal.tela/JanelaPrincipal.design"))
         .arg(dir.0.join("outro"))
         .output()
         .unwrap();

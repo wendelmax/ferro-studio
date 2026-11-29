@@ -9,6 +9,7 @@ import type { Inspection } from "../api.ts";
 import { fileKind } from "../file-formats.ts";
 import type { Tab } from "../state/tab.ts";
 import { codeBehindCandidates, designPathForCode } from "./designer-shell.ts";
+import { screenOfFolder } from "../workspace-explorer.ts";
 
 export interface ScreenFilesHost {
   tabs: () => Tab[];
@@ -53,10 +54,22 @@ export function isScreenFile(host: ScreenFilesHost, tab: Tab | undefined): boole
   return fileKind(tab.workspacePath) === "design" || screenDesignFor(host, tab) !== null;
 }
 
-/** Texto do `.ferproj` da pasta de um arquivo, se houver (o primeiro em ordem alfabética). */
+/**
+ * Pasta do projeto de um arquivo de tela: a pasta dele, ou a de cima quando
+ * ele está na pasta da própria tela (`Nome.tela/Nome.design`, Emenda 6).
+ */
+export function projectFolderOf(path: string): string {
+  const parts = path.split("/");
+  const file = parts.pop() ?? "";
+  const folder = parts[parts.length - 1];
+  const screen = folder === undefined ? null : screenOfFolder(folder);
+  if (screen !== null && file.slice(0, file.lastIndexOf(".")) === screen) parts.pop();
+  return parts.join("/");
+}
+
+/** Texto do `.ferproj` do projeto de um arquivo, se houver (o primeiro em ordem alfabética). */
 export async function projectManifestFor(host: ScreenFilesHost, workspaceId: string, path: string): Promise<string | null> {
-  const slash = path.lastIndexOf("/");
-  const folder = slash < 0 ? "" : path.slice(0, slash);
+  const folder = projectFolderOf(path);
   const manifest = host.filesIn(workspaceId, folder).filter((file) => file.toLowerCase().endsWith(".ferproj")).sort()[0];
   return manifest ? screenFileSource(host, workspaceId, manifest) : null;
 }

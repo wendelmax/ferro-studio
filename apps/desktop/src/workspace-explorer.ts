@@ -16,9 +16,10 @@ export function collectWorkspaceFiles(entries: readonly WorkspaceEntry[]): Works
 }
 
 /**
- * Nó de tela do Explorador (ADR 0018, Emenda 2): agrupa `Nome.design` com o
- * code-behind `Nome.fer` da mesma pasta. Não existe arquivo `.tela` em disco;
- * o caminho do nó é o do `.design` com o sufixo {@link SCREEN_PATH_SUFFIX}.
+ * Nó de tela do Explorador (ADR 0018, Emendas 2 e 6): a pasta `Nome.tela` com
+ * `Nome.design` e `Nome.fer` dentro, ou uma tela solta, com os dois arquivos
+ * lado a lado. O caminho do nó é o da pasta (ou do `.design`, na tela solta)
+ * com o sufixo {@link SCREEN_PATH_SUFFIX}.
  */
 export type ScreenEntry = {
   kind: "screen";
@@ -27,8 +28,43 @@ export type ScreenEntry = {
   design: WorkspaceFileEntry;
   code: WorkspaceFileEntry | null;
   duplicateCode: boolean;
+  /** A pasta `Nome.tela`; `null` numa tela solta. */
+  folder: string | null;
   entries: WorkspaceFileEntry[];
 };
+
+/** Extensão da pasta de uma tela (Emenda 6). */
+export const SCREEN_FOLDER_EXTENSION = ".tela";
+
+/** Nome da tela de uma pasta `Nome.tela`; `null` para outras pastas. */
+export function screenOfFolder(name: string): string | null {
+  if (!name.toLowerCase().endsWith(SCREEN_FOLDER_EXTENSION)) return null;
+  const screen = name.slice(0, -SCREEN_FOLDER_EXTENSION.length);
+  return screen ? screen : null;
+}
+
+/** Pasta `Nome.tela` com o `Nome.design` dentro vira um nó de tela. */
+function screenFolder(folder: Extract<WorkspaceEntry, { kind: "folder" }>): ScreenEntry | null {
+  const name = screenOfFolder(folder.name);
+  if (!name) return null;
+  const files = folder.entries.filter((entry): entry is WorkspaceFileEntry => entry.kind === "file");
+  const isPart = (entry: WorkspaceFileEntry, kind: string) =>
+    classifyFile(entry.name)?.kind === kind && stripFileExtension(entry.name) === name;
+  const design = files.find((entry) => isPart(entry, "design"));
+  if (!design) return null;
+  const codes = files.filter((entry) => isPart(entry, "source"));
+  const others = folder.entries.filter((entry) => entry !== design && !codes.includes(entry as WorkspaceFileEntry));
+  return {
+    kind: "screen",
+    name,
+    path: `${folder.path}${SCREEN_PATH_SUFFIX}`,
+    design,
+    code: codes[0] ?? null,
+    duplicateCode: codes.length > 1,
+    folder: folder.path,
+    entries: [design, ...codes, ...collectWorkspaceFiles(others)],
+  };
+}
 
 /** Entrada exibida no Explorador: a listagem do backend com os nós de tela. */
 export type ExplorerEntry =
@@ -56,7 +92,7 @@ export function groupScreens(entries: readonly WorkspaceEntry[]): ExplorerEntry[
   const grouped: ExplorerEntry[] = [];
   for (const entry of entries) {
     if (entry.kind === "folder") {
-      grouped.push({ ...entry, entries: groupScreens(entry.entries) });
+      grouped.push(screenFolder(entry) ?? { ...entry, entries: groupScreens(entry.entries) });
       continue;
     }
     const kind = classifyFile(entry.name)?.kind;
@@ -76,6 +112,7 @@ export function groupScreens(entries: readonly WorkspaceEntry[]): ExplorerEntry[
         design: entry,
         code,
         duplicateCode: matchingCodes.length > 1,
+        folder: null,
         entries: [entry, ...matchingCodes],
       });
       continue;

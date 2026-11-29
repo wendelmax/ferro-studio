@@ -471,9 +471,15 @@ fn export_screen_command(design_path: &Path, target_dir: &Path) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let name = design_path
-        .parent()
-        .and_then(|folder| folder.file_name())
+    // A pasta do projeto: numa tela em pasta (`Nome.tela/Nome.design`), a de cima.
+    let folder = ferro_tela::project::project_folder_of(design_path);
+    let folder = if folder.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        folder
+    };
+    let name = folder
+        .file_name()
         .and_then(|name| name.to_str())
         .or_else(|| design_path.file_stem().and_then(|stem| stem.to_str()))
         .unwrap_or("tela-ferro");
@@ -484,7 +490,6 @@ fn export_screen_command(design_path: &Path, target_dir: &Path) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let folder = design_path.parent().unwrap_or(Path::new("."));
     let written = (|| -> std::io::Result<()> {
         for (relative, content) in &project.files {
             let target = target_dir.join(relative);
