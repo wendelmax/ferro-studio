@@ -152,6 +152,72 @@
   font-size: var(--editor-font, var(--font-size-sm));
 }
 
+/* Autocomplete com hierarquia visual e navegação próximas do Monaco. */
+.editor .cm-tooltip.cm-tooltip-autocomplete {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-palette);
+}
+
+.editor .cm-tooltip-autocomplete > ul {
+  min-width: 300px;
+  max-width: min(560px, 60vw);
+  max-height: min(320px, 42vh);
+  padding: 4px;
+  font: var(--font-size-sm)/1.35 var(--font-sans);
+}
+
+.editor .cm-tooltip-autocomplete > ul > li {
+  display: flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.editor .cm-completionIcon {
+  width: 16px;
+  margin-right: 8px;
+  padding: 0;
+  opacity: 1;
+}
+
+.editor .cm-completionLabel {
+  flex: 1;
+  font-size: var(--font-size-sm);
+}
+
+.editor .cm-completionDetail {
+  margin-left: 12px;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  font-style: normal;
+}
+
+.editor .cm-tooltip-autocomplete li[aria-selected] .cm-completionDetail {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.editor .cm-tooltip.cm-completionInfo {
+  max-width: min(400px, 45vw);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-tooltip);
+  font: var(--font-size-sm)/1.5 var(--font-sans);
+}
+
 .editor-options {
   position: absolute;
   top: -34px;

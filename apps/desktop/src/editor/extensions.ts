@@ -7,7 +7,10 @@ import {
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { bracketMatching, foldGutter, foldKeymap, indentOnInput } from "@codemirror/language";
 import { highlightSelectionMatches } from "@codemirror/search";
-import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete";
+import {
+  acceptCompletion, autocompletion, clearSnippet, closeBrackets, closeBracketsKeymap,
+  completionKeymap, nextSnippetField, prevSnippetField, snippetKeymap,
+} from "@codemirror/autocomplete";
 import { lintGutter } from "@codemirror/lint";
 import type { SourceLanguage } from "../document-language";
 
@@ -61,7 +64,11 @@ export function createEditorExtensionFactory(dependencies: EditorExtensionDepend
       indentOnInput(),
       bracketMatching(),
       closeBrackets(),
-      autocompletion(),
+      autocompletion({ maxRenderedOptions: 12 }),
+      snippetKeymap.of([
+        { key: "Tab", run: (view) => acceptCompletion(view) || nextSnippetField(view), shift: prevSnippetField },
+        { key: "Escape", run: clearSnippet },
+      ]),
       highlightActiveLine(),
       highlightSelectionMatches(),
       dependencies.findDialog,
@@ -86,7 +93,9 @@ export function createEditorExtensionFactory(dependencies: EditorExtensionDepend
         { key: "F12", run: dependencies.onGoToDeclaration },
         { key: "Mod-.", run: (view) => runQuickFix(view, dependencies.reportStatus) },
         ...closeBracketsKeymap, ...defaultKeymap, ...dependencies.editorSearchKeys,
-        ...historyKeymap, ...completionKeymap, ...foldKeymap, indentWithTab,
+        ...historyKeymap, ...completionKeymap, ...foldKeymap,
+        { key: "Tab", run: acceptCompletion },
+        indentWithTab,
       ]),
       EditorView.updateListener.of(dependencies.onUpdate),
     ];
