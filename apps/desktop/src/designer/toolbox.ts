@@ -1,46 +1,129 @@
 /**
- * Caixa de ferramentas do designer (ADR 0018): os controles, contêineres e
- * componentes do esquema `.design`, arrastáveis para o canvas. Clicar ou
+ * Caixa de ferramentas do designer (ADR 0018), no estilo do Windows Forms e
+ * do WPF: os controles do esquema `.design` em grupos recolhíveis, cada um
+ * com o seu ícone, e uma busca no topo. Arraste para o canvas; clicar ou
  * apertar Enter num item insere o controle no contêiner selecionado, para
  * quem usa teclado.
  */
 import type { DesignElementInfo, DesignSchema } from "../api.ts";
+import { icon } from "../icons.ts";
 import { TOOL_MIME } from "./interactions.ts";
 
-const GROUPS: { category: DesignElementInfo["category"]; title: string }[] = [
-  { category: "control", title: "Controles" },
-  { category: "container", title: "Contêineres" },
-  { category: "component", title: "Componentes" },
+/**
+ * Grupos da caixa, como "Controles comuns" e "Contêineres" do Visual Studio.
+ * Um elemento novo do esquema que não esteja aqui entra no grupo da categoria
+ * dele, para nunca sumir da caixa.
+ */
+const GROUPS: { id: string; title: string; tags: string[]; category: DesignElementInfo["category"] }[] = [
+  { id: "comuns", title: "Controles comuns", category: "control",
+    tags: ["Botao", "BotaoOpcao", "CaixaSelecao", "CaixaTexto", "Combo", "Imagem", "Lista", "Rotulo"] },
+  { id: "conteineres", title: "Contêineres", category: "container", tags: ["Encaixe", "Grade", "Painel", "Pilha"] },
+  { id: "componentes", title: "Componentes", category: "component", tags: ["Temporizador"] },
+  { id: "dialogos", title: "Diálogos", category: "component", tags: ["DialogoArquivo"] },
 ];
 
-/** Grupos da caixa na ordem do esquema; a `Janela` não entra, porque é a raiz. */
-export function toolboxGroups(schema: DesignSchema): { title: string; tools: DesignElementInfo[] }[] {
-  return GROUPS.map(({ category, title }) => ({
-    title,
-    tools: schema.elements.filter((element) => element.category === category),
-  })).filter((group) => group.tools.length > 0);
+/** Ícone de cada controle na caixa (desenhados em `icons.ts`). */
+export const TOOL_ICONS: Record<string, string> = {
+  Rotulo: "tool-rotulo",
+  Botao: "tool-botao",
+  CaixaTexto: "tool-caixa-texto",
+  CaixaSelecao: "tool-caixa-selecao",
+  BotaoOpcao: "tool-botao-opcao",
+  Combo: "tool-combo",
+  Lista: "tool-lista",
+  Imagem: "tool-imagem",
+  Painel: "tool-painel",
+  Pilha: "tool-pilha",
+  Grade: "tool-grade",
+  Encaixe: "tool-encaixe",
+  Temporizador: "tool-temporizador",
+  DialogoArquivo: "tool-dialogo-arquivo",
+};
+
+export type ToolboxGroup = { id: string; title: string; tools: DesignElementInfo[] };
+
+/** Grupos da caixa com os controles em ordem alfabética; a `Janela` não entra, porque é a raiz. */
+export function toolboxGroups(schema: DesignSchema): ToolboxGroup[] {
+  const placed = new Set(GROUPS.flatMap((group) => group.tags));
+  const byLabel = (a: DesignElementInfo, b: DesignElementInfo) => a.label.localeCompare(b.label, "pt-BR");
+  return GROUPS.map((group) => {
+    const firstOfCategory = GROUPS.find((other) => other.category === group.category) === group;
+    const tools = schema.elements.filter((element) =>
+      group.tags.includes(element.name) || (firstOfCategory && element.category === group.category && !placed.has(element.name)));
+    return { id: group.id, title: group.title, tools: tools.sort(byLabel) };
+  }).filter((group) => group.tools.length > 0);
+}
+
+/** Texto sem acento e em minúsculas, para a busca achar "botao" em "Botão". */
+function normalize(text: string): string {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+}
+
+/** Se o controle aparece para a busca (pelo nome mostrado ou pela tag). */
+export function toolMatches(tool: DesignElementInfo, query: string): boolean {
+  const wanted = normalize(query.trim());
+  return !wanted || normalize(tool.label).includes(wanted) || normalize(tool.name).includes(wanted);
+}
+
+const COLLAPSED_KEY = "ferro.designer.toolbox.recolhidos";
+
+function readCollapsed(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveCollapsed(collapsed: Set<string>) {
+  try {
+    localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsed]));
+  } catch {
+    // Sem armazenamento, os grupos só voltam abertos na próxima vez.
+  }
 }
 
 export function renderToolbox(host: HTMLElement, schema: DesignSchema, activate: (tag: string) => void): void {
   const heading = document.createElement("h2");
   heading.className = "design-toolbox-title";
   heading.textContent = "Caixa de ferramentas";
-  const groups = toolboxGroups(schema).map((group) => {
-    const section = document.createElement("section");
+  const search = document.createElement("input");
+  search.type = "search";
+  search.className = "design-toolbox-search";
+  search.placeholder = "Buscar controle";
+  search.setAttribute("aria-label", "Buscar na caixa de ferramentas");
+  const empty = document.createElement("p");
+  empty.className = "design-toolbox-empty";
+  empty.textContent = "Nenhum controle com esse nome.";
+  empty.hidden = true;
+
+  const collapsed = readCollapsed();
+  const sections = toolboxGroups(schema).map((group) => {
+    const section = document.createElement("details");
     section.className = "design-toolbox-group";
-    const title = document.createElement("h3");
+    section.dataset.group = group.id;
+    section.open = !collapsed.has(group.id);
+    section.addEventListener("toggle", () => {
+      if (search.value.trim()) return;
+      if (section.open) collapsed.delete(group.id);
+      else collapsed.add(group.id);
+      saveCollapsed(collapsed);
+    });
+    const title = document.createElement("summary");
     title.textContent = group.title;
     const list = document.createElement("div");
     list.className = "design-toolbox-items";
     list.setAttribute("role", "list");
-    for (const tool of group.tools) {
+    const buttons = group.tools.map((tool) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "design-tool";
       button.draggable = true;
       button.dataset.tag = tool.name;
       button.setAttribute("role", "listitem");
-      button.textContent = tool.label;
+      const label = document.createElement("span");
+      label.textContent = tool.label;
+      button.append(icon(TOOL_ICONS[tool.name] ?? "tool-generico"), label);
       button.title = `${tool.description}. Arraste para a tela ou aperte Enter para inserir.`;
       button.addEventListener("dragstart", (event) => {
         event.dataTransfer?.setData(TOOL_MIME, tool.name);
@@ -49,9 +132,39 @@ export function renderToolbox(host: HTMLElement, schema: DesignSchema, activate:
       });
       button.addEventListener("click", () => activate(tool.name));
       list.append(button);
-    }
+      return { tool, button };
+    });
     section.append(title, list);
-    return section;
+    return { group, section, buttons };
   });
-  host.replaceChildren(heading, ...groups);
+
+  search.addEventListener("input", () => {
+    const query = search.value;
+    let shown = 0;
+    for (const { group, section, buttons } of sections) {
+      let visible = 0;
+      for (const { tool, button } of buttons) {
+        const match = toolMatches(tool, query);
+        button.hidden = !match;
+        if (match) visible += 1;
+      }
+      section.hidden = visible === 0;
+      // Na busca, os grupos com resultado abrem; sem busca, voltam ao que o usuário deixou.
+      section.open = query.trim() ? visible > 0 : !collapsed.has(group.id);
+      shown += visible;
+    }
+    empty.hidden = shown > 0;
+  });
+  search.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && search.value) {
+      search.value = "";
+      search.dispatchEvent(new Event("input"));
+      event.preventDefault();
+    } else if (event.key === "Enter") {
+      const first = sections.flatMap(({ buttons }) => buttons).find(({ button }) => !button.hidden);
+      if (first) activate(first.tool.name);
+      event.preventDefault();
+    }
+  });
+  host.replaceChildren(heading, search, ...sections.map(({ section }) => section), empty);
 }

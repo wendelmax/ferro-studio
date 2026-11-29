@@ -48,13 +48,24 @@
   font-weight: 600;
 }
 
-.design-toolbox-group h3 {
-  margin: 10px 0 4px;
+.design-toolbox-search {
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+.design-toolbox-group[hidden] {
+  display: none;
+}
+
+.design-toolbox-group summary {
+  margin: 8px 0 4px;
   color: var(--muted);
   font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  cursor: pointer;
+  user-select: none;
 }
 
 .design-toolbox-items {
@@ -64,10 +75,35 @@
 }
 
 .design-tool {
+  display: flex;
+  gap: 8px;
+  align-items: center;
   justify-content: flex-start;
   width: 100%;
   text-align: start;
   cursor: grab;
+}
+
+.design-tool[hidden] {
+  display: none;
+}
+
+.design-tool .ui-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.design-tool .ui-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.design-toolbox-empty {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
 }
 
 .design-tool:active {
