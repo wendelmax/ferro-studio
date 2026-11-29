@@ -901,7 +901,11 @@ impl ScreenRun {
                 }
                 self.set_property(control, "Marcado", ScreenValue::Bool(*checked));
             }
-            ("Lista" | "Combo", Json::Number(index)) => {
+            ("Abas", Json::Number(index)) => {
+                let index = index.as_i64().unwrap_or(0).clamp(0, 99) as i32;
+                self.set_property(control, "AbaAtual", ScreenValue::Int(index));
+            }
+            ("Lista" | "Combo" | "Tabela", Json::Number(index)) => {
                 let index = index.as_i64().unwrap_or(-1).clamp(-1, i32::MAX as i64) as i32;
                 self.set_property(control, "Selecionado", ScreenValue::Int(index));
             }

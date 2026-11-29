@@ -619,3 +619,65 @@
 .design-group {
   border-radius: 4px;
 }
+
+/* Controles da Fase 2: abas, rolagem e tabela. */
+.design-tabs {
+  border: 1px solid var(--design-border);
+  border-radius: 4px;
+  background: var(--design-window-bg);
+}
+
+.design-tab-strip {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px 2px 0;
+  border-bottom: 1px solid var(--design-border);
+}
+
+.design-tab-title {
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.design-tab-title.is-current {
+  border-color: var(--design-border);
+  background: var(--design-control-bg);
+}
+
+.design-scroll {
+  border: 1px solid var(--design-border);
+}
+
+.scroll-space {
+  pointer-events: none;
+}
+
+.design-table {
+  border: 1px solid var(--design-border);
+  border-radius: 4px;
+  background: var(--design-control-bg);
+  overflow: hidden;
+}
+
+.design-table-grid {
+  display: grid;
+}
+
+.design-table-head,
+.design-table-cell {
+  overflow: hidden;
+  padding: 2px 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--design-border) 50%, transparent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.design-table-head {
+  background: var(--design-title-bg);
+  font-weight: 600;
+}

@@ -423,6 +423,7 @@ fn element_info(element: &ElementSchema) -> ElementInfo {
             Layout::Grid => "grid",
             Layout::Dock => "dock",
             Layout::Items => "items",
+            Layout::Tabs => "tabs",
         },
         default_event: element.default_event,
         default_width: element.default_size.0,
@@ -449,6 +450,7 @@ fn attribute_info(attribute: &AttributeSchema) -> AttributeInfo {
         ValueType::Thickness => ("thickness", None, None, &[]),
         ValueType::Tracks => ("tracks", None, None, &[]),
         ValueType::ResourcePath => ("path", None, None, &[]),
+        ValueType::Names => ("names", None, None, &[]),
     };
     AttributeInfo {
         name: attribute.name,

@@ -18,9 +18,10 @@ const GROUPS: { id: string; title: string; tags: string[]; category: DesignEleme
   { id: "comuns", title: "Controles comuns", category: "control",
     tags: [
       "BarraProgresso", "Botao", "BotaoOpcao", "CaixaNumero", "CaixaSelecao", "CaixaTexto", "Combo",
-      "Deslizante", "Imagem", "IndicadorOcupado", "Interruptor", "Lista", "Rotulo",
+      "Deslizante", "Imagem", "IndicadorOcupado", "Interruptor", "Lista", "Rotulo", "Tabela",
     ] },
-  { id: "conteineres", title: "Contêineres", category: "container", tags: ["Encaixe", "Grade", "Grupo", "Painel", "Pilha"] },
+  { id: "conteineres", title: "Contêineres", category: "container",
+    tags: ["Abas", "Encaixe", "Grade", "Grupo", "Painel", "Pilha", "Rolagem"] },
   { id: "componentes", title: "Componentes", category: "component", tags: ["Temporizador"] },
   { id: "dialogos", title: "Diálogos", category: "component", tags: ["DialogoArquivo"] },
 ];
@@ -41,6 +42,9 @@ export const TOOL_ICONS: Record<string, string> = {
   BarraProgresso: "tool-barra-progresso",
   IndicadorOcupado: "tool-indicador-ocupado",
   Grupo: "tool-grupo",
+  Abas: "tool-abas",
+  Rolagem: "tool-rolagem",
+  Tabela: "tool-tabela",
   Painel: "tool-painel",
   Pilha: "tool-pilha",
   Grade: "tool-grade",
@@ -51,14 +55,17 @@ export const TOOL_ICONS: Record<string, string> = {
 
 export type ToolboxGroup = { id: string; title: string; tools: DesignElementInfo[] };
 
+/** Elementos que só existem dentro de outro e chegam com ele: a `Aba` vem com as `Abas`. */
+const NOT_IN_TOOLBOX = new Set(["Aba"]);
+
 /** Grupos da caixa com os controles em ordem alfabética; a `Janela` não entra, porque é a raiz. */
 export function toolboxGroups(schema: DesignSchema): ToolboxGroup[] {
   const placed = new Set(GROUPS.flatMap((group) => group.tags));
   const byLabel = (a: DesignElementInfo, b: DesignElementInfo) => a.label.localeCompare(b.label, "pt-BR");
   return GROUPS.map((group) => {
     const firstOfCategory = GROUPS.find((other) => other.category === group.category) === group;
-    const tools = schema.elements.filter((element) =>
-      group.tags.includes(element.name) || (firstOfCategory && element.category === group.category && !placed.has(element.name)));
+    const tools = schema.elements.filter((element) => !NOT_IN_TOOLBOX.has(element.name) && (
+      group.tags.includes(element.name) || (firstOfCategory && element.category === group.category && !placed.has(element.name))));
     return { id: group.id, title: group.title, tools: tools.sort(byLabel) };
   }).filter((group) => group.tools.length > 0);
 }

@@ -214,16 +214,22 @@ nenhum framework, o que mantém o alvo de exportação trocável.
 
 Controles: `Rotulo`, `Botao`, `CaixaTexto` (com `Multilinha`),
 `CaixaSelecao`, `BotaoOpcao`, `Lista`, `Combo`, `Imagem`, `Deslizante`,
-`CaixaNumero`, `Interruptor`, `BarraProgresso` e `IndicadorOcupado`.
-Componentes não visuais: `Temporizador` e `DialogoArquivo`, que ficam direto
-na `<Janela>`. Contêineres: `Painel`, `Grupo` (moldura com título), `Pilha`,
-`Grade` e `Encaixe`, descritos abaixo.
+`CaixaNumero`, `Interruptor`, `BarraProgresso`, `IndicadorOcupado` e
+`Tabela` (cada `<Item>` é uma linha, com as células separadas por `;`, e as
+colunas vêm de `Colunas="Nome,Nota"`). Componentes não visuais:
+`Temporizador` e `DialogoArquivo`, que ficam direto na `<Janela>`.
+Contêineres: `Painel`, `Grupo` (moldura com título), `Abas` (com uma `<Aba>`
+por página, cada uma de posição livre), `Rolagem` (conteúdo maior que a área,
+com `LarguraConteudo` e `AlturaConteudo`), `Pilha`, `Grade` e `Encaixe`,
+descritos abaixo.
 
 Cada controle corresponde a um widget padrão do Slint na exportação:
 `CaixaTexto` vira `LineEdit` ou, com `Multilinha`, `TextEdit`; `Deslizante`
 vira `Slider`; `CaixaNumero`, `SpinBox`; `Interruptor`, `Switch`;
 `BarraProgresso` (`Valor` de 0 a 100), `ProgressIndicator`;
-`IndicadorOcupado`, `Spinner`; e `Grupo`, `GroupBox`. O `Valor` do
+`IndicadorOcupado`, `Spinner`; `Grupo`, `GroupBox`; `Abas` e `Aba`,
+`TabWidget` e `Tab` (o `AoSelecionar` vira `changed current-index`);
+`Rolagem`, `ScrollView`; e `Tabela`, `StandardTableView`. O `Valor` do
 `Deslizante` é `inteiro` no código, embora o `Slider` guarde `float`: o
 programa exportado arredonda.
 

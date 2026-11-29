@@ -5,7 +5,7 @@
  * `span`), não com `button` ou `input` reais: no designer, clicar seleciona o
  * controle em vez de acioná-lo.
  */
-import type { CanvasBox, CanvasModel, TextRun } from "./canvas-model.ts";
+import { tableCells, type CanvasBox, type CanvasModel, type TextRun } from "./canvas-model.ts";
 
 const LABELS: Record<string, string> = {
   Temporizador: "Temporizador",
@@ -30,6 +30,16 @@ function runs(parent: HTMLElement, text: readonly TextRun[]): void {
     wrapper.append(span);
   }
   parent.append(wrapper);
+}
+
+/** Espaço invisível do tamanho do conteúdo da `Rolagem`, para as barras aparecerem. */
+export function scrollSpace([width, height]: [number | null, number | null]): HTMLElement {
+  const space = document.createElement("div");
+  space.className = "scroll-space";
+  space.setAttribute("aria-hidden", "true");
+  space.style.width = `${width ?? 1}px`;
+  space.style.height = `${height ?? 1}px`;
+  return space;
 }
 
 /** Posição do valor entre o mínimo e o máximo, de 0 a 100. */
@@ -95,6 +105,45 @@ function content(element: HTMLElement, box: CanvasBox): void {
       ring.className = `design-spinner-ring${box.busy ? " is-busy" : ""}`;
       ring.setAttribute("aria-hidden", "true");
       element.append(ring);
+      break;
+    }
+    case "tabs": {
+      // Clicar no título seleciona a aba (e o designer passa a mostrá-la).
+      const strip = document.createElement("div");
+      strip.className = "design-tab-strip";
+      box.pages.forEach((page, index) => {
+        const title = document.createElement("span");
+        title.className = `design-tab-title${index === box.selected ? " is-current" : ""}`;
+        title.dataset.path = page.path;
+        runs(title, page.title);
+        strip.append(title);
+      });
+      element.append(strip);
+      break;
+    }
+    case "scroll":
+      if (box.content) element.append(scrollSpace(box.content));
+      break;
+    case "table": {
+      const table = document.createElement("div");
+      table.className = "design-table-grid";
+      table.style.gridTemplateColumns = `repeat(${Math.max(box.columns.length, 1)}, minmax(0, 1fr))`;
+      for (const column of box.columns) {
+        const head = document.createElement("span");
+        head.className = "design-table-head";
+        head.textContent = column;
+        table.append(head);
+      }
+      for (const row of box.items) {
+        const cells = tableCells(row);
+        for (let index = 0; index < Math.max(box.columns.length, 1); index++) {
+          const cell = document.createElement("span");
+          cell.className = "design-table-cell";
+          cell.textContent = cells[index] ?? "";
+          table.append(cell);
+        }
+      }
+      element.append(table);
       break;
     }
     case "group":

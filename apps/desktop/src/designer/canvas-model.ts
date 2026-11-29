@@ -37,6 +37,10 @@ export type CanvasKind =
   | "progress"
   | "spinner"
   | "group"
+  | "tabs"
+  | "tab"
+  | "scroll"
+  | "table"
   | "unknown";
 
 export type CanvasBox = {
@@ -63,6 +67,12 @@ export type CanvasBox = {
   multiline: boolean;
   /** `BarraProgresso Indeterminado` ou `IndicadorOcupado Ativo`: anima sem mostrar quanto falta. */
   busy: boolean;
+  /** Abas: o título e o caminho de cada `<Aba>`; `selected` é a aberta. */
+  pages: { title: TextRun[]; path: string }[];
+  /** Títulos das colunas da `Tabela` (as linhas ficam em `items`). */
+  columns: string[];
+  /** Tamanho do conteúdo da `Rolagem`, quando declarado. */
+  content: [number | null, number | null] | null;
   children: CanvasBox[];
 };
 
@@ -81,7 +91,7 @@ export type DefaultSizes = Readonly<Record<string, readonly [number, number]>>;
 /** Valores de `<DadosExemplo>`: o designer mostra `Resultado: 42` em vez de `{dados.resultado}`. */
 export type SampleData = ReadonlyMap<string, string>;
 
-type BuildContext = { sizes: DefaultSizes; sample: SampleData };
+type BuildContext = { sizes: DefaultSizes; sample: SampleData; selected: string | null };
 
 const KINDS: Record<string, CanvasKind> = {
   Janela: "window",
@@ -103,6 +113,10 @@ const KINDS: Record<string, CanvasKind> = {
   BarraProgresso: "progress",
   IndicadorOcupado: "spinner",
   Grupo: "group",
+  Abas: "tabs",
+  Aba: "tab",
+  Rolagem: "scroll",
+  Tabela: "table",
 };
 const COMPONENTS = new Set(["Temporizador", "DialogoArquivo"]);
 const NOT_VISUAL = new Set(["Item", "DadosExemplo", ...COMPONENTS]);
@@ -113,7 +127,7 @@ const ALIGN: Record<string, string> = { Inicio: "start", Centro: "center", Fim: 
 export type ContainerLayout = "free" | "stack" | "grid" | "dock" | "none";
 
 export function layoutOf(tag: string): ContainerLayout {
-  if (tag === "Janela" || tag === "Painel" || tag === "Grupo") return "free";
+  if (tag === "Janela" || tag === "Painel" || tag === "Grupo" || tag === "Aba" || tag === "Rolagem") return "free";
   if (tag === "Pilha") return "stack";
   if (tag === "Grade") return "grid";
   if (tag === "Encaixe") return "dock";
@@ -263,11 +277,14 @@ function box(node: DesignNode, kind: CanvasKind, style: CanvasStyle, sample: Sam
     range: [integer(attrs.get("Minimo")) ?? 0, integer(attrs.get("Maximo")) ?? 100],
     multiline: attrs.get("Multilinha") === "verdadeiro",
     busy: sampled(attrs.get("Indeterminado") ?? attrs.get("Ativo"), sample) === "verdadeiro",
+    pages: [],
+    columns: [],
+    content: null,
     children: [],
   };
 }
 
-type ParentLayout = "free" | "free-fill" | "stack-vertical" | "stack-horizontal" | "grid" | "dock";
+type ParentLayout = "free" | "free-fill" | "stack-vertical" | "stack-horizontal" | "grid" | "dock" | "tabs";
 
 function placement(node: DesignNode, parent: ParentLayout, ctx: BuildContext): CanvasStyle {
   const attrs = attributes(node);
@@ -315,6 +332,12 @@ function placement(node: DesignNode, parent: ParentLayout, ctx: BuildContext): C
       if (width !== null) style.width = `${width}px`;
       if (height !== null) style.height = `${height}px`;
       break;
+    case "tabs":
+      // A página ocupa o espaço das Abas abaixo dos títulos.
+      style.flex = "1 1 auto";
+      style.position = "relative";
+      style["min-height"] = "0";
+      break;
   }
   return style;
 }
@@ -346,6 +369,39 @@ function element(node: DesignNode, parent: ParentLayout, ctx: BuildContext): Can
       break;
     case "image":
       result.text = [{ text: attrs.get("Arquivo") ?? "Imagem", kind: "plain" }];
+      break;
+    case "tabs": {
+      const pages = visualChildren(node).filter((child) => child.tag === "Aba");
+      result.pages = pages.map((page, index) => ({
+        title: textRuns(attributeOf(page, "Titulo") ?? `Aba ${index + 1}`, false, ctx.sample),
+        path: pathKey(page.path),
+      }));
+      // No designer, abre a aba que tem o elemento selecionado; senão, a AbaAtual.
+      const holding = ctx.selected === null ? -1 : result.pages.findIndex((page) =>
+        ctx.selected === page.path || ctx.selected!.startsWith(`${page.path}.`));
+      const current = integer(sampled(attrs.get("AbaAtual"), ctx.sample)) ?? 0;
+      result.selected = holding >= 0 ? holding : Math.min(Math.max(current, 0), Math.max(pages.length - 1, 0));
+      style.display = "flex";
+      style["flex-direction"] = "column";
+      const page = pages[result.selected];
+      result.children = page ? [element(page, "tabs", ctx)] : [];
+      break;
+    }
+    case "tab":
+      result.children = children(node, "free", ctx);
+      break;
+    case "scroll": {
+      style.overflow = "auto";
+      style.position ??= "relative";
+      const contentWidth = integer(attrs.get("LarguraConteudo"));
+      const contentHeight = integer(attrs.get("AlturaConteudo"));
+      result.content = contentWidth !== null || contentHeight !== null ? [contentWidth, contentHeight] : null;
+      result.children = children(node, "free", ctx);
+      break;
+    }
+    case "table":
+      result.columns = (attrs.get("Colunas") ?? "").split(",").map((title) => title.trim()).filter(Boolean);
+      result.items = node.children.filter((child) => child.tag === "Item").map((child) => child.text ?? "");
       break;
     case "group":
       result.text = textRuns(attrs.get("Titulo") ?? (result.name ?? "Grupo"), false, ctx.sample);
@@ -422,6 +478,9 @@ function dock(nodes: DesignNode[], ctx: BuildContext): CanvasBox {
     range: [0, 100],
     multiline: false,
     busy: false,
+    pages: [],
+    columns: [],
+    content: null,
     children: [],
   };
   const [first, ...others] = nodes;
@@ -440,8 +499,8 @@ function dock(nodes: DesignNode[], ctx: BuildContext): CanvasBox {
 }
 
 /** Monta o modelo do canvas a partir da raiz `<Janela>`. */
-export function buildCanvasModel(root: DesignNode, sizes: DefaultSizes = {}, useSample = true): CanvasModel {
-  const ctx: BuildContext = { sizes, sample: useSample ? sampleData(root) : new Map() };
+export function buildCanvasModel(root: DesignNode, sizes: DefaultSizes = {}, useSample = true, selected: string | null = null): CanvasModel {
+  const ctx: BuildContext = { sizes, sample: useSample ? sampleData(root) : new Map(), selected };
   const attrs = attributes(root);
   const style: CanvasStyle = {
     position: "relative",
@@ -476,4 +535,14 @@ export function nodeAt(root: DesignNode, path: readonly number[]): DesignNode | 
     if (!node) return null;
   }
   return node;
+}
+
+/** Se a tela tem `<Abas>`: aí mudar a seleção pode trocar a aba mostrada no designer. */
+export function hasTabs(root: DesignNode): boolean {
+  return root.tag === "Abas" || root.children.some(hasTabs);
+}
+
+/** Células de uma linha da `Tabela` (`"Ana;30"` → `["Ana", "30"]`). */
+export function tableCells(row: string): string[] {
+  return row.split(";").map((cell) => cell.trim());
 }

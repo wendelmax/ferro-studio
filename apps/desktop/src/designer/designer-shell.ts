@@ -13,7 +13,7 @@
 import type { DataField, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
 import { acceptedExtensions, fileExtension, fileKind, stripFileExtension } from "../file-formats.ts";
 import type { Tab } from "../state/tab.ts";
-import { buildCanvasModel, nodeAt, pathAtOffset, pathFromKey, pathKey, type DefaultSizes } from "./canvas-model.ts";
+import { buildCanvasModel, hasTabs, nodeAt, pathAtOffset, pathFromKey, pathKey, type DefaultSizes } from "./canvas-model.ts";
 import { markSelection, renderCanvas } from "./canvas-dom.ts";
 import type { CanvasInteractionHost } from "./interactions.ts";
 import { insertPlan, keyboardTarget } from "./interactions.ts";
@@ -136,7 +136,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
   const currentFrame = () => dependencies.viewport.querySelector<HTMLElement>(".design-frame");
   const canvas = dependencies.canvas ?? {
     paint(next: DesignNode, defaults: DefaultSizes, selected: string | null) {
-      const frame = renderCanvas(buildCanvasModel(next, defaults));
+      const frame = renderCanvas(buildCanvasModel(next, defaults, true, selected));
       dependencies.viewport.replaceChildren(frame);
       markSelection(frame, selected);
     },
@@ -259,7 +259,9 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     const tab = dependencies.activeTab();
     if (!tab) return;
     selections.set(tab.id, path);
-    canvas.highlight(path);
+    // Com Abas, a seleção decide qual aba aparece: redesenha em vez de só destacar.
+    if (tree && hasTabs(tree)) canvas.paint(tree, sizes, path);
+    else canvas.highlight(path);
     interactions?.refresh();
     if (moveCursor && path !== null && tree) {
       const node = nodeAt(tree, pathFromKey(path));

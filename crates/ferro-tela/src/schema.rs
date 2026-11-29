@@ -29,6 +29,9 @@ pub enum ValueType {
     Tracks,
     /// Caminho relativo dentro da pasta do projeto, sem `..`.
     ResourcePath,
+    /// Lista de nomes separados por vírgula, como as colunas da `Tabela`:
+    /// `"Nome,Idade"`. Fica só na marcação, fora do registro do controle.
+    Names,
 }
 
 /// Se e como o atributo aceita vínculos `{dados.campo}`.
@@ -94,8 +97,10 @@ pub enum Layout {
     Grid,
     /// Bordas e centro (`Encaixe`).
     Dock,
-    /// Só aceita `<Item>` (`Lista`, `Combo`).
+    /// Só aceita `<Item>` (`Lista`, `Combo`, `Tabela`).
     Items,
+    /// Só aceita `<Aba>` (`Abas`).
+    Tabs,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -484,6 +489,24 @@ pub const ELEMENTS: &[ElementSchema] = &[
         attributes: &[attr("Ativo", ValueType::Bool, "Se a animação está girando").one_way()],
     },
     ElementSchema {
+        name: "Tabela",
+        label: "Tabela",
+        description: "Linhas e colunas de texto; cada <Item> é uma linha, com as células separadas por ;",
+        category: Category::Control,
+        layout: Layout::Items,
+        default_event: Some("AoSelecionar"),
+        default_size: (260, 140),
+        attributes: &[
+            attr(
+                "Colunas",
+                ValueType::Names,
+                "Títulos das colunas separados por vírgula, como \"Nome,Idade\"",
+            ),
+            SELECTED,
+            ON_SELECT,
+        ],
+    },
+    ElementSchema {
         name: "Imagem",
         label: "Imagem",
         description: "Imagem da pasta do projeto",
@@ -520,6 +543,56 @@ pub const ELEMENTS: &[ElementSchema] = &[
         default_event: None,
         default_size: (220, 140),
         attributes: &[attr("Titulo", ValueType::Text, "Título no alto da moldura").one_way()],
+    },
+    ElementSchema {
+        name: "Abas",
+        label: "Abas",
+        description: "Páginas com uma aba no alto para cada uma; os filhos são elementos <Aba>",
+        category: Category::Container,
+        layout: Layout::Tabs,
+        default_event: Some("AoSelecionar"),
+        default_size: (300, 200),
+        attributes: &[
+            attr(
+                "AbaAtual",
+                ValueType::Integer { min: 0, max: 99 },
+                "Posição da aba aberta, começando em 0",
+            )
+            .two_way(),
+            ON_SELECT,
+        ],
+    },
+    ElementSchema {
+        name: "Aba",
+        label: "Aba",
+        description: "Uma página das Abas; X e Y dos filhos são relativos à página",
+        category: Category::Container,
+        layout: Layout::Free,
+        default_event: None,
+        // A página ocupa o espaço das Abas; o tamanho só vale fora delas.
+        default_size: (300, 170),
+        attributes: &[attr("Titulo", ValueType::Text, "Texto da aba").one_way()],
+    },
+    ElementSchema {
+        name: "Rolagem",
+        label: "Rolagem",
+        description: "Área com barras de rolagem para um conteúdo maior que ela; X e Y dos filhos são relativos ao conteúdo",
+        category: Category::Container,
+        layout: Layout::Free,
+        default_event: None,
+        default_size: (240, 160),
+        attributes: &[
+            attr(
+                "LarguraConteudo",
+                SIZE,
+                "Largura do conteúdo que rola (a da área, se omitida)",
+            ),
+            attr(
+                "AlturaConteudo",
+                SIZE,
+                "Altura do conteúdo que rola (a da área, se omitida)",
+            ),
+        ],
     },
     ElementSchema {
         name: "Pilha",

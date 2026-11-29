@@ -3,7 +3,8 @@
  * com controles de verdade — botões, campos, caixas de seleção e listas — que
  * avisam os eventos para a VM. Só `createElement` e `textContent`.
  */
-import type { CanvasBox, CanvasModel, TextRun } from "./canvas-model.ts";
+import { tableCells, type CanvasBox, type CanvasModel, type TextRun } from "./canvas-model.ts";
+import { scrollSpace } from "./canvas-dom.ts";
 
 /** Evento de um controle, no formato da sessão de execução. */
 export type LiveEvent = { control: string; event: string; value?: string | boolean | number };
@@ -92,6 +93,34 @@ function control(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement 
       ring.setAttribute("aria-label", "Ocupado");
       return ring;
     }
+    case "table": {
+      const table = document.createElement("table");
+      const head = document.createElement("tr");
+      for (const column of box.columns) {
+        const th = document.createElement("th");
+        th.textContent = column;
+        head.append(th);
+      }
+      const thead = document.createElement("thead");
+      thead.append(head);
+      const body = document.createElement("tbody");
+      box.items.forEach((row, index) => {
+        const tr = document.createElement("tr");
+        tr.tabIndex = 0;
+        if (index === box.selected) tr.className = "is-selected";
+        for (const cell of tableCells(row)) {
+          const td = document.createElement("td");
+          td.textContent = cell;
+          tr.append(td);
+        }
+        const choose = () => { if (!box.disabled) send("AoSelecionar", index); };
+        tr.addEventListener("click", choose);
+        tr.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") choose(); });
+        body.append(tr);
+      });
+      table.append(thead, body);
+      return table;
+    }
     case "checkbox":
     case "radio": {
       const label = document.createElement("label");
@@ -131,7 +160,7 @@ function control(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement 
 
 const CONTROLS = new Set([
   "button", "textbox", "checkbox", "radio", "combo", "list", "label", "image",
-  "slider", "spinbox", "switch", "progress", "spinner",
+  "slider", "spinbox", "switch", "progress", "spinner", "table",
 ]);
 
 function build(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement {
@@ -144,6 +173,25 @@ function build(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement {
   if (box.hidden) element.style.display = "none";
   if (box.name) element.dataset.name = box.name;
   if (CONTROLS.has(box.kind)) element.append(control(box, emit));
+  if (box.kind === "tabs") {
+    const strip = document.createElement("div");
+    strip.className = "live-tab-strip";
+    strip.setAttribute("role", "tablist");
+    box.pages.forEach((page, index) => {
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-selected", String(index === box.selected));
+      tab.className = index === box.selected ? "is-current" : "";
+      runs(tab, page.title);
+      tab.addEventListener("click", () => {
+        if (box.name && index !== box.selected) emit({ control: box.name, event: "AoSelecionar", value: index });
+      });
+      strip.append(tab);
+    });
+    element.append(strip);
+  }
+  if (box.kind === "scroll" && box.content) element.append(scrollSpace(box.content));
   if ((box.kind === "panel" || box.kind === "group") && box.text) {
     const legend = document.createElement("span");
     legend.className = "live-panel-title";
