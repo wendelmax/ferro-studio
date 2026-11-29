@@ -396,6 +396,9 @@ export interface CargoScaffoldExportResult {
 }
 
 export const openWorkspace = () => invoke<WorkspaceListing | null>("workspace_open");
+/** Abre o projeto pelo `.ferproj`: a pasta dele vira o workspace. */
+export const openProject = () =>
+  invoke<{ workspace: WorkspaceListing; manifestPath: string } | null>("workspace_open_project");
 /** Projeto Ferro criado pelo modelo e já aberto como workspace (ADR 0018). */
 export interface DesktopProjectCreated {
   listing: WorkspaceListing;

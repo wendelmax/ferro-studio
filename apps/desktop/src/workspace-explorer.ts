@@ -268,3 +268,20 @@ export function workspaceRenameFileName(name: string, currentPath: string): stri
   }
   return `${trimmed}.${current.extension}`;
 }
+
+/**
+ * Arquivo que abre junto com o projeto (como a solução no Visual Studio
+ * abre o que estava em edição): a primeira tela `.design`, senão o programa
+ * `.fer` mais raso (`principal.fer` ou `inicio.fer` primeiro).
+ */
+export function projectStartFile(entries: readonly WorkspaceEntry[]): WorkspaceFileEntry | undefined {
+  const files = collectWorkspaceFiles(entries);
+  const depth = (file: WorkspaceFileEntry) => file.path.split("/").length;
+  const shallowest = (candidates: WorkspaceFileEntry[]) =>
+    [...candidates].sort((a, b) => depth(a) - depth(b) || a.path.localeCompare(b.path))[0];
+  const designs = files.filter((file) => file.path.toLowerCase().endsWith(".design"));
+  if (designs.length) return shallowest(designs);
+  const programs = files.filter((file) => file.path.toLowerCase().endsWith(".fer"));
+  const main = programs.filter((file) => /^(principal|inicio)\.fer$/i.test(file.name));
+  return shallowest(main.length ? main : programs);
+}

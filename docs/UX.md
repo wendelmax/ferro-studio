@@ -59,7 +59,9 @@ disso, a página inicial segue como a guia Início. Ela tem duas vistas:
 
 - **Começar:** à esquerda, *Abrir recente* (nome e pasta de cada arquivo); à
   direita, os cartões Novo Projeto, Novo Arquivo (Ferro `.fer`, ou Rust `.rs`
-  pelo menu ▾), Abrir Pasta, Abrir Arquivo e *Aprender a programar*, que vira
+  pelo menu ▾), Abrir Projeto (escolhe o `.ferproj`, abre a pasta dele e a
+  primeira tela ou o programa principal; `Ctrl+Shift+O`), Abrir Pasta, Abrir
+  Arquivo e *Aprender a programar*, que vira
   *Continuar aprendendo* com a lição em que o aluno parou.
 - **Aprender:** o cartão *Continue de onde parou* com a próxima lição e a
   barra de progresso; a trilha de lições por etapa (✓ concluída, destaque na

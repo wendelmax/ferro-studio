@@ -2891,33 +2891,107 @@ pub async fn workspace_open(
         let selected = selected
             .into_path()
             .map_err(|error| format!("Não foi possível abrir a pasta selecionada: {error}"))?;
-        let root = fs::canonicalize(selected)
-            .map_err(|error| format!("Não foi possível acessar a pasta selecionada: {error}"))?;
-        if !root.is_dir() {
-            return Err("A seleção não é uma pasta.".into());
-        }
-        let entries = list_entries(&root)?;
-        let name = root
-            .file_name()
-            .and_then(|name| name.to_str())
-            .unwrap_or("Projeto")
-            .to_string();
-        if let Ok(config_dir) = app.path().app_config_dir()
-            && let Err(error) = save_last_workspace(&config_dir, &root)
-        {
-            eprintln!("{error}");
-        }
-        let preference_key = workspace_preference_key(&root);
-        let id = session.register(root)?;
-        Ok(Some(WorkspaceListing {
-            id,
-            name,
-            preference_key,
-            entries,
-        }))
+        open_workspace_root(&app, &session, selected).map(Some)
     })
     .await
     .map_err(|error| format!("Não foi possível abrir a pasta do projeto: {error}"))?
+}
+
+/// Abre um projeto pelo `.ferproj` (como abrir a solução no Visual Studio):
+/// a pasta do manifesto vira o workspace. Devolve também o caminho relativo
+/// do manifesto, para a IDE selecioná-lo no Explorador.
+#[tauri::command]
+pub async fn workspace_open_project(
+    app: AppHandle,
+    session: State<'_, WorkspaceSession>,
+) -> Result<Option<OpenedProject>, String> {
+    let session = session.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(selected) = app
+            .dialog()
+            .file()
+            .set_title("Abrir projeto")
+            .add_filter("Projeto Ferro (.ferproj)", &["ferproj"])
+            .blocking_pick_file()
+        else {
+            return Ok(None);
+        };
+        let manifest = selected
+            .into_path()
+            .map_err(|error| format!("Não foi possível abrir o projeto selecionado: {error}"))?;
+        let (root, manifest_name) = project_root_for_manifest(&manifest)?;
+        let workspace = open_workspace_root(&app, &session, root)?;
+        Ok(Some(OpenedProject {
+            workspace,
+            manifest_path: manifest_name,
+        }))
+    })
+    .await
+    .map_err(|error| format!("Não foi possível abrir o projeto: {error}"))?
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenedProject {
+    workspace: WorkspaceListing,
+    manifest_path: String,
+}
+
+/// A pasta do projeto e o nome do manifesto escolhido.
+fn project_root_for_manifest(manifest: &Path) -> Result<(PathBuf, String), String> {
+    let is_manifest = manifest
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("ferproj"));
+    if !is_manifest {
+        return Err("Escolha o arquivo .ferproj do projeto.".into());
+    }
+    let manifest = fs::canonicalize(manifest)
+        .map_err(|error| format!("Não foi possível acessar o projeto selecionado: {error}"))?;
+    if !manifest.is_file() {
+        return Err("O projeto selecionado não é um arquivo.".into());
+    }
+    let name = manifest
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| "O nome do projeto não pode ser representado nesta interface.".to_string())?
+        .to_string();
+    let root = manifest
+        .parent()
+        .ok_or_else(|| "O projeto não está numa pasta.".to_string())?
+        .to_path_buf();
+    Ok((root, name))
+}
+
+fn open_workspace_root(
+    app: &AppHandle,
+    session: &WorkspaceSession,
+    selected: PathBuf,
+) -> Result<WorkspaceListing, String> {
+    let root = fs::canonicalize(selected)
+        .map_err(|error| format!("Não foi possível acessar a pasta selecionada: {error}"))?;
+    if !root.is_dir() {
+        return Err("A seleção não é uma pasta.".into());
+    }
+    let entries = list_entries(&root)?;
+    let name = root
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("Projeto")
+        .to_string();
+    if let Ok(config_dir) = app.path().app_config_dir()
+        && let Err(error) = save_last_workspace(&config_dir, &root)
+    {
+        eprintln!("{error}");
+    }
+    let preference_key = workspace_preference_key(&root);
+    let id = session.register(root)?;
+    Ok(WorkspaceListing {
+        id,
+        name,
+        preference_key,
+        entries,
+    })
 }
 
 /// Cria um projeto numa pasta escolhida pelo usuário e abre o projeto como
@@ -3377,4 +3451,26 @@ pub async fn export_cargo_project(
     })
     .await
     .map_err(|error| format!("Não foi possível exportar o projeto Cargo: {error}"))?
+}
+
+#[cfg(test)]
+mod open_project_tests {
+    use super::project_root_for_manifest;
+    use std::fs;
+
+    #[test]
+    fn a_pasta_do_ferproj_vira_o_projeto() {
+        let dir = std::env::temp_dir().join(format!("ferro-abrir-projeto-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let manifest = dir.join("Diario.ferproj");
+        fs::write(&manifest, "<Projeto />").unwrap();
+        fs::write(dir.join("principal.fer"), "").unwrap();
+
+        let (root, name) = project_root_for_manifest(&manifest).unwrap();
+        assert_eq!(root, fs::canonicalize(&dir).unwrap());
+        assert_eq!(name, "Diario.ferproj");
+        assert!(project_root_for_manifest(&dir.join("principal.fer")).is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
