@@ -40,6 +40,10 @@ export function createIdeShortcuts(actions: IdeShortcutActions): Shortcut[] {
       (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "KeyP", action: actions.commandPalette },
     { label: "Ctrl+,", command: "Configurações", matches: (e) =>
       (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "Comma", action: actions.openSettings },
+    { label: "Ctrl+J", command: "Mostrar/ocultar painel", matches: (e) =>
+      (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyJ", action: actions.togglePanel },
+    { label: "via paleta de comandos", command: "Maximizar/restaurar painel", matches: () => false, action: actions.togglePanelMaximized },
+    { label: "via paleta de comandos", command: "Mover painel (embaixo/à direita)", matches: () => false, action: actions.togglePanelPosition },
     { label: "via paleta de comandos", command: "Restaurar layout padrão", matches: () => false, action: actions.resetLayout },
     { label: "via paleta de comandos", command: "Abrir Laboratório de Ownership", matches: () => false, action: actions.openOwnershipLab },
     { label: "via paleta de comandos", command: "Alternar prévia Rust", matches: () => false, action: actions.toggleRustPreview },

@@ -1599,3 +1599,101 @@
   font-size: var(--font-size-xs);
   line-height: 1.4;
 }
+
+/* Estreito (painel à direita), as abas do painel quebram linha em vez de esconder as ações. */
+.panel-tabs {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+/* Ações do painel: mover (embaixo/à direita), maximizar e ocultar (Ctrl+J) */
+.panel-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  align-items: center;
+}
+
+.panel-tabs .panel-actions button {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 4px;
+  border-radius: var(--radius-sm);
+}
+
+.panel-tabs .panel-actions button:hover,
+.panel-tabs .panel-actions button[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--tab-active);
+}
+
+.panel-actions .ui-icon,
+.panel-actions svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Sem o menu do console, as ações vão para a ponta direita. */
+.panel-tabs .options.right[hidden] + .panel-actions {
+  margin-left: auto;
+}
+
+/* Painel à direita do editor */
+.workspace.panel-right {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--size-splitter) var(--panel-side-width);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.workspace.panel-right.panel-hidden {
+  grid-template-columns: minmax(0, 1fr) 0 0;
+}
+
+.workspace.panel-right > .tabs {
+  grid-column: 1 / -1;
+}
+
+.workspace.panel-right > #home,
+.workspace.panel-right > #document-workbench {
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 0;
+}
+
+.workspace.panel-right > #splitter {
+  grid-column: 2;
+  grid-row: 2;
+  width: var(--size-splitter);
+  height: auto;
+  cursor: col-resize;
+}
+
+.workspace.panel-right > #splitter::after {
+  width: 100%;
+  height: 56px;
+  position: relative;
+  top: calc(50% - 28px);
+  background-repeat: repeat-y;
+}
+
+.workspace.panel-right > #bottom-panel {
+  grid-column: 3;
+  grid-row: 2;
+  height: auto;
+  min-width: 0;
+}
+
+/* Painel maximizado: ocupa o lugar do editor */
+.workspace.panel-maximized > #home,
+.workspace.panel-maximized > #document-workbench,
+.workspace.panel-maximized > #splitter {
+  display: none !important;
+}
+
+.workspace.panel-maximized > #bottom-panel {
+  flex: 1 1 auto !important;
+}
+
+.workspace.panel-right.panel-maximized > #bottom-panel {
+  grid-column: 1 / -1;
+}

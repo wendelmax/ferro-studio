@@ -14,7 +14,7 @@ function storage(initial = null) {
 
 test("restores valid pane ratios and clamps out-of-range values", () => {
   const source = storage(JSON.stringify({ explorer: 0.3, bottom: 0.99, utilities: 0.1 }));
-  assert.deepEqual(loadPaneLayout(source), { explorer: 0.3, bottom: 0.65, utilities: 0.15 });
+  assert.deepEqual(loadPaneLayout(source), { explorer: 0.3, bottom: 0.65, utilities: 0.15, side: 0.36 });
 });
 
 test("invalid or unavailable layout storage falls back to defaults", () => {
@@ -29,7 +29,7 @@ test("default layout reserves about 232 px for the explorer at 1536 px", () => {
 test("saves a normalized layout and reports storage failure", () => {
   const target = storage();
   assert.equal(savePaneLayout(target, { explorer: 0.25, bottom: -1, utilities: 0.4 }), true);
-  assert.deepEqual(JSON.parse(target.value()), { explorer: 0.25, bottom: 0.12, utilities: 0.4 });
+  assert.deepEqual(JSON.parse(target.value()), { explorer: 0.25, bottom: 0.12, utilities: 0.4, side: 0.36 });
   assert.equal(savePaneLayout({ setItem() { throw new Error("storage blocked"); } }, DEFAULT_PANE_LAYOUT), false);
 });
 
@@ -39,8 +39,8 @@ test("stores and restores pane ratios independently per workspace", () => {
     getItem(key) { return values.get(key) ?? null; },
     setItem(key, value) { values.set(key, value); },
   };
-  const first = { explorer: 0.2, bottom: 0.3, utilities: 0.25 };
-  const second = { explorer: 0.35, bottom: 0.4, utilities: 0.3 };
+  const first = { explorer: 0.2, bottom: 0.3, utilities: 0.25, side: 0.4 };
+  const second = { explorer: 0.35, bottom: 0.4, utilities: 0.3, side: 0.5 };
 
   assert.equal(savePaneLayout(target, first, "workspace-a"), true);
   assert.equal(savePaneLayout(target, second, "workspace-b"), true);
@@ -59,13 +59,13 @@ test("workspace without a valid layout inherits the global layout", () => {
     setItem(key, value) { values.set(key, value); },
   };
 
-  assert.deepEqual(loadPaneLayout(target, "workspace-a"), { explorer: 0.28, bottom: 0.32, utilities: 0.3 });
-  assert.deepEqual(loadPaneLayout(target, "workspace-b"), { explorer: 0.28, bottom: 0.32, utilities: 0.3 });
+  assert.deepEqual(loadPaneLayout(target, "workspace-a"), { explorer: 0.28, bottom: 0.32, utilities: 0.3, side: 0.36 });
+  assert.deepEqual(loadPaneLayout(target, "workspace-b"), { explorer: 0.28, bottom: 0.32, utilities: 0.3, side: 0.36 });
 });
 
 test("standalone pane layout continues to read and write the legacy key", () => {
   const target = storage();
-  const layout = { explorer: 0.24, bottom: 0.34, utilities: 0.29 };
+  const layout = { explorer: 0.24, bottom: 0.34, utilities: 0.29, side: 0.36 };
 
   assert.equal(savePaneLayout(target, layout), true);
   assert.equal(target.value(), JSON.stringify(layout));
@@ -125,4 +125,15 @@ test("pane separators expose accessible keyboard-resizable controls", () => {
     assert.match(markup, /aria-valuenow=/);
     assert.match(markup, /aria-controls=/);
   }
+});
+
+test("panel placement defaults to a visible bottom panel and survives bad storage", async () => {
+  const { loadPanelPlacement, savePanelPlacement, DEFAULT_PANEL_PLACEMENT } = await import("../src/pane-layout.ts");
+  assert.deepEqual(loadPanelPlacement({ getItem: () => null }), DEFAULT_PANEL_PLACEMENT);
+  assert.deepEqual(loadPanelPlacement({ getItem: () => "{bad" }), DEFAULT_PANEL_PLACEMENT);
+  assert.deepEqual(loadPanelPlacement({ getItem: () => '{"visible":false,"position":"right"}' }), { visible: false, position: "right" });
+  assert.deepEqual(loadPanelPlacement({ getItem: () => '{"visible":"x","position":"top"}' }), DEFAULT_PANEL_PLACEMENT);
+  let saved = null;
+  assert.equal(savePanelPlacement({ setItem: (_key, value) => { saved = value; } }, { visible: true, position: "right" }), true);
+  assert.equal(saved, '{"visible":true,"position":"right"}');
 });

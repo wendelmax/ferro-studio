@@ -167,6 +167,14 @@ const SVG_ICONS: Readonly<Record<string, readonly SvgPrimitive[]>> = {
     line("12", "9.5", "12", "14"),
     c("12", "17.5", "0.7", { fill: "currentColor" }),
   ],
+  "panel-right": [rect("3", "4", "18", "16", "2"), line("15", "4", "15", "20")],
+  "panel-bottom": [rect("3", "4", "18", "16", "2"), line("3", "14", "21", "14")],
+  "maximize-2": [
+    p("M15 3h6v6"),
+    p("M9 21H3v-6"),
+    line("21", "3", "14", "10"),
+    line("3", "21", "10", "14"),
+  ],
   "minimize-2": [
     p("M4 14h6v6"),
     p("M20 10h-6V4"),
@@ -234,7 +242,7 @@ function buildSvg(canonical: string): SVGSVGElement {
   return svg;
 }
 
-function setIcon(element: HTMLElement, file: string) {
+export function setIcon(element: HTMLElement, file: string) {
   const canonical = resolveIconName(file) ?? "file-code";
   element.classList.add("ui-icon");
   element.dataset.iconName = canonical;

@@ -90,6 +90,8 @@
   --size-activity-rail: 56px;
   --size-tabs: 40px;
   --size-splitter: 8px;
+  /* Largura do painel de saída quando ele fica à direita; o layout a troca em px. */
+  --panel-side-width: 36%;
   --size-explorer-splitter: 8px;
   --size-error-strip: 12px;
   --size-mapping-gutter: 76px;
