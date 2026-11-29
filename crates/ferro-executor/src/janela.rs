@@ -768,9 +768,16 @@ fn show_screen(
 /// fecharem. `files_dir` é a base do `Arquivos` (a pasta do executável, no app
 /// gerado; a do projeto, na IDE).
 pub fn run(dir: &Path, files_dir: &Path) -> Result<(), String> {
+    run_screen(dir, None, files_dir)
+}
+
+/// Como [`run`], abrindo `screen` no lugar da `JanelaInicial` (o Executar da
+/// IDE roda a tela aberta no editor).
+pub fn run_screen(dir: &Path, screen: Option<&str>, files_dir: &Path) -> Result<(), String> {
     let project = load_project(dir)?;
     PROJECT_DIR.with(|cell| *cell.borrow_mut() = dir.to_path_buf());
-    let (design_path, design, code) = read_screen(dir, &project.start)?;
+    let start = screen.unwrap_or(&project.start);
+    let (design_path, design, code) = read_screen(dir, start)?;
     let (mut run, step) = ScreenRun::start(&design, &code).map_err(|error| error.to_string())?;
     run.set_project(project.permissions.clone(), Some(files_dir.to_path_buf()));
     run.set_host(host_factory(project.name.clone()));

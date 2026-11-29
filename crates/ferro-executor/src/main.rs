@@ -14,12 +14,7 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     #[cfg(feature = "janelas")]
     if args.first().map(String::as_str) == Some("--projeto") {
-        let Some(dir) = args.get(1) else {
-            eprintln!("uso: ferro-executor --projeto <pasta do projeto>");
-            return ExitCode::FAILURE;
-        };
-        let dir = PathBuf::from(dir);
-        return report(ferro_executor::janela::run(&dir, &dir));
+        return run_project_args(&args[1..]);
     }
 
     let exe = match std::env::current_exe() {
@@ -62,6 +57,36 @@ fn main() -> ExitCode {
     };
     pause_if_own_console();
     code
+}
+
+/// `--projeto <pasta> [--tela <Nome>] [--arquivos <pasta>]`: roda o projeto
+/// da pasta. `--tela` abre essa tela no lugar da `JanelaInicial`; `--arquivos`
+/// é a base do `Arquivos` (a pasta do projeto, quando a IDE roda uma cópia).
+#[cfg(feature = "janelas")]
+fn run_project_args(args: &[String]) -> ExitCode {
+    let usage = "uso: ferro-executor --projeto <pasta> [--tela <Nome>] [--arquivos <pasta>]";
+    let Some(dir) = args.first().map(PathBuf::from) else {
+        eprintln!("{usage}");
+        return ExitCode::FAILURE;
+    };
+    let mut screen = None;
+    let mut files_dir = dir.clone();
+    let mut rest = args[1..].iter();
+    while let Some(flag) = rest.next() {
+        match (flag.as_str(), rest.next()) {
+            ("--tela", Some(name)) => screen = Some(name.clone()),
+            ("--arquivos", Some(path)) => files_dir = PathBuf::from(path),
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::FAILURE;
+            }
+        }
+    }
+    report(ferro_executor::janela::run_screen(
+        &dir,
+        screen.as_deref(),
+        &files_dir,
+    ))
 }
 
 fn report(result: Result<(), String>) -> ExitCode {

@@ -128,6 +128,12 @@ fn find_executor(app: &AppHandle, target: &Target) -> Option<PathBuf> {
     candidates.into_iter().find(|path| path.is_file())
 }
 
+/// O executor do sistema atual, para rodar as telas na IDE com o mesmo motor
+/// do app gerado.
+pub(crate) fn host_executor(app: &AppHandle) -> Option<PathBuf> {
+    host_target().and_then(|target| find_executor(app, target))
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExecutableTarget {

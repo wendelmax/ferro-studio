@@ -135,6 +135,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # No Windows, o runtime do C vai dentro do executável (+crt-static):
+          # o app não depende do Visual C++ Redistributable.
+          if [[ "${{ matrix.target }}" == *windows* ]]; then
+            export RUSTFLAGS="-C target-feature=+crt-static"
+          fi
           # Perfil `executor` (Cargo.toml): otimizado para tamanho.
           cargo build --profile executor --locked -p ferro-executor --target "${{ matrix.target }}"
           mkdir -p executor
