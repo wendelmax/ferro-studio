@@ -12,7 +12,7 @@ type FileStateDependencies = Pick<FileIODependencies,
 };
 
 type WorkspaceDependencies = Pick<WorkspaceExplorerHost,
-  "activeId" | "homeId" | "openWorkspaceSource" | "renderTabs" | "setExplorerVisible" | "cargoProjectDetected" | "screenOpened" | "reloadTab"> & {
+  "activeId" | "homeId" | "openWorkspaceSource" | "renderTabs" | "setExplorerVisible" | "cargoProjectDetected" | "screenOpened" | "reloadTab" | "contextualGuidance"> & {
   openExercise: (document: ExerciseDocument, workspaceExercise?: WorkspaceExerciseRef) => void;
 };
 
@@ -68,6 +68,7 @@ export function createWorkspaceFilesShell(dependencies: WorkspaceFilesShellDepen
     cargoProjectDetected: dependencies.workspace.cargoProjectDetected,
     screenOpened: () => dependencies.workspace.screenOpened?.(),
     reloadTab: dependencies.workspace.reloadTab,
+    contextualGuidance: dependencies.workspace.contextualGuidance,
     recentFiles: {
       remember: (path) => recentFiles.remember(path),
       rename: (oldPath, newPath) => recentFiles.rename(oldPath, newPath),

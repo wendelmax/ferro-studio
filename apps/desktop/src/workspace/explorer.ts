@@ -29,6 +29,7 @@ import {
 } from "../workspace-explorer";
 import { workspaceExportStatus } from "../workspace-export-state";
 import { projectFolderOf } from "../designer/screen-files";
+import type { ContextualHelpLevel } from "../contextual-guidance";
 
 type WorkspaceFile = Extract<WorkspaceEntry, { kind: "file" }>;
 
@@ -51,6 +52,11 @@ export interface WorkspaceExplorerHost {
   setExplorerVisible(visible: boolean): void;
   /** O nó de uma tela foi aberto: a aba ativa é o `.design` dela e deve ir para o modo visual. */
   screenOpened?(): void;
+  contextualGuidance: {
+    level(): ContextualHelpLevel;
+    isDismissed(id: string): boolean;
+    dismiss(id: string): void;
+  };
   /** Detecção de Cargo.toml terminada para uma aba Rust (`checked` é falso se ela falhou). */
   cargoProjectDetected(tab: Tab, checked: boolean): void;
   recentFiles: {
@@ -312,7 +318,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       message.textContent = workspaceError;
       message.hidden = false;
     } else if (!workspaceState) {
-      message.textContent = "Abra uma pasta para navegar pelos arquivos do projeto.";
+      message.textContent = "Nenhum projeto aberto.";
       message.hidden = false;
     } else if (rows.length === 0) {
       message.textContent = `Esta pasta não contém arquivos ${describeExtensions(ALL_FILE_KINDS, "ou")}.`;
@@ -321,7 +327,22 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       message.textContent = "";
       message.hidden = true;
     }
+
+    const guidance = $("workspace-tree-guidance");
+    const guidanceLevel = host.contextualGuidance.level();
+    const showGuidance = !workspaceLoading && !workspaceError && !workspaceState &&
+      guidanceLevel !== "off" && !host.contextualGuidance.isDismissed("explorer-empty");
+    guidance.hidden = !showGuidance;
+    $("workspace-tree-guidance-summary").textContent = guidanceLevel === "complete"
+      ? "Abra uma pasta para ver os arquivos e as telas do projeto aqui."
+      : "Abra uma pasta para ver os arquivos do projeto.";
+    $("workspace-tree-guidance-tip").hidden = !showGuidance || guidanceLevel !== "complete";
   }
+
+  $("workspace-tree-guidance-dismiss").addEventListener("click", () => {
+    host.contextualGuidance.dismiss("explorer-empty");
+    renderWorkspaceExplorer();
+  });
 
   async function openWorkspaceFolder() {
     if (workspaceLoading) return;
