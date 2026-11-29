@@ -68,12 +68,12 @@ export function deriveLanguageControls(
     return [id, { disabled: runtimeUnavailable || stateDisabled, title, description: unavailableReason }];
   }));
   const exportControl = screen
-    ? { disabled: state.busy, title: "Exportar a tela como projeto Rust (Cargo) com a interface em Slint (Ctrl+Shift+B)" }
+    ? { disabled: state.busy, title: "Telas ainda não viram executável: o menu exporta a tela como projeto Rust (Cargo) com a interface em Slint" }
     : ferro
-      ? { disabled: state.busy, title: "Exportar o programa como projeto Rust (Cargo) (Ctrl+Shift+B)" }
+      ? { disabled: state.busy, title: "Gerar o executável do programa (Ctrl+Shift+B); ▾ para release e exportar para Rust" }
       : rustFile
-        ? { disabled: true, title: "Este arquivo já é Rust; use Salvar." }
-        : { disabled: true, title: "Abra um programa ou uma tela para exportar." };
+        ? { disabled: true, title: "Este arquivo já é Rust: compile com cargo build." }
+        : { disabled: true, title: "Abra um programa ou uma tela para compilar." };
   const argumentsControl = {
     disabled: !rustFile,
     title: markupFile

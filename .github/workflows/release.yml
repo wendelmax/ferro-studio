@@ -85,10 +85,74 @@ jobs:
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases" >/dev/null
           echo "Rascunho criado para ${RELEASE_TAG}."
 
+  # Executores dos programas .fer (ferro-executor), um por sistema. Todos os
+  # instaladores levam todos eles, para a IDE gerar executáveis e releases de
+  # programas .fer para qualquer sistema sem Rust instalado. Linux usa musl
+  # (binário estático), que roda em qualquer distribuição.
+  executores:
+    if: github.actor != 'github-actions[bot]'
+    name: Executor .fer — ${{ matrix.id }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: windows-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            ext: .exe
+          - id: windows-arm64
+            os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            ext: .exe
+          - id: linux-x64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            ext: ""
+          - id: linux-arm64
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            ext: ""
+          - id: macos-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            ext: ""
+          - id: macos-x64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            ext: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag_release || '' }}
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Ferramentas musl
+        if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - name: Construir executor
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release --locked -p ferro-executor --target "${{ matrix.target }}"
+          mkdir -p executor
+          cp "target/${{ matrix.target }}/release/ferro-executor${{ matrix.ext }}" \
+            "executor/ferro-executor-${{ matrix.id }}${{ matrix.ext }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: executor-${{ matrix.id }}
+          path: executor/
+          if-no-files-found: error
+
   # Grupo 1: Windows (x86_64 e ARM64)
   windows:
     if: github.actor != 'github-actions[bot]'
-    needs: [rascunho]
+    needs: [rascunho, executores]
     name: Windows — ${{ matrix.nome }}
     strategy:
       fail-fast: false
@@ -124,6 +188,13 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+
+      - name: Executores dos programas .fer
+        uses: actions/download-artifact@v4
+        with:
+          pattern: executor-*
+          path: apps/desktop/src-tauri/executores
+          merge-multiple: true
 
       - name: Construir CLI Ferro
         run: |
@@ -186,7 +257,7 @@ jobs:
   # Grupo 2a: Linux (.deb, .rpm, .AppImage em x86_64 e ARM64)
   linux:
     if: github.actor != 'github-actions[bot]'
-    needs: [rascunho]
+    needs: [rascunho, executores]
     name: Linux — ${{ matrix.nome }}
     strategy:
       fail-fast: false
@@ -222,6 +293,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
+      - name: Executores dos programas .fer
+        uses: actions/download-artifact@v4
+        with:
+          pattern: executor-*
+          path: apps/desktop/src-tauri/executores
+          merge-multiple: true
+
       - name: Construir CLI Ferro
         run: |
           cargo build --release --locked -p ferro-cli
@@ -247,7 +325,7 @@ jobs:
   # Grupo 2b: Linux — Arch Linux (.pkg.tar.zst em x86_64 e ARM64)
   linux_arch:
     if: github.actor != 'github-actions[bot]'
-    needs: [rascunho]
+    needs: [rascunho, executores]
     name: Linux — Arch ${{ matrix.nome }}
     strategy:
       fail-fast: false
@@ -283,6 +361,13 @@ jobs:
             sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
           fi
           pacman -Syu --noconfirm --needed base-devel rust nodejs npm pkgconf webkit2gtk-4.1 gtk3 alsa-lib curl jq zstd
+
+      - name: Executores dos programas .fer
+        uses: actions/download-artifact@v4
+        with:
+          pattern: executor-*
+          path: apps/desktop/src-tauri/executores
+          merge-multiple: true
 
       - name: Gerar pacote Arch Linux (.pkg.tar.zst)
         run: bash packaging/arch/build-package.sh "$RELEASE_TAG" "$GITHUB_WORKSPACE/dist-arch"
@@ -327,7 +412,7 @@ jobs:
   # Grupo 3: macOS (Apple Silicon ARM64 e Intel x86_64)
   macos:
     if: github.actor != 'github-actions[bot]'
-    needs: [rascunho]
+    needs: [rascunho, executores]
     name: macOS — ${{ matrix.nome }}
     strategy:
       fail-fast: false
@@ -364,6 +449,13 @@ jobs:
           targets: ${{ matrix.target }}
 
       - uses: Swatinem/rust-cache@v2
+
+      - name: Executores dos programas .fer
+        uses: actions/download-artifact@v4
+        with:
+          pattern: executor-*
+          path: apps/desktop/src-tauri/executores
+          merge-multiple: true
 
       - name: Construir CLI Ferro
         run: |

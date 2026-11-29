@@ -11,6 +11,7 @@ members = [
     "crates/ferro-cli",
     "crates/ferro-tela",
     "crates/ferro-formatos",
+    "crates/ferro-executor",
     "apps/desktop/src-tauri",
 ]
 # A IDE depende de webkit2gtk/Tauri; fica fora do `cargo build`/`cargo test`
@@ -26,6 +27,7 @@ default-members = [
     "crates/ferro-cli",
     "crates/ferro-tela",
     "crates/ferro-formatos",
+    "crates/ferro-executor",
 ]
 
 [workspace.package]

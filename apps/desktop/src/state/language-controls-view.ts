@@ -44,6 +44,8 @@ export function createLanguageControlsView(dependencies: LanguageControlsViewDep
     const exportButton = dependencies.button("btn-export");
     exportButton.disabled = controls.export.disabled;
     exportButton.title = controls.export.title;
+    const exportMenu = dependencies.button("btn-export-menu");
+    if (exportMenu) exportMenu.disabled = controls.export.disabled;
 
     const args = dependencies.argumentsInput();
     args.disabled = controls.arguments.disabled;

@@ -198,6 +198,17 @@ function e2eHarnessScript(scenario, width, height, runId) {
       && isVisible(document.querySelector(".activity-rail")) && isVisible(document.getElementById("tabs")));
     const code = document.getElementById("code");
     check("code-workspace-visible", isVisible(code));
+    {
+      const compile = document.getElementById("btn-export");
+      check("compile-button", isVisible(compile) && !compile.disabled && compile.textContent.includes("Compilar"));
+      document.getElementById("btn-export-menu").click();
+      await sleep(80);
+      const items = [...document.querySelectorAll(".ide-context-menu [role=menuitem]")].map((item) => item.textContent);
+      check("compile-menu", items.some((t) => t.startsWith("Gerar executável")) && items.some((t) => t.startsWith("Lançar release"))
+        && items.some((t) => t.startsWith("Exportar para Rust")), items.join(" | "));
+      document.querySelector(".ide-context-menu")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      await sleep(50);
+    }
     check("editor-no-horizontal-overflow", document.documentElement.scrollWidth <= window.innerWidth + 1,
       "scrollWidth=" + document.documentElement.scrollWidth + " innerWidth=" + window.innerWidth);
 

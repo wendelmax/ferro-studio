@@ -17,6 +17,7 @@
 //! `run:paused` (`info`) e `run:finished` (`outcome`).
 
 mod audio;
+mod executables;
 mod graphics;
 mod learning_store;
 
@@ -1020,6 +1021,11 @@ pub fn run_app() {
             workspace::workspace_delete_file,
             workspace::workspace_export,
             workspace::export_cargo_project,
+            executables::executable_targets,
+            executables::build_executable,
+            executables::release_program,
+            executables::executable_project_info,
+            executables::reveal_folder,
             learning_store::learning_progress_load,
             learning_store::learning_progress_save
         ])

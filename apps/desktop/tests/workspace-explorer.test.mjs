@@ -205,7 +205,8 @@ test("workspace refresh, subfolder creation, and Cargo scaffold export expose ac
 
   assert.match(html, /id="workspace-refresh"[^>]*aria-label="Atualizar projeto"/);
   assert.match(html, /id="workspace-create-folder"[^>]*aria-describedby="workspace-create-error"/);
-  assert.match(html, /id="btn-export"[^>]*aria-label="Exportar"/);
+  assert.match(html, /id="btn-export"[^>]*aria-label="Compilar"/);
+  assert.match(html, /id="btn-export-menu"[^>]*aria-haspopup="menu"/);
   assert.doesNotMatch(html, /id="rust-export-cargo"|id="design-export"|id="design-run"/);
   assert.match(api, /refreshWorkspace[\s\S]*invoke<WorkspaceListing>\("workspace_refresh"/);
   assert.match(api, /exportCargoProject[\s\S]*invoke<CargoScaffoldExportResult \| null>\("export_cargo_project"/);
