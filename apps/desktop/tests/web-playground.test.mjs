@@ -100,6 +100,16 @@ test("web playground shell is a viewport-height workbench", () => {
   assert.match(css, /\.pg-statusbar\s+\.pg-status\[data-tone="error"\]/);
 });
 
+test("web playground uses a flat professional visual system", () => {
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /radial-gradient/);
+  assert.match(css, /--pg-accent:\s*#c2410c/);
+  assert.match(css, /:root\[data-theme="dark"\][\s\S]*--pg-accent:\s*#fb923c/);
+  assert.match(css, /\.pg-menu\[role="menu"\]/);
+  assert.match(css, /\.pg-menu\[role="menu"\]\s*\{[^}]*border-radius:\s*[68]px/);
+  assert.match(css, /\[hidden\][^{}]*\{[^}]*display:\s*none\s*!important\s*;/);
+});
+
 test("web playground CSS keeps elements with hidden attribute out of layout", () => {
   const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
   // Painéis como .pg-nested-section definem `display: flex`, que vence a regra da UA

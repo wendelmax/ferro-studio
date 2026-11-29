@@ -28,26 +28,44 @@
         <span class="pg-brand-label">Ferro Studio</span>
       </div>
       <div class="pg-menus">
-        <button id="pg-menu-file" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-file-panel">Arquivo</button>
-        <div id="pg-menu-file-panel" class="pg-menu" role="menu" hidden></div>
-        <button id="pg-menu-edit" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-edit-panel">Editar</button>
-        <div id="pg-menu-edit-panel" class="pg-menu" role="menu" hidden></div>
-        <button id="pg-menu-run" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-run-panel">Executar</button>
-        <div id="pg-menu-run-panel" class="pg-menu" role="menu" hidden></div>
-        <button id="pg-menu-view" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-view-panel">Exibir</button>
-        <div id="pg-menu-view-panel" class="pg-menu" role="menu" hidden></div>
-        <button id="pg-menu-help" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-help-panel">Ajuda</button>
-        <div id="pg-menu-help-panel" class="pg-menu" role="menu" hidden></div>
+        <div class="pg-menu-host">
+          <button id="pg-menu-file" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-file-panel">Arquivo</button>
+          <div id="pg-menu-file-panel" class="pg-menu" role="menu" hidden></div>
+        </div>
+        <div class="pg-menu-host">
+          <button id="pg-menu-edit" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-edit-panel">Editar</button>
+          <div id="pg-menu-edit-panel" class="pg-menu" role="menu" hidden></div>
+        </div>
+        <div class="pg-menu-host">
+          <button id="pg-menu-run" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-run-panel">Executar</button>
+          <div id="pg-menu-run-panel" class="pg-menu" role="menu" hidden></div>
+        </div>
+        <div class="pg-menu-host">
+          <button id="pg-menu-view" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-view-panel">Exibir</button>
+          <div id="pg-menu-view-panel" class="pg-menu" role="menu" hidden></div>
+        </div>
+        <div class="pg-menu-host">
+          <button id="pg-menu-help" class="pg-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pg-menu-help-panel">Ajuda</button>
+          <div id="pg-menu-help-panel" class="pg-menu" role="menu" hidden></div>
+        </div>
       </div>
     </nav>
 
     <header class="pg-toolbar" aria-label="Ações do playground">
       <h1 class="pg-toolbar-title">Playground Web</h1>
       <div class="pg-toolbar-actions">
-        <button id="pg-new-file" type="button" class="pg-file-button">Novo</button>
-        <button id="pg-open-file" type="button" class="pg-file-button">Abrir .fer</button>
-        <button id="pg-save-file" type="button" class="pg-file-button">Salvar</button>
-        <button id="pg-run" type="button" class="pg-primary">Executar <span class="pg-shortcut" aria-hidden="true">Ctrl+Enter</span></button>
+        <button id="pg-new-file" type="button" class="pg-file-button" aria-label="Novo arquivo">
+          <svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5l3 3v10H4z" /><path d="M9 1.5v3h3" /><path d="M8 7v4M6 9h4" /></svg>Novo
+        </button>
+        <button id="pg-open-file" type="button" class="pg-file-button" aria-label="Abrir arquivo .fer">
+          <svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4h4l1.5 2h7.5v7.5H1.5z" /></svg>Abrir .fer
+        </button>
+        <button id="pg-save-file" type="button" class="pg-file-button" aria-label="Salvar arquivo">
+          <svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h9l2 2v9h-11z" /><path d="M5 2.5v4h6v-4M5 13.5v-4h6v4" /></svg>Salvar
+        </button>
+        <button id="pg-run" type="button" class="pg-primary" aria-label="Executar programa">
+          <svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z" /></svg>Executar <span class="pg-shortcut" aria-hidden="true">Ctrl+Enter</span>
+        </button>
         <button id="pg-theme" class="pg-theme-toggle" type="button" aria-pressed="false">Tema: claro</button>
       </div>
     </header>
