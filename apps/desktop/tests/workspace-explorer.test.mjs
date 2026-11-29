@@ -109,7 +109,7 @@ test("home start page defaults new file to Ferro and groups alternate languages"
   const main = ideSource();
   const css = ideStyles();
 
-  assert.match(html, /<button id="home-new"[^>]*Ferro \(\.fer\)[^>]*>[^<]*<span[^>]*>[^<]*<\/span>Novo Arquivo<\/button>/);
+  assert.match(html, /<button id="home-new"[^>]*Ferro \(\.fer\)[^>]*>[\s\S]*?<strong>Novo Arquivo<\/strong>[\s\S]*?<\/button>/);
   assert.match(html, /<details id="home-new-menu"[^>]*data-testid="home-new-menu"/);
   assert.match(html, /<summary[^>]*aria-label="Criar arquivo em outra linguagem"/);
   assert.match(html, /id="home-new-ferro"[^>]*data-home-new-language="ferro-rust"[^>]*>Novo Ferro \(\.fer\)<\/button>/);
@@ -123,7 +123,7 @@ test("home start page defaults new file to Ferro and groups alternate languages"
   assert.doesNotMatch(main, /ferro: \(\) => newTab/);
   assert.doesNotMatch(main, /const newFerroButton = document\.createElement/);
   assert.doesNotMatch(main, /const newRustButton = document\.createElement/);
-  assert.match(css, /\.home-actions > button,\s*\.home-new-file-group > button/);
+  assert.match(css, /\.home-new-file-group > \.home-action\s*\{/);
   assert.match(css, /\.home-new-menu-items\s*\{[^}]*background: var\(--surface\)/);
   assert.match(css, /\.home-new-menu > summary:focus-visible,[\s\S]*?outline: 2px solid var\(--accent\)/);
 });

@@ -536,3 +536,7 @@ export async function listenRun(handlers: RunEvents): Promise<UnlistenFn> {
   ]);
   return () => unlisten.forEach((u) => u());
 }
+
+/** Progresso de aprendizado em `aprendizado.json` (pasta de configuração da IDE). */
+export const loadLearningProgress = () => invoke<string | null>("learning_progress_load");
+export const saveLearningProgress = (contents: string) => invoke<void>("learning_progress_save", { contents });

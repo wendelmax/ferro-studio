@@ -735,3 +735,59 @@
   text-decoration: underline dotted var(--muted);
   text-underline-offset: 4px;
 }
+
+/* Barra da lição da trilha, acima do editor (como no aprendizado do IntelliJ). */
+.lesson-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: var(--radius-md);
+}
+
+.lesson-bar[hidden] {
+  display: none;
+}
+
+.lesson-bar.is-complete {
+  background: color-mix(in srgb, var(--ok) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--ok) 50%, var(--border));
+}
+
+.lesson-bar-copy {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+#lesson-bar-position {
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+}
+
+#lesson-bar-title {
+  font-size: var(--font-size-md);
+}
+
+#lesson-bar-status {
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+}
+
+.lesson-bar.is-complete #lesson-bar-status {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.lesson-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

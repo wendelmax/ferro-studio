@@ -18,7 +18,7 @@ test("shell tem marca, contexto de projeto, configurações dedicadas e tabs den
   assert.match(html, /<dialog id="settings-dialog" data-testid="settings-view"/);
   assert.match(html, /id="settings-reset-layout"[^>]*data-testid="reset-layout"/);
   assert.match(html, /<aside[^>]*class="activity-rail"[^>]*aria-label="Atividades"/);
-  for (const activity of ["learn", "examples", "debug", "settings"]) {
+  for (const activity of ["home", "learn", "debug", "settings"]) {
     assert.match(html, new RegExp(`data-activity="${activity}"`));
   }
   assert.doesNotMatch(html, /data-activity="project"/);
@@ -46,5 +46,5 @@ test("aprender é servido pelo inspector; variáveis e ferramentas existentes co
   assert.match(html, /id="utilities-insert"/);
   assert.match(html, /id="outline"/);
   assert.match(html, /Simulação didática — não é execução nem trace de memória Rust\./);
-  assert.ok(activityBar.includes('if (button.dataset.activity !== "learn") dependencies.setInspectorView(false);'));
+  assert.ok(activityBar.includes('dependencies.activateHome("learn");'), "Aprender leva à trilha na página inicial");
 });

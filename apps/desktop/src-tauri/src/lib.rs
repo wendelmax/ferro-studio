@@ -18,6 +18,7 @@
 
 mod audio;
 mod graphics;
+mod learning_store;
 
 mod alerts;
 mod open_files;
@@ -1017,7 +1018,9 @@ pub fn run_app() {
             workspace::workspace_rename_file,
             workspace::workspace_delete_file,
             workspace::workspace_export,
-            workspace::export_cargo_project
+            workspace::export_cargo_project,
+            learning_store::learning_progress_load,
+            learning_store::learning_progress_save
         ])
         .build(tauri::generate_context!())
         .expect("erro ao iniciar a IDE")

@@ -34,7 +34,7 @@ export function mountExamples(
   function showExample(example: Example | null) {
     selected = example;
     preview.hidden = !example;
-    document.querySelector(".home-brand")?.classList.toggle("has-preview", Boolean(example));
+    document.querySelector(".home-examples")?.classList.toggle("has-preview", Boolean(example));
     updateSelection();
     if (imageUrl) URL.revokeObjectURL(imageUrl);
     imageUrl = null;

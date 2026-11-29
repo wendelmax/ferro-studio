@@ -65,6 +65,17 @@ function e2eHarnessScript(scenario, width, height, runId) {
             { id: "ola_mundo", title: "Olá Mundo", category: "Básico", description: "Primeiro programa FERRO.", source: 'funcao inicio() {\\n    escreva("Olá Mundo!");\\n}\\n' },
             { id: "resultado", title: "Divisão segura com Resultado", category: "Tipos", description: "Tratamento de erro tipado.", source: 'funcao inicio() {\\n    escreva("Ok");\\n}\\n' }
           ];
+        case "ferro_example_catalog":
+          return [
+            { id: "ola", category: "Básico", title: "Olá e variáveis", file_name: "01-ola-variaveis.fer", description: "Primeiro programa.", is_visual: false, license: "MIT", source: 'funcao inicio() {\\n    escreva("Olá");\\n}\\n' }
+          ];
+        case "ferro_exercise_catalog":
+          return [
+            { schema_version: 1, id: "ferro-12-saudacao-cadeia", title: "Saudação com cadeia", statement: "Leia um nome e cumprimente.", starter_code: 'funcao inicio() {\\n}\\n', hints: ["Use escreva."], cases: 2 },
+            { schema_version: 1, id: "ferro-01-dobro", title: "Dobro de um número", statement: "Leia um número e escreva o dobro.", starter_code: 'funcao inicio() {\\n}\\n', hints: ["Multiplique por 2.", "Use escreva."], cases: 3 }
+          ];
+        case "learning_progress_load":
+          return null;
         case "take_pending_files":
           return [];
         case "inspect_ferro_rs":
@@ -141,8 +152,38 @@ function e2eHarnessScript(scenario, width, height, runId) {
       check("home-btn-" + id, isVisible(el), JSON.stringify(rect(el)));
     }
 
+    check("home-start-view", isVisible(document.getElementById("home-start")) && !isVisible(document.getElementById("home-learn")));
+    check("home-continue-learning", isVisible(document.getElementById("home-continue-learning")));
+
     if (${JSON.stringify(scenario)} === "home-dark") {
       document.documentElement.dataset.theme = "dark";
+      // Aprender: a trilha, o "continuar" e a barra de lição com a próxima lição.
+      document.getElementById("home-view-learn").click();
+      await sleep(150);
+      const trail = document.querySelectorAll("#learn-trail .learn-stage");
+      check("learn-view", isVisible(document.getElementById("home-learn")) && !isVisible(document.getElementById("home-start")));
+      check("learn-trail-stages", trail.length >= 5, "etapas=" + trail.length);
+      check("learn-current-stage-open", Boolean(document.querySelector("#learn-trail .learn-stage.is-current details[open]")));
+      check("learn-no-horizontal-overflow", document.documentElement.scrollWidth <= window.innerWidth + 1,
+        "scrollWidth=" + document.documentElement.scrollWidth);
+      document.getElementById("learn-continue").click();
+      await sleep(400);
+      const bar = document.getElementById("lesson-bar");
+      check("lesson-bar-visible", isVisible(bar));
+      check("lesson-bar-first", document.getElementById("lesson-bar-title").textContent === "Saudação com cadeia",
+        document.getElementById("lesson-bar-title").textContent);
+      document.getElementById("lesson-bar-hint").click();
+      check("lesson-bar-hint", /Use escreva/.test(document.getElementById("lesson-bar-status").textContent));
+      document.getElementById("lesson-bar-next").click();
+      await sleep(400);
+      check("lesson-bar-next", document.getElementById("lesson-bar-title").textContent === "Dobro de um número",
+        document.getElementById("lesson-bar-title").textContent);
+      document.querySelector('[data-activity="learn"]').click();
+      await sleep(200);
+      check("learn-continues-current", document.getElementById("learn-continue-title").textContent === "Dobro de um número"
+        && document.getElementById("learn-continue").textContent === "Continuar",
+        document.getElementById("learn-continue-title").textContent + " / " + document.getElementById("learn-continue").textContent);
+      check("lesson-bar-hidden-on-home", !isVisible(bar));
       await sleep(100);
       await postReport({ viewport: { w: window.innerWidth, h: window.innerHeight }, checks });
       return;
@@ -217,8 +258,11 @@ function e2eHarnessScript(scenario, width, height, runId) {
     settingsDialog.close();
     await sleep(100);
 
-    // 5. Abrir Aprender no Inspector e conferir novos conceitos FERRO + Ownership Lab
+    // 5. Aprender (página inicial) → Conceitos ao lado do código: conceitos FERRO + Ownership Lab
     document.querySelector('[data-activity="learn"]').click();
+    await sleep(150);
+    check("learn-activity-opens-trail", isVisible(document.getElementById("home-learn")));
+    document.getElementById("learn-concepts").click();
     await sleep(150);
     const learningPanel = document.getElementById("learning-panel");
     check("learning-panel-visible", isVisible(learningPanel));

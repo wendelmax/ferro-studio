@@ -16,29 +16,37 @@ class FakeElement {
 function fixture({ openFile } = {}) {
   const events = [];
   const recent = new FakeElement();
+  const empty = new FakeElement();
   const list = new FakeElement();
   const view = createRecentFilesView({
     recent,
+    empty,
     list,
     document: { createElement: () => new FakeElement() },
     icon: (name) => ({ name }),
     openFile: openFile ?? (async (path) => events.push(["open", path])),
     setStatus: (...args) => events.push(["status", ...args]),
   });
-  return { events, recent, list, view };
+  return { events, recent, empty, list, view };
 }
 
 test("recent files view hides an empty list and renders paths with basename labels", () => {
   const f = fixture();
   f.view.render([]);
   assert.equal(f.recent.hidden, true);
+  assert.equal(f.empty.hidden, false, "sem recentes, aparece o aviso");
   assert.deepEqual(f.list.children, []);
 
   f.view.render(["/aula/primeiro.fer", "C:\\curso\\segundo.rs"]);
   assert.equal(f.recent.hidden, false);
-  assert.deepEqual(f.list.children.map(({ children, title }) => [children[1].textContent, title]), [
-    ["primeiro.fer", "/aula/primeiro.fer"],
-    ["segundo.rs", "C:\\curso\\segundo.rs"],
+  assert.equal(f.empty.hidden, true);
+  assert.deepEqual(f.list.children.map(({ children, title }) => [
+    children[1].children[0].textContent,
+    children[1].children[1].textContent,
+    title,
+  ]), [
+    ["primeiro.fer", "/aula", "/aula/primeiro.fer"],
+    ["segundo.rs", "C:\\curso", "C:\\curso\\segundo.rs"],
   ]);
   assert.deepEqual(f.list.children[0].children[0], { name: "grande/file" });
 });
