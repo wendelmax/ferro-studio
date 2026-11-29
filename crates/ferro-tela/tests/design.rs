@@ -628,7 +628,9 @@ fn formatar_duas_vezes_nao_muda_nada() {
 #[test]
 fn menus_abas_e_tabela_tem_regras_de_filhos() {
     let window = |body: &str| {
-        format!("<Janela Nome=\"J\" Titulo=\"T\" Largura=\"300\" Altura=\"200\">\n{body}\n</Janela>")
+        format!(
+            "<Janela Nome=\"J\" Titulo=\"T\" Largura=\"300\" Altura=\"200\">\n{body}\n</Janela>"
+        )
     };
     let ok = window(
         "<Menu><ItemMenu Texto=\"_Arquivo\"><ItemMenu Nome=\"mnuSair\" Texto=\"Sair\" AoClicar=\"sair\" /><Separador /></ItemMenu></Menu>\n\
@@ -648,11 +650,15 @@ fn menus_abas_e_tabela_tem_regras_de_filhos() {
         ["design.menu-item-outside-menu"]
     );
     assert_eq!(
-        codes(&window("<Menu><ItemMenu Texto=\"x\" AoClicar=\"f\" /></Menu>")),
+        codes(&window(
+            "<Menu><ItemMenu Texto=\"x\" AoClicar=\"f\" /></Menu>"
+        )),
         ["design.menu-item-name"]
     );
     assert_eq!(
-        codes(&window("<MenuContexto Alvo=\"nada\"><ItemMenu Texto=\"x\" /></MenuContexto>")),
+        codes(&window(
+            "<MenuContexto Alvo=\"nada\"><ItemMenu Texto=\"x\" /></MenuContexto>"
+        )),
         ["design.context-menu-target"]
     );
     assert_eq!(
