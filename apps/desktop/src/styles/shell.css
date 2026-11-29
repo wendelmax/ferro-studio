@@ -676,3 +676,54 @@ body:has(#code[hidden]) .titlebar-actions {
   top: calc(50% - 28px);
   background-repeat: repeat-y;
 }
+
+/* Menu de contexto da IDE (abas e outros) */
+.ide-context-menu {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  min-width: 220px;
+  padding: var(--space-1);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-menu);
+}
+
+.ide-context-menu button {
+  display: flex;
+  gap: var(--space-4, 16px);
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 10px;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+
+.ide-context-menu button:hover:not(:disabled),
+.ide-context-menu button:focus-visible {
+  background: var(--accent);
+  color: var(--accent-text);
+  outline: none;
+}
+
+.ide-context-menu button:disabled {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.ide-context-menu kbd {
+  font: inherit;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.ide-context-menu-separator {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}

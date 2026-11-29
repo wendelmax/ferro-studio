@@ -66,7 +66,13 @@ que o formato não é suportado, sem converter nem modificar o arquivo.
 - **Barra de atividades (`ActivityRail`):** Aprender, Exemplos, Depurar e Ajustes (abre o diálogo dedicado de `Configurações`, `Ctrl+,`, com Tema, Fonte, a situação da toolchain Rust, Parâmetros e `Restaurar layout padrão`), além de atalhos rápidos de Explorador, Salvar, Abrir e Ajuda.
 - **Explorador e abas:** navegação pela pasta aberta e pelos documentos em
   edição. O conteúdo e a extensão da aba ativa determinam a linguagem do
-  documento.
+  documento. As abas funcionam como no VS Code: arrastar reordena, o botão do
+  meio fecha, o botão direito (ou Shift+F10) abre Fechar, Fechar outras,
+  Fechar à direita, Fechar salvas, Fechar todas, Fixar, Copiar caminho e
+  Revelar no Explorador. Abas fixadas ficam à esquerda e não fecham com
+  "outras/todas". Um clique no Explorador abre o arquivo numa aba de
+  visualização (em itálico), que o próximo clique substitui; dois cliques ou
+  uma edição a mantêm aberta.
 - **Editor e comandos:** edição central, salvar, executar, depurar, interromper,
   abrir ajuda, inspecionar a tradução Rust e abrir a tela no designer quando
   o arquivo é de uma tela.

@@ -46,6 +46,27 @@
   color: var(--accent);
 }
 
+.tab.preview > button:first-child {
+  font-style: italic;
+}
+
+.tab .close.pin svg {
+  width: 12px;
+  height: 12px;
+}
+
+.tab.dragging {
+  opacity: 0.5;
+}
+
+.tab.drop-before {
+  box-shadow: inset 2px 0 var(--accent);
+}
+
+.tab.drop-after {
+  box-shadow: inset -2px 0 var(--accent);
+}
+
 .file-tab > button:first-child {
   display: flex;
   align-items: center;

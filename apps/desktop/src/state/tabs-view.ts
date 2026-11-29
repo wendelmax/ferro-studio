@@ -14,7 +14,17 @@ export interface TabsViewDependencies {
   activate: (id: number) => void;
   newTab: () => void;
   closeTab: (id: number) => Promise<boolean>;
+  /** Arrastar e soltar: põe a aba `id` antes ou depois de `targetId`. */
+  moveTab?: (id: number, targetId: number, after: boolean) => void;
+  /** Botão direito ou Shift+F10 numa aba. */
+  tabMenu?: (tab: Tab, x: number, y: number) => void;
+  /** Dois cliques: a aba de visualização vira uma aba comum. */
+  keepTab?: (id: number) => void;
+  /** Clique no alfinete de uma aba fixada. */
+  togglePin?: (id: number) => void;
 }
+
+const TAB_DRAG_TYPE = "application/x-ferro-tab";
 
 /** Renderiza a faixa de abas; decisões de navegação continuam na shell. */
 export function createTabsView(dependencies: TabsViewDependencies) {
@@ -53,25 +63,80 @@ export function createTabsView(dependencies: TabsViewDependencies) {
       ...(dependencies.helpOpen() ? [helpTab] : []),
       ...dependencies.tabs().map((tab) => {
         const element = document.createElement("div");
-        element.className = "file-tab tab" + (tab.id === activeId ? " active" : "");
-        element.title = tab.path ?? "Arquivo ainda não salvo";
+        element.className = "file-tab tab"
+          + (tab.id === activeId ? " active" : "")
+          + (tab.pinned ? " pinned" : "")
+          + (tab.preview ? " preview" : "");
+        element.title = (tab.path ?? "Arquivo ainda não salvo")
+          + (tab.preview ? " · visualização: dois cliques mantêm a aba aberta" : "");
         const name = document.createElement("button");
         name.setAttribute("aria-current", String(tab.id === activeId));
         name.textContent = dependencies.tabName(tab);
         if (dependencies.isDirty(tab)) name.className = "dirty";
         const close = document.createElement("button");
-        close.className = "close";
-        close.textContent = "×";
-        close.title = "Fechar (Ctrl+Q)";
-        close.setAttribute("aria-label", `Fechar ${dependencies.tabName(tab)}`);
-        close.onclick = (event) => {
-          event.stopPropagation();
-          void dependencies.closeTab(tab.id);
-        };
+        close.className = tab.pinned ? "close pin" : "close";
+        if (tab.pinned) {
+          close.append(dependencies.icon("pin"));
+          close.title = "Desafixar";
+          close.setAttribute("aria-label", `Desafixar ${dependencies.tabName(tab)}`);
+          close.onclick = (event) => {
+            event.stopPropagation();
+            dependencies.togglePin?.(tab.id);
+          };
+        } else {
+          close.textContent = "×";
+          close.title = "Fechar (Ctrl+Q)";
+          close.setAttribute("aria-label", `Fechar ${dependencies.tabName(tab)}`);
+          close.onclick = (event) => {
+            event.stopPropagation();
+            void dependencies.closeTab(tab.id);
+          };
+        }
         name.prepend(dependencies.icon("file-code"));
         element.append(name, close);
         name.onclick = () => dependencies.activate(tab.id);
         element.onauxclick = (event) => event.button === 1 && void dependencies.closeTab(tab.id);
+        element.ondblclick = () => dependencies.keepTab?.(tab.id);
+        element.oncontextmenu = (event) => {
+          if (!dependencies.tabMenu) return;
+          event.preventDefault();
+          dependencies.tabMenu(tab, event.clientX, event.clientY);
+        };
+        name.onkeydown = (event) => {
+          if (!dependencies.tabMenu) return;
+          if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+            event.preventDefault();
+            const box = element.getBoundingClientRect();
+            dependencies.tabMenu(tab, box.left, box.bottom);
+          }
+        };
+        if (dependencies.moveTab) {
+          const move = dependencies.moveTab;
+          element.draggable = true;
+          element.ondragstart = (event) => {
+            event.dataTransfer?.setData(TAB_DRAG_TYPE, String(tab.id));
+            if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+            element.classList.add("dragging");
+          };
+          element.ondragend = () => element.classList.remove("dragging");
+          element.ondragover = (event) => {
+            if (!event.dataTransfer?.types.includes(TAB_DRAG_TYPE)) return;
+            event.preventDefault();
+            const box = element.getBoundingClientRect();
+            const after = event.clientX > box.left + box.width / 2;
+            element.classList.toggle("drop-before", !after);
+            element.classList.toggle("drop-after", after);
+          };
+          element.ondragleave = () => element.classList.remove("drop-before", "drop-after");
+          element.ondrop = (event) => {
+            element.classList.remove("drop-before", "drop-after");
+            const id = Number(event.dataTransfer?.getData(TAB_DRAG_TYPE));
+            if (!id) return;
+            event.preventDefault();
+            const box = element.getBoundingClientRect();
+            move(id, tab.id, event.clientX > box.left + box.width / 2);
+          };
+        }
         return element;
       }),
       add,

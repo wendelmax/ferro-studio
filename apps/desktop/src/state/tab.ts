@@ -35,6 +35,13 @@ export interface Tab {
   diagnosticsAnalysis?: { source: string; status: "complete" | "unavailable" };
   runtimeCompileDiagnostics?: DiagnosticInfo[];
   symbols: SymbolInfo[];
+  /** Fixada: fica à esquerda e não fecha com "Fechar outras/todas". */
+  pinned?: boolean;
+  /**
+   * Aba de visualização (clique simples no Explorador): o próximo arquivo
+   * aberto assim a substitui; editar ou dar dois cliques a mantém.
+   */
+  preview?: boolean;
 }
 
 /** Arquivo de um workspace aberto, associado a uma aba. */

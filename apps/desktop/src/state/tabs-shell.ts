@@ -6,6 +6,8 @@ import { createTabCollection } from "./tab-collection.ts";
 import { createTabCloser } from "./tab-closer.ts";
 import { createTabsView } from "./tabs-view.ts";
 import type { Tab } from "./tab.ts";
+import { moveTab as reorderTab, tabsToClose, withPinnedFirst, type CloseScope } from "./tab-order.ts";
+import type { ContextMenuEntry } from "../shell/context-menu.ts";
 
 export interface TabsShellDependencies {
   homeId: number;
@@ -21,6 +23,12 @@ export interface TabsShellDependencies {
   editorState: () => EditorState;
   setCursorText: (text: string) => void;
   confirmDiscard: (tab: Tab) => Promise<boolean>;
+  /** Menu de contexto das abas; sem ele, o botão direito não faz nada. */
+  showMenu?: (entries: ContextMenuEntry[], x: number, y: number) => void;
+  copyText?: (text: string) => Promise<void>;
+  /** Mostra o arquivo da aba no Explorador. */
+  reveal?: (tab: Tab) => void;
+  setStatus?: (message: string, kind?: "error" | "ok") => void;
 }
 
 /** Composes tab state, lifecycle, rendering, and cursor presentation for the IDE shell. */
@@ -48,6 +56,8 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
 
   let tabsView: ReturnType<typeof createTabsView>;
   function renderTabs() {
+    // Editar uma aba de visualização a mantém aberta.
+    for (const tab of tabCollection.tabs()) if (tab.preview && isDirty(tab)) tab.preview = false;
     tabsView.render();
   }
 
@@ -68,6 +78,68 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     return tabCloser.close(id);
   }
 
+  function moveTab(id: number, targetId: number, after: boolean) {
+    tabCollection.replace(reorderTab(tabCollection.tabs(), id, targetId, after));
+    renderTabs();
+  }
+
+  function togglePin(id: number) {
+    const tab = tabCollection.tabs().find((candidate) => candidate.id === id);
+    if (!tab) return;
+    tab.pinned = !tab.pinned;
+    if (tab.pinned) tab.preview = false;
+    // Ao desafixar, a aba vai para o começo das não fixadas.
+    const others = tabCollection.tabs().filter((candidate) => candidate !== tab);
+    tabCollection.replace(withPinnedFirst(tab.pinned ? [...others, tab] : [tab, ...others]));
+    renderTabs();
+  }
+
+  function keepTab(id: number) {
+    const tab = tabCollection.tabs().find((candidate) => candidate.id === id);
+    if (!tab?.preview) return;
+    tab.preview = false;
+    renderTabs();
+  }
+
+  async function closeScope(id: number, scope: CloseScope) {
+    for (const target of tabsToClose(tabCollection.tabs(), id, scope, isDirty)) {
+      if (!(await closeTab(target))) return;
+    }
+  }
+
+  async function copy(text: string, what: string) {
+    try {
+      await dependencies.copyText?.(text);
+      dependencies.setStatus?.(`${what} copiado.`, "ok");
+    } catch (error) {
+      dependencies.setStatus?.(String(error), "error");
+    }
+  }
+
+  function menuFor(tab: Tab): ContextMenuEntry[] {
+    const tabs = tabCollection.tabs();
+    const index = tabs.indexOf(tab);
+    const closable = (scope: CloseScope) => tabsToClose(tabs, tab.id, scope, isDirty).length > 0;
+    return [
+      { label: "Fechar", shortcut: "Ctrl+Q", action: () => closeTab(tab.id) },
+      { label: "Fechar outras", disabled: !closable("others"), action: () => closeScope(tab.id, "others") },
+      { label: "Fechar à direita", disabled: index < 0 || !closable("right"), action: () => closeScope(tab.id, "right") },
+      { label: "Fechar salvas", disabled: !closable("saved"), action: () => closeScope(tab.id, "saved") },
+      { label: "Fechar todas", disabled: !closable("all"), action: () => closeScope(tab.id, "all") },
+      "separator",
+      { label: tab.pinned ? "Desafixar" : "Fixar", action: () => togglePin(tab.id) },
+      ...(tab.preview ? [{ label: "Manter aberta", action: () => keepTab(tab.id) }] : []),
+      "separator",
+      { label: "Copiar caminho", disabled: !tab.path || !dependencies.copyText, action: () => copy(tab.path ?? "", "Caminho") },
+      {
+        label: "Copiar caminho relativo",
+        disabled: !tab.workspacePath || !dependencies.copyText,
+        action: () => copy(tab.workspacePath ?? "", "Caminho relativo"),
+      },
+      { label: "Revelar no Explorador", disabled: !tab.workspacePath || !dependencies.reveal, action: () => dependencies.reveal?.(tab) },
+    ];
+  }
+
   tabsView = createTabsView({
     container: dependencies.container,
     document: dependencies.document,
@@ -82,6 +154,12 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     activate: dependencies.activate,
     newTab: () => { newTab(); },
     closeTab,
+    moveTab,
+    togglePin,
+    keepTab,
+    tabMenu: dependencies.showMenu
+      ? (tab, x, y) => dependencies.showMenu?.(menuFor(tab), x, y)
+      : undefined,
   });
 
   function renderCursor() {
@@ -92,5 +170,5 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     dependencies.setCursorText(`Linha ${line.number}, coluna ${head - line.from + 1}`);
   }
 
-  return { tabCollection, activeTab, isDirty, newTab, closeTab, renderTabs, renderCursor };
+  return { tabCollection, activeTab, isDirty, newTab, closeTab, renderTabs, renderCursor, menuFor, togglePin, moveTab };
 }
