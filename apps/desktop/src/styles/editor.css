@@ -673,3 +673,65 @@
   background: color-mix(in srgb, var(--accent) 18%, transparent);
   outline: none;
 }
+
+/* Editor dividido (Ctrl+\): o principal e o painel ao lado nas pontas, o resto depois */
+.editor-area.split > * {
+  order: 5;
+}
+
+.editor-secondary {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.editor-secondary-header {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px var(--space-2);
+  color: var(--muted);
+  font-size: 0.85em;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.editor-secondary-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-secondary-close {
+  padding: 0 4px;
+  color: var(--muted);
+  line-height: 1;
+  background: none;
+  border: 0;
+}
+
+.editor-secondary-close:hover {
+  color: var(--text);
+}
+
+.editor-secondary-host {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: text;
+}
+
+.editor-secondary-host .cm-editor {
+  height: 100%;
+  color: var(--editor-text);
+  background: var(--editor-bg);
+}
+
+/* A aba que está no editor ao lado */
+.tab.in-split > button:first-child {
+  text-decoration: underline dotted var(--muted);
+  text-underline-offset: 4px;
+}

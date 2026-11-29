@@ -40,6 +40,9 @@ export function createIdeShortcuts(actions: IdeShortcutActions): Shortcut[] {
       (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "KeyP", action: actions.commandPalette },
     { label: "Ctrl+,", command: "Configurações", matches: (e) =>
       (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "Comma", action: actions.openSettings },
+    { label: "Ctrl+\\", command: "Dividir editor / fechar divisão", matches: (e) =>
+      (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.code === "Backslash" || e.code === "IntlBackslash" || e.key === "\\"),
+    action: actions.toggleSplitEditor },
     { label: "Ctrl+J", command: "Mostrar/ocultar painel", matches: (e) =>
       (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyJ", action: actions.togglePanel },
     { label: "via paleta de comandos", command: "Maximizar/restaurar painel", matches: () => false, action: actions.togglePanelMaximized },

@@ -69,7 +69,7 @@ function e2eHarnessScript(scenario, width, height, runId) {
           return [];
         case "inspect_ferro_rs":
         case "inspect":
-          return { diagnostics: [], symbols: [{ name: "inicio", kind: "function", data_type: "vazio", offset: 0, line: 1 }] };
+          return { diagnostics: [], symbols: [{ name: "inicio", kind: "function", ty: "vazio", position: { offset: 0, line: 1, column: 1 }, children: [] }] };
         case "export_ferro_rs":
         case "export_rust": {
           const src = (payload && payload.source) || "";
@@ -263,6 +263,34 @@ function e2eHarnessScript(scenario, width, height, runId) {
       check("panel-back-to-bottom", bottom.top >= rect(workbench).bottom - 2, "panel=" + JSON.stringify(bottom));
     }
 
+    // 5c. Editor dividido: Ctrl+\\ abre a outra aba ao lado; clicar nela a ativa sem trocar os lados
+    {
+      const firstTab = document.querySelector("#tabs .file-tab.active");
+      document.getElementById("home-new").click();
+      await sleep(200);
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: String.fromCharCode(92), code: "Backslash", ctrlKey: true, bubbles: true }));
+      await sleep(150);
+      const secondary = document.getElementById("editor-secondary");
+      const main = document.getElementById("editor");
+      check("split-opens", isVisible(secondary) && isVisible(main) && rect(secondary).left >= rect(main).right - 2,
+        "secondary=" + JSON.stringify(rect(secondary)) + " main=" + JSON.stringify(rect(main)));
+      const activeIndex = () => [...document.querySelectorAll("#tabs .file-tab")].findIndex((tab) => tab.classList.contains("active"));
+      const activeBefore = activeIndex();
+      const sideBefore = rect(secondary);
+      const host = secondary.querySelector(".editor-secondary-host");
+      const box = host.getBoundingClientRect();
+      host.dispatchEvent(new MouseEvent("mousedown", { button: 0, clientX: box.left + 40, clientY: box.top + 20, bubbles: true }));
+      await sleep(150);
+      const activeAfter = activeIndex();
+      check("split-click-activates-side", activeBefore !== activeAfter && Math.abs(rect(main).left - sideBefore.left) <= 2,
+        "antes=" + activeBefore + " depois=" + activeAfter + " main=" + JSON.stringify(rect(main)) + " lado=" + JSON.stringify(sideBefore));
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: String.fromCharCode(92), code: "Backslash", ctrlKey: true, bubbles: true }));
+      await sleep(100);
+      check("split-closes", !isVisible(secondary) && isVisible(main));
+      firstTab?.querySelector("button")?.click();
+      await sleep(100);
+    }
+
     // 6. Abrir Ajuda e confirmar menus 100% FERRO
     if (${JSON.stringify(scenario)} === "editor-bridge-verify") {
       document.getElementById("btn-help").click();
@@ -319,7 +347,7 @@ function shotSetupScript(scenario) {
         ];
       }
       if (cmd === "take_pending_files") return [];
-      if (cmd === "inspect_ferro_rs" || cmd === "inspect") return { diagnostics: [], symbols: [{ name: "inicio", kind: "function", data_type: "vazio", offset: 0, line: 1 }] };
+      if (cmd === "inspect_ferro_rs" || cmd === "inspect") return { diagnostics: [], symbols: [{ name: "inicio", kind: "function", ty: "vazio", position: { offset: 0, line: 1, column: 1 }, children: [] }] };
       if (cmd === "export_ferro_rs" || cmd === "export_rust") {
         const src = (payload && payload.source) || "";
         const end = Math.max(1, src.length);
