@@ -14,6 +14,7 @@ import {
   collectWorkspaceFiles,
   flattenWorkspaceEntries,
   groupScreens,
+  screenOfFolder,
   screensContaining,
   workspaceFileKind,
   workspaceFileMarker,
@@ -21,6 +22,7 @@ import {
   workspaceRenameFileName,
   workspaceSourceFileName,
   workspaceSubfolderPath,
+  type ScreenEntry,
   type WorkspaceEntry,
 } from "../workspace-explorer";
 import { workspaceExportStatus } from "../workspace-export-state";
@@ -90,6 +92,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     $<HTMLButtonElement>("workspace-refresh").disabled = !workspaceState || workspaceLoading;
     $<HTMLButtonElement>("workspace-export").disabled = !workspaceState || workspaceLoading || workspaceExportPending;
     $<HTMLButtonElement>("workspace-new-file").disabled = !workspaceState || workspaceLoading;
+    $<HTMLButtonElement>("workspace-new-screen").disabled = !workspaceState || workspaceLoading;
     name.hidden = !workspaceState;
     name.textContent = workspaceState?.name ?? "";
     const titlebarWorkspaceName = document.querySelector<HTMLElement>("#titlebar-workspace-name");
@@ -191,6 +194,23 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       row.className = "workspace-tree-row";
       row.style.paddingInlineStart = `${depth * 16}px`;
       row.append(button);
+      if (entry.kind === "screen" && !entry.folder) {
+        // Tela solta (antes da Emenda 6): oferece pôr os dois arquivos na pasta Nome.tela.
+        const actions = document.createElement("div");
+        actions.className = "workspace-file-actions";
+        const convert = document.createElement("button");
+        convert.type = "button";
+        convert.textContent = "⇲";
+        convert.title = `Pôr a tela ${entry.name} na pasta ${entry.name}.tela`;
+        convert.setAttribute("aria-label", convert.title);
+        convert.dataset.action = "workspace-convert-screen";
+        convert.onclick = (event) => {
+          event.stopPropagation();
+          void convertScreen(entry);
+        };
+        actions.append(convert);
+        row.append(actions);
+      }
       if (entry.kind === "file") {
         const actions = document.createElement("div");
         actions.className = "workspace-file-actions";
@@ -667,6 +687,110 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     }
   }
 
+  /** Pasta onde uma tela nova é criada: a selecionada, mas nunca dentro de outra `Nome.tela`. */
+  function screenTargetFolder(): string {
+    const parts = (selectedWorkspaceFolder ?? "").split("/").filter(Boolean);
+    while (parts.length && screenOfFolder(parts[parts.length - 1])) parts.pop();
+    return parts.join("/");
+  }
+
+  function showScreenCreateError(message: string | null) {
+    const error = $("screen-create-error");
+    error.textContent = message ?? "";
+    error.hidden = !message;
+    $("screen-create-name").setAttribute("aria-invalid", String(Boolean(message)));
+  }
+
+  function openScreenCreateDialog() {
+    if (!workspaceState) {
+      setStatus("Abra ou crie um projeto para adicionar telas.", "error");
+      return;
+    }
+    $<HTMLFormElement>("screen-create-form").reset();
+    showScreenCreateError(null);
+    const folder = screenTargetFolder();
+    $("screen-create-folder").textContent = `Em: ${folder ? `${workspaceState.name}/${folder}` : workspaceState.name}`;
+    $<HTMLDialogElement>("screen-create-dialog").showModal();
+    $("screen-create-name").focus();
+  }
+
+  async function submitScreenCreateDialog(event: SubmitEvent) {
+    event.preventDefault();
+    const workspace = workspaceState;
+    if (!workspace) return;
+    const name = $<HTMLInputElement>("screen-create-name").value.trim();
+    const submit = $<HTMLButtonElement>("screen-create-submit");
+    submit.disabled = true;
+    showScreenCreateError(null);
+    try {
+      const created = await api.createWorkspaceScreen(workspace.id, name, screenTargetFolder() || null);
+      if (workspaceState?.id !== workspace.id) return;
+      $<HTMLDialogElement>("screen-create-dialog").close();
+      await showScreen(created);
+      setStatus(`Tela criada: ${name}`, "ok");
+    } catch (error) {
+      showScreenCreateError(String(error).replace(/^Error: /, ""));
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  /** Mostra a listagem nova e abre a tela no designer. */
+  async function showScreen(result: api.WorkspaceScreenResult) {
+    workspaceState = result.listing;
+    workspaceError = null;
+    selectedWorkspacePath = result.designPath;
+    host.setExplorerVisible(true);
+    renderWorkspaceExplorer();
+    await openWorkspaceFile({ kind: "file", name: result.designPath.split("/").pop() ?? result.designPath, path: result.designPath });
+    host.screenOpened?.();
+  }
+
+  /** Converte uma tela solta para a pasta `Nome.tela`; as abas abertas seguem os arquivos. */
+  async function convertScreen(screen: ScreenEntry) {
+    const workspace = workspaceState;
+    if (!workspace) return;
+    const paths = screen.entries.map((file) => file.path);
+    const openTabs = host.tabs().filter((tab) => paths.some((path) => isOpenIn(tab, workspace.id, path)));
+    const previousActive = host.activeId();
+    for (const path of paths) {
+      const preparation = await prepareWorkspaceRename({
+        tabs: openTabs,
+        sourcePath: path,
+        isDirty: host.isDirty,
+        confirmSave: () => ask(`A tela ${screen.name} tem alterações não salvas. Salvar antes de mover os arquivos?`, {
+          title: "Pôr a tela na pasta",
+          kind: "warning",
+          okLabel: "Salvar e mover",
+          cancelLabel: "Cancelar",
+        }),
+        saveTab,
+      });
+      host.activate(previousActive);
+      if (preparation === "cancelled") return;
+      if (preparation === "save-failed") {
+        setStatus("Não foi possível salvar. A tela não foi movida.", "error");
+        return;
+      }
+    }
+    try {
+      const converted = await api.convertWorkspaceScreen(workspace.id, screen.design.path);
+      if (workspaceState?.id !== workspace.id) return;
+      for (const move of converted.moved) {
+        for (const oldPath of applyWorkspaceRenameToTabs(openTabs, move.from, move.to)) {
+          host.recentFiles.rename(oldPath, move.to.path);
+        }
+      }
+      host.renderTabs();
+      workspaceState = converted.listing;
+      selectedWorkspacePath = converted.designPath;
+      renderWorkspaceExplorer();
+      setStatus(`Tela ${screen.name} agora está na pasta ${screen.name}.tela`, "ok");
+    } catch (error) {
+      setStatus(String(error).replace(/^Error: /, ""), "error");
+    }
+  }
+
   function openWorkspaceCreateDialog() {
     if (!workspaceState) return;
     const dialog = $<HTMLDialogElement>("workspace-create-dialog");
@@ -862,6 +986,9 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     if (workspaceExportPending) event.preventDefault();
   });
   $("workspace-new-file").onclick = openWorkspaceCreateDialog;
+  $("workspace-new-screen").onclick = openScreenCreateDialog;
+  $("screen-create-form").addEventListener("submit", (event) => void submitScreenCreateDialog(event as SubmitEvent));
+  $<HTMLButtonElement>("screen-create-cancel").onclick = () => $<HTMLDialogElement>("screen-create-dialog").close();
   $("workspace-create-form").addEventListener("submit", (event) => void submitWorkspaceCreateDialog(event as SubmitEvent));
   $("workspace-create-dialog").addEventListener("cancel", (event) => {
     if (workspaceFileCreationPending) event.preventDefault();
@@ -945,6 +1072,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     restore: restoreWorkspaceOnStartup,
     openFolder: openWorkspaceFolder,
     toggleExplorer,
+    /** Diálogo *Nova tela* (ADR 0018, Emenda 6). */
+    newScreen: openScreenCreateDialog,
     /** Abre o diálogo "Novo projeto desktop" já com um projeto de exemplo. */
     newDesktopProject(example: { id: string; name: string }) {
       openDesktopProjectDialog(example);

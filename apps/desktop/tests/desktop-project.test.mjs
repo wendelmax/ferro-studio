@@ -56,3 +56,25 @@ test("projetos de exemplo abrem o mesmo diálogo, com o nome já preenchido", ()
   assert.match(source, /\(id, name\) => workspaceExplorer\.newDesktopProject\(\{ id, name \}\)/);
   assert.match(tauri, /desktop_example_projects,/);
 });
+
+test("nova tela: diálogo, botão no Explorador, paleta e comando do Tauri", () => {
+  const dialog = html.match(/<dialog id="screen-create-dialog"[\s\S]*?<\/dialog>/)?.[0] ?? "";
+  assert.match(dialog, /id="screen-create-name" type="text" required/);
+  assert.match(html, /id="workspace-new-screen" title="Nova tela/);
+  assert.match(api, /invoke<WorkspaceScreenResult>\("workspace_create_screen", \{ workspaceId, name, folder \}\)/);
+  assert.match(api, /invoke<WorkspaceScreenResult>\("workspace_convert_screen", \{ workspaceId, designPath \}\)/);
+  assert.match(tauri, /workspace::workspace_create_screen,/);
+  assert.match(tauri, /workspace::workspace_convert_screen,/);
+  const calls = [];
+  const shortcut = createIdeShortcuts(new Proxy({}, { get: (_, name) => () => calls.push(name) }))
+    .find((item) => item.command === "Nova tela");
+  shortcut.action();
+  assert.deepEqual(calls, ["newScreen"]);
+  const source = ideSource();
+  assert.match(source, /\$\("workspace-new-screen"\)\.onclick = openScreenCreateDialog;/);
+  // Tela nova nunca fica dentro de outra pasta Nome.tela.
+  assert.match(source, /while \(parts\.length && screenOfFolder\(parts\[parts\.length - 1\]\)\) parts\.pop\(\);/);
+  // Só a tela solta ganha o botão de converter, e as abas seguem os arquivos.
+  assert.match(source, /if \(entry\.kind === "screen" && !entry\.folder\) \{/);
+  assert.match(source, /applyWorkspaceRenameToTabs\(openTabs, move\.from, move\.to\)/);
+});

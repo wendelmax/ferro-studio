@@ -417,6 +417,18 @@ export const createWorkspaceFile = (workspaceId: string, fileName: string, folde
     fileName,
     folder: folder || null,
   });
+/** Tela criada ou convertida (ADR 0018, Emenda 6); `moved` diz que arquivos mudaram de lugar. */
+export interface WorkspaceScreenResult {
+  listing: WorkspaceListing;
+  designPath: string;
+  moved: { from: string; to: { path: string; relativePath: string } }[];
+}
+/** *Nova tela*: cria `Nome.tela/` com o `.design` e o `.fer` na pasta `folder`. */
+export const createWorkspaceScreen = (workspaceId: string, name: string, folder: string | null) =>
+  invoke<WorkspaceScreenResult>("workspace_create_screen", { workspaceId, name, folder });
+/** Põe uma tela solta na pasta `Nome.tela`. */
+export const convertWorkspaceScreen = (workspaceId: string, designPath: string) =>
+  invoke<WorkspaceScreenResult>("workspace_convert_screen", { workspaceId, designPath });
 export const renameWorkspaceFile = (workspaceId: string, relativePath: string, newName: string) =>
   invoke<WorkspaceRenameResult>("workspace_rename_file", { workspaceId, relativePath, newName });
 export const deleteWorkspaceFile = (workspaceId: string, relativePath: string) =>
