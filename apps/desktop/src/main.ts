@@ -458,11 +458,13 @@ guidanceLevel.onchange = () => {
   if (guidanceLevel.value === "complete" || guidanceLevel.value === "reduced" || guidanceLevel.value === "off") {
     contextualGuidance.setLevel(guidanceLevel.value);
     workspaceExplorer.render();
+    exerciseWorkbench?.renderTests();
   }
 };
 $("settings-guidance-reset").addEventListener("click", () => {
   contextualGuidance.restore();
   workspaceExplorer.render();
+  exerciseWorkbench?.renderTests();
 });
 
 designer = mountDesignerShell({
@@ -863,6 +865,7 @@ exerciseWorkbench = createExerciseWorkbenchShell({
   runPending: () => runState.ferroRunPending,
   tabName,
   runCargoTests,
+  contextualHelpLevel: () => contextualGuidance.level(),
 });
 async function openCatalogExample(fileName: string) {
   const examples = await api.listFerroExamples();

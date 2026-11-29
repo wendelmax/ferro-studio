@@ -7,6 +7,7 @@ import { cargoTestPanelState, cargoTestStatus, exerciseTestPanelState, exerciseT
 import { createTestsPanelController } from "../run/tests-panel";
 import type { SourceLanguage } from "../document-language";
 import { $ } from "../dom";
+import type { ContextualHelpLevel } from "../contextual-guidance";
 
 export interface ExerciseWorkbenchDependencies {
   tabs: () => Tab[];
@@ -25,6 +26,7 @@ export interface ExerciseWorkbenchDependencies {
   runPending: () => boolean;
   tabName: (tab: Tab) => string;
   runCargoTests: () => Promise<void>;
+  contextualHelpLevel?: () => ContextualHelpLevel;
 }
 
 /** Compõe abertura, avaliação e painel de testes dos exercícios da IDE. */
@@ -57,6 +59,7 @@ export function createExerciseWorkbenchShell(dependencies: ExerciseWorkbenchDepe
     exerciseTestStatus,
     isCurrentExerciseTestRequest,
     runCargoTests: dependencies.runCargoTests,
+    contextualHelpLevel: dependencies.contextualHelpLevel,
     view: {
       clearResults: () => $<HTMLUListElement>("tests-results").replaceChildren(),
       setTitle: (title) => { $("tests-title").textContent = title; },
@@ -73,11 +76,23 @@ export function createExerciseWorkbenchShell(dependencies: ExerciseWorkbenchDepe
         $<HTMLUListElement>("tests-results").append(item);
       },
       setResultsHidden: (hidden) => { $<HTMLUListElement>("tests-results").hidden = hidden; },
+      setEmptyGuidance: (level, visible) => {
+        const guidance = $<HTMLElement>("tests-empty-guidance");
+        const copy = $("tests-empty-guidance-copy");
+        const browse = $<HTMLButtonElement>("tests-guidance-browse");
+        const show = visible && level !== "off";
+        guidance.hidden = !show;
+        copy.textContent = level === "complete"
+          ? "Exercícios .licao incluem casos para conferir sua solução."
+          : "Abra um exercício .licao para ver casos de teste.";
+        browse.hidden = level !== "complete";
+      },
     },
   });
 
   testsPanel.render();
   $("home-exercises").onclick = exercises.browse;
+  $("tests-guidance-browse").onclick = exercises.browse;
   $("tests-run").onclick = () => { void testsPanel.runExerciseTests(); };
 
   function gradeActiveExercise() {

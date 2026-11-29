@@ -26,8 +26,10 @@
 
 ## Fases seguintes
 
-- **Fase 2:** rever estados vazios de Início, Aprender, Testes e Depuração; criar
-  um walkthrough opcional e retomável, sem modal obrigatório.
+- **Fase 2:** issue #346 explica o estado vazio de Testes por nível de ajuda.
+  A `main` atual já oferece Começar e Aprender na aba inicial; não duplicar esse
+  onboarding com outro walkthrough. Revisar lacunas específicas remanescentes
+  nos estados vazios de Depuração.
 - **Fase 3:** catálogo de apresentações didáticas de diagnóstico, mantendo
   mensagem original/código e localização no editor.
 - **Fase 4:** regras locais de supressão por recurso com limiares simples,
