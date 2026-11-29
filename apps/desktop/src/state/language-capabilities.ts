@@ -68,7 +68,7 @@ export function deriveLanguageControls(
     return [id, { disabled: runtimeUnavailable || stateDisabled, title, description: unavailableReason }];
   }));
   const exportControl = screen
-    ? { disabled: state.busy, title: "Telas ainda não viram executável: o menu exporta a tela como projeto Rust (Cargo) com a interface em Slint" }
+    ? { disabled: state.busy, title: "Gerar o app do projeto, com as telas (Ctrl+Shift+B); ▾ para release e exportar para Rust com Slint" }
     : ferro
       ? { disabled: state.busy, title: "Gerar o executável do programa (Ctrl+Shift+B); ▾ para release e exportar para Rust" }
       : rustFile

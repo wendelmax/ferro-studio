@@ -239,14 +239,57 @@ fn write_executable(path: &Path, bytes: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-fn packaged(executor: &Path, name: &str, source: &str) -> Result<Vec<u8>, String> {
-    let executor =
-        fs::read(executor).map_err(|error| format!("Não foi possível ler o executor: {error}"))?;
+/// O que vai dentro do app: o programa de console ou o projeto com janelas.
+struct AppSource {
+    package: ferro_executor::Package,
+    stem: String,
+    window: bool,
+}
+
+/// Num projeto com `.ferproj`, o app é o projeto inteiro (telas, código e
+/// recursos); fora dele, o programa de console da aba.
+fn app_source(
+    session: &WorkspaceSession,
+    location: &ProgramLocation,
+    name: &str,
+    source: &str,
+) -> Result<AppSource, String> {
+    if let Some(id) = &location.workspace_id {
+        let root = session.root(id)?;
+        let has_manifest = fs::read_dir(&root).is_ok_and(|entries| {
+            entries.flatten().any(|entry| {
+                entry
+                    .path()
+                    .extension()
+                    .is_some_and(|extension| extension.eq_ignore_ascii_case("ferproj"))
+            })
+        });
+        if has_manifest {
+            let project = ferro_executor::janela::load_project(&root)?;
+            ferro_executor::janela::check_project(&root)?;
+            return Ok(AppSource {
+                package: ferro_executor::janela::project_package(&root)?,
+                stem: executable_stem(&project.name),
+                window: true,
+            });
+        }
+    }
+    ferro_executor::check_packageable(name, source)?;
     let program = EmbeddedProgram {
         name: name.rsplit(['/', '\\']).next().unwrap_or(name).to_string(),
         source: source.to_string(),
     };
-    Ok(ferro_executor::embed(&executor, &program))
+    Ok(AppSource {
+        package: ferro_executor::Package::program(&program),
+        stem: executable_stem(name),
+        window: false,
+    })
+}
+
+fn packaged(executor: &Path, app: &AppSource) -> Result<Vec<u8>, String> {
+    let executor =
+        fs::read(executor).map_err(|error| format!("Não foi possível ler o executor: {error}"))?;
+    Ok(ferro_executor::embed_package(&executor, &app.package))
 }
 
 fn missing_executor(target: &Target) -> String {
@@ -275,11 +318,12 @@ pub async fn build_executable(
 ) -> Result<Option<BuiltExecutable>, String> {
     let session = session.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        ferro_executor::check_packageable(&name, &source)?;
+        let location = location.unwrap_or_default();
+        let source = app_source(&session, &location, &name, &source)?;
         let target =
             host_target().ok_or_else(|| "Este sistema ainda não gera executáveis.".to_string())?;
         let executor = find_executor(&app, target).ok_or_else(|| missing_executor(target))?;
-        let Some(folder) = output_base(&app, &session, &location.unwrap_or_default())? else {
+        let Some(folder) = output_base(&app, &session, &location)? else {
             return Ok(None);
         };
         fs::create_dir_all(&folder).map_err(|error| {
@@ -288,8 +332,8 @@ pub async fn build_executable(
                 folder.display()
             )
         })?;
-        let path = folder.join(target.executable_name(&executable_stem(&name)));
-        write_executable(&path, &packaged(&executor, &name, &source)?)?;
+        let path = folder.join(target.executable_name(&source.stem));
+        write_executable(&path, &packaged(&executor, &source)?)?;
         Ok(Some(BuiltExecutable {
             path: path.to_string_lossy().into_owned(),
             folder: folder.to_string_lossy().into_owned(),
@@ -300,22 +344,29 @@ pub async fn build_executable(
     .map_err(|error| format!("Não foi possível gerar o executável: {error}"))?
 }
 
-fn readme(title: &str, stem: &str, target: &Target) -> String {
-    let how = match target.os {
-        "windows" => format!(
-            "Dê dois cliques em {stem}.exe, ou rode no Prompt de Comando:\r\n    {stem}.exe"
+fn readme(title: &str, stem: &str, target: &Target, window: bool) -> String {
+    let how = match (target.os, window) {
+        ("windows", true) => format!("Dê dois cliques em {stem}.exe."),
+        ("windows", false) => {
+            format!("Dê dois cliques em {stem}.exe, ou rode no Prompt de Comando:\n    {stem}.exe")
+        }
+        ("apple", _) => format!(
+            "{}\n\nNa primeira vez, se o macOS bloquear o programa, clique nele com o botão direito e escolha Abrir.",
+            if window {
+                format!("Dê dois cliques em {stem}.")
+            } else {
+                format!("Abra o Terminal nesta pasta e rode:\n    ./{stem}")
+            }
         ),
-        "apple" => format!(
-            "Abra o Terminal nesta pasta e rode:\n    ./{stem}\n\nNa primeira vez, se o macOS bloquear o programa, clique nele com o botão direito e escolha Abrir."
-        ),
-        _ => format!("Abra o terminal nesta pasta e rode:\n    ./{stem}"),
+        (_, true) => format!("Dê dois cliques em {stem} (ou rode ./{stem} no terminal)."),
+        (_, false) => format!("Abra o terminal nesta pasta e rode:\n    ./{stem}"),
     };
     let text = format!(
-        "{title}\n\nFeito com o Ferro Studio para {}.\n\nComo executar\n-------------\n{how}\n",
+        "{title}\n\nFeito com o Ferro Studio para {}.\n\nComo executar\n-------------\n{how}\n\nCréditos\n--------\nInterface feita com Slint (https://slint.dev).\n",
         target.label
     );
     if target.is_windows() {
-        text.replace("\r\n", "\n").replace('\n', "\r\n")
+        text.replace('\n', "\r\n")
     } else {
         text
     }
@@ -365,17 +416,18 @@ pub async fn release_program(
         if targets.is_empty() {
             return Err("Escolha ao menos um sistema.".into());
         }
-        ferro_executor::check_packageable(&name, &source)?;
+        let location = location.unwrap_or_default();
+        let source = app_source(&session, &location, &name, &source)?;
         let mut chosen = Vec::new();
         for id in &targets {
             let target = find_target(id)?;
             let executor = find_executor(&app, target).ok_or_else(|| missing_executor(target))?;
             chosen.push((target, executor));
         }
-        let Some(base) = output_base(&app, &session, &location.unwrap_or_default())? else {
+        let Some(base) = output_base(&app, &session, &location)? else {
             return Ok(None);
         };
-        let stem = executable_stem(&name);
+        let stem = source.stem.clone();
         let release = format!("{stem}-{version}");
         let folder = base.join(&release);
         if folder.exists() {
@@ -393,7 +445,7 @@ pub async fn release_program(
         let title = format!("{stem} {version}");
         let mut archives = Vec::new();
         for (target, executor) in chosen {
-            let bytes = packaged(&executor, &name, &source)?;
+            let bytes = packaged(&executor, &source)?;
             let executable = target.executable_name(&stem);
             let target_folder = folder.join(target.id);
             fs::create_dir_all(&target_folder).map_err(|error| {
@@ -411,7 +463,7 @@ pub async fn release_program(
                     (executable, bytes, true),
                     (
                         "LEIA-ME.txt".into(),
-                        readme(&title, &stem, target).into_bytes(),
+                        readme(&title, &stem, target, source.window).into_bytes(),
                         false,
                     ),
                 ],
@@ -548,7 +600,7 @@ mod tests {
                 ("calc".into(), b"binario".to_vec(), true),
                 (
                     "LEIA-ME.txt".into(),
-                    readme("calc 1.0.0", "calc", target).into_bytes(),
+                    readme("calc 1.0.0", "calc", target, false).into_bytes(),
                     false,
                 ),
             ],

@@ -130,8 +130,8 @@ export function isPaletteCommandAvailable(command: string, context: PaletteConte
   const idle = !context.runActive && !context.ferroRunPending;
   if (context.screen) {
     if (command === "Executar" || command === "Exportar para Rust (Cargo)") return idle;
-    // Telas ainda não viram executável de console.
-    if (command === "Gerar executável" || command === "Lançar release") return false;
+    // Uma tela vira o app do projeto: Gerar executável e Lançar release valem.
+    if (command === "Gerar executável" || command === "Lançar release") return idle;
     if (DEBUG_COMMANDS.has(command)) return command === "Interromper" && context.runActive;
   }
   if (command === "Executar como Rust") return hasTab && context.canRunAsRust && idle && !context.screen;

@@ -50,8 +50,8 @@ export function compileMenuEntries(
   actions: { build: () => unknown; release: () => unknown; exportCargo: () => unknown },
 ): ContextMenuEntry[] {
   const program = kind === "program" && !busy;
-  // Numa tela, o menu diz por que só a exportação para Rust vale.
-  const why = kind === "screen" ? " (telas ainda não; só console)" : "";
+  // Uma tela solta (fora de um projeto) não vira app: o menu diz por quê.
+  const why = kind === "screen" ? " (abra a pasta do projeto da tela)" : "";
   return [
     { label: `Gerar executável${why}`, shortcut: "Ctrl+Shift+B", action: actions.build, disabled: !program },
     { label: `Lançar release…${why}`, action: actions.release, disabled: !program },
@@ -67,6 +67,8 @@ export interface BuildActionsDependencies {
   activeTab: () => Tab | undefined;
   currentSource: () => string;
   kind: (tab: Tab | undefined) => CompileKind;
+  /** Há arquivos não salvos no projeto da aba: o app leva os arquivos do disco. */
+  unsavedInProject: (tab: Tab) => boolean;
   busy: () => boolean;
   exportCargo: () => Promise<void>;
   showMenu: (entries: ContextMenuEntry[], x: number, y: number, label: string) => void;
@@ -114,10 +116,14 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     const kind = dependencies.kind(tab);
     if (!tab || kind === "none") return;
     if (kind === "screen") {
-      dependencies.setStatus("Telas ainda não viram executável: use Compilar ▾ → Exportar para Rust (Cargo).", "error");
+      dependencies.setStatus("Para virar app, a tela precisa estar num projeto: abra a pasta do projeto (Abrir Projeto).", "error");
       return;
     }
     if (working || dependencies.busy()) return;
+    if (dependencies.unsavedInProject(tab)) {
+      dependencies.setStatus("Salve os arquivos do projeto antes de gerar o app (Ctrl+S).", "error");
+      return;
+    }
     working = true;
     dependencies.setStatus("Gerando o executável…");
     try {
@@ -143,6 +149,10 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
   async function openRelease() {
     const tab = dependencies.activeTab();
     if (!tab || dependencies.kind(tab) !== "program" || working) return;
+    if (dependencies.unsavedInProject(tab)) {
+      dependencies.setStatus("Salve os arquivos do projeto antes de lançar a release (Ctrl+S).", "error");
+      return;
+    }
     dom.releaseError.hidden = true;
     dom.releaseSubmit.disabled = true;
     dom.releaseTargets.querySelectorAll("label, p").forEach((node) => node.remove());

@@ -77,7 +77,7 @@ const WIDGETS: &[&str] = &[
 
 /// Texto de menu sem o `_` da tecla de acesso (`_Arquivo` → `Arquivo`; `__`
 /// é um sublinhado).
-fn without_access_key(raw: &str) -> String {
+pub fn without_access_key(raw: &str) -> String {
     let mut out = String::new();
     let mut chars = raw.chars().peekable();
     let mut used = false;

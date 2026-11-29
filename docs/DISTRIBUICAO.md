@@ -11,8 +11,11 @@ Os instaladores do **Ferro Studio** são gerados pelo workflow
 | macOS (Apple Silicon ARM64 e Intel x86_64) | `.dmg` e `.app` |
 
 Todos os instaladores também levam, em `executores/` nos recursos, o
-`ferro-executor` dos seis sistemas (Windows, Linux e macOS, em x64 e ARM64;
-Linux com musl, estático). Com eles a IDE gera executáveis e releases de
+`ferro-executor` dos seis sistemas (Windows, Linux e macOS, em x64 e ARM64).
+O executor tem a VM e o Slint: um programa de console roda no terminal (no
+Linux depende só da libc, porque as bibliotecas gráficas só são carregadas ao
+abrir uma janela) e um projeto com `.ferproj` abre as telas. No Linux, ele é
+compilado no Ubuntu 22.04 (glibc 2.35). Com eles a IDE gera executáveis e releases de
 programas `.fer` para qualquer sistema, sem Rust instalado (Compilar ▾ →
 Gerar executável / Lançar release). O job `executores` do workflow de release
 compila os seis e os entrega aos jobs dos instaladores. Executáveis gerados
