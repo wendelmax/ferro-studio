@@ -468,6 +468,20 @@
       </form>
     </dialog>
 
+    <dialog id="screen-rename-dialog" aria-labelledby="screen-rename-title" aria-describedby="screen-rename-description">
+      <h2 id="screen-rename-title">Renomear tela</h2>
+      <p id="screen-rename-description">Troca o nome da pasta, dos dois arquivos, da janela no código, dos <code>Telas.abrir</code> das outras telas e da janela inicial do projeto.</p>
+      <form id="screen-rename-form">
+        <label for="screen-rename-name">Novo nome</label>
+        <input id="screen-rename-name" type="text" required maxlength="64" autocomplete="off" spellcheck="false" aria-describedby="screen-rename-error" />
+        <p id="screen-rename-error" role="status" aria-live="polite" hidden></p>
+        <div class="dialog-actions">
+          <button id="screen-rename-submit" type="submit">Renomear</button>
+          <button id="screen-rename-cancel" type="button">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="desktop-project-dialog" aria-labelledby="desktop-project-title" aria-describedby="desktop-project-description">
       <h2 id="desktop-project-title">Novo projeto</h2>
       <p id="desktop-project-description">Cria uma pasta para o projeto e abre no Explorador. Depois de dar o nome, escolha onde a pasta será criada.</p>

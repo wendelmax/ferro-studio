@@ -316,6 +316,11 @@ const workspaceFilesShell = createWorkspaceFilesShell({
   workspace: {
     activeId: tabCollection.activeId,
     homeId,
+    reloadTab: (tab, text) => {
+      tab.saved = text;
+      if (activeTab() === tab) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+      else tab.state = EditorState.create({ doc: text, extensions: extensions(tab.language) });
+    },
     openWorkspaceSource: (source, path, workspaceFile) =>
       newTab(source, path, undefined, undefined, undefined, undefined, workspaceFile),
     openExercise,

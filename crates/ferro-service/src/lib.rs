@@ -43,6 +43,9 @@ pub use ferro_exercises::{
     check_ferro_exercise, check_imported_ferro_exercise, evaluate_ferro_exercise, ferro_exercises,
     inspect_ferro_exercise, parse_ferro_exercise_json,
 };
+/// Troca o nome de uma tela no código: o tipo da janela e `Telas.abrir`
+/// (ADR 0018, Emenda 6).
+pub use ferro_frontend::rename_screen as rename_screen_in_code;
 pub use ferro_run::{
     FerroRustRunPhase, FerroRustRunResult, FerroRustRuntimeLimitReason,
     RustSourceCompileDiagnostic, RustSourceLimitReason, RustSourceRunPhase, RustSourceRunResult,

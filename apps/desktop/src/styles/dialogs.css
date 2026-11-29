@@ -107,6 +107,7 @@ dialog h2 {
 #workspace-create-dialog,
 #workspace-rename-dialog,
 #screen-create-dialog,
+#screen-rename-dialog,
 #desktop-project-dialog {
   width: min(360px, calc(100% - 24px));
 }
@@ -114,6 +115,7 @@ dialog h2 {
 #workspace-create-form,
 #workspace-rename-form,
 #screen-create-form,
+#screen-rename-form,
 #desktop-project-form {
   display: grid;
   gap: var(--space-2);
@@ -167,6 +169,7 @@ dialog h2 {
 #workspace-create-error,
 #workspace-rename-error,
 #screen-create-error,
+#screen-rename-error,
 #desktop-project-error {
   margin: 0;
   color: var(--error);

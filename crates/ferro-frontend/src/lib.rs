@@ -76,6 +76,38 @@ pub fn screen_opens(source: &str) -> Vec<(String, Option<String>)> {
     opens
 }
 
+/// Troca o nome de uma tela no código (ADR 0018, Emenda 6): o tipo da janela
+/// (`tela: Antiga`) e o nome em `Telas.abrir("Antiga", ...)`. Campos
+/// (`t.Antiga`), comentários e outras cadeias ficam como estão.
+pub fn rename_screen(source: &str, old: &str, new: &str) -> String {
+    use lexer::Kind;
+    let (tokens, _) = lexer::lex(source);
+    let mut edits: Vec<(ferro_hir::Span, String)> = Vec::new();
+    for (index, token) in tokens.iter().enumerate() {
+        let after_dot = index > 0 && tokens[index - 1].kind == Kind::Dot;
+        match &token.kind {
+            Kind::Ident(name) if name == old && !after_dot => {
+                edits.push((token.span, new.to_owned()));
+            }
+            Kind::String { decoded, .. } if decoded == old && index >= 4 => {
+                let opens = matches!(&tokens[index - 4].kind, Kind::Ident(m) if m == "Telas")
+                    && tokens[index - 3].kind == Kind::Dot
+                    && matches!(&tokens[index - 2].kind, Kind::Ident(n) if n == "abrir")
+                    && tokens[index - 1].kind == Kind::LParen;
+                if opens {
+                    edits.push((token.span, format!("\"{new}\"")));
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut out = source.to_owned();
+    for (span, text) in edits.into_iter().rev() {
+        out.replace_range(span.start as usize..span.end as usize, &text);
+    }
+    out
+}
+
 pub use lower::{
     ExternalField, ExternalRecord, ExternalType, LowerOptions, lower, lower_with,
     lower_with_warnings,

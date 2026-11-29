@@ -78,3 +78,15 @@ test("nova tela: diálogo, botão no Explorador, paleta e comando do Tauri", () 
   assert.match(source, /if \(entry\.kind === "screen" && !entry\.folder\) \{/);
   assert.match(source, /applyWorkspaceRenameToTabs\(openTabs, move\.from, move\.to\)/);
 });
+
+test("renomear tela: botão em cada nó de tela, salva antes e recarrega as abas", () => {
+  assert.match(html, /<dialog id="screen-rename-dialog"[\s\S]*id="screen-rename-name"[\s\S]*<\/dialog>/);
+  assert.match(api, /invoke<WorkspaceScreenResult & \{ changed: string\[\] \}>\("workspace_rename_screen", \{ workspaceId, designPath, newName \}\)/);
+  assert.match(tauri, /workspace::workspace_rename_screen,/);
+  const source = ideSource();
+  assert.match(source, /rename\.dataset\.action = "workspace-rename-screen";/);
+  const submit = source.match(/async function submitScreenRenameDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  assert.match(submit, /await saveOpenFiles\(workspace\.id, affected,/);
+  assert.match(submit, /applyWorkspaceRenameToTabs\(tabs, move\.from, move\.to\)/);
+  assert.match(submit, /host\.reloadTab\(tab, file\.source\);/);
+});

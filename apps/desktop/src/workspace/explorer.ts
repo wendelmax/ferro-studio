@@ -26,6 +26,7 @@ import {
   type WorkspaceEntry,
 } from "../workspace-explorer";
 import { workspaceExportStatus } from "../workspace-export-state";
+import { projectFolderOf } from "../designer/screen-files";
 
 type WorkspaceFile = Extract<WorkspaceEntry, { kind: "file" }>;
 
@@ -41,6 +42,8 @@ export interface WorkspaceExplorerHost {
   openWorkspaceSource(source: string, path: string, workspaceFile: WorkspaceFileRef): Tab;
   openExercise(document: ExerciseDocument, workspaceExercise: WorkspaceFileRef & { exercise: true }): void;
   isDirty(tab: Tab): boolean;
+  /** Troca o texto de uma aba pelo que está no disco, sem marcar alteração. */
+  reloadTab(tab: Tab, text: string): void;
   save(): Promise<boolean>;
   renderTabs(): void;
   setExplorerVisible(visible: boolean): void;
@@ -194,9 +197,25 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       row.className = "workspace-tree-row";
       row.style.paddingInlineStart = `${depth * 16}px`;
       row.append(button);
+      if (entry.kind === "screen") {
+        const actions = document.createElement("div");
+        actions.className = "workspace-file-actions";
+        const rename = document.createElement("button");
+        rename.type = "button";
+        rename.textContent = "✎";
+        rename.title = `Renomear a tela ${entry.name}`;
+        rename.setAttribute("aria-label", rename.title);
+        rename.dataset.action = "workspace-rename-screen";
+        rename.onclick = (event) => {
+          event.stopPropagation();
+          openScreenRenameDialog(entry);
+        };
+        actions.append(rename);
+        row.append(actions);
+      }
       if (entry.kind === "screen" && !entry.folder) {
         // Tela solta (antes da Emenda 6): oferece pôr os dois arquivos na pasta Nome.tela.
-        const actions = document.createElement("div");
+        const actions = row.querySelector<HTMLDivElement>(".workspace-file-actions") ?? document.createElement("div");
         actions.className = "workspace-file-actions";
         const convert = document.createElement("button");
         convert.type = "button";
@@ -746,6 +765,98 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     host.screenOpened?.();
   }
 
+  let screenRenameTarget: ScreenEntry | null = null;
+
+  function showScreenRenameError(message: string | null) {
+    const error = $("screen-rename-error");
+    error.textContent = message ?? "";
+    error.hidden = !message;
+    $("screen-rename-name").setAttribute("aria-invalid", String(Boolean(message)));
+  }
+
+  function openScreenRenameDialog(screen: ScreenEntry) {
+    screenRenameTarget = screen;
+    $<HTMLFormElement>("screen-rename-form").reset();
+    showScreenRenameError(null);
+    const input = $<HTMLInputElement>("screen-rename-name");
+    input.value = screen.name;
+    $<HTMLDialogElement>("screen-rename-dialog").showModal();
+    input.select();
+  }
+
+  /** Salva as abas alteradas destes arquivos; falso se o usuário cancelar ou a gravação falhar. */
+  async function saveOpenFiles(workspaceId: string, paths: readonly string[], question: string, title: string): Promise<boolean> {
+    const openTabs = host.tabs().filter((tab) => paths.some((path) => isOpenIn(tab, workspaceId, path)));
+    const previousActive = host.activeId();
+    let asked = false;
+    for (const path of paths) {
+      const preparation = await prepareWorkspaceRename({
+        tabs: openTabs,
+        sourcePath: path,
+        isDirty: host.isDirty,
+        confirmSave: async () => asked || (asked = await ask(question, { title, kind: "warning", okLabel: "Salvar e continuar", cancelLabel: "Cancelar" })),
+        saveTab,
+      });
+      host.activate(previousActive);
+      if (preparation === "cancelled") return false;
+      if (preparation === "save-failed") {
+        setStatus("Não foi possível salvar. Nada foi alterado.", "error");
+        return false;
+      }
+    }
+    return true;
+  }
+
+  async function submitScreenRenameDialog(event: SubmitEvent) {
+    event.preventDefault();
+    const workspace = workspaceState;
+    const screen = screenRenameTarget;
+    if (!workspace || !screen) return;
+    const newName = $<HTMLInputElement>("screen-rename-name").value.trim();
+    if (newName === screen.name) {
+      $<HTMLDialogElement>("screen-rename-dialog").close();
+      return;
+    }
+    // O nome também muda no código das outras telas e no .ferproj: tudo salvo antes.
+    const projectFiles = collectWorkspaceFiles(workspace.entries)
+      .map((file) => file.path)
+      .filter((path) => projectFolderOf(path) === projectFolderOf(screen.design.path));
+    const affected = [...new Set([...screen.entries.map((file) => file.path), ...projectFiles])];
+    const ready = await saveOpenFiles(workspace.id, affected, `Há arquivos do projeto com alterações não salvas. Salvar antes de renomear a tela ${screen.name}?`, "Renomear tela");
+    if (!ready) return;
+    const submit = $<HTMLButtonElement>("screen-rename-submit");
+    submit.disabled = true;
+    showScreenRenameError(null);
+    try {
+      const renamed = await api.renameWorkspaceScreen(workspace.id, screen.design.path, newName);
+      if (workspaceState?.id !== workspace.id) return;
+      const tabs = host.tabs().filter((tab) => tab.workspaceId === workspace.id);
+      for (const move of renamed.moved) {
+        for (const oldPath of applyWorkspaceRenameToTabs(tabs, move.from, move.to)) {
+          host.recentFiles.rename(oldPath, move.to.path);
+        }
+      }
+      // A janela renomeada e o código das outras telas mudaram no disco: as abas abertas recarregam.
+      const reload = [...renamed.moved.map((move) => move.to.relativePath), ...renamed.changed];
+      for (const tab of tabs) {
+        if (!tab.workspacePath || !reload.includes(tab.workspacePath)) continue;
+        const file = await api.readWorkspaceFile(workspace.id, tab.workspacePath);
+        host.reloadTab(tab, file.source);
+      }
+      host.renderTabs();
+      $<HTMLDialogElement>("screen-rename-dialog").close();
+      screenRenameTarget = null;
+      workspaceState = renamed.listing;
+      selectedWorkspacePath = renamed.designPath;
+      renderWorkspaceExplorer();
+      setStatus(`Tela renomeada: ${screen.name} → ${newName}`, "ok");
+    } catch (error) {
+      showScreenRenameError(String(error).replace(/^Error: /, ""));
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
   /** Converte uma tela solta para a pasta `Nome.tela`; as abas abertas seguem os arquivos. */
   async function convertScreen(screen: ScreenEntry) {
     const workspace = workspaceState;
@@ -987,6 +1098,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   });
   $("workspace-new-file").onclick = openWorkspaceCreateDialog;
   $("workspace-new-screen").onclick = openScreenCreateDialog;
+  $("screen-rename-form").addEventListener("submit", (event) => void submitScreenRenameDialog(event as SubmitEvent));
+  $<HTMLButtonElement>("screen-rename-cancel").onclick = () => $<HTMLDialogElement>("screen-rename-dialog").close();
   $("screen-create-form").addEventListener("submit", (event) => void submitScreenCreateDialog(event as SubmitEvent));
   $<HTMLButtonElement>("screen-create-cancel").onclick = () => $<HTMLDialogElement>("screen-create-dialog").close();
   $("workspace-create-form").addEventListener("submit", (event) => void submitWorkspaceCreateDialog(event as SubmitEvent));
