@@ -5,7 +5,7 @@
  * O texto do irmão vem da aba aberta (com o que ainda não foi salvo) ou do
  * disco.
  */
-import type { Inspection } from "../api.ts";
+import type { Inspection, RustExport } from "../api.ts";
 import { fileKind } from "../file-formats.ts";
 import type { Tab } from "../state/tab.ts";
 import { codeBehindCandidates, designPathForCode } from "./designer-shell.ts";
@@ -19,6 +19,24 @@ export interface ScreenFilesHost {
   /** Arquivos diretamente dentro de uma pasta ("" é a raiz). */
   filesIn: (workspaceId: string | undefined, folder: string) => string[];
   readFile: (workspaceId: string, path: string) => Promise<string>;
+}
+
+/**
+ * Prévia Rust (modo Ponte): o código de uma tela é traduzido com os tipos da
+ * janela, que vêm do `.design`; sem isso a tradução não conhece a janela.
+ */
+export async function exportSource(
+  host: ScreenFilesHost,
+  exporters: { exportFerroRust: (source: string) => Promise<RustExport>; exportCodeBehind: (source: string, designSource: string) => Promise<RustExport> },
+  source: string,
+  tab: Tab | undefined,
+): Promise<RustExport> {
+  const design = screenDesignFor(host, tab);
+  if (tab?.workspaceId && design) {
+    const designSource = await screenFileSource(host, tab.workspaceId, design);
+    if (designSource !== null) return exporters.exportCodeBehind(source, designSource);
+  }
+  return exporters.exportFerroRust(source);
 }
 
 export interface ScreenInspectors {

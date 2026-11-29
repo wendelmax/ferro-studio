@@ -293,6 +293,18 @@ fn design_schema() -> ferro_service::DesignSchema {
 }
 
 #[tauri::command]
+async fn export_code_behind(
+    source: String,
+    design_source: String,
+) -> Result<ferro_service::RustExport, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        ferro_service::export_code_behind(&source, &design_source)
+    })
+    .await
+    .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 async fn export_ferro_rs(source: String) -> Result<ferro_service::RustExport, String> {
     tauri::async_runtime::spawn_blocking(move || ferro_service::export_ferro_rs(&source))
         .await
@@ -945,6 +957,7 @@ pub fn run_app() {
             desktop_example_projects,
             screen_data_fields,
             export_ferro_rs,
+            export_code_behind,
             format_rust_source,
             rustfmt_available,
             rust_toolchain_available,

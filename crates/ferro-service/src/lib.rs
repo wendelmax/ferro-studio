@@ -380,8 +380,25 @@ fn ferro_type_name(ty: ferro_hir::Type) -> &'static str {
 
 /// Traduz o dialeto Ferro para Rust usando o backend compartilhado.
 pub fn export_ferro_rs(source: &str) -> RustExport {
+    rust_export(source, ferro_rust::export_ferro_rs_with_map(source))
+}
+
+/// Prévia Rust do código de uma tela (modo Ponte): os tipos da janela vêm do
+/// `.design` e os serviços das telas (`Telas`, `Dialogo`...) são aceitos.
+pub fn export_code_behind(source: &str, design_source: &str) -> RustExport {
+    let options = designer::code_behind_options(design_source);
+    rust_export(
+        source,
+        ferro_rust::export_code_behind_with_map(source, &options),
+    )
+}
+
+fn rust_export(
+    source: &str,
+    result: Result<ferro_rust::GeneratedRust, Vec<Diagnostic>>,
+) -> RustExport {
     let index = position::LineIndex::new(source);
-    match ferro_rust::export_ferro_rs_with_map(source) {
+    match result {
         Ok(generated) => {
             let source_map = editor_source_map(source, &generated);
             RustExport {

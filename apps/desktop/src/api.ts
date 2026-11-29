@@ -216,6 +216,9 @@ export const inspectCodeBehind = (source: string, designSource: string, manifest
 export const formatMarkup = (source: string) =>
   invoke<{ from: number; to: number; insert: string }[] | null>("format_markup", { source });
 export const exportFerroRust = (source: string) => invoke<RustExport>("export_ferro_rs", { source });
+/** Prévia Rust do código de uma tela, com os tipos da janela do `.design`. */
+export const exportCodeBehind = (source: string, designSource: string) =>
+  invoke<RustExport>("export_code_behind", { source, designSource });
 export interface FerroRustCompileDiagnostic {
   severity: string;
   code: string | null;

@@ -70,7 +70,7 @@ import { mountDesignerShell, textChange } from "./designer/designer-shell";
 import { mountCanvasInteractions } from "./designer/interactions";
 import { mountSidePanel } from "./designer/side-panel";
 import { renderToolbox } from "./designer/toolbox";
-import { inspectMarkupFile, inspectSource, isScreenFile, screenCodeFor, screenDesignFor, screenFileSource, formatSource, type ScreenFilesHost } from "./designer/screen-files";
+import { exportSource, inspectMarkupFile, inspectSource, isScreenFile, screenCodeFor, screenDesignFor, screenFileSource, formatSource, type ScreenFilesHost } from "./designer/screen-files";
 import { createScreenExecution } from "./designer/screen-execution";
 import { createEditorActionsShell } from "./editor/actions-shell";
 import {
@@ -157,6 +157,7 @@ const {
   learningMode: () => learningMode,
   preview: {
     activeTab,
+    exportSource: (source, tab) => exportSource(screenFiles, api, source, tab),
     learningMode: () => learningMode,
     goTo,
     onRendered: () => {

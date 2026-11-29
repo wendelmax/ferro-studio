@@ -72,6 +72,16 @@ pub fn export_ferro_rs_with_options(
     export_with(source, options, &[])
 }
 
+/// O código de uma tela traduzido sozinho, para a prévia do modo Ponte: com
+/// os registros da janela (`options`) e aceitando os serviços das telas, cujo
+/// código de apoio só a exportação do projeto traz.
+pub fn export_code_behind_with_map(
+    source: &str,
+    options: &ferro_frontend::LowerOptions,
+) -> Result<GeneratedRust, Vec<Diagnostic>> {
+    export_with(source, options, SCREEN_SERVICES)
+}
+
 /// Serviços do sistema das telas: só a exportação de tela traz o código
 /// deles (com as dependências no `Cargo.toml`).
 pub(crate) const SCREEN_SERVICES: &[&str] =
