@@ -210,6 +210,19 @@ pub async fn screen_run_start(
     workspace_id: Option<String>,
     design_path: Option<String>,
 ) -> Result<String, String> {
+    // Com o executor (Slint + VM), a tela roda com o mesmo motor do app gerado.
+    if let (Some(id), Some(path)) = (workspace_id.as_deref(), design_path.as_deref())
+        && let Some(label) = crate::screen_app::start(
+            &app,
+            session.inner(),
+            &design_source,
+            &code_source,
+            id,
+            path,
+        )?
+    {
+        return Ok(label);
+    }
     let design = design_source.clone();
     // Numa pasta de projeto, as permissões do .ferproj valem e o `Arquivos`
     // pode receber a pasta do projeto.

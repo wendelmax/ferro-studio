@@ -23,6 +23,7 @@ mod learning_store;
 
 mod alerts;
 mod open_files;
+mod screen_app;
 mod screen_window;
 mod updates;
 mod workspace;
