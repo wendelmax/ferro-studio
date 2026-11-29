@@ -278,8 +278,15 @@ let learningMode: LearningMode = learningModeFor(rustPreviewOpen, undefined);
 let exerciseWorkbench: ReturnType<typeof createExerciseWorkbenchShell> | null = null;
 let splitEditor: ReturnType<typeof createSplitEditor> | null = null;
 let lessonBar: ReturnType<typeof mountLessonBar> | null = null;
+/** Sai da janela de início (só a página inicial à vista) para a IDE completa. */
+function leaveStartWindow() {
+  if (!document.body.classList.contains("start-window")) return;
+  document.body.classList.remove("start-window");
+  splitEditor?.refresh();
+}
 function activate(id: number) {
   if (id > 0) lastCodeTabId = id;
+  if (id !== homeId) leaveStartWindow();
   splitEditor?.beforeActivate(id);
   try {
     return tabActivator.activate(id);
@@ -861,6 +868,7 @@ const startPage = mountStartPage({
   openLesson: openTrailLesson,
   openExample: openCatalogExample,
   openConcepts: () => {
+    leaveStartWindow();
     returnToEditor();
     showPanel("learning");
   },
@@ -1149,6 +1157,10 @@ mountIdeCommandShell({
 });
 mountProjectDialogs({ version, license });
 $("home-help").onclick = () => activate(helpId);
+$("home-skip").onclick = () => {
+  leaveStartWindow();
+  activityBarControls?.setPressed("home");
+};
 $("btn-help").onclick = () => openContextualHelp();
 $("help-back-editor").onclick = returnToEditor;
 $("help-go-home").onclick = () => activate(homeId);
