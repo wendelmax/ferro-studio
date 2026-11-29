@@ -24,7 +24,7 @@ export function createPausePresentation(dependencies: PausePresentationDependenc
   function setPaused(info: DebugInfo | null) {
     const runTabId = dependencies.runTabId();
     dependencies.setPausedState(info);
-    if (!info) dependencies.clearDebugInfo();
+    if (!info && dependencies.runId() === null) dependencies.clearDebugInfo();
     if (dependencies.activeTabId() === runTabId) dependencies.setDebugLine(info?.position.line ?? null);
     dependencies.setRunning(dependencies.runId() !== null);
     if (!info) return;
