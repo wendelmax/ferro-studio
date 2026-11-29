@@ -110,6 +110,19 @@ test("web playground uses a flat professional visual system", () => {
   assert.match(css, /\[hidden\][^{}]*\{[^}]*display:\s*none\s*!important\s*;/);
 });
 
+test("web playground keeps responsive and accessibility fallbacks", () => {
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+  const readme = readFileSync(new URL("../../web-playground/README.md", import.meta.url), "utf8");
+
+  assert.match(css, /@media \(max-width: 980px\)[\s\S]*\.pg-workspace/);
+  assert.match(css, /@media \(max-width: 720px\)[\s\S]*\.pg-sidebar/);
+  assert.match(css, /@media \(max-width: 420px\)[\s\S]*\.pg-toolbar/);
+  assert.match(css, /@media \(forced-colors: active\)[\s\S]*\.pg-highlight\s*\{[^}]*display:\s*none/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(readme, /Arquivo.*Editar.*Executar.*Exibir.*Ajuda/s);
+  assert.match(readme, /Ctrl\/Cmd\+Enter/);
+});
+
 test("web playground CSS keeps elements with hidden attribute out of layout", () => {
   const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
   // Painéis como .pg-nested-section definem `display: flex`, que vence a regra da UA
