@@ -563,3 +563,6 @@ export const releaseProgram = (source: string, name: string, version: string, ta
 export const executableProjectInfo = (workspaceId: string) =>
   invoke<{ name: string; version: string } | null>("executable_project_info", { workspaceId });
 export const revealFolder = (path: string) => invoke<void>("reveal_folder", { path });
+/** Um instalador por sistema (Linux .deb/.tar.gz, macOS .app), com conferência de requisitos. */
+export const createInstallers = (source: string, name: string, version: string, targets: string[], location: ProgramLocation) =>
+  invoke<{ folder: string; files: string[]; skipped: string[] } | null>("create_installers", { source, name, version, targets, location });

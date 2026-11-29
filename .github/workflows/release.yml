@@ -201,7 +201,10 @@ jobs:
 
       - name: Construir CLI Ferro
         run: |
+          # O runtime do C vai dentro do ferro.exe: não depende do Visual C++ Redistributable.
+          $env:RUSTFLAGS = "-C target-feature=+crt-static"
           cargo build --release --locked -p ferro-cli
+          Remove-Item Env:RUSTFLAGS
           New-Item -ItemType Directory -Force apps/desktop/src-tauri/binaries | Out-Null
           Copy-Item target/release/ferro.exe apps/desktop/src-tauri/binaries/ferro.exe
 

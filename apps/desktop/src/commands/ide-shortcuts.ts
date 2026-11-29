@@ -26,6 +26,7 @@ export function createIdeShortcuts(actions: IdeShortcutActions): Shortcut[] {
     { label: "Ctrl+Shift+B", command: "Gerar executável", matches: (e) =>
       (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "KeyB", action: actions.buildExecutable },
     { label: "via paleta de comandos", command: "Lançar release", matches: () => false, action: actions.releaseProgram },
+    { label: "via paleta de comandos", command: "Criar instalador", matches: () => false, action: actions.createInstallers },
     { label: "via paleta de comandos", command: "Exportar para Rust (Cargo)", matches: () => false, action: actions.exportActive },
     { label: "via paleta de comandos", command: "Executar como Rust", matches: () => false, action: actions.runAsRust },
     { label: "via paleta de comandos", command: "Analisar projeto Cargo", matches: () => false, action: actions.checkCargoProject },

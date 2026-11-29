@@ -28,6 +28,8 @@ pub struct Project {
     pub dir: PathBuf,
     pub name: String,
     pub version: String,
+    /// O `Icone` do `.ferproj`, relativo à pasta do projeto.
+    pub icon: Option<String>,
     start: String,
     permissions: Vec<String>,
 }
@@ -56,6 +58,7 @@ pub fn load_project(dir: &Path) -> Result<Project, String> {
         dir: dir.to_path_buf(),
         name: manifest.name,
         version: manifest.version,
+        icon: manifest.icon,
         start: manifest.start_window,
         permissions: manifest.permissions,
     })

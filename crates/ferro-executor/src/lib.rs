@@ -22,8 +22,10 @@ use std::path::Path;
 
 use ferro_bytecode::Module;
 
+pub mod ico;
 #[cfg(feature = "janelas")]
 pub mod janela;
+pub mod msi;
 
 const MAGIC: &[u8; 8] = b"FERROEXE";
 const FORMAT_VERSION: u32 = 2;

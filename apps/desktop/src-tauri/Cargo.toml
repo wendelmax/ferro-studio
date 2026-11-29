@@ -20,6 +20,11 @@ ferro-rust = { path = "../../../crates/ferro-rust" }
 ferro-formatos = { path = "../../../crates/ferro-formatos" }
 ferro-executor = { path = "../../../crates/ferro-executor" }
 zip = { version = "2", default-features = false, features = ["deflate"] }
+tar = "0.4"
+flate2 = "1"
+icns = "0.3"
+msi = "0.11"
+cab = "0.6"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-clipboard-manager = "2"

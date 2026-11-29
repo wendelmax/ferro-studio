@@ -19,6 +19,7 @@
 mod audio;
 mod executables;
 mod graphics;
+mod installers;
 mod learning_store;
 
 mod alerts;
@@ -1027,6 +1028,7 @@ pub fn run_app() {
             executables::release_program,
             executables::executable_project_info,
             executables::reveal_folder,
+            installers::create_installers,
             learning_store::learning_progress_load,
             learning_store::learning_progress_save
         ])
