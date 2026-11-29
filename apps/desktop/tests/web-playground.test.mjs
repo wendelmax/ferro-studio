@@ -60,6 +60,7 @@ test("web playground is organized as an editor shell with sidebar, tabs and bott
   }
   for (const menu of ["file", "edit", "run", "view", "help"]) {
     assert.match(html, new RegExp(`id="pg-menu-${menu}"[^>]*aria-haspopup="menu"`));
+    assert.match(html, new RegExp(`id="pg-menu-${menu}-panel"[^>]*role="menu"[^>]*aria-labelledby="pg-menu-${menu}"`));
     assert.match(html, new RegExp(`id="pg-menu-${menu}-panel"[^>]*role="menu"[^>]*hidden`));
   }
   const app = readFileSync(new URL("../../web-playground/app.mjs", import.meta.url), "utf8");
@@ -121,6 +122,22 @@ test("web playground keeps responsive and accessibility fallbacks", () => {
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(readme, /Arquivo.*Editar.*Executar.*Exibir.*Ajuda/s);
   assert.match(readme, /Ctrl\/Cmd\+Enter/);
+});
+
+test("web playground shrinks the sidebar before turning it into a strip", () => {
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+  assert.match(
+    css,
+    /@media \(max-width: 980px\)\s*\{[^@]*?\.pg-workspace\s*\{[^}]*grid-template-columns:\s*200px/,
+  );
+  assert.match(
+    css,
+    /@media \(max-width: 720px\)\s*\{[^@]*?\.pg-sidebar\s*\{[^}]*flex-direction:\s*row/,
+  );
+  assert.match(
+    css,
+    /@media \(max-width: 720px\)\s*\{[^@]*?\.pg-sidebar\s*\{[^}]*overflow-x:\s*auto/,
+  );
 });
 
 test("web playground CSS keeps elements with hidden attribute out of layout", () => {
@@ -828,11 +845,21 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
     revokeObjectURL: Object.getOwnPropertyDescriptor(URL, "revokeObjectURL"),
   };
 
+  const documentListeners = new Map();
   const documentFake = {
     documentElement: new EditorFakeElement("html"),
     body: new EditorFakeElement("body"),
     activeElement: null,
     getElementById: getElement,
+    addEventListener(type, fn) {
+      if (!documentListeners.has(type)) documentListeners.set(type, []);
+      documentListeners.get(type).push(fn);
+    },
+    fire(type, event = {}) {
+      for (const fn of documentListeners.get(type) ?? []) {
+        fn({ preventDefault() {}, stopPropagation() {}, ...event });
+      }
+    },
     createElement: (tag) => {
       const node = new EditorFakeElement(tag);
       created.push(node);
@@ -874,6 +901,7 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
 
   return {
     get: getElement,
+    fireDocument: (type, event) => documentFake.fire(type, event),
     created,
     storage,
     runCalls,
@@ -922,6 +950,65 @@ test("playground menus expose real menus and keep actions reachable", async () =
 
     const app = readFileSync(new URL("../../web-playground/app.mjs", import.meta.url), "utf8");
     assert.doesNotMatch(app, /byId\("pg-action"\)/);
+  } finally {
+    h.restore();
+  }
+});
+
+test("playground menus work with HTMLCollection-style children", async () => {
+  const h = createEditorHarness("menu-htmlcollection", { wasm: true });
+  try {
+    await h.load();
+    const trigger = h.get("pg-menu-edit");
+    const panel = h.get("pg-menu-edit-panel");
+    const items = [...panel.children];
+    panel.children = Object.assign(
+      { length: items.length, item: (index) => items[index] ?? null },
+      items,
+    );
+
+    trigger.fire("click");
+    assert.equal(panel.hidden, false);
+    const validate = items.find((node) => node.dataset.action === "validate");
+    validate.fire("keydown", { key: "ArrowDown", preventDefault() {} });
+    validate.fire("click");
+    assert.match(h.get("pg-status-text").textContent, /válido/);
+  } finally {
+    h.restore();
+  }
+});
+
+test("playground menus answer ArrowDown, Tab and document Escape", async () => {
+  const h = createEditorHarness("menu-keyboard", { wasm: true });
+  try {
+    await h.load();
+    const trigger = h.get("pg-menu-edit");
+    const panel = h.get("pg-menu-edit-panel");
+
+    trigger.fire("keydown", { key: "ArrowDown", preventDefault() {} });
+    assert.equal(panel.hidden, false);
+    assert.equal(trigger.attributes.get("aria-expanded"), "true");
+
+    h.fireDocument("keydown", { key: "Tab" });
+    assert.equal(panel.hidden, true);
+    assert.equal(trigger.attributes.get("aria-expanded"), "false");
+
+    trigger.fire("click");
+    h.fireDocument("keydown", { key: "Escape" });
+    assert.equal(panel.hidden, true);
+    assert.equal(trigger.attributes.get("aria-expanded"), "false");
+  } finally {
+    h.restore();
+  }
+});
+
+test("playground keeps help reachable when WASM is unavailable", async () => {
+  const h = createEditorHarness("menu-wasm-off");
+  try {
+    await h.load();
+    assert.equal(h.get("pg-run").disabled, true);
+    assert.equal(h.get("pg-menu-file").disabled, true);
+    assert.equal(h.get("pg-menu-help").disabled, false);
   } finally {
     h.restore();
   }

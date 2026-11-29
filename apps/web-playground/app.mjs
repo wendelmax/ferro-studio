@@ -318,7 +318,7 @@ function renderTerminal(stdin, stdout, diagnostics) {
 
 function setControlsEnabled(enabled) {
   btnRun.disabled = !enabled;
-  for (const key of ["file", "edit", "run", "view", "help"]) {
+  for (const key of ["file", "edit", "run", "view"]) {
     const trigger = byId(`pg-menu-${key}`);
     if (trigger) trigger.disabled = !enabled;
   }
@@ -955,6 +955,7 @@ const MENU_DEFINITIONS = [
 ];
 
 const MENU_KEYS = MENU_DEFINITIONS.map((menu) => menu.key);
+const menuItems = (panel) => Array.from(panel.children ?? []);
 let openMenuKey = null;
 
 function populateMenus() {
@@ -999,7 +1000,7 @@ function openMenu(key) {
   panel.hidden = false;
   trigger.setAttribute("aria-expanded", "true");
   openMenuKey = key;
-  const first = panel.children.find((item) => typeof item.focus === "function");
+  const first = menuItems(panel).find((item) => typeof item.focus === "function");
   first?.focus?.();
 }
 
@@ -1022,6 +1023,11 @@ function setupMenus() {
         event.preventDefault?.();
         return;
       }
+      if (event.key === "ArrowDown") {
+        openMenu(key);
+        event.preventDefault?.();
+        return;
+      }
       if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
         const delta = event.key === "ArrowRight" ? 1 : -1;
         const next = (index + delta + MENU_KEYS.length) % MENU_KEYS.length;
@@ -1030,7 +1036,7 @@ function setupMenus() {
       }
     });
 
-    for (const item of panel.children) {
+    for (const item of menuItems(panel)) {
       const actionName = item.dataset.action;
       if (!actionName) continue;
       item.addEventListener("click", (event) => {
@@ -1050,7 +1056,7 @@ function setupMenus() {
           return;
         }
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-          const items = panel.children.filter((node) => typeof node.focus === "function");
+          const items = menuItems(panel).filter((node) => typeof node.focus === "function");
           const at = items.indexOf(item);
           const delta = event.key === "ArrowDown" ? 1 : -1;
           items[(at + delta + items.length) % items.length]?.focus?.();
@@ -1072,9 +1078,19 @@ function setupMenus() {
       if (!insideMenu) closeMenus();
     });
     document.addEventListener("keydown", (event) => {
+      if (openMenuKey && (event.key === "Escape" || event.key === "Tab")) {
+        const key = openMenuKey;
+        closeMenus();
+        if (event.key === "Escape") {
+          byId(`pg-menu-${key}`)?.focus?.();
+          event.preventDefault?.();
+        }
+        return;
+      }
       if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && document.activeElement !== editorEl) {
         event.preventDefault?.();
         closeCompletions();
+        closeMenus();
         runActive();
       }
     });

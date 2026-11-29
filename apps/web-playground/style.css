@@ -909,6 +909,29 @@ textarea.pg-stdin {
 
 @media (max-width: 980px) {
   .pg-workspace {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .pg-sidebar,
+  .pg-sidebar-section {
+    padding: 8px;
+  }
+}
+
+@media (max-width: 720px) {
+  .pg-titlebar {
+    padding: 0 8px;
+  }
+
+  .pg-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .pg-toolbar-actions {
+    width: 100%;
+  }
+
+  .pg-workspace {
     grid-template-columns: 1fr;
   }
 
@@ -928,30 +951,6 @@ textarea.pg-stdin {
   .pg-editor-area {
     border-top: 0;
     border-radius: 0 0 var(--pg-radius) var(--pg-radius);
-  }
-}
-
-@media (max-width: 720px) {
-  .pg-titlebar {
-    padding: 0 8px;
-  }
-
-  .pg-toolbar {
-    flex-wrap: wrap;
-  }
-
-  .pg-toolbar-actions {
-    width: 100%;
-  }
-
-  .pg-sidebar {
-    flex-direction: column;
-  }
-
-  .pg-sidebar-section {
-    flex: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--pg-border);
   }
 
   .pg-shortcut {
