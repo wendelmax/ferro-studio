@@ -56,7 +56,8 @@ test("presents file language, learning mode, execution engines, indentation and 
   const state = statusBarState(tab(), "fonte", "bridge", true, 4);
 
   assert.equal(state.language, "Ferro");
-  assert.equal(state.mode, "Ponte para Rust");
+  assert.equal(state.mode, "Prévia Rust aberta");
+  assert.equal(statusBarState(tab(), "fonte", "beginner", true, 4).mode, "", "sem a prévia, a linguagem já basta");
   assert.equal(state.engines, "VM e Rust nativo");
   assert.equal(state.indentation, "4 espaços");
   assert.equal(state.encoding, "UTF-8 ao salvar");

@@ -8,13 +8,8 @@
   <body>
     <header class="titlebar">
       <div class="app-brand"><span class="app-brand-mark" aria-hidden="true">Fe</span>Ferro Studio</div>
-      <div class="titlebar-context" aria-label="Projeto e modo de aprendizagem">
+      <div class="titlebar-context" aria-label="Projeto">
         <button id="titlebar-workspace" class="titlebar-workspace-btn" type="button" data-testid="workspace-selector" title="Abrir pasta de projeto ou alternar o Explorador (Ctrl+Shift+E)"><span data-icon="folder"></span><span id="titlebar-workspace-name">Sem projeto</span></button>
-        <select id="titlebar-learning-mode" class="titlebar-mode-select" data-testid="learning-mode-switcher" aria-label="Modo de aprendizagem" title="Modo de aprendizagem">
-          <option value="beginner">Iniciante</option>
-          <option value="bridge">Ponte para Rust</option>
-          <option id="titlebar-learning-mode-rust-option" value="rust" disabled>Rust</option>
-        </select>
       </div>
       <div class="titlebar-drag" data-tauri-drag-region></div>
       <nav class="titlebar-actions" aria-label="Execução e visualizações">
@@ -305,6 +300,11 @@
                   <p id="learning-rust-caption"></p>
                   <pre><code id="learning-rust-code"></code></pre>
                 </section>
+                <details id="learning-rust-peek" class="learning-rust-peek" hidden>
+                  <summary>Ver em Rust</summary>
+                  <p id="learning-rust-peek-caption"></p>
+                  <pre><code id="learning-rust-peek-code"></code></pre>
+                </details>
               </div>
             </article>
             <section id="ownership-lab" class="ownership-lab" aria-labelledby="ownership-lab-title" hidden>
@@ -685,14 +685,8 @@
 
         <section class="settings-section" aria-labelledby="settings-learning-heading">
           <h3 id="settings-learning-heading">Aprendizagem</h3>
-          <label class="learning-mode" for="learning-mode">Modo de aprendizagem
-            <select id="learning-mode" data-testid="learning-mode" aria-describedby="learning-mode-rust-help">
-              <option value="beginner">Pseudocódigo — iniciante</option>
-              <option value="bridge">Pseudocódigo + caminho para Rust</option>
-              <option id="learning-mode-rust-option" value="rust" disabled>Rust</option>
-            </select>
-            <span id="learning-mode-rust-help" class="learning-mode-help">Verificando a toolchain Rust…</span>
-          </label>
+          <p class="learning-mode-help">O botão <b>Rust</b> da barra superior abre o código Rust ao lado do pseudocódigo. O painel Aprender acompanha o arquivo aberto: exemplos em Ferro num .fer e em Rust num .rs.</p>
+          <p id="settings-rust-status" class="learning-mode-help" role="status">Verificando a toolchain Rust…</p>
         </section>
 
         <section class="settings-section" aria-labelledby="settings-run-heading">
@@ -819,7 +813,7 @@
       </div>
       <div id="statusbar-context" class="statusbar-context" role="group" aria-label="Contexto do arquivo" hidden>
         <span id="statusbar-language" aria-label="Linguagem ativa"></span>
-        <span id="statusbar-mode" aria-label="Modo de aprendizagem"></span>
+        <span id="statusbar-mode" aria-label="Prévia Rust" hidden></span>
         <span id="statusbar-engines" aria-label="Motores de execução disponíveis" hidden></span>
         <span id="statusbar-format" aria-label="Indentação e codificação"></span>
         <span id="cursor" aria-label="Posição do cursor"></span>

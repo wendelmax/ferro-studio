@@ -42,6 +42,7 @@ export function mountStatusBar(dependencies: StatusBarDependencies) {
     context.hidden = false;
     language.textContent = state.language;
     mode.textContent = state.mode;
+    mode.hidden = state.mode === "";
     engines.textContent = state.engines ?? "";
     engines.hidden = state.engines === null;
     format.textContent = `${state.indentation} · ${state.encoding}`;

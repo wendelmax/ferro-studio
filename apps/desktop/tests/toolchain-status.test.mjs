@@ -11,7 +11,8 @@ test("main delegates toolchain status composition to its shell", () => {
   assert.doesNotMatch(main, /createToolchainStatusController\(/);
   assert.match(shell, /createToolchainStatusController\(/);
   assert.match(shell, /api\.rustToolchainAvailable/);
-  assert.match(shell, /learning-mode-rust-option/);
+  assert.match(shell, /settings-rust-status/);
+  assert.doesNotMatch(shell, /learning-mode-rust-option/);
 });
 
 function fixture({ rustResult = true, cargoResult = true, rustfmtResult = true, rustError, cargoError, rustfmtError } = {}) {
@@ -25,7 +26,6 @@ function fixture({ rustResult = true, cargoResult = true, rustfmtResult = true, 
     setRustcAvailable: (value) => calls.push(["rustc", value]),
     setCargoAvailable: (value) => calls.push(["cargo", value]),
     setRustfmtAvailable: (value) => calls.push(["rustfmt", value]),
-    setRustOptionDisabled: (disabled) => calls.push(["rustDisabled", disabled]),
     setRustHelpText: (text) => calls.push(["rustHelp", text]),
     restoreLearningMode: () => calls.push(["learningMode"]),
     activeTab: () => tab,
@@ -39,8 +39,8 @@ test("enables Rust and refreshes learning and lint state for an active Rust tab"
   const f = fixture();
   await f.controller.initialize();
   assert.deepEqual(f.calls, [
-    ["rustc", true], ["rustDisabled", false],
-    ["rustHelp", "Toolchain rustc disponível. Novo Rust cria um arquivo .rs; trocar de nível não altera o arquivo aberto."],
+    ["rustc", true],
+    ["rustHelp", "Toolchain Rust (rustc) instalada: arquivos .rs são executados com ela."],
     ["learningMode"], ["sync", { id: 1, language: "rust", workspacePreferenceKey: "course" }], ["forceLint"],
     ["cargo", true], ["sync", { id: 1, language: "rust", workspacePreferenceKey: "course" }],
     ["rustfmt", true], ["sync", { id: 1, language: "rust", workspacePreferenceKey: "course" }],
@@ -51,8 +51,8 @@ test("disables Rust and skips lint refresh for a non-Rust active tab", async () 
   const f = fixture({ rustResult: false });
   f.setTab({ id: 2, language: "ferro" });
   await f.controller.initialize();
-  assert.ok(f.calls.some(([name, value]) => name === "rustDisabled" && value === true));
-  assert.ok(f.calls.some(([name, text]) => name === "rustHelp" && text.startsWith("Instale a toolchain Rust")));
+  assert.ok(f.calls.some(([name, value]) => name === "rustc" && value === false));
+  assert.ok(f.calls.some(([name, text]) => name === "rustHelp" && text.startsWith("Toolchain Rust (rustc) não encontrada")));
   assert.equal(f.calls.some(([name]) => name === "forceLint"), false);
 });
 
@@ -60,7 +60,7 @@ test("reports a failed Rust check and keeps the editor state usable", async () =
   const f = fixture({ rustError: new Error("not installed") });
   await f.controller.initialize();
   assert.ok(f.calls.some(([name, value]) => name === "rustc" && value === false));
-  assert.ok(f.calls.some(([name, text]) => name === "rustHelp" && text.startsWith("Não foi possível verificar rustc")));
+  assert.ok(f.calls.some(([name, text]) => name === "rustHelp" && text.startsWith("Não foi possível verificar o rustc")));
   assert.ok(f.calls.some(([name]) => name === "learningMode"));
   assert.ok(f.calls.some(([name]) => name === "forceLint"));
 });

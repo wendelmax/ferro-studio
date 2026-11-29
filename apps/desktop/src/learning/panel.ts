@@ -1,4 +1,4 @@
-// Painel Aprender: conceito explicado conforme o modo de aprendizagem, a
+// Painel Aprender: conceito explicado conforme o arquivo aberto (e a prévia Rust), a
 // seleção no editor (por mapeamento exato da tradução) ou a escolha manual,
 // com tópico fixado por aba e atalho para o exercício de prática.
 
@@ -172,8 +172,8 @@ export function mountLearningPanel(host: LearningPanelHost) {
       ? "Compare os conceitos do pseudocódigo em português com exemplos Rust."
       : learningMode === "rust"
         ? active?.language === "rust"
-          ? "Nível Rust: o arquivo .rs ativo é editado e executado com a toolchain Rust instalada."
-          : "Nível Rust: abra ou crie um arquivo .rs para programar em Rust. O arquivo atual permanece intacto."
+          ? "Arquivo Rust: os exemplos aparecem em Rust, e o .rs roda com a toolchain Rust instalada."
+          : "Exemplos em Rust."
         : "Aprenda a linguagem Ferro, pratique com exercícios .fer e acompanhe cada exemplo no editor. Rust aparece como próximo passo, no seu ritmo.";
     $("learning-title").textContent = concept.title;
     $("learning-provenance").textContent = topicPinned
@@ -192,6 +192,14 @@ export function mountLearningPanel(host: LearningPanelHost) {
     if (!rustMode) {
       $("learning-ferro-caption").textContent = context ? "Trecho selecionado na fonte" : concept.ferroExample.caption;
       $("learning-ferro-code").textContent = context ? context.sourceSnippet : concept.ferroExample.code;
+    }
+
+    // Sem a prévia Rust, o exemplo Rust fica recolhido, para quem tiver curiosidade.
+    const peek = $<HTMLDetailsElement>("learning-rust-peek");
+    peek.hidden = learningMode !== "beginner" || concept.rustExample === undefined;
+    if (!peek.hidden && concept.rustExample) {
+      $("learning-rust-peek-caption").textContent = concept.rustExample.caption;
+      $("learning-rust-peek-code").textContent = concept.rustExample.code;
     }
 
     const rustSection = $<HTMLElement>("learning-rust-example");

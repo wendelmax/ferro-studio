@@ -1,11 +1,11 @@
 import type { LearningMode } from "../learning-mode";
-import { saveLearningMode } from "../learning-mode";
+import { learningModeFor, saveRustPreviewOpen } from "../learning-mode";
 import { $ } from "../dom";
 import { createLearningModeController } from "./mode-controller";
 
 export interface LearningModeShellDependencies {
-  initialMode: LearningMode;
-  currentMode: () => LearningMode;
+  rustPreviewOpen: () => boolean;
+  setRustPreviewOpen: (open: boolean) => void;
   rustcAvailable: () => boolean | null;
   activeTab: () => { language: string; workspacePreferenceKey?: string } | undefined;
   setMode: (mode: LearningMode) => void;
@@ -19,21 +19,19 @@ export interface LearningModeShellDependencies {
   focusEditor: () => void;
 }
 
-/** Compõe seleção, persistência e controles visuais do modo de aprendizado. */
+/**
+ * A visão do painel Aprender e da prévia Rust, sem seletor de modos: ela vem
+ * do arquivo aberto e do botão Rust, que abre e fecha a prévia. Devolve
+ * `refresh(language?)`, chamado ao trocar de aba ou quando a toolchain responde,
+ * e `setRustPreview(open)`.
+ */
 export function mountLearningModeShell(dependencies: LearningModeShellDependencies) {
-  const modeSelectors = [
-    $<HTMLSelectElement>("learning-mode"),
-    document.querySelector<HTMLSelectElement>("#titlebar-learning-mode"),
-  ].filter((element): element is HTMLSelectElement => element !== null);
-
-  const applyLearningMode = createLearningModeController({
+  const apply = createLearningModeController({
     rustcAvailable: dependencies.rustcAvailable,
     activeTab: dependencies.activeTab,
     setMode: dependencies.setMode,
-    setSelectorValue: (mode) => {
-      for (const selector of modeSelectors) selector.value = mode;
-    },
-    persist: (mode, preferenceKey) => saveLearningMode(mode, undefined, preferenceKey),
+    setSelectorValue: () => {},
+    persist: () => {},
     panelVisible: dependencies.panelVisible,
     renderPanel: dependencies.renderPanel,
     setPreviewHidden: dependencies.setPreviewHidden,
@@ -43,20 +41,21 @@ export function mountLearningModeShell(dependencies: LearningModeShellDependenci
     cancelPreview: dependencies.cancelPreview,
   });
 
-  for (const selector of modeSelectors) {
-    selector.onchange = (event) => {
-      const selected = (event.currentTarget as HTMLSelectElement).value;
-      if (selected === "beginner" || selected === "bridge" || selected === "rust") applyLearningMode(selected);
-    };
-  }
-  applyLearningMode(dependencies.initialMode, false);
-  $<HTMLButtonElement>("btn-rust").onclick = () => {
-    applyLearningMode(dependencies.currentMode() === "bridge" ? "beginner" : "bridge");
-  };
-  $<HTMLButtonElement>("rust-close").onclick = () => {
-    applyLearningMode("beginner");
-    dependencies.focusEditor();
+  const refresh = (language = dependencies.activeTab()?.language): LearningMode =>
+    apply(learningModeFor(dependencies.rustPreviewOpen(), language), false);
+
+  const setRustPreview = (open: boolean) => {
+    dependencies.setRustPreviewOpen(open);
+    saveRustPreviewOpen(open);
+    refresh();
   };
 
-  return applyLearningMode;
+  $<HTMLButtonElement>("btn-rust").onclick = () => setRustPreview(!dependencies.rustPreviewOpen());
+  $<HTMLButtonElement>("rust-close").onclick = () => {
+    setRustPreview(false);
+    dependencies.focusEditor();
+  };
+  refresh();
+
+  return { refresh, setRustPreview };
 }

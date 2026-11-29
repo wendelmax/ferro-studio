@@ -26,12 +26,11 @@ que o formato não é suportado, sem converter nem modificar o arquivo.
    ele, Rust gerado a partir da revisão atual, exemplos editoriais e estados
    simulados. Uma tradução pendente ou desatualizada não é apresentada como
    correspondência atual.
-3. **O modo de aprendizagem não muda o programa.** Iniciante, ponte e Rust
-   alteram explicações e conceitos exibidos. Não trocam o dialeto do arquivo,
-   não reescrevem seu conteúdo e não convertem `.fer`, `.rs` ou `.por`.
-   Ferro continua sendo a linguagem de entrada do percurso inicial; o
-   modo Rust orienta a abrir ou criar um arquivo `.rs` sem modificar o arquivo
-   ativo.
+3. **Ver o Rust não muda o programa.** Não há modos de aprendizagem (ADR
+   0024): o botão Rust abre a prévia do Rust gerado ao lado do pseudocódigo, e
+   o painel Aprender segue o arquivo aberto (exemplos em Ferro num `.fer`, com
+   "Ver em Rust" recolhido; em Rust num `.rs`). Nada disso troca o dialeto do
+   arquivo, reescreve seu conteúdo ou converte `.fer` em `.rs`.
 4. **Progresso exige evidência.** Abrir conteúdo, ler uma explicação ou iniciar
    um exercício não conclui uma etapa. O progresso só muda quando a solução
    revisada passa em todos os testes definidos para o exercício.
@@ -63,8 +62,8 @@ que o formato não é suportado, sem converter nem modificar o arquivo.
 
 ### Espaço de trabalho
 
-- **Barra superior (`TitleBar`):** monograma `Fe` da marca (ADR 0023), seletor do projeto aberto, seletor rápido de modo de aprendizagem (`Iniciante`, `Ponte para Rust`, `Rust`), ações primárias (`Executar`, `Depurar`, `Parar`, `Rust`, `Tela`) e controles da janela.
-- **Barra de atividades (`ActivityRail`):** Aprender, Exemplos, Depurar e Ajustes (abre o diálogo dedicado de `Configurações`, `Ctrl+,`, com Tema, Fonte, Modo, Parâmetros e `Restaurar layout padrão`), além de atalhos rápidos de Explorador, Salvar, Abrir e Ajuda.
+- **Barra superior (`TitleBar`):** monograma `Fe` da marca (ADR 0023), seletor do projeto aberto, ações primárias (`Executar`, `Depurar`, `Parar`, `Rust`, `Tela`) e controles da janela.
+- **Barra de atividades (`ActivityRail`):** Aprender, Exemplos, Depurar e Ajustes (abre o diálogo dedicado de `Configurações`, `Ctrl+,`, com Tema, Fonte, a situação da toolchain Rust, Parâmetros e `Restaurar layout padrão`), além de atalhos rápidos de Explorador, Salvar, Abrir e Ajuda.
 - **Explorador e abas:** navegação pela pasta aberta e pelos documentos em
   edição. O conteúdo e a extensão da aba ativa determinam a linguagem do
   documento.
@@ -113,7 +112,7 @@ Uma tela ou mudança de interação está pronta para uso quando:
 - não inventa saída, execução, análise, progresso ou correspondência entre
   códigos;
 - distingue fonte do usuário, conteúdo editorial, Rust gerado e simulação;
-- preserva o arquivo e a revisão do usuário em mudanças de modo, comparação,
+- preserva o arquivo e a revisão do usuário ao abrir e fechar a prévia Rust, comparação,
   prévia, exemplos e painéis;
 - erros e avisos apontam para uma posição navegável no documento sempre que
   houver localização disponível, e são explicados em texto;

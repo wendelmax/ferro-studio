@@ -1,6 +1,6 @@
 # ADR 0009 — Persistir o modo de aprendizagem por workspace
 
-- **Status:** aceita
+- **Status:** substituída pela [ADR 0024](0024-sem-modos-de-aprendizagem.md): não há mais modos de aprendizagem
 - **Data:** 2026-11-22
 
 ## Contexto
