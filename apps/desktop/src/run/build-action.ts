@@ -26,6 +26,8 @@ export interface BuildApi {
   releaseProgram: (source: string, name: string, version: string, targets: string[], location: ProgramLocation) =>
     Promise<{ folder: string; archives: string[] } | null>;
   executableProjectInfo: (workspaceId: string) => Promise<{ name: string; version: string } | null>;
+  createInstallers: (source: string, name: string, version: string, targets: string[], location: ProgramLocation) =>
+    Promise<{ folder: string; files: string[]; skipped: string[] } | null>;
   revealFolder: (path: string) => Promise<void>;
 }
 
@@ -47,7 +49,7 @@ export type CompileKind = "program" | "screen" | "none";
 export function compileMenuEntries(
   kind: CompileKind,
   busy: boolean,
-  actions: { build: () => unknown; release: () => unknown; exportCargo: () => unknown },
+  actions: { build: () => unknown; release: () => unknown; installers: () => unknown; exportCargo: () => unknown },
 ): ContextMenuEntry[] {
   const program = kind === "program" && !busy;
   // Uma tela solta (fora de um projeto) não vira app: o menu diz por quê.
@@ -55,6 +57,7 @@ export function compileMenuEntries(
   return [
     { label: `Gerar executável${why}`, shortcut: "Ctrl+Shift+B", action: actions.build, disabled: !program },
     { label: `Lançar release…${why}`, action: actions.release, disabled: !program },
+    { label: `Criar instalador…${why}`, action: actions.installers, disabled: !program },
     "separator",
     { label: "Exportar para Rust (Cargo)", action: actions.exportCargo, disabled: kind === "none" || busy },
   ];
@@ -146,13 +149,35 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     }
   }
 
-  async function openRelease() {
+  /** O diálogo de sistemas serve à release (zips) e aos instaladores. */
+  let mode: "release" | "installers" = "release";
+
+  /** O que cada sistema recebe ao criar instalador. */
+  function installerKind(target: ExecutableTarget): string | null {
+    if (target.id.startsWith("linux")) return ".deb e .tar.gz";
+    if (target.id.startsWith("macos")) return ".app";
+    if (target.id.startsWith("windows")) return ".msi";
+    return null;
+  }
+
+  async function openRelease(next: "release" | "installers" = "release") {
     const tab = dependencies.activeTab();
     if (!tab || dependencies.kind(tab) !== "program" || working) return;
     if (dependencies.unsavedInProject(tab)) {
-      dependencies.setStatus("Salve os arquivos do projeto antes de lançar a release (Ctrl+S).", "error");
+      dependencies.setStatus("Salve os arquivos do projeto antes de gerar (Ctrl+S).", "error");
       return;
     }
+    mode = next;
+    const installers = mode === "installers";
+    const title = dom.releaseDialog.querySelector<HTMLElement>("#release-title");
+    const description = dom.releaseDialog.querySelector<HTMLElement>("#release-description");
+    if (title) title.textContent = installers ? "Criar instalador" : "Lançar release";
+    if (description) {
+      description.textContent = installers
+        ? "Gera em dist/ um instalador por sistema, e cada um confere os requisitos antes de instalar. No Windows, o .msi do Windows Installer instala sem pedir administrador, confere a versão do Windows e aparece em Adicionar ou remover programas. No Linux, o .deb declara as dependências (o apt instala sozinho) e o .tar.gz traz um instalar.sh que confere e oferece instalar o que faltar. No macOS, o .app pede a versão mínima do sistema."
+        : "Gera uma pasta em dist/ com um executável e um .zip por sistema. Quem recebe não precisa instalar nada: é só abrir.";
+    }
+    dom.releaseSubmit.textContent = installers ? "Criar instaladores" : "Gerar release";
     dom.releaseError.hidden = true;
     dom.releaseSubmit.disabled = true;
     dom.releaseTargets.querySelectorAll("label, p").forEach((node) => node.remove());
@@ -172,14 +197,18 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     for (const target of targets) {
       const label = document.createElement("label");
       const input = document.createElement("input");
+      const kind = installers ? installerKind(target) : "";
+      const usable = target.available && kind !== null;
       input.type = "checkbox";
       input.value = target.id;
-      input.checked = target.available;
-      input.disabled = !target.available;
+      input.checked = usable;
+      input.disabled = !usable;
       const text = document.createElement("span");
-      text.textContent = target.host ? `${target.label} — este computador` : target.label;
+      const suffix = installers && kind ? ` (${kind})` : "";
+      text.textContent = `${target.label}${target.host ? " — este computador" : ""}${suffix}`;
       label.append(input, text);
       if (!target.available) label.title = "Esta instalação da IDE não tem o executor deste sistema. Os instaladores oficiais trazem todos.";
+
       label.classList.toggle("is-unavailable", !target.available);
       dom.releaseTargets.append(label);
     }
@@ -189,7 +218,7 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
       note.textContent = "Nenhum executor disponível nesta instalação. Em desenvolvimento, rode cargo build --profile executor -p ferro-executor.";
       dom.releaseTargets.append(note);
     }
-    dom.releaseSubmit.disabled = !targets.some((target) => target.available);
+    dom.releaseSubmit.disabled = !dom.releaseTargets.querySelector("input:not(:disabled)");
     dom.releaseVersion.focus();
     dom.releaseVersion.select();
   }
@@ -207,8 +236,32 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     working = true;
     dom.releaseSubmit.disabled = true;
     dom.releaseError.hidden = true;
-    dependencies.setStatus("Gerando a release…");
+    const installers = mode === "installers";
+    dependencies.setStatus(installers ? "Criando os instaladores…" : "Gerando a release…");
     try {
+      if (installers) {
+        const created = await api.createInstallers(
+          dependencies.currentSource(),
+          programFileName(tab),
+          dom.releaseVersion.value,
+          targets,
+          programLocation(tab),
+        );
+        if (!created) {
+          dependencies.setStatus("Criação dos instaladores cancelada.");
+          return;
+        }
+        dom.releaseDialog.close();
+        dependencies.setStatus(`Instaladores criados em ${created.folder}`, "ok");
+        const skipped = created.skipped.length ? ` Sem instalador ainda: ${created.skipped.join(", ")}.` : "";
+        showResult(
+          "Instaladores prontos",
+          `Cada instalador confere os requisitos e instala as dependências que faltarem.${skipped}`,
+          created.folder,
+          created.files,
+        );
+        return;
+      }
       const released = await api.releaseProgram(
         dependencies.currentSource(),
         programFileName(tab),
@@ -231,7 +284,7 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     } catch (error) {
       dom.releaseError.textContent = errorText(error);
       dom.releaseError.hidden = false;
-      dependencies.setStatus("A release não foi gerada.", "error");
+      dependencies.setStatus(installers ? "Os instaladores não foram criados." : "A release não foi gerada.", "error");
     } finally {
       working = false;
       dom.releaseSubmit.disabled = false;
@@ -243,7 +296,8 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     dependencies.showMenu(
       compileMenuEntries(dependencies.kind(dependencies.activeTab()), dependencies.busy() || working, {
         build: () => void build(),
-        release: () => void openRelease(),
+        release: () => void openRelease("release"),
+        installers: () => void openRelease("installers"),
         exportCargo: () => void dependencies.exportCargo(),
       }),
       rect.left,
@@ -260,5 +314,5 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     dom.resultDialog.close();
   };
 
-  return { build, openRelease, showMenu };
+  return { build, openRelease, openInstallers: () => openRelease("installers"), showMenu };
 }

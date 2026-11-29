@@ -18,11 +18,11 @@ use tauri_plugin_dialog::DialogExt;
 use crate::workspace::WorkspaceSession;
 
 /// Sistemas para os quais a IDE gera executáveis.
-struct Target {
-    id: &'static str,
-    label: &'static str,
-    arch: &'static str,
-    os: &'static str,
+pub(crate) struct Target {
+    pub(crate) id: &'static str,
+    pub(crate) label: &'static str,
+    pub(crate) arch: &'static str,
+    pub(crate) os: &'static str,
 }
 
 const TARGETS: &[Target] = &[
@@ -69,7 +69,7 @@ impl Target {
         self.os == "windows"
     }
 
-    fn executable_name(&self, stem: &str) -> String {
+    pub(crate) fn executable_name(&self, stem: &str) -> String {
         if self.is_windows() {
             format!("{stem}.exe")
         } else {
@@ -94,7 +94,7 @@ fn target_for_triple(triple: &str) -> Option<&'static Target> {
         .find(|target| triple.starts_with(target.arch) && triple.contains(target.os))
 }
 
-fn find_target(id: &str) -> Result<&'static Target, String> {
+pub(crate) fn find_target(id: &str) -> Result<&'static Target, String> {
     TARGETS
         .iter()
         .find(|target| target.id == id)
@@ -102,7 +102,7 @@ fn find_target(id: &str) -> Result<&'static Target, String> {
 }
 
 /// Onde está o executor de `target`, se a IDE o tiver.
-fn find_executor(app: &AppHandle, target: &Target) -> Option<PathBuf> {
+pub(crate) fn find_executor(app: &AppHandle, target: &Target) -> Option<PathBuf> {
     let mut candidates = Vec::new();
     if let Ok(resources) = app.path().resource_dir() {
         candidates.push(
@@ -167,7 +167,7 @@ pub struct ProgramLocation {
 
 /// A pasta onde ficam os executáveis: `dist/` na raiz do projeto ou ao lado
 /// do arquivo; sem nenhum dos dois, a pasta que o usuário escolher.
-fn output_base(
+pub(crate) fn output_base(
     app: &AppHandle,
     session: &WorkspaceSession,
     location: &ProgramLocation,
@@ -216,7 +216,7 @@ pub(crate) fn executable_stem(name: &str) -> String {
     }
 }
 
-fn valid_version(version: &str) -> Result<&str, String> {
+pub(crate) fn valid_version(version: &str) -> Result<&str, String> {
     let version = version.trim();
     if version.is_empty()
         || version.len() > 40
@@ -229,7 +229,7 @@ fn valid_version(version: &str) -> Result<&str, String> {
     Ok(version)
 }
 
-fn write_executable(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn write_executable(path: &Path, bytes: &[u8]) -> Result<(), String> {
     fs::write(path, bytes)
         .map_err(|error| format!("Não foi possível gravar {}: {error}", path.display()))?;
     #[cfg(unix)]
@@ -246,15 +246,19 @@ fn write_executable(path: &Path, bytes: &[u8]) -> Result<(), String> {
 }
 
 /// O que vai dentro do app: o programa de console ou o projeto com janelas.
-struct AppSource {
-    package: ferro_executor::Package,
-    stem: String,
-    window: bool,
+pub(crate) struct AppSource {
+    pub(crate) package: ferro_executor::Package,
+    pub(crate) stem: String,
+    pub(crate) window: bool,
+    /// Nome para mostrar (o `Nome` do `.ferproj`, ou o do programa).
+    pub(crate) title: String,
+    /// O `Icone` do `.ferproj` (PNG), quando há.
+    pub(crate) icon: Option<Vec<u8>>,
 }
 
 /// Num projeto com `.ferproj`, o app é o projeto inteiro (telas, código e
 /// recursos); fora dele, o programa de console da aba.
-fn app_source(
+pub(crate) fn app_source(
     session: &WorkspaceSession,
     location: &ProgramLocation,
     name: &str,
@@ -273,10 +277,16 @@ fn app_source(
         if has_manifest {
             let project = ferro_executor::janela::load_project(&root)?;
             ferro_executor::janela::check_project(&root)?;
+            let icon = project
+                .icon
+                .as_deref()
+                .and_then(|icon| fs::read(root.join(icon)).ok());
             return Ok(AppSource {
                 package: ferro_executor::janela::project_package(&root)?,
                 stem: executable_stem(&project.name),
                 window: true,
+                title: project.name.clone(),
+                icon,
             });
         }
     }
@@ -289,10 +299,12 @@ fn app_source(
         package: ferro_executor::Package::program(&program),
         stem: executable_stem(name),
         window: false,
+        title: executable_stem(name),
+        icon: None,
     })
 }
 
-fn packaged(executor: &Path, app: &AppSource) -> Result<Vec<u8>, String> {
+pub(crate) fn packaged(executor: &Path, app: &AppSource) -> Result<Vec<u8>, String> {
     let executor =
         fs::read(executor).map_err(|error| format!("Não foi possível ler o executor: {error}"))?;
     Ok(ferro_executor::embed_package(&executor, &app.package))
@@ -378,7 +390,11 @@ fn readme(title: &str, stem: &str, target: &Target, window: bool) -> String {
     }
 }
 
-fn write_zip(path: &Path, folder: &str, files: &[(String, Vec<u8>, bool)]) -> Result<(), String> {
+pub(crate) fn write_zip(
+    path: &Path,
+    folder: &str,
+    files: &[(String, Vec<u8>, bool)],
+) -> Result<(), String> {
     let file = fs::File::create(path)
         .map_err(|error| format!("Não foi possível criar {}: {error}", path.display()))?;
     let mut zip = zip::ZipWriter::new(file);

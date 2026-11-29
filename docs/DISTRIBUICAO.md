@@ -22,6 +22,22 @@ compila os seis e os entrega aos jobs dos instaladores. Executáveis gerados
 para macOS não são assinados: na primeira vez, o usuário abre com o botão
 direito → Abrir.
 
+### Requisitos dos instaladores do Ferro Studio
+
+Todo instalador confere os requisitos e instala as dependências que faltam:
+
+- **Windows:** o NSIS e o MSI baixam e instalam o WebView2 quando ele não está
+  no computador (padrão do Tauri); a IDE, a CLI `ferro` e os executores levam
+  o runtime do C dentro (`staticVCRuntime` e `+crt-static`), sem precisar do
+  Visual C++ Redistributable.
+- **Linux:** os pacotes `.deb`, `.rpm` e Arch declaram o `webkit2gtk` e as
+  demais bibliotecas, que o gerenciador de pacotes instala; o AppImage leva
+  tudo dentro.
+- **macOS:** o `Info.plist` pede o macOS 10.15 ou mais novo.
+
+Os instaladores dos apps feitos no Ferro (Compilar ▾ → Criar instalador)
+seguem a mesma regra; veja `docs/UX.md`.
+
 O executável de terminal `ferro` é incluído nos instaladores: pacotes Linux
 instalam `/usr/bin/ferro`; os instaladores Windows adicionam a pasta do CLI ao
 `PATH` do usuário. No macOS, depois de copiar Ferro Studio para Aplicativos,

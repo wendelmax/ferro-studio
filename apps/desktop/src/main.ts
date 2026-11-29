@@ -1183,6 +1183,7 @@ mountIdeCommandShell({
     exportActive: () => exportActive(),
     buildExecutable: () => buildActions.build(),
     releaseProgram: () => buildActions.openRelease(),
+    createInstallers: () => buildActions.openInstallers(),
     toggleRustPreview: () => $<HTMLButtonElement>("btn-rust").click(),
     toggleUiPreview: () => $<HTMLButtonElement>("btn-ui-preview").click(),
     openFolder: () => $<HTMLButtonElement>("home-open-folder").click(),

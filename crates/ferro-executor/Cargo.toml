@@ -32,6 +32,10 @@ ferro-frontend = { path = "../ferro-frontend" }
 ferro-bytecode = { path = "../ferro-bytecode" }
 ferro-vm = { path = "../ferro-vm" }
 miniz_oxide = "0.8"
+# Instalador do Windows (.msi) gerado em Rust puro, de qualquer sistema.
+msi = "0.11"
+cab = "0.6"
+uuid = "1"
 ferro-service = { path = "../ferro-service", optional = true }
 ferro-rust = { path = "../ferro-rust", optional = true }
 ferro-tela = { path = "../ferro-tela", optional = true }
