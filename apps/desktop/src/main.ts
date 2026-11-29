@@ -43,6 +43,7 @@ import type { Tab } from "./state/tab";
 import { FERRO_TEMPLATE, tabName } from "./state/tabs";
 import { createTabsShell } from "./state/tabs-shell";
 import { createLanguageControlsView } from "./state/language-controls-view";
+import { createBuildActions } from "./run/build-action";
 import { createExportAction } from "./run/export-action";
 import { showContextMenu } from "./shell/context-menu";
 import { createSplitEditor } from "./editor/split-editor";
@@ -591,7 +592,39 @@ const exportActive = createExportAction({
   exportCargoProject: api.exportCargoProject,
   setStatus,
 });
-$("btn-export").onclick = () => void exportActive();
+const buildActions = createBuildActions({
+  api,
+  activeTab,
+  currentSource: () => view.state.doc.toString(),
+  kind: (tab) => (!tab ? "none" : screenExecution.handles(tab) ? "screen" : tab.language === "ferro-rust" ? "program" : "none"),
+  busy: () => runState.runId !== null || runState.ferroRunPending,
+  exportCargo: exportActive,
+  showMenu: showContextMenu,
+  setStatus,
+  dom: {
+    releaseDialog: $<HTMLDialogElement>("release-dialog"),
+    releaseForm: $<HTMLFormElement>("release-form"),
+    releaseVersion: $<HTMLInputElement>("release-version"),
+    releaseTargets: $("release-targets"),
+    releaseError: $("release-error"),
+    releaseSubmit: $<HTMLButtonElement>("release-submit"),
+    releaseCancel: $<HTMLButtonElement>("release-cancel"),
+    resultDialog: $<HTMLDialogElement>("build-result-dialog"),
+    resultTitle: $("build-result-title"),
+    resultDetail: $("build-result-detail"),
+    resultFiles: $<HTMLUListElement>("build-result-files"),
+    resultOpen: $<HTMLButtonElement>("build-result-open"),
+    resultClose: $<HTMLButtonElement>("build-result-close"),
+  },
+});
+// Compilar: num programa, gera o executável; numa tela (que ainda não vira
+// executável), abre o menu com a exportação para Rust.
+$("btn-export").onclick = (event) => {
+  const tab = activeTab();
+  if (tab && screenExecution.handles(tab)) buildActions.showMenu(event.currentTarget as HTMLElement);
+  else void buildActions.build();
+};
+$("btn-export-menu").onclick = (event) => buildActions.showMenu(event.currentTarget as HTMLElement);
 const {
   runState,
   syncBreakpoints,
@@ -1125,6 +1158,8 @@ mountIdeCommandShell({
     resetLayout,
     openOwnershipLab: openOwnershipLabView,
     exportActive: () => exportActive(),
+    buildExecutable: () => buildActions.build(),
+    releaseProgram: () => buildActions.openRelease(),
     toggleRustPreview: () => $<HTMLButtonElement>("btn-rust").click(),
     toggleUiPreview: () => $<HTMLButtonElement>("btn-ui-preview").click(),
     openFolder: () => $<HTMLButtonElement>("home-open-folder").click(),

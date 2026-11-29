@@ -30,6 +30,7 @@
     "targets": "all",
     "resources": {
       "binaries/ferro": "binaries/ferro",
+      "executores/": "executores/",
       "scripts/install-ferro-cli.command": "install-ferro-cli.command"
     },
     "icon": [

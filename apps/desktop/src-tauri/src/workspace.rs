@@ -1274,7 +1274,7 @@ impl WorkspaceSession {
         Ok(id)
     }
 
-    fn root(&self, id: &str) -> Result<PathBuf, String> {
+    pub(crate) fn root(&self, id: &str) -> Result<PathBuf, String> {
         self.0
             .lock()
             .unwrap_or_else(|error| error.into_inner())

@@ -16,7 +16,10 @@
         <button id="btn-run" class="titlebar-run-btn" data-testid="run" title="Executar na VM do Ferro (Shift+F6)" aria-label="Executar"><span data-icon="play"></span><span>Executar</span></button>
         <button id="btn-debug" class="titlebar-action-btn" data-testid="debug" title="Executar passo a passo (Shift+F5)" aria-label="Depurar"><span data-icon="step-forward"></span><span>Depurar</span></button>
         <button id="btn-stop" class="titlebar-action-btn titlebar-stop-btn" data-testid="stop" title="Interromper a execução ou depuração (Shift+F7)" aria-label="Interromper" disabled><span data-icon="square"></span><span>Parar</span></button>
-        <button id="btn-export" class="titlebar-action-btn" data-testid="export" title="Exportar como projeto Rust (Cargo) (Ctrl+Shift+B)" aria-label="Exportar" disabled><span data-icon="package"></span><span>Exportar</span></button>
+        <div class="titlebar-split" role="group" aria-label="Compilar">
+          <button id="btn-export" class="titlebar-action-btn" data-testid="export" title="Gerar o executável do programa (Ctrl+Shift+B)" aria-label="Compilar" disabled><span data-icon="package"></span><span>Compilar</span></button>
+          <button id="btn-export-menu" class="titlebar-action-btn titlebar-split-toggle" type="button" data-testid="export-menu" title="Gerar executável, lançar release ou exportar para Rust" aria-label="Mais opções de compilação" aria-haspopup="menu" disabled>▾</button>
+        </div>
         <span class="titlebar-divider" aria-hidden="true"></span>
         <button id="btn-rust" class="titlebar-pill-btn" title="Comparar e exportar este programa para Rust" aria-label="Ver tradução para Rust" aria-pressed="false">Rust</button>
         <button id="btn-ui-preview" class="titlebar-pill-btn" title="Prévia da tela: abre o designer do .design aberto" aria-label="Prévia da tela" aria-pressed="false">Tela</button>
@@ -578,6 +581,33 @@
           <button id="desktop-project-cancel" type="button">Cancelar</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="release-dialog" aria-labelledby="release-title" aria-describedby="release-description">
+      <h2 id="release-title">Lançar release</h2>
+      <p id="release-description">Gera uma pasta em <code>dist/</code> com um executável e um <code>.zip</code> por sistema. Quem recebe não precisa instalar nada: é só abrir.</p>
+      <form id="release-form">
+        <label for="release-version">Versão</label>
+        <input id="release-version" type="text" required maxlength="40" autocomplete="off" spellcheck="false" value="1.0.0" aria-describedby="release-error" />
+        <fieldset id="release-targets" class="release-targets">
+          <legend>Sistemas</legend>
+        </fieldset>
+        <p id="release-error" role="alert" aria-live="assertive" hidden></p>
+        <div class="dialog-actions">
+          <button id="release-submit" type="submit">Gerar release</button>
+          <button id="release-cancel" type="button">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="build-result-dialog" aria-labelledby="build-result-title" aria-describedby="build-result-detail">
+      <h2 id="build-result-title">Executável pronto</h2>
+      <p id="build-result-detail"></p>
+      <ul id="build-result-files" class="build-result-files"></ul>
+      <div class="dialog-actions">
+        <button id="build-result-open" type="button">Abrir pasta</button>
+        <button id="build-result-close" type="button">Fechar</button>
+      </div>
     </dialog>
 
     <dialog id="workspace-export-dialog" aria-labelledby="workspace-export-title" aria-describedby="workspace-export-description">

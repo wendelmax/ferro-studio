@@ -10,6 +10,15 @@ Os instaladores do **Ferro Studio** são gerados pelo workflow
 | Linux (x86_64 e ARM64) | `.deb`, `.rpm`, `.AppImage` e `.pkg.tar.zst` (Arch Linux) |
 | macOS (Apple Silicon ARM64 e Intel x86_64) | `.dmg` e `.app` |
 
+Todos os instaladores também levam, em `executores/` nos recursos, o
+`ferro-executor` dos seis sistemas (Windows, Linux e macOS, em x64 e ARM64;
+Linux com musl, estático). Com eles a IDE gera executáveis e releases de
+programas `.fer` para qualquer sistema, sem Rust instalado (Compilar ▾ →
+Gerar executável / Lançar release). O job `executores` do workflow de release
+compila os seis e os entrega aos jobs dos instaladores. Executáveis gerados
+para macOS não são assinados: na primeira vez, o usuário abre com o botão
+direito → Abrir.
+
 O executável de terminal `ferro` é incluído nos instaladores: pacotes Linux
 instalam `/usr/bin/ferro`; os instaladores Windows adicionam a pasta do CLI ao
 `PATH` do usuário. No macOS, depois de copiar Ferro Studio para Aplicativos,

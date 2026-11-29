@@ -84,7 +84,8 @@ página inicial.
 
 ### Espaço de trabalho
 
-- **Barra superior (`TitleBar`):** monograma `Fe` da marca (ADR 0023), seletor do projeto aberto, ações primárias (`Executar`, `Depurar`, `Parar`, `Exportar`, `Rust`, `Tela`) e controles da janela. Cada ação existe num lugar só e segue o arquivo aberto: num programa, Executar roda na VM e Exportar gera o projeto Cargo com o Rust traduzido; numa tela (o `.design` ou o código dela), Executar abre a janela da tela e Exportar gera o projeto Cargo com a interface em Slint. Depurar vale só para programas.
+- **Barra superior (`TitleBar`):** monograma `Fe` da marca (ADR 0023), seletor do projeto aberto, ações primárias (`Executar`, `Depurar`, `Parar`, `Compilar ▾`, `Rust`, `Tela`) e controles da janela. Cada ação existe num lugar só e segue o arquivo aberto: num programa, Executar roda na VM e Compilar (`Ctrl+Shift+B`) gera o executável em `dist/`; o menu ▾ tem ainda *Lançar release…* (um executável e um `.zip` por sistema: Windows, Linux e macOS, em x64 e ARM64) e *Exportar para Rust (Cargo)*. Numa tela (o `.design` ou o código dela), Executar abre a janela da tela e Compilar abre o menu, em que vale a exportação para Rust com a interface em Slint (telas ainda não viram executável). Depurar vale só para programas.
+- **Executáveis:** o executável é o executor da VM Ferro (`ferro-executor`) com o programa gravado dentro; roda em qualquer computador do sistema escolhido, sem a IDE e sem Rust. Ainda vale para programas de console: quem usa `Graficos`, `Teclado`, `Mouse`, `Sons`, `Dialogo`, `Telas`, `AreaTransferencia` ou `Notificacao` recebe um aviso e continua rodando na IDE. Os caminhos relativos de `Arquivos` partem da pasta do executável, e os parâmetros da linha de comando chegam a `funcao inicio(cadeia params[])`. No Windows, aberto com dois cliques, o console espera um Enter antes de fechar.
 - **Barra de atividades (`ActivityRail`):** Início (vista Começar), Aprender (vista Aprender da página inicial; clicar de novo volta ao editor), Depurar e Ajustes (abre o diálogo dedicado de `Configurações`, `Ctrl+,`, com Tema, Fonte, a situação da toolchain Rust, Parâmetros e `Restaurar layout padrão`), além de atalhos rápidos de Explorador, Salvar, Abrir e Ajuda.
 - **Explorador e abas:** navegação pela pasta aberta e pelos documentos em
   edição. O conteúdo e a extensão da aba ativa determinam a linguagem do
@@ -121,7 +122,7 @@ página inicial.
   `.design` e o código, mostrada no Explorador como um item só; *Nova tela*
   cria outra, e o item tem ações para renomear e, nas telas antigas com os
   arquivos soltos, para pôr os dois na pasta. A tela abre no designer, com as
-  vistas Design, Dividido e Código; o Executar e o Exportar da barra superior
+  vistas Design, Dividido e Código; o Executar e o Compilar da barra superior
   valem para a tela (ADR 0018). O botão `Tela` da barra superior leva ao designer
   da tela aberta.
 - **Paletas de cores padronizadas:** `Sistema` como padrão (alternando entre VS Code Light Modern e VS Code Dark Modern em `tokens.css`), `IntelliJ Rust Dark/Light`, temas populares do VS Code e `Alto contraste`, todos verificados em WCAG AA (`>= 4,5:1`) — ver [`docs/next-ui/design/COLOR_THEMES.md`](next-ui/design/COLOR_THEMES.md).

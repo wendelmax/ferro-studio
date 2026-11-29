@@ -767,3 +767,22 @@ body:has(#code[hidden]) .titlebar-actions {
   margin: 4px 6px;
   background: var(--border);
 }
+
+/* Compilar ▾: o botão principal e o menu, colados. */
+.titlebar-split {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.titlebar-split > .titlebar-action-btn:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.titlebar-split > .titlebar-split-toggle {
+  min-width: 0;
+  margin-left: -1px;
+  padding-inline: 6px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}

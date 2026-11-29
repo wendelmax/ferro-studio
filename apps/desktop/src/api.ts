@@ -543,3 +543,23 @@ export async function listenRun(handlers: RunEvents): Promise<UnlistenFn> {
 /** Progresso de aprendizado em `aprendizado.json` (pasta de configuração da IDE). */
 export const loadLearningProgress = () => invoke<string | null>("learning_progress_load");
 export const saveLearningProgress = (contents: string) => invoke<void>("learning_progress_save", { contents });
+
+/** Onde o programa está, para gravar o executável em `dist/`. */
+export interface ProgramLocation {
+  workspaceId?: string;
+  filePath?: string;
+}
+export interface ExecutableTarget {
+  id: string;
+  label: string;
+  available: boolean;
+  host: boolean;
+}
+export const executableTargets = () => invoke<ExecutableTarget[]>("executable_targets");
+export const buildExecutable = (source: string, name: string, location: ProgramLocation) =>
+  invoke<{ path: string; folder: string; target: string } | null>("build_executable", { source, name, location });
+export const releaseProgram = (source: string, name: string, version: string, targets: string[], location: ProgramLocation) =>
+  invoke<{ folder: string; archives: string[] } | null>("release_program", { source, name, version, targets, location });
+export const executableProjectInfo = (workspaceId: string) =>
+  invoke<{ name: string; version: string } | null>("executable_project_info", { workspaceId });
+export const revealFolder = (path: string) => invoke<void>("reveal_folder", { path });

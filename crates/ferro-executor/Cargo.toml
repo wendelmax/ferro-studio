@@ -1,0 +1,20 @@
+[package]
+name = "ferro-executor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Executor de programas Ferro empacotados: a VM com o programa gravado no próprio executável"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "ferro-executor"
+path = "src/main.rs"
+
+[dependencies]
+ferro-hir = { path = "../ferro-hir" }
+ferro-frontend = { path = "../ferro-frontend" }
+ferro-bytecode = { path = "../ferro-bytecode" }
+ferro-vm = { path = "../ferro-vm" }
+miniz_oxide = "0.8"

@@ -612,3 +612,49 @@ dialog h2 {
 .find-dialog [role="status"]:empty {
   display: none;
 }
+
+/* Lançar release: os sistemas e o resultado. */
+.release-targets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) 0 0;
+  border: 0;
+}
+
+.release-targets legend {
+  margin-bottom: var(--space-1);
+}
+
+.release-targets label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.release-targets label.is-unavailable {
+  color: var(--muted);
+}
+
+.release-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+}
+
+#release-error {
+  margin: 0;
+  color: var(--error);
+}
+
+.build-result-files {
+  margin: 0;
+  padding-left: var(--space-4);
+  font-family: var(--mono);
+  font-size: var(--font-size-sm);
+}
+
+.build-result-files[hidden] {
+  display: none;
+}
