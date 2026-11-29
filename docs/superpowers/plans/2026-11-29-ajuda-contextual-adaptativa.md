@@ -30,8 +30,9 @@
   A `main` atual já oferece Começar e Aprender na aba inicial; não duplicar esse
   onboarding com outro walkthrough. Revisar lacunas específicas remanescentes
   nos estados vazios de Depuração.
-- **Fase 3:** catálogo de apresentações didáticas de diagnóstico, mantendo
-  mensagem original/código e localização no editor.
+- **Fase 3:** issue #351 cobre apresentações didáticas por código de diagnóstico
+  Ferro, mantendo mensagem original e localização no editor. Diagnósticos de
+  `rustc` ficam técnicos até uma etapa específica.
 - **Fase 4:** regras locais de supressão por recurso com limiares simples,
   reversíveis e explicáveis; preferência manual sempre prevalece.
 - **Fase 5:** revisão visual e acessível de teclado, foco, leitor de tela,

@@ -198,6 +198,14 @@
   opacity: 0.8;
 }
 
+.diagnostic-explanation {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  white-space: normal;
+}
+
 #no-diagnostics {
   margin: 0;
   padding: var(--space-2) var(--space-3);

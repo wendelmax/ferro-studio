@@ -1,5 +1,7 @@
 import type { DiagnosticInfo } from "./api";
 import { icon } from "./icons";
+import type { ContextualHelpLevel } from "./contextual-guidance";
+import { diagnosticGuidance } from "./diagnostic-guidance";
 
 function kind(diagnostic: DiagnosticInfo) {
   return diagnostic.severity === "error" ? "Erro" : "Aviso";
@@ -10,7 +12,7 @@ function location(diagnostic: DiagnosticInfo) {
 }
 
 function diagnosticTable(
-  diagnostics: DiagnosticInfo[], jump: (offset: number) => void,
+  diagnostics: DiagnosticInfo[], jump: (offset: number) => void, helpLevel: ContextualHelpLevel,
 ) {
   const table = document.querySelector<HTMLTableElement>("#diagnostic-table")!;
   document.querySelector<HTMLElement>("#no-diagnostics")!.hidden = diagnostics.length > 0;
@@ -38,6 +40,15 @@ function diagnosticTable(
       jump(diagnostic.start.offset);
     };
     message.append(button);
+    const guidance = diagnosticGuidance(diagnostic.code, helpLevel);
+    if (guidance) {
+      const explanation = document.createElement("span");
+      explanation.className = "diagnostic-explanation";
+      explanation.textContent = helpLevel === "complete"
+        ? `O que significa: ${guidance.summary} Como corrigir: ${guidance.action}`
+        : guidance.summary;
+      message.append(explanation);
+    }
     if (diagnostic.help) {
       const help = document.createElement("span");
       help.className = "diagnostic-help";
@@ -72,9 +83,10 @@ function errorStrip(diagnostics: DiagnosticInfo[], lines: number, jump: (offset:
 
 export function renderDiagnostics(
   diagnostics: DiagnosticInfo[], lines: number, jump: (offset: number) => void,
+  helpLevel: ContextualHelpLevel = "off",
 ) {
   const errors = diagnostics.filter(({ severity }) => severity === "error").length;
   document.querySelector("#message-count")!.textContent = errors ? String(errors) : "";
-  diagnosticTable(diagnostics, jump);
+  diagnosticTable(diagnostics, jump, helpLevel);
   errorStrip(diagnostics, lines, jump);
 }

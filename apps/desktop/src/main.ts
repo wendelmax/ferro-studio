@@ -459,12 +459,14 @@ guidanceLevel.onchange = () => {
     contextualGuidance.setLevel(guidanceLevel.value);
     workspaceExplorer.render();
     exerciseWorkbench?.renderTests();
+    renderMessages();
   }
 };
 $("settings-guidance-reset").addEventListener("click", () => {
   contextualGuidance.restore();
   workspaceExplorer.render();
   exerciseWorkbench?.renderTests();
+  renderMessages();
 });
 
 designer = mountDesignerShell({
@@ -657,7 +659,12 @@ function goTo(offset: number) {
 
 function renderMessages() {
   const tab = activeTab();
-  renderDiagnostics([...(tab?.diagnostics ?? []), ...(tab?.runtimeCompileDiagnostics ?? [])], view.state.doc.lines, goTo);
+  renderDiagnostics(
+    [...(tab?.diagnostics ?? []), ...(tab?.runtimeCompileDiagnostics ?? [])],
+    view.state.doc.lines,
+    goTo,
+    contextualGuidance.level(),
+  );
   renderStatusBar();
 }
 
