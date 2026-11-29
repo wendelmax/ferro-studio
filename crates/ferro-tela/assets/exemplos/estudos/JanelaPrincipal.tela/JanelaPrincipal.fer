@@ -1,0 +1,221 @@
+// Código da tela JanelaPrincipal do Diário de Estudos. Cada evento ligado na
+// tela chama uma função que recebe a janela e devolve a janela atualizada.
+
+// O estado que não cabe nos controles: os segundos do cronômetro.
+registro Estado {
+    segundos: inteiro
+}
+
+// A matéria que a tela NovaMateria preenche e devolve.
+registro Materia {
+    nome: cadeia,
+    meta: inteiro
+}
+
+// Cada linha da tabela é "Matéria;meta;estudado".
+funcao colunas(linha: cadeia) -> vetor<cadeia> {
+    retorne Texto.dividir(linha, ";");
+}
+
+funcao numero(texto: cadeia) -> inteiro {
+    escolha Tipos.para_inteiro(Texto.aparar(texto)) {
+        caso Resultado::Ok(valor) => { retorne valor; }
+        caso Resultado::Erro(motivo) => { retorne 0; }
+    }
+}
+
+// Número em texto, para montar frases: a interpolação "{x}" só aceita texto.
+funcao texto(valor: inteiro) -> cadeia {
+    retorne Tipos.inteiro_para_cadeia(valor);
+}
+
+// 7 vira "07", para datas, horas e o cronômetro.
+funcao dois(valor: inteiro) -> cadeia {
+    retorne Texto.preencher_a_esquerda('0', 2, texto(valor));
+}
+
+// Recalcula o que depende da tabela: a lista de matérias para registrar, o
+// contador, a barra de progresso e o botão Remover.
+funcao atualizar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    seja mutavel t: JanelaPrincipal = tela;
+    seja mutavel nomes: vetor<cadeia> = [];
+    seja mutavel meta = 0;
+    seja mutavel estudado = 0;
+    seja linhas = t.tabMaterias.itens;
+    para (seja mutavel i = 0; i < tamanho(linhas); i += 1) {
+        seja partes = colunas(linhas[i]);
+        adicionar(nomes, partes[0]);
+        meta += numero(partes[1]);
+        estudado += numero(partes[2]);
+    }
+    seja quantas = tamanho(nomes);
+    t.cmbMateria.itens = nomes;
+    se (t.cmbMateria.selecionado >= quantas) {
+        t.cmbMateria.selecionado = quantas - 1;
+    }
+    se (t.cmbMateria.selecionado < 0 && quantas > 0) {
+        t.cmbMateria.selecionado = 0;
+    }
+    se (quantas == 1) {
+        t.lblMaterias.texto = "1 matéria";
+    } senao {
+        t.lblMaterias.texto = texto(quantas) + " matérias";
+    }
+    seja mutavel porcento = 0;
+    se (meta > 0) {
+        porcento = estudado * 100 / meta;
+    }
+    se (porcento > 100) {
+        porcento = 100;
+    }
+    t.barMeta.valor = porcento;
+    t.lblProgresso.texto = texto(estudado) + " de " + texto(meta) + " minutos da meta da semana (" + texto(porcento) + "%)";
+    t.btnRemover.habilitado = t.tabMaterias.selecionado >= 0;
+    retorne t;
+}
+
+funcao iniciar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    retorne atualizar(tela);
+}
+
+funcao tabMaterias_selecionar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    seja mutavel t: JanelaPrincipal = tela;
+    t.btnRemover.habilitado = t.tabMaterias.selecionado >= 0;
+    retorne t;
+}
+
+funcao btnNova_clicar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    Telas.abrir("NovaMateria", Materia { nome: "", meta: 60 }, "materia_criada");
+    retorne tela;
+}
+
+// A tela NovaMateria fechou: com Salvar chega a matéria; com Cancelar, nada.
+funcao materia_criada(tela: JanelaPrincipal, resposta: Opcao<Materia>) -> JanelaPrincipal {
+    seja mutavel t: JanelaPrincipal = tela;
+    escolha resposta {
+        caso Opcao::Algum(materia) => {
+            seja nome = materia.nome;
+            seja meta = texto(materia.meta);
+            seja mutavel linhas = t.tabMaterias.itens;
+            adicionar(linhas, "{nome};{meta};0");
+            t.tabMaterias.itens = linhas;
+            t.abaPrincipal.aba_atual = 0;
+        }
+        caso Opcao::Nenhum => {}
+    }
+    retorne atualizar(t);
+}
+
+funcao btnRemover_clicar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    seja mutavel t: JanelaPrincipal = tela;
+    seja escolhida = t.tabMaterias.selecionado;
+    se (escolhida < 0) {
+        retorne t;
+    }
+    seja linhas = t.tabMaterias.itens;
+    seja mutavel restantes: vetor<cadeia> = [];
+    para (seja mutavel i = 0; i < tamanho(linhas); i += 1) {
+        se (i != escolhida) {
+            adicionar(restantes, linhas[i]);
+        }
+    }
+    t.tabMaterias.itens = restantes;
+    t.tabMaterias.selecionado = -1;
+    retorne atualizar(t);
+}
+
+funcao sldFoco_alterar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    seja mutavel t: JanelaPrincipal = tela;
+    t.lblFoco.texto = "Foco " + texto(t.sldFoco.valor) + " de 5";
+    retorne t;
+}
+
+// Soma os minutos na matéria escolhida e guarda a sessão no histórico.
+funcao btnRegistrar_clicar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    seja mutavel t: JanelaPrincipal = tela;
+    seja escolhida = t.cmbMateria.selecionado;
+    seja mutavel linhas = t.tabMaterias.itens;
+    se (escolhida < 0 || escolhida >= tamanho(linhas)) {
+        t.lblRegistro.texto = "Escolha uma matéria.";
+        retorne t;
+    }
+    seja minutos = t.numMinutos.valor;
+    seja partes = colunas(linhas[escolhida]);
+    seja nome = partes[0];
+    seja meta = partes[1];
+    seja estudado = texto(numero(partes[2]) + minutos);
+    linhas[escolhida] = "{nome};{meta};{estudado}";
+    t.tabMaterias.itens = linhas;
+
+    seja data = dois(t.dtSessao.dia) + "/" + dois(t.dtSessao.mes) + "/" + texto(t.dtSessao.ano);
+    seja hora = dois(t.hrInicio.hora) + ":" + dois(t.hrInicio.minuto);
+    seja duracao = texto(minutos);
+    seja foco = texto(t.sldFoco.valor);
+    seja mutavel sessao = "{data} {hora} · {nome} · {duracao} min · foco {foco}/5";
+    se (t.chkRevisao.marcado) {
+        sessao = sessao + " (revisão)";
+    }
+    seja mutavel sessoes = t.lstSessoes.itens;
+    adicionar(sessoes, sessao);
+    t.lstSessoes.itens = sessoes;
+    t.lblRegistro.texto = "Sessão registrada!";
+    retorne atualizar(t);
+}
+
+// Zera o estudado de todas as matérias e apaga o histórico.
+funcao mnuLimpar_clicar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    seja mutavel t: JanelaPrincipal = tela;
+    seja antigas = t.tabMaterias.itens;
+    seja mutavel linhas: vetor<cadeia> = [];
+    para (seja mutavel i = 0; i < tamanho(antigas); i += 1) {
+        seja partes = colunas(antigas[i]);
+        seja nome = partes[0];
+        seja meta = partes[1];
+        adicionar(linhas, "{nome};{meta};0");
+    }
+    t.tabMaterias.itens = linhas;
+    t.lstSessoes.itens = [];
+    t.lblRegistro.texto = "";
+    retorne atualizar(t);
+}
+
+funcao mnuSobre_clicar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    Telas.abrir("Sobre");
+    retorne tela;
+}
+
+// O interruptor liga o temporizador e a animação de ocupado.
+funcao swtFoco_alterar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    seja mutavel t: JanelaPrincipal = tela;
+    t.tmrFoco.ativo = t.swtFoco.marcado;
+    t.spnFoco.ativo = t.swtFoco.marcado;
+    retorne t;
+}
+
+funcao tmrFoco_disparar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    seja mutavel t: JanelaPrincipal = tela;
+    t.dados.segundos += 1;
+    seja minutos = t.dados.segundos / 60;
+    seja segundos = t.dados.segundos % 60;
+    t.lblCronometro.texto = dois(minutos) + ":" + dois(segundos);
+    retorne t;
+}
+
+funcao btnZerar_clicar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    seja mutavel t: JanelaPrincipal = tela;
+    t.dados.segundos = 0;
+    t.lblCronometro.texto = "00:00";
+    retorne t;
+}
+
+funcao humor_alterar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    seja mutavel t: JanelaPrincipal = tela;
+    se (t.optBem.marcado) {
+        t.lblHumor.texto = "Ótimo! Continue assim.";
+    } senao se (t.optCansado.marcado) {
+        t.lblHumor.texto = "Faça uma pausa e beba água.";
+    } senao {
+        t.lblHumor.texto = "Anote as dúvidas para a próxima aula.";
+    }
+    retorne t;
+}

@@ -9,6 +9,7 @@
 //! digitar Tela controle texto  texto numa caixa
 //! confere Tela campo valor     `controle.campo` ou uma propriedade da janela
 //! aberta Tela / fechada Tela   a tela está (ou não está) aberta
+//! aba Tela abas posicao        abre a aba (o Slint só monta a aba aberta)
 //! ```
 //!
 //! Aqui o cenário roda na VM, como na IDE. Com `FERRO_PARIDADE_SLINT=<pasta>`,
@@ -28,6 +29,7 @@ enum Step {
     Type(String, String, String),
     Check(String, String, String),
     Open(String, bool),
+    Tab(String, String, i64),
 }
 
 fn scenario(dir: &Path) -> Vec<(usize, Step)> {
@@ -49,6 +51,10 @@ fn scenario(dir: &Path) -> Vec<(usize, Step)> {
                 "confere" => {
                     let field = next();
                     Step::Check(screen, field, next())
+                }
+                "aba" => {
+                    let control = next();
+                    Step::Tab(screen, control, next().trim().parse().unwrap())
                 }
                 "aberta" => Step::Open(screen, true),
                 "fechada" => Step::Open(screen, false),
@@ -156,6 +162,15 @@ fn run_in_vm(dir: &Path) {
                 },
                 line,
             ),
+            Step::Tab(screen, control, index) => stack.dispatch(
+                &screen,
+                ScreenEvent {
+                    control,
+                    event: "AoSelecionar".into(),
+                    value: Some(Json::from(index)),
+                },
+                line,
+            ),
             Step::Check(screen, field, expected) => {
                 let index = stack.top(&screen, line);
                 let snapshot = stack.screens[index].1.current_step().snapshot;
@@ -212,6 +227,9 @@ fn slint_test(dir: &Path) -> String {
                     open(&screen, line),
                     getter(&screen, &field)
                 )
+            }
+            Step::Tab(screen, control, index) => {
+                format!("{}.set_{control}_aba_atual({index});", open(&screen, line))
             }
             Step::Open(screen, open) => format!(
                 "assert_eq!(tela_{screen}::__ABERTA.with(|aberta| aberta.borrow().is_some()), {open}, \"linha {line}\");"
@@ -283,11 +301,18 @@ fn export(dir: &Path, out: &Path) {
     }
 }
 
+/// Os cenários de `tests/paridade` e os dos projetos de exemplo da IDE
+/// (`ferro-tela/assets/exemplos/*/cenario.txt`), que assim também valem no
+/// Slint exportado.
 fn scenarios() -> Vec<PathBuf> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/paridade");
-    let mut dirs: Vec<PathBuf> = std::fs::read_dir(root)
-        .unwrap()
-        .flatten()
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let roots = [
+        manifest.join("tests/paridade"),
+        manifest.join("../ferro-tela/assets/exemplos"),
+    ];
+    let mut dirs: Vec<PathBuf> = roots
+        .iter()
+        .flat_map(|root| std::fs::read_dir(root).into_iter().flatten().flatten())
         .map(|entry| entry.path())
         .filter(|path| path.join("cenario.txt").is_file())
         .collect();

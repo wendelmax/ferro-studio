@@ -241,6 +241,9 @@ enum Parent {
     /// `Pilha`, `Grade` ou um elo do `Encaixe`.
     Layout,
     Grid,
+    /// Dentro do `ContextMenuArea` que embrulha o controle: ocupa a área toda,
+    /// que já tem a posição e o tamanho dele.
+    Fill,
 }
 
 impl Writer<'_> {
@@ -335,6 +338,11 @@ impl Writer<'_> {
                 }
             }
             Parent::Layout => {}
+            Parent::Fill => {
+                self.push_line(depth, "width: 100%;".into());
+                self.push_line(depth, "height: 100%;".into());
+                return;
+            }
         }
         let sizes = schema::element(&element.name.text).map(|s| s.default_size);
         for (attribute, slint, default) in [
@@ -427,6 +435,16 @@ impl Writer<'_> {
     }
 
     fn element(&mut self, element: &Element, parent: Parent, depth: usize) {
+        // Um controle com `MenuContexto` fica dentro de um `ContextMenuArea`
+        // com a posição e o tamanho dele: nem todo widget aceita filhos.
+        if parent != Parent::Fill && self.has_context_menu(element) {
+            self.push_line(depth, "ContextMenuArea {".into());
+            self.geometry(element, parent, depth + 1);
+            self.context_menu(element, depth + 1);
+            self.element(element, Parent::Fill, depth + 1);
+            self.push_line(depth, "}".into());
+            return;
+        }
         let tag = element.name.text.as_str();
         let radio = self
             .radios
@@ -770,12 +788,20 @@ impl Writer<'_> {
             }
             _ => return,
         }
-        self.context_menu(element, depth + 1);
         self.push_line(depth, "}".into());
     }
 
-    /// `MenuContexto` com `Alvo` neste controle: um `ContextMenuArea` dentro
-    /// dele, com os itens.
+    fn has_context_menu(&self, element: &Element) -> bool {
+        element.control_name().is_some_and(|name| {
+            self.menus.iter().any(|menu| {
+                menu.attribute("Alvo")
+                    .is_some_and(|a| a.value.trim() == name.value)
+            })
+        })
+    }
+
+    /// Os itens dos `MenuContexto` com `Alvo` neste controle, num `Menu` do
+    /// `ContextMenuArea` que o embrulha.
     fn context_menu(&mut self, element: &Element, depth: usize) {
         let Some(name) = element.control_name().map(|n| n.value.clone()) else {
             return;
@@ -790,10 +816,8 @@ impl Writer<'_> {
             .cloned()
             .collect();
         for menu in menus {
-            self.push_line(depth, "ContextMenuArea {".into());
-            self.push_line(depth + 1, "Menu {".into());
-            self.menu_items(&menu, depth + 2);
-            self.push_line(depth + 1, "}".into());
+            self.push_line(depth, "Menu {".into());
+            self.menu_items(&menu, depth + 1);
             self.push_line(depth, "}".into());
         }
     }

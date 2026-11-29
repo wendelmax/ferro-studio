@@ -1,0 +1,79 @@
+<Janela Nome="JanelaPrincipal" Titulo="Diário de Estudos" Largura="600" Altura="440" Dados="Estado" AoAbrir="iniciar">
+    <Menu>
+        <ItemMenu Texto="_Arquivo">
+            <ItemMenu Nome="mnuNova" Texto="_Nova matéria..." AoClicar="btnNova_clicar" />
+            <Separador />
+            <ItemMenu Nome="mnuLimpar" Texto="_Limpar sessões" AoClicar="mnuLimpar_clicar" />
+        </ItemMenu>
+        <ItemMenu Texto="A_juda">
+            <ItemMenu Nome="mnuSobre" Texto="_Sobre o Diário" AoClicar="mnuSobre_clicar" />
+        </ItemMenu>
+    </Menu>
+    <Abas Nome="abaPrincipal" X="8" Y="8" Largura="584" Altura="424">
+        <Aba Titulo="Matérias">
+            <Tabela Nome="tabMaterias" Colunas="Matéria,Meta (min),Estudado (min)" X="8" Y="8" Largura="564" Altura="300" AoSelecionar="tabMaterias_selecionar">
+                <Item>Matemática;120;45</Item>
+                <Item>Português;90;30</Item>
+                <Item>História;60;0</Item>
+            </Tabela>
+            <Botao Nome="btnNova" Texto="_Nova matéria" X="8" Y="320" Largura="150" AoClicar="btnNova_clicar" />
+            <Botao Nome="btnRemover" Texto="_Remover" X="166" Y="320" Largura="150" Habilitado="falso" AoClicar="btnRemover_clicar" />
+            <Rotulo Nome="lblMaterias" Texto="3 matérias" X="330" Y="324" Largura="240" />
+        </Aba>
+        <Aba Titulo="Registrar">
+            <Rotulo Texto="Matéria:" X="8" Y="12" Largura="90" />
+            <Combo Nome="cmbMateria" X="100" Y="8" Largura="200" Selecionado="0">
+                <Item>Matemática</Item>
+                <Item>Português</Item>
+                <Item>História</Item>
+            </Combo>
+            <Rotulo Texto="Data:" X="8" Y="48" Largura="90" />
+            <SeletorData Nome="dtSessao" X="100" Y="44" Dia="28" Mes="11" Ano="2026" />
+            <Rotulo Texto="Início:" X="290" Y="48" Largura="60" />
+            <SeletorHora Nome="hrInicio" X="350" Y="44" Hora="19" Minuto="0" />
+            <Rotulo Texto="Minutos:" X="8" Y="84" Largura="90" />
+            <CaixaNumero Nome="numMinutos" X="100" Y="80" Valor="30" Minimo="5" Maximo="240" />
+            <Rotulo Texto="Foco:" X="8" Y="120" Largura="90" />
+            <Deslizante Nome="sldFoco" X="100" Y="116" Largura="160" Valor="3" Minimo="1" Maximo="5" AoAlterar="sldFoco_alterar" />
+            <Rotulo Nome="lblFoco" Texto="Foco 3 de 5" X="270" Y="120" Largura="120" />
+            <CaixaSelecao Nome="chkRevisao" Texto="Foi uma revisão" X="100" Y="152" Largura="200" />
+            <Botao Nome="btnRegistrar" Texto="Re_gistrar sessão" X="100" Y="184" Largura="160" AoClicar="btnRegistrar_clicar" />
+            <Rotulo Nome="lblRegistro" Texto="" X="270" Y="188" Largura="300" />
+            <Lista Nome="lstSessoes" X="8" Y="224" Largura="564" Altura="160" />
+        </Aba>
+        <Aba Titulo="Progresso">
+            <Rotulo Nome="lblProgresso" Texto="" X="8" Y="8" Largura="564" />
+            <BarraProgresso Nome="barMeta" X="8" Y="32" Largura="564" Altura="18" />
+            <Grupo Nome="grpFoco" Titulo="Modo foco" X="8" Y="64" Largura="270" Altura="150">
+                <Interruptor Nome="swtFoco" Texto="Ligar cronômetro" X="12" Y="16" Largura="200" AoAlterar="swtFoco_alterar" />
+                <IndicadorOcupado Nome="spnFoco" X="12" Y="56" />
+                <Rotulo Nome="lblCronometro" Texto="00:00" X="56" Y="60" Largura="120" />
+                <Botao Nome="btnZerar" Texto="_Zerar" X="12" Y="100" Largura="100" AoClicar="btnZerar_clicar" />
+            </Grupo>
+            <Grupo Nome="grpHumor" Titulo="Como foi o estudo?" X="292" Y="64" Largura="280" Altura="150">
+                <BotaoOpcao Nome="optBem" Texto="Rendeu bem" Grupo="humor" Marcado="verdadeiro" X="12" Y="12" Largura="200" AoAlterar="humor_alterar" />
+                <BotaoOpcao Nome="optCansado" Texto="Foi cansativo" Grupo="humor" X="12" Y="40" Largura="200" AoAlterar="humor_alterar" />
+                <BotaoOpcao Nome="optDificil" Texto="Achei difícil" Grupo="humor" X="12" Y="68" Largura="200" AoAlterar="humor_alterar" />
+                <Rotulo Nome="lblHumor" Texto="Ótimo! Continue assim." X="12" Y="100" Largura="250" />
+            </Grupo>
+            <Rotulo Texto="Anotações:" X="8" Y="226" Largura="200" />
+            <CaixaTexto Nome="txtNotas" Multilinha="verdadeiro" TextoVazio="Escreva o que aprendeu hoje..." X="8" Y="248" Largura="564" Altura="130" />
+        </Aba>
+        <Aba Titulo="Dicas">
+            <Rolagem X="8" Y="8" Largura="564" Altura="370" AlturaConteudo="560">
+                <Rotulo Texto="1. Estude em blocos curtos (25 a 50 minutos) com pausas." X="8" Y="8" Largura="530" />
+                <Rotulo Texto="2. Revise o conteúdo no dia seguinte e depois de uma semana." X="8" Y="72" Largura="530" />
+                <Rotulo Texto="3. Explique a matéria em voz alta, como se ensinasse alguém." X="8" Y="136" Largura="530" />
+                <Rotulo Texto="4. Faça exercícios antes de reler a teoria." X="8" Y="200" Largura="530" />
+                <Rotulo Texto="5. Misture matérias diferentes no mesmo dia." X="8" Y="264" Largura="530" />
+                <Rotulo Texto="6. Durma bem: a memória se organiza durante o sono." X="8" Y="328" Largura="530" />
+                <Rotulo Texto="7. Anote dúvidas e leve para a próxima aula." X="8" Y="392" Largura="530" />
+                <Rotulo Texto="8. Comemore as metas cumpridas!" X="8" Y="520" Largura="530" />
+            </Rolagem>
+        </Aba>
+    </Abas>
+    <Temporizador Nome="tmrFoco" Intervalo="1000" Ativo="falso" AoDisparar="tmrFoco_disparar" />
+    <MenuContexto Nome="ctxMaterias" Alvo="tabMaterias">
+        <ItemMenu Nome="mnuRemover" Texto="Remover matéria" AoClicar="btnRemover_clicar" />
+    </MenuContexto>
+</Janela>

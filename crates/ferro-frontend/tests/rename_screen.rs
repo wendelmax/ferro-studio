@@ -29,3 +29,21 @@ funcao btn_clicar(tela: Nova) -> Nova {
         "AntigaX"
     );
 }
+
+#[test]
+fn telas_abrir_com_registro_no_argumento_acha_a_funcao_de_retorno() {
+    let source = r#"funcao f(tela: T) -> T {
+    Telas.abrir("NovaMateria", Materia { nome: "", meta: 60 }, "materia_criada");
+    Telas.abrir("Lista", [1, 2], "volta");
+    Telas.abrir("Sobre");
+    retorne tela;
+}"#;
+    assert_eq!(
+        ferro_frontend::screen_opens(source),
+        [
+            ("NovaMateria".to_owned(), Some("materia_criada".to_owned())),
+            ("Lista".to_owned(), Some("volta".to_owned())),
+            ("Sobre".to_owned(), None),
+        ]
+    );
+}
