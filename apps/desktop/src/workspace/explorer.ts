@@ -13,7 +13,9 @@ import { applyWorkspaceRenameToTabs, deleteWorkspaceFileFlow, prepareWorkspaceRe
 import {
   collectWorkspaceFiles,
   flattenWorkspaceEntries,
+  explorerTree,
   groupScreens,
+  PROJECT_ROOT_PATH,
   screenOfFolder,
   screensContaining,
   workspaceFileKind,
@@ -72,6 +74,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   let workspaceRenamePending = false;
   let workspaceDeleteTarget: WorkspaceFile | null = null;
   let workspaceDeletePending = false;
+  /** O nó do projeto da pasta aberta fica aberto até o usuário recolher. */
+  let rootProjectCollapsed = false;
 
   const saveTab = async (tab: Tab) => {
     host.activate(tab.id);
@@ -107,11 +111,14 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         : "Abrir pasta de projeto ou alternar o Explorador (Ctrl+Shift+E)";
     }
 
-    const explorerEntries = groupScreens(workspaceState?.entries ?? []);
+    const explorerEntries = explorerTree(workspaceState?.name ?? "", workspaceState?.entries ?? []);
     if (selectedWorkspacePath) {
       for (const screen of screensContaining(explorerEntries, selectedWorkspacePath)) expandedWorkspaceFolders.add(screen);
     }
-    const rows = flattenWorkspaceEntries(explorerEntries, expandedWorkspaceFolders);
+    // O nó do projeto da pasta aberta começa aberto, como no Visual Studio.
+    const expanded = new Set(expandedWorkspaceFolders);
+    if (!rootProjectCollapsed) expanded.add(PROJECT_ROOT_PATH);
+    const rows = flattenWorkspaceEntries(explorerEntries, expanded);
     tree.setAttribute("aria-label", workspaceState ? `Arquivos em ${workspaceState.name}` : "Arquivos do projeto");
     const items = rows.map(({ entry, depth, position, setSize }) => {
       const item = document.createElement("li");
@@ -119,7 +126,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       const button = document.createElement("button");
       const isScreen = entry.kind === "screen";
       const isFolder = entry.kind !== "file";
-      const isExpanded = isFolder && expandedWorkspaceFolders.has(entry.path);
+      const isExpanded = isFolder && expanded.has(entry.path);
+      const project = entry.kind === "folder" ? entry.project : undefined;
       const marker = document.createElement("span");
       marker.className = "workspace-tree-marker";
       marker.setAttribute("aria-hidden", "true");
@@ -128,7 +136,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       label.className = "workspace-tree-label";
       label.textContent = entry.name;
       button.type = "button";
-      button.className = `workspace-tree-item${isFolder ? " is-folder" : " is-file"}${isScreen ? " is-screen" : ""}`;
+      button.className = `workspace-tree-item${isFolder ? " is-folder" : " is-file"}${isScreen ? " is-screen" : ""}${project ? " is-project" : ""}`;
       button.dataset.path = entry.path;
       button.dataset.depth = String(depth);
       button.setAttribute("role", "treeitem");
@@ -163,8 +171,16 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         };
       } else if (isFolder) {
         button.setAttribute("aria-expanded", String(isExpanded));
-        button.setAttribute("aria-label", `${entry.name}, pasta${isExpanded ? ", expandida" : ", recolhida"}`);
+        button.setAttribute("aria-label", `${entry.name}, ${project ? "projeto" : "pasta"}${isExpanded ? ", expandida" : ", recolhida"}`);
+        if (project) button.title = `Projeto ${entry.name} (${project.name})`;
         button.onclick = () => {
+          if (entry.path === PROJECT_ROOT_PATH) {
+            selectedWorkspaceFolder = null;
+            rootProjectCollapsed = !rootProjectCollapsed;
+            renderWorkspaceExplorer();
+            tree.querySelector<HTMLButtonElement>(`[data-path="${CSS.escape(entry.path)}"]`)?.focus();
+            return;
+          }
           selectedWorkspaceFolder = entry.path;
           if (expandedWorkspaceFolders.has(entry.path)) expandedWorkspaceFolders.delete(entry.path);
           else expandedWorkspaceFolders.add(entry.path);
@@ -186,17 +202,39 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         };
       }
       button.append(marker, label);
-      if (isScreen) {
+      if (isScreen || project) {
         const badge = document.createElement("span");
         badge.className = "workspace-tree-badge";
-        badge.textContent = "tela";
+        badge.textContent = project ? "projeto" : "tela";
         badge.setAttribute("aria-hidden", "true");
         button.append(badge);
       }
+      if (project) button.setAttribute("aria-selected", String(selectedWorkspacePath === project.path));
       const row = document.createElement("div");
       row.className = "workspace-tree-row";
+      let projectActions: HTMLDivElement | null = null;
+      if (project) {
+        // O .ferproj não aparece como arquivo: abre pelas propriedades do projeto.
+        const actions = document.createElement("div");
+        actions.className = "workspace-file-actions";
+        const properties = document.createElement("button");
+        properties.type = "button";
+        properties.textContent = "⚙";
+        properties.title = `Propriedades do projeto (${project.name})`;
+        properties.setAttribute("aria-label", properties.title);
+        properties.dataset.action = "workspace-project-properties";
+        properties.onclick = (event) => {
+          event.stopPropagation();
+          selectedWorkspacePath = project.path;
+          renderWorkspaceExplorer();
+          void openWorkspaceFile(project).catch((error) => setStatus(String(error), "error"));
+        };
+        actions.append(properties);
+        projectActions = actions;
+      }
       row.style.paddingInlineStart = `${depth * 16}px`;
       row.append(button);
+      if (projectActions) row.append(projectActions);
       if (entry.kind === "screen") {
         const actions = document.createElement("div");
         actions.className = "workspace-file-actions";
