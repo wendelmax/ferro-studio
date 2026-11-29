@@ -1004,6 +1004,7 @@ pub fn run_app() {
             open_files::pending_files,
             write_file,
             workspace::workspace_open,
+            workspace::workspace_open_project,
             workspace::workspace_create_desktop_project,
             workspace::workspace_create_screen,
             workspace::workspace_convert_screen,

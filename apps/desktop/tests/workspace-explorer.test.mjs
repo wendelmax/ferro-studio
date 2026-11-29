@@ -317,3 +317,16 @@ test("a pasta com .ferproj vira um nó de projeto com tudo dentro, como no Visua
   assert.equal(nested[0].project.path, "App/app.ferproj");
   assert.deepEqual(nested[0].entries.map((entry) => entry.name), ["util.fer"]);
 });
+
+test("abrir projeto abre a primeira tela, senão o programa principal", async () => {
+  const { projectStartFile } = await import("../src/workspace-explorer.ts");
+  const file = (path) => ({ kind: "file", name: path.split("/").pop(), path });
+  const folder = (path, entries) => ({ kind: "folder", name: path.split("/").pop(), path, entries });
+  assert.equal(projectStartFile([
+    file("Diario.ferproj"), file("util.fer"),
+    folder("telas", [folder("telas/Principal.tela", [file("telas/Principal.tela/Principal.design")])]),
+  ])?.path, "telas/Principal.tela/Principal.design");
+  assert.equal(projectStartFile([file("Calc.ferproj"), file("auxiliar.fer"), file("principal.fer")])?.path, "principal.fer");
+  assert.equal(projectStartFile([file("Calc.ferproj"), folder("src", [file("src/b.fer")]), file("a.fer")])?.path, "a.fer");
+  assert.equal(projectStartFile([file("Vazio.ferproj")]), undefined);
+});

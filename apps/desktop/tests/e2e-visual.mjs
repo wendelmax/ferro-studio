@@ -147,7 +147,7 @@ function e2eHarnessScript(scenario, width, height, runId) {
     check("home-visible", isVisible(home), "home rect=" + JSON.stringify(rect(home)));
     check("home-no-horizontal-overflow", document.documentElement.scrollWidth <= window.innerWidth + 1,
       "scrollWidth=" + document.documentElement.scrollWidth + " innerWidth=" + window.innerWidth);
-    for (const id of ["home-new", "home-open", "home-open-folder", "home-help"]) {
+    for (const id of ["home-new", "home-open-project", "home-open", "home-open-folder", "home-help"]) {
       const el = document.getElementById(id);
       check("home-btn-" + id, isVisible(el), JSON.stringify(rect(el)));
     }

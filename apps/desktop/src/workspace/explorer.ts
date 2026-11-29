@@ -25,6 +25,7 @@ import {
   workspaceSourceFileName,
   workspaceSubfolderPath,
   type ScreenEntry,
+  projectStartFile,
   type WorkspaceEntry,
 } from "../workspace-explorer";
 import { workspaceExportStatus } from "../workspace-export-state";
@@ -100,7 +101,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     const tree = $<HTMLUListElement>("workspace-tree");
     const message = $("workspace-tree-state");
     const name = $("workspace-name");
-    const openButtons = [$<HTMLButtonElement>("home-open-folder"), $<HTMLButtonElement>("workspace-open-folder")];
+    const openButtons = [$<HTMLButtonElement>("home-open-project"), $<HTMLButtonElement>("home-open-folder"), $<HTMLButtonElement>("workspace-open-folder")];
     openButtons.forEach((button) => { button.disabled = workspaceLoading; });
     $<HTMLButtonElement>("workspace-refresh").disabled = !workspaceState || workspaceLoading;
     $<HTMLButtonElement>("workspace-export").disabled = !workspaceState || workspaceLoading || workspaceExportPending;
@@ -343,6 +344,40 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     host.contextualGuidance.dismiss("explorer-empty");
     renderWorkspaceExplorer();
   });
+
+  /** Abre o projeto pelo `.ferproj` e já abre a tela ou o programa principal dele. */
+  async function openWorkspaceProject() {
+    if (workspaceLoading) return;
+    const request = ++workspaceRequest;
+    workspaceLoading = true;
+    workspaceError = null;
+    renderWorkspaceExplorer();
+    try {
+      const opened = await api.openProject();
+      if (request !== workspaceRequest || !opened) return;
+      workspaceState = opened.workspace;
+      selectedWorkspaceFolder = null;
+      expandedWorkspaceFolders.clear();
+      workspaceError = null;
+      host.setExplorerVisible(true);
+      const start = projectStartFile(opened.workspace.entries);
+      selectedWorkspacePath = start?.path ?? opened.manifestPath;
+      renderWorkspaceExplorer();
+      if (start) await openWorkspaceFile(start);
+      else if (!host.activeTab()) host.newTab();
+      setStatus(`Projeto aberto: ${opened.workspace.name}`, "ok");
+    } catch (error) {
+      if (request === workspaceRequest) {
+        workspaceError = String(error);
+        setStatus(String(error), "error");
+      }
+    } finally {
+      if (request === workspaceRequest) {
+        workspaceLoading = false;
+        renderWorkspaceExplorer();
+      }
+    }
+  }
 
   async function openWorkspaceFolder() {
     if (workspaceLoading) return;
@@ -1173,6 +1208,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   }
 
   $("home-open-folder").onclick = () => void openWorkspaceFolder();
+  $("home-open-project").onclick = () => void openWorkspaceProject();
   $("home-new-project").onclick = () => openDesktopProjectDialog();
   $("workspace-new-project").onclick = () => openDesktopProjectDialog();
   $("btn-new-project").onclick = () => openDesktopProjectDialog();

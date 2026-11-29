@@ -1116,6 +1116,7 @@ mountIdeCommandShell({
     toggleRustPreview: () => $<HTMLButtonElement>("btn-rust").click(),
     toggleUiPreview: () => $<HTMLButtonElement>("btn-ui-preview").click(),
     openFolder: () => $<HTMLButtonElement>("home-open-folder").click(),
+    openProject: () => $<HTMLButtonElement>("home-open-project").click(),
     newProject: () => $<HTMLButtonElement>("home-new-project").click(),
     newScreen: () => workspaceExplorer.newScreen(),
     quickFix: () => runQuickFix(view, (message) => setStatus(message)),
