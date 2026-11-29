@@ -814,6 +814,8 @@ mod tests {
 
     #[test]
     fn clicar_chama_o_handler_na_vm_e_redesenha() {
+        // Sem janela de verdade: no macOS, só a thread principal pode criar uma.
+        i_slint_backend_testing::init_no_event_loop();
         let dir = example("contador");
         let (design_path, design, code) = read_screen(&dir, "JanelaPrincipal").unwrap();
         let definition = compile_screen(&design_path, &design, &code).unwrap();
