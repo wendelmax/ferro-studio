@@ -77,6 +77,12 @@ const SVG_ICONS: Readonly<Record<string, readonly SvgPrimitive[]>> = {
     p("M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"),
     line("9", "14", "15", "14"),
   ],
+  "tool-deslizante": [line("3", "12", "21", "12"), c("9", "12", "3")],
+  "tool-caixa-numero": [rect("3", "7", "18", "10", "2"), line("7", "12", "11", "12"), p("M16 10.5l1.5-1.5 1.5 1.5"), p("M16 13.5l1.5 1.5 1.5-1.5")],
+  "tool-interruptor": [rect("2", "7", "20", "10", "5"), c("16", "12", "3", { fill: "currentColor" })],
+  "tool-barra-progresso": [rect("3", "9", "18", "6", "2"), rect("3", "9", "10", "6", "2", { fill: "currentColor" })],
+  "tool-indicador-ocupado": [p("M12 3a9 9 0 1 0 9 9"), p("M12 3a9 9 0 0 1 9 9", { opacity: "0.35" })],
+  "tool-grupo": [p("M8 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3"), line("10", "5", "14", "5")],
   "tool-generico": [rect("4", "4", "16", "16", "2"), c("12", "12", "2")],
   "book-open": [
     p("M2 5.5A2.5 2.5 0 0 1 4.5 3H10a3 3 0 0 1 2 1a3 3 0 0 1 2-1h5.5A2.5 2.5 0 0 1 22 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 0 0-2 1a2 2 0 0 0-2-1H3.5A1.5 1.5 0 0 1 2 18.5z"),

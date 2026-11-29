@@ -54,6 +54,28 @@ const INDENT: &str = "    ";
 
 /// Nome Slint de uma propriedade de controle: `txtA` + `texto_vazio` →
 /// `txtA-texto-vazio` (o Slint trata `-` e `_` como iguais).
+/// Os widgets padrão do Slint que a tradução usa.
+const WIDGETS: &[&str] = &[
+    "Button",
+    "CheckBox",
+    "ComboBox",
+    "GroupBox",
+    "LineEdit",
+    "ProgressIndicator",
+    "Slider",
+    "SpinBox",
+    "Spinner",
+    "StandardListView",
+    "Switch",
+    "TextEdit",
+];
+
+/// Campos que o widget do Slint guarda como `float`, embora o Ferro os trate
+/// como `inteiro`: os do `Slider`. O adaptador arredonda ao ler.
+fn float_in_slint(tag: &str, field: &str) -> bool {
+    tag == "Deslizante" && matches!(field, "valor" | "minimo" | "maximo")
+}
+
 fn control_property(control: &str, field: &str) -> String {
     format!("{control}-{}", field.replace('_', "-"))
 }
@@ -405,6 +427,18 @@ impl Writer<'_> {
                 self.common(element, depth + 1);
                 self.callback(element, "AoClicar", "clicked", depth + 1);
             }
+            "CaixaTexto"
+                if element
+                    .attribute("Multilinha")
+                    .is_some_and(|a| a.value.trim() == "verdadeiro") =>
+            {
+                self.push_line(depth, format!("{id}TextEdit {{"));
+                self.geometry(element, parent, depth + 1);
+                self.two_way(element, "Texto", "text", depth + 1);
+                self.text(element, "TextoVazio", "placeholder-text", depth + 1);
+                self.common(element, depth + 1);
+                self.callback(element, "AoAlterar", "edited(text)", depth + 1);
+            }
             "CaixaTexto" => {
                 self.push_line(depth, format!("{id}LineEdit {{"));
                 self.geometry(element, parent, depth + 1);
@@ -465,6 +499,88 @@ impl Writer<'_> {
                     }
                     self.push_line(depth + 1, "}".into());
                 }
+            }
+            "Deslizante" | "CaixaNumero" => {
+                let slider = tag == "Deslizante";
+                let widget = if slider { "Slider" } else { "SpinBox" };
+                self.push_line(depth, format!("{id}{widget} {{"));
+                self.geometry(element, parent, depth + 1);
+                self.number(element, "Minimo", "minimum", None, depth + 1);
+                self.number(element, "Maximo", "maximum", Some(100), depth + 1);
+                let handler = if slider {
+                    "changed(value)"
+                } else {
+                    "edited(value)"
+                };
+                let bound = element
+                    .attribute("Valor")
+                    .and_then(|a| single_binding(&a.raw));
+                match bound {
+                    // O `Slider` guarda `float` e o campo dos dados é `inteiro`:
+                    // sem `<=>` entre tipos diferentes, o valor vai e volta
+                    // pelo evento.
+                    Some(path) if slider => {
+                        self.push_line(depth + 1, format!("value: {path};"));
+                        self.common(element, depth + 1);
+                        let call = element
+                            .attribute("AoAlterar")
+                            .map(|a| a.value.trim().to_owned())
+                            .filter(|h| !h.is_empty());
+                        if let Some(handler) = &call
+                            && !self.callbacks.contains(handler)
+                        {
+                            self.callbacks.push(handler.clone());
+                        }
+                        let call = call.map(|h| format!(" root.{h}();")).unwrap_or_default();
+                        self.push_line(
+                            depth + 1,
+                            format!("changed(value) => {{ {path} = value.round();{call} }}"),
+                        );
+                    }
+                    _ => {
+                        self.two_way(element, "Valor", "value", depth + 1);
+                        self.common(element, depth + 1);
+                        self.callback(element, "AoAlterar", handler, depth + 1);
+                    }
+                }
+            }
+            "Interruptor" => {
+                self.push_line(depth, format!("{id}Switch {{"));
+                self.geometry(element, parent, depth + 1);
+                self.text(element, "Texto", "text", depth + 1);
+                self.two_way(element, "Marcado", "checked", depth + 1);
+                self.common(element, depth + 1);
+                self.callback(element, "AoAlterar", "toggled", depth + 1);
+            }
+            "BarraProgresso" => {
+                self.push_line(depth, format!("{id}ProgressIndicator {{"));
+                self.geometry(element, parent, depth + 1);
+                let value = self.number_expression(element, "Valor", 0);
+                self.push_line(depth + 1, format!("progress: ({value}) / 100;"));
+                if let Some(busy) = self.bool_expression(element, "Indeterminado") {
+                    self.push_line(depth + 1, format!("indeterminate: {busy};"));
+                }
+                self.common_visible_only(element, depth + 1);
+            }
+            "IndicadorOcupado" => {
+                self.push_line(depth, format!("{id}Spinner {{"));
+                self.geometry(element, parent, depth + 1);
+                let active = self
+                    .bool_expression(element, "Ativo")
+                    .unwrap_or_else(|| "false".into());
+                self.push_line(depth + 1, format!("indeterminate: {active};"));
+                self.common_visible_only(element, depth + 1);
+            }
+            "Grupo" => {
+                // O GroupBox arruma os filhos numa grade: um retângulo dentro
+                // dele mantém a posição livre por X e Y, como no designer.
+                self.push_line(depth, format!("{id}GroupBox {{"));
+                self.geometry(element, parent, depth + 1);
+                self.text(element, "Titulo", "title", depth + 1);
+                self.common_visible_only(element, depth + 1);
+                self.push_line(depth + 1, "Rectangle {".into());
+                self.children_free(element, depth + 2);
+                self.push_line(depth + 1, "}".into());
             }
             "Combo" => {
                 self.push_line(depth, format!("{id}ComboBox {{"));
@@ -555,6 +671,54 @@ impl Writer<'_> {
             _ => return,
         }
         self.push_line(depth, "}".into());
+    }
+
+    /// Expressão de um atributo inteiro: o vínculo, a propriedade do
+    /// controle nomeado ou o literal; `default` quando não há nada.
+    fn number_expression(&self, element: &Element, attribute: &str, default: i64) -> String {
+        if let Some(raw) = element.attribute(attribute).map(|a| a.raw.clone())
+            && let Some(path) = single_binding(&raw)
+        {
+            return path;
+        }
+        if let Some(value) = self.property(element, attribute) {
+            return value;
+        }
+        element
+            .attribute(attribute)
+            .and_then(|a| a.value.trim().parse::<i64>().ok())
+            .unwrap_or(default)
+            .to_string()
+    }
+
+    /// Como [`Self::number_expression`], para `verdadeiro`/`falso`; `None`
+    /// sem o atributo.
+    fn bool_expression(&self, element: &Element, attribute: &str) -> Option<String> {
+        let raw = element.attribute(attribute).map(|a| a.raw.clone());
+        if let Some(path) = raw.as_deref().and_then(single_binding) {
+            return Some(path);
+        }
+        // Num controle nomeado, o código pode mudar o valor: vale a propriedade.
+        if let Some(value) = self.property(element, attribute) {
+            return Some(value);
+        }
+        raw.map(|raw| (raw.trim() == "verdadeiro").to_string())
+    }
+
+    /// `minimum`/`maximum`: só escrito quando há atributo ou o padrão do
+    /// Ferro difere do Slint.
+    fn number(
+        &mut self,
+        element: &Element,
+        attribute: &str,
+        slint: &str,
+        default: Option<i64>,
+        depth: usize,
+    ) {
+        if element.attribute(attribute).is_some() || default.is_some() {
+            let value = self.number_expression(element, attribute, default.unwrap_or(0));
+            self.push_line(depth, format!("{slint}: {value};"));
+        }
     }
 
     fn common_visible_only(&mut self, element: &Element, depth: usize) {
@@ -729,6 +893,7 @@ fn initial(element: &Element, field: &crate::codebehind::FieldDef) -> Option<Str
         (FieldType::Integer, Some(raw)) => raw.parse::<i64>().ok().map(|n| n.to_string()),
         (FieldType::Integer, None) => match attribute {
             "Selecionado" => Some("-1".into()),
+            "Maximo" => Some("100".into()),
             "Largura" | "Altura" => schema::element(&element.name.text).map(|s| {
                 (if attribute == "Largura" {
                     s.default_size.0
@@ -761,6 +926,8 @@ struct Property {
     /// (`in-out`, com o valor inicial do `.design`).
     bound: Option<String>,
     initial: Option<String>,
+    /// Guardado como `float` no Slint ([`float_in_slint`]).
+    float: bool,
 }
 
 impl Property {
@@ -794,6 +961,7 @@ fn property(owner: &str, element: &Element, field: &crate::codebehind::FieldDef)
         ty: field.ty.clone(),
         bound,
         initial,
+        float: float_in_slint(&element.name.text, &field.name),
     }
 }
 
@@ -882,7 +1050,8 @@ fn export_screen_with(
     let root = &document.root;
     let window = &screen.window.name;
     let mut header = format!(
-        "// Gerado pelo Ferro Studio a partir de {window}.design. Para mudar a tela,\n// edite o .design no Ferro Studio e exporte de novo.\n\nimport {{ Button, CheckBox, ComboBox, LineEdit, StandardListView }} from \"std-widgets.slint\";\n"
+        "// Gerado pelo Ferro Studio a partir de {window}.design. Para mudar a tela,\n// edite o .design no Ferro Studio e exporte de novo.\n\nimport {{ {} }} from \"std-widgets.slint\";\n",
+        WIDGETS.join(", ")
     );
     let mut definitions = Vec::new();
     if let Some(data) = data {
@@ -945,7 +1114,11 @@ fn export_screen_with(
     // adaptador; as vinculadas são só lidas.
     for (owner, fields) in properties(root, screen) {
         for property in &fields {
-            let ty = field_type(&property.ty);
+            let ty = if property.float {
+                "float"
+            } else {
+                field_type(&property.ty)
+            };
             let name = &property.slint;
             let text = match (&property.bound, &property.initial) {
                 (Some(expression), _) => format!("out property <{ty}> {name}: {expression};"),
@@ -1044,6 +1217,9 @@ fn element_at<'a>(root: &'a Element, path: &[usize]) -> Option<&'a Element> {
 /// código exportado.
 fn read_control(property: &Property) -> String {
     let get = format!("ui.get_{}()", property.rust());
+    if property.float {
+        return format!("({get}.round() as i32)");
+    }
     match property.ty {
         FieldType::Integer | FieldType::Bool => get,
         FieldType::TextList => format!("{get}.iter().map(|item| item.to_string()).collect()"),
@@ -1054,6 +1230,9 @@ fn read_control(property: &Property) -> String {
 /// `ui.set_x(...)` a partir do campo `value` do código exportado.
 fn write_control(property: &Property, value: &str) -> String {
     let set = format!("ui.set_{}", property.rust());
+    if property.float {
+        return format!("{set}({value} as f32);");
+    }
     match property.ty {
         FieldType::Integer | FieldType::Bool => format!("{set}({value});"),
         FieldType::TextList => format!(

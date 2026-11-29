@@ -203,3 +203,41 @@ fn botoes_de_opcao_do_mesmo_grupo_se_desmarcam() {
     );
     assert!(out.contains("callback opA_alterar();"), "{out}");
 }
+
+#[test]
+fn controles_da_fase_1_viram_widgets_do_slint() {
+    let design = r#"<Janela Nome="J" Titulo="T" Largura="300" Altura="200">
+    <Deslizante Nome="sld" X="0" Y="0" Valor="{dados.volume}" AoAlterar="mudou" />
+    <CaixaNumero Nome="num" X="0" Y="30" Minimo="1" Maximo="9" />
+    <BarraProgresso X="0" Y="60" Valor="{dados.volume}" />
+    <Grupo Titulo="Notas" X="0" Y="90" Largura="200" Altura="100">
+        <CaixaTexto Nome="txt" Multilinha="verdadeiro" X="4" Y="4" />
+    </Grupo>
+</Janela>"#;
+    let data = DataRecord {
+        name: "Estado".into(),
+        fields: vec![DataField {
+            name: "volume".into(),
+            ty: DataType::Int,
+        }],
+    };
+    let out = slint(design, Some(&data));
+    // O Slider guarda float: a propriedade do controle é float, e o vínculo
+    // com um campo inteiro vai e volta pelo evento.
+    assert!(
+        out.contains("out property <float> sld-valor: root.dados.volume;"),
+        "{out}"
+    );
+    assert!(
+        out.contains("changed(value) => { root.dados.volume = value.round(); root.mudou(); }"),
+        "{out}"
+    );
+    assert!(out.contains("num := SpinBox {"), "{out}");
+    assert!(out.contains("minimum: root.num-minimo;"), "{out}");
+    assert!(
+        out.contains("progress: (root.dados.volume) / 100;"),
+        "{out}"
+    );
+    assert!(out.contains("GroupBox {\n        x: 0px;"), "{out}");
+    assert!(out.contains("txt := TextEdit {"), "{out}");
+}

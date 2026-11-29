@@ -212,10 +212,20 @@ nenhum framework, o que mantém o alvo de exportação trocável.
 
 #### Controles
 
-Controles: `Rotulo`, `Botao`, `CaixaTexto`, `CaixaSelecao`, `BotaoOpcao`,
-`Lista`, `Combo` e `Imagem`. Componentes não visuais: `Temporizador` e
-`DialogoArquivo`, que ficam direto na `<Janela>`. Contêineres: `Painel`,
-`Pilha`, `Grade` e `Encaixe`, descritos abaixo.
+Controles: `Rotulo`, `Botao`, `CaixaTexto` (com `Multilinha`),
+`CaixaSelecao`, `BotaoOpcao`, `Lista`, `Combo`, `Imagem`, `Deslizante`,
+`CaixaNumero`, `Interruptor`, `BarraProgresso` e `IndicadorOcupado`.
+Componentes não visuais: `Temporizador` e `DialogoArquivo`, que ficam direto
+na `<Janela>`. Contêineres: `Painel`, `Grupo` (moldura com título), `Pilha`,
+`Grade` e `Encaixe`, descritos abaixo.
+
+Cada controle corresponde a um widget padrão do Slint na exportação:
+`CaixaTexto` vira `LineEdit` ou, com `Multilinha`, `TextEdit`; `Deslizante`
+vira `Slider`; `CaixaNumero`, `SpinBox`; `Interruptor`, `Switch`;
+`BarraProgresso` (`Valor` de 0 a 100), `ProgressIndicator`;
+`IndicadorOcupado`, `Spinner`; e `Grupo`, `GroupBox`. O `Valor` do
+`Deslizante` é `inteiro` no código, embora o `Slider` guarde `float`: o
+programa exportado arredonda.
 
 Atributos comuns a todos os controles visuais, além de posição e tamanho:
 

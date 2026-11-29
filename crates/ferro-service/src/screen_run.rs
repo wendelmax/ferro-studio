@@ -309,6 +309,7 @@ fn attribute_value(element: &Element, attribute: &str, ty: &FieldType) -> Screen
         FieldType::Integer => {
             let default = match attribute {
                 "Selecionado" => -1,
+                "Maximo" => 100,
                 "Largura" | "Altura" => schema::element(&element.name.text).map_or(0, |s| {
                     let (width, height) = s.default_size;
                     (if attribute == "Largura" {
@@ -865,7 +866,12 @@ impl ScreenRun {
             ("CaixaTexto", Json::String(text)) => {
                 self.set_property(control, "Texto", ScreenValue::Text(text.clone()))
             }
-            ("CaixaSelecao", Json::Bool(checked)) => {
+            ("Deslizante" | "CaixaNumero", Json::Number(number)) => {
+                let number = number.as_f64().unwrap_or(0.0).round();
+                let number = number.clamp(i32::MIN as f64, i32::MAX as f64) as i32;
+                self.set_property(control, "Valor", ScreenValue::Int(number))
+            }
+            ("CaixaSelecao" | "Interruptor", Json::Bool(checked)) => {
                 self.set_property(control, "Marcado", ScreenValue::Bool(*checked))
             }
             ("BotaoOpcao", Json::Bool(checked)) => {

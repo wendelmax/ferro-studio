@@ -31,6 +31,12 @@ export type CanvasKind =
   | "list"
   | "combo"
   | "image"
+  | "slider"
+  | "spinbox"
+  | "switch"
+  | "progress"
+  | "spinner"
+  | "group"
   | "unknown";
 
 export type CanvasBox = {
@@ -49,6 +55,14 @@ export type CanvasBox = {
   hidden: boolean;
   /** Item escolhido de `Lista` e `Combo` (`-1` para nenhum). */
   selected: number;
+  /** `Valor` de `Deslizante`, `CaixaNumero` e `BarraProgresso`. */
+  value: number;
+  /** `Minimo` e `Maximo` de `Deslizante` e `CaixaNumero`. */
+  range: [number, number];
+  /** `CaixaTexto Multilinha="verdadeiro"`. */
+  multiline: boolean;
+  /** `BarraProgresso Indeterminado` ou `IndicadorOcupado Ativo`: anima sem mostrar quanto falta. */
+  busy: boolean;
   children: CanvasBox[];
 };
 
@@ -83,6 +97,12 @@ const KINDS: Record<string, CanvasKind> = {
   Lista: "list",
   Combo: "combo",
   Imagem: "image",
+  Deslizante: "slider",
+  CaixaNumero: "spinbox",
+  Interruptor: "switch",
+  BarraProgresso: "progress",
+  IndicadorOcupado: "spinner",
+  Grupo: "group",
 };
 const COMPONENTS = new Set(["Temporizador", "DialogoArquivo"]);
 const NOT_VISUAL = new Set(["Item", "DadosExemplo", ...COMPONENTS]);
@@ -93,7 +113,7 @@ const ALIGN: Record<string, string> = { Inicio: "start", Centro: "center", Fim: 
 export type ContainerLayout = "free" | "stack" | "grid" | "dock" | "none";
 
 export function layoutOf(tag: string): ContainerLayout {
-  if (tag === "Janela" || tag === "Painel") return "free";
+  if (tag === "Janela" || tag === "Painel" || tag === "Grupo") return "free";
   if (tag === "Pilha") return "stack";
   if (tag === "Grade") return "grid";
   if (tag === "Encaixe") return "dock";
@@ -239,6 +259,10 @@ function box(node: DesignNode, kind: CanvasKind, style: CanvasStyle, sample: Sam
     disabled: sampled(attrs.get("Habilitado"), sample) === "falso",
     hidden: sampled(attrs.get("Visivel"), sample) === "falso",
     selected: integer(attrs.get("Selecionado")) ?? -1,
+    value: integer(sampled(attrs.get("Valor"), sample)) ?? 0,
+    range: [integer(attrs.get("Minimo")) ?? 0, integer(attrs.get("Maximo")) ?? 100],
+    multiline: attrs.get("Multilinha") === "verdadeiro",
+    busy: sampled(attrs.get("Indeterminado") ?? attrs.get("Ativo"), sample) === "verdadeiro",
     children: [],
   };
 }
@@ -309,6 +333,7 @@ function element(node: DesignNode, parent: ParentLayout, ctx: BuildContext): Can
     case "button":
     case "checkbox":
     case "radio":
+    case "switch":
       result.text = textRuns(text ?? (kind === "label" ? (result.name ?? "Rótulo") : (result.name ?? node.tag)), true, ctx.sample);
       break;
     case "textbox":
@@ -321,6 +346,12 @@ function element(node: DesignNode, parent: ParentLayout, ctx: BuildContext): Can
       break;
     case "image":
       result.text = [{ text: attrs.get("Arquivo") ?? "Imagem", kind: "plain" }];
+      break;
+    case "group":
+      result.text = textRuns(attrs.get("Titulo") ?? (result.name ?? "Grupo"), false, ctx.sample);
+      style.border = "1px solid var(--design-border)";
+      result.children = children(node, "free", ctx);
+      style.position ??= "relative";
       break;
     case "panel":
       result.text = attrs.has("Titulo") ? textRuns(attrs.get("Titulo") ?? "", false, ctx.sample) : null;
@@ -387,6 +418,10 @@ function dock(nodes: DesignNode[], ctx: BuildContext): CanvasBox {
     disabled: false,
     hidden: false,
     selected: -1,
+    value: 0,
+    range: [0, 100],
+    multiline: false,
+    busy: false,
     children: [],
   };
   const [first, ...others] = nodes;

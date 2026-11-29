@@ -36,6 +36,14 @@ function control(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement 
       return button;
     }
     case "textbox": {
+      if (box.multiline) {
+        const area = document.createElement("textarea");
+        area.value = plain(box.text);
+        area.placeholder = box.placeholder ?? "";
+        area.disabled = box.disabled;
+        area.addEventListener("input", () => send("AoAlterar", area.value));
+        return area;
+      }
       const input = document.createElement("input");
       input.type = "text";
       input.value = plain(box.text);
@@ -43,6 +51,46 @@ function control(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement 
       input.disabled = box.disabled;
       input.addEventListener("input", () => send("AoAlterar", input.value));
       return input;
+    }
+    case "slider":
+    case "spinbox": {
+      const input = document.createElement("input");
+      input.type = box.kind === "slider" ? "range" : "number";
+      input.min = String(box.range[0]);
+      input.max = String(box.range[1]);
+      input.step = "1";
+      input.value = String(box.value);
+      input.disabled = box.disabled;
+      input.addEventListener("input", () => {
+        const number = Number(input.value);
+        if (input.value !== "" && Number.isFinite(number)) send("AoAlterar", Math.round(number));
+      });
+      return input;
+    }
+    case "switch": {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.setAttribute("role", "switch");
+      input.checked = box.checked;
+      input.disabled = box.disabled;
+      input.addEventListener("change", () => send("AoAlterar", input.checked));
+      label.append(input);
+      runs(label, box.text);
+      return label;
+    }
+    case "progress": {
+      const progress = document.createElement("progress");
+      progress.max = 100;
+      if (!box.busy) progress.value = Math.min(100, Math.max(0, box.value));
+      return progress;
+    }
+    case "spinner": {
+      const ring = document.createElement("span");
+      ring.className = `live-spinner${box.busy ? " is-busy" : ""}`;
+      ring.setAttribute("role", "progressbar");
+      ring.setAttribute("aria-label", "Ocupado");
+      return ring;
     }
     case "checkbox":
     case "radio": {
@@ -81,7 +129,10 @@ function control(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement 
   }
 }
 
-const CONTROLS = new Set(["button", "textbox", "checkbox", "radio", "combo", "list", "label", "image"]);
+const CONTROLS = new Set([
+  "button", "textbox", "checkbox", "radio", "combo", "list", "label", "image",
+  "slider", "spinbox", "switch", "progress", "spinner",
+]);
 
 function build(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement {
   const element = document.createElement("div");
@@ -93,7 +144,7 @@ function build(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement {
   if (box.hidden) element.style.display = "none";
   if (box.name) element.dataset.name = box.name;
   if (CONTROLS.has(box.kind)) element.append(control(box, emit));
-  if (box.kind === "panel" && box.text) {
+  if ((box.kind === "panel" || box.kind === "group") && box.text) {
     const legend = document.createElement("span");
     legend.className = "live-panel-title";
     runs(legend, box.text);
@@ -115,17 +166,18 @@ export function captureFocus(root: ParentNode): { name: string; start: number | 
   const active = document.activeElement as HTMLElement | null;
   const holder = active?.closest<HTMLElement>("[data-name]");
   if (!active || !holder || !root.contains(active)) return null;
-  const input = active instanceof HTMLInputElement ? active : null;
+  const input = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ? active : null;
   return { name: holder.dataset.name ?? "", start: input?.selectionStart ?? null, end: input?.selectionEnd ?? null };
 }
 
 export function restoreFocus(root: ParentNode, focus: ReturnType<typeof captureFocus>): void {
   if (!focus) return;
   const holder = root.querySelector<HTMLElement>(`[data-name="${CSS.escape(focus.name)}"]`);
-  const target = holder?.querySelector<HTMLElement>("input, button, select");
+  const target = holder?.querySelector<HTMLElement>("input, button, select, textarea");
   if (!target) return;
   target.focus();
-  if (target instanceof HTMLInputElement && target.type === "text" && focus.start !== null) {
+  const typed = (target instanceof HTMLInputElement && target.type === "text") || target instanceof HTMLTextAreaElement;
+  if (typed && focus.start !== null) {
     target.setSelectionRange(focus.start, focus.end ?? focus.start);
   }
 }

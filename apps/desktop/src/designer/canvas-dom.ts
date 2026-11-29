@@ -32,6 +32,12 @@ function runs(parent: HTMLElement, text: readonly TextRun[]): void {
   parent.append(wrapper);
 }
 
+/** Posição do valor entre o mínimo e o máximo, de 0 a 100. */
+function percent(value: number, min: number, max: number): number {
+  if (max <= min) return 0;
+  return Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
+}
+
 function content(element: HTMLElement, box: CanvasBox): void {
   switch (box.kind) {
     case "label":
@@ -48,6 +54,57 @@ function content(element: HTMLElement, box: CanvasBox): void {
       if (box.text) runs(element, box.text);
       break;
     }
+    case "switch": {
+      const track = document.createElement("span");
+      track.className = `design-switch-track${box.checked ? " is-on" : ""}`;
+      track.setAttribute("aria-hidden", "true");
+      element.append(track);
+      if (box.text) runs(element, box.text);
+      break;
+    }
+    case "slider": {
+      const [min, max] = box.range;
+      const fill = document.createElement("span");
+      fill.className = "design-slider-track";
+      const handle = document.createElement("span");
+      handle.className = "design-slider-handle";
+      handle.style.left = `${percent(box.value, min, max)}%`;
+      fill.append(handle);
+      element.append(fill);
+      break;
+    }
+    case "spinbox": {
+      const value = document.createElement("span");
+      value.textContent = String(box.value);
+      const arrows = document.createElement("span");
+      arrows.className = "design-combo-arrow";
+      arrows.setAttribute("aria-hidden", "true");
+      arrows.textContent = "⇕";
+      element.append(value, arrows);
+      break;
+    }
+    case "progress": {
+      const bar = document.createElement("span");
+      bar.className = `design-progress-bar${box.busy ? " is-busy" : ""}`;
+      bar.style.width = box.busy ? "35%" : `${percent(box.value, 0, 100)}%`;
+      element.append(bar);
+      break;
+    }
+    case "spinner": {
+      const ring = document.createElement("span");
+      ring.className = `design-spinner-ring${box.busy ? " is-busy" : ""}`;
+      ring.setAttribute("aria-hidden", "true");
+      element.append(ring);
+      break;
+    }
+    case "group":
+      if (box.text) {
+        const legend = document.createElement("span");
+        legend.className = "design-panel-title";
+        runs(legend, box.text);
+        element.append(legend);
+      }
+      break;
     case "textbox":
       if (box.text) runs(element, box.text);
       else if (box.placeholder) {

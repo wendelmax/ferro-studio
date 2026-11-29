@@ -1150,3 +1150,96 @@ textarea.pg-stdin {
 .pg-screen-body .live-el > select:disabled {
   opacity: 0.55;
 }
+
+/* Controles da Fase 1 em execução. */
+.pg-screen-body .live-el > textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--design-border);
+  border-radius: 4px;
+  background: var(--design-control-bg);
+  color: inherit;
+  font: inherit;
+  resize: none;
+}
+
+.pg-screen-body .live-slider > input {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--design-binding);
+}
+
+.pg-screen-body .live-switch > label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+
+.pg-screen-body .live-switch input[role="switch"] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 16px;
+  margin: 0;
+  border-radius: 8px;
+  background: var(--design-border);
+  cursor: pointer;
+}
+
+.pg-screen-body .live-switch input[role="switch"]::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--design-control-bg);
+  content: "";
+  transition: left 0.15s;
+}
+
+.pg-screen-body .live-switch input[role="switch"]:checked {
+  background: var(--design-binding);
+}
+
+.pg-screen-body .live-switch input[role="switch"]:checked::after {
+  left: 16px;
+}
+
+.pg-screen-body .live-progress > progress {
+  width: 100%;
+  height: 100%;
+  accent-color: var(--design-binding);
+}
+
+.pg-screen-body .live-spinner {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 3px solid var(--design-border);
+  border-top-color: var(--design-binding);
+  border-radius: 50%;
+  visibility: hidden;
+}
+
+.pg-screen-body .live-spinner.is-busy {
+  visibility: visible;
+  animation: live-spin 0.9s linear infinite;
+}
+
+@keyframes live-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pg-screen-body .live-group {
+  border: 1px solid var(--design-border);
+  border-radius: 4px;
+}
