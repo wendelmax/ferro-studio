@@ -8,14 +8,17 @@ export const DEFAULT_PANE_LAYOUT = {
   explorer: 0.16,
   bottom: 0.25,
   utilities: 0.23,
+  /** Largura do painel (Console, Mensagens…) quando ele fica à direita do editor. */
+  side: 0.36,
 } as const;
 
-export type PaneLayout = { explorer: number; bottom: number; utilities: number };
+export type PaneLayout = { explorer: number; bottom: number; utilities: number; side: number };
 
 const limits = {
   explorer: [0.12, 0.42],
   bottom: [0.12, 0.65],
   utilities: [0.15, 0.55],
+  side: [0.2, 0.7],
 } as const;
 
 function ratio(value: unknown, fallback: number, minimum: number, maximum: number): number {
@@ -28,6 +31,7 @@ export function normalizePaneLayout(value: Partial<Record<keyof PaneLayout, unkn
     explorer: ratio(value.explorer, DEFAULT_PANE_LAYOUT.explorer, ...limits.explorer),
     bottom: ratio(value.bottom, DEFAULT_PANE_LAYOUT.bottom, ...limits.bottom),
     utilities: ratio(value.utilities, DEFAULT_PANE_LAYOUT.utilities, ...limits.utilities),
+    side: ratio(value.side, DEFAULT_PANE_LAYOUT.side, ...limits.side),
   };
 }
 
@@ -115,4 +119,33 @@ export function calculateSidePaneMinimums(
 export function clampPaneSize(value: number, minimum: number, maximum: number): number {
   const ceiling = Math.max(minimum, maximum);
   return Math.min(ceiling, Math.max(minimum, value));
+}
+
+/** Onde fica o painel de Console, Testes, Mensagens e Depuração, e se ele aparece. */
+export type PanelPlacement = { visible: boolean; position: "bottom" | "right" };
+
+export const PANEL_PLACEMENT_KEY = "ferro.panel-placement.v1";
+export const DEFAULT_PANEL_PLACEMENT: PanelPlacement = { visible: true, position: "bottom" };
+
+export function loadPanelPlacement(storage: Pick<Storage, "getItem">): PanelPlacement {
+  try {
+    const parsed: unknown = JSON.parse(storage.getItem(PANEL_PLACEMENT_KEY) ?? "null");
+    if (!parsed || typeof parsed !== "object") return { ...DEFAULT_PANEL_PLACEMENT };
+    const value = parsed as Partial<Record<keyof PanelPlacement, unknown>>;
+    return {
+      visible: typeof value.visible === "boolean" ? value.visible : DEFAULT_PANEL_PLACEMENT.visible,
+      position: value.position === "right" ? "right" : "bottom",
+    };
+  } catch {
+    return { ...DEFAULT_PANEL_PLACEMENT };
+  }
+}
+
+export function savePanelPlacement(storage: Pick<Storage, "setItem">, placement: PanelPlacement): boolean {
+  try {
+    storage.setItem(PANEL_PLACEMENT_KEY, JSON.stringify(placement));
+    return true;
+  } catch {
+    return false;
+  }
 }

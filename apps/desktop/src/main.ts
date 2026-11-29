@@ -551,6 +551,8 @@ const { setInspectorView } = panelNavigation;
 
 function showPanel(which: PanelName) {
   panelNavigation.showPanel(which);
+  // Abrir Console, Mensagens… traz de volta o painel oculto com Ctrl+J.
+  if (which !== "learning") panes.revealPanel();
 }
 
 const statusBar = mountStatusBar({
@@ -904,6 +906,8 @@ activityBarControls = mountActivityBar(document.querySelectorAll<HTMLButtonEleme
   showUtilities,
   openSettings: () => openSettings("theme"),
   isLearningActive: () => panes.utilitiesVisible() && !$<HTMLElement>("learning-panel").hidden,
+  isDebugActive: () => panes.panelVisible() && !$<HTMLElement>("debug").hidden,
+  hidePanel: () => panes.togglePanel(),
 });
 function cycleTab(step: number) {
   cycleIdeTab(step, {
@@ -1007,6 +1011,9 @@ mountIdeCommandShell({
       showPanel("learning");
       activityBarControls?.setPressed("learn");
     },
+    togglePanel: () => panes.togglePanel(),
+    togglePanelMaximized: () => panes.togglePanelMaximized(),
+    togglePanelPosition: () => panes.togglePanelPosition(),
     showConsolePanel: () => showPanel("console"),
     showMessagesPanel: () => showPanel("messages"),
     showTestsPanel: () => showPanel("tests"),
@@ -1105,7 +1112,7 @@ mountExamples(
 );
 activate(0);
 applyTheme(themeChoice());
-showPanel("console");
+panelNavigation.showPanel("console");
 setWorkspaceExplorerVisible(window.innerWidth >= 1440);
 showUtilities(window.innerWidth >= 1440);
 mountToolchainStatusShell({

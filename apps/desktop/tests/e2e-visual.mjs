@@ -234,6 +234,35 @@ function e2eHarnessScript(scenario, width, height, runId) {
       isVisible(document.getElementById("ownership-lab")) &&
       (document.getElementById("ownership-provenance").textContent || "").includes("Simulação didática"));
 
+    // 5b. Painel: à direita, maximizado, oculto (Ctrl+J) e de volta embaixo
+    {
+      const panel = document.getElementById("bottom-panel");
+      const workbench = document.getElementById("document-workbench");
+      document.getElementById("panel-position").click();
+      await sleep(120);
+      const right = rect(panel), editorRect = rect(workbench);
+      check("panel-moves-right", isVisible(panel) && right.left >= editorRect.right - 2 && right.height > editorRect.height * 0.8,
+        "panel=" + JSON.stringify(right) + " editor=" + JSON.stringify(editorRect));
+      if (window.__E2E_KEEP_PANEL_RIGHT__) { await postReport({ viewport: { w: window.innerWidth, h: window.innerHeight }, checks }); return; }
+      document.getElementById("panel-maximize").click();
+      await sleep(80);
+      check("panel-maximize-hides-editor", isVisible(panel) && !isVisible(workbench));
+      document.getElementById("panel-maximize").click();
+      await sleep(80);
+      check("panel-restore-shows-editor", isVisible(workbench));
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "j", code: "KeyJ", ctrlKey: true, bubbles: true }));
+      await sleep(80);
+      check("panel-ctrl-j-hides", !isVisible(panel), "panel=" + JSON.stringify(rect(panel)));
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "j", code: "KeyJ", ctrlKey: true, bubbles: true }));
+      await sleep(80);
+      check("panel-ctrl-j-shows", isVisible(panel));
+      document.getElementById("panel-position").click();
+      document.getElementById("tab-console").click();
+      await sleep(120);
+      const bottom = rect(panel);
+      check("panel-back-to-bottom", bottom.top >= rect(workbench).bottom - 2, "panel=" + JSON.stringify(bottom));
+    }
+
     // 6. Abrir Ajuda e confirmar menus 100% FERRO
     if (${JSON.stringify(scenario)} === "editor-bridge-verify") {
       document.getElementById("btn-help").click();

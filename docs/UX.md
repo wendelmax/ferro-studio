@@ -73,6 +73,13 @@ que o formato não é suportado, sem converter nem modificar o arquivo.
   "outras/todas". Um clique no Explorador abre o arquivo numa aba de
   visualização (em itálico), que o próximo clique substitui; dois cliques ou
   uma edição a mantêm aberta.
+- **Painel de saída (Console, Testes, Mensagens, Depuração):** Ctrl+J mostra
+  ou oculta; os botões no canto do painel o movem para baixo ou para a direita
+  do editor, maximizam (o painel ocupa o lugar do editor) e ocultam. Clicar de
+  novo no ícone Depurar ativo da barra lateral recolhe o painel. Abrir o
+  Console ou as Mensagens (ao executar, por exemplo) traz o painel de volta.
+  Posição e visibilidade ficam salvas; *Restaurar layout padrão* volta tudo ao
+  início.
 - **Editor e comandos:** edição central, salvar, executar, depurar, interromper,
   abrir ajuda, inspecionar a tradução Rust e abrir a tela no designer quando
   o arquivo é de uma tela.

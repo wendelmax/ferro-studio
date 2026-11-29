@@ -11,6 +11,9 @@ export interface ActivityBarDependencies {
   showUtilities: (visible: boolean) => void;
   openSettings: () => void;
   isLearningActive?: () => boolean;
+  /** O painel de depuração está à vista: clicar de novo no ícone oculta o painel. */
+  isDebugActive?: () => boolean;
+  hidePanel?: () => void;
 }
 
 /** Binds the activity rail to the current IDE views and keeps its pressed state in sync. */
@@ -19,8 +22,10 @@ export function mountActivityBar(
   dependencies: ActivityBarDependencies,
 ) {
   const activities = [...buttons];
+  let pressed: string | null = null;
 
   function setPressed(activeActivity: string | null) {
+    pressed = activeActivity;
     for (const activity of activities) {
       activity.setAttribute("aria-pressed", String(activeActivity !== null && activity.dataset.activity === activeActivity));
     }
@@ -33,9 +38,13 @@ export function mountActivityBar(
         dependencies.showUtilities(false);
         return;
       }
-      for (const activity of activities) {
-        activity.setAttribute("aria-pressed", String(activity === button));
+      // Como no VS Code: clicar no ícone ativo recolhe a vista dele.
+      if (button.dataset.activity === "debug" && pressed === "debug" && dependencies.isDebugActive?.() && dependencies.hidePanel) {
+        setPressed(null);
+        dependencies.hidePanel();
+        return;
       }
+      setPressed(button.dataset.activity ?? null);
       if (button.dataset.activity !== "learn") dependencies.setInspectorView(false);
       switch (button.dataset.activity) {
         case "learn":
