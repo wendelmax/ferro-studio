@@ -138,9 +138,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo build --release --locked -p ferro-executor --target "${{ matrix.target }}"
+          # Perfil `executor` (Cargo.toml): otimizado para tamanho.
+          cargo build --profile executor --locked -p ferro-executor --target "${{ matrix.target }}"
           mkdir -p executor
-          cp "target/${{ matrix.target }}/release/ferro-executor${{ matrix.ext }}" \
+          cp "target/${{ matrix.target }}/executor/ferro-executor${{ matrix.ext }}" \
             "executor/ferro-executor-${{ matrix.id }}${{ matrix.ext }}"
 
       - uses: actions/upload-artifact@v4

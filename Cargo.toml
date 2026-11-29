@@ -46,3 +46,13 @@ codegen-units = 1
 opt-level = 3
 [profile.dev.package.ferro-vm]
 opt-level = 3
+
+# Executores dos programas .fer: otimizados para tamanho, porque vão dentro de
+# cada executável gerado e nos instaladores da IDE (um por sistema).
+[profile.executor]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

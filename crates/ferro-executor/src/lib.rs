@@ -2,15 +2,19 @@
 //! macOS) que rodam em qualquer computador, sem a IDE e sem Rust instalado.
 //!
 //! O executável é uma cópia do executor (a VM Ferro com as bibliotecas padrão)
-//! com o programa gravado no fim do arquivo:
+//! com o programa gravado no fim do arquivo, como os pacotes de recursos dos
+//! jogos: um arquivo de arquivos comprimido (deflate).
 //!
 //! ```text
-//! [executor][fonte .fer][nome][tamanho do nome: u32][tamanho da fonte: u64][versão: u32]["FERROEXE"]
+//! [executor][pacote comprimido][tamanho do pacote: u64][versão: u32]["FERROEXE"]
+//! pacote = repetido: [tamanho do caminho: u32][caminho][tamanho: u64][bytes]
 //! ```
 //!
-//! Ao iniciar, o executor lê o próprio arquivo, encontra o programa pelo
-//! trailer e o executa. A fonte é compilada para bytecode ao iniciar, o que
-//! mantém o formato independente da versão do bytecode.
+//! O primeiro arquivo do pacote é o programa principal (`.fer`); os outros
+//! ficam para os recursos que ele usar. Ao iniciar, o executor lê o próprio
+//! arquivo, encontra o pacote pelo trailer e o executa. A fonte é compilada
+//! para bytecode ao iniciar, o que mantém o formato independente da versão do
+//! bytecode.
 
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
@@ -19,11 +23,12 @@ use std::path::Path;
 use ferro_bytecode::Module;
 
 const MAGIC: &[u8; 8] = b"FERROEXE";
-const FORMAT_VERSION: u32 = 1;
-const TRAILER_LEN: usize = 4 + 8 + 4 + 8;
-/// Limite de sanidade para não alocar memória absurda com um trailer corrompido.
-const MAX_SOURCE_BYTES: u64 = 64 * 1024 * 1024;
-const MAX_NAME_BYTES: u32 = 4096;
+const FORMAT_VERSION: u32 = 2;
+const TRAILER_LEN: usize = 8 + 4 + 8;
+/// Limites de sanidade para não alocar memória absurda com um pacote corrompido.
+const MAX_PACKAGE_BYTES: u64 = 256 * 1024 * 1024;
+const MAX_PATH_BYTES: usize = 4096;
+const CORRUPTED: &str = "O programa gravado neste executável está corrompido.";
 
 /// Bibliotecas que precisam da janela da IDE (gráficos, som, diálogos, telas).
 /// O executor é de console e ainda não as atende.
@@ -45,53 +50,87 @@ pub struct EmbeddedProgram {
     pub source: String,
 }
 
-/// O executor com o programa gravado no fim.
+fn pack(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut raw = Vec::new();
+    for (path, bytes) in files {
+        raw.extend_from_slice(&(path.len() as u32).to_le_bytes());
+        raw.extend_from_slice(path.as_bytes());
+        raw.extend_from_slice(&(bytes.len() as u64).to_le_bytes());
+        raw.extend_from_slice(bytes);
+    }
+    miniz_oxide::deflate::compress_to_vec(&raw, 9)
+}
+
+fn unpack(compressed: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let raw =
+        miniz_oxide::inflate::decompress_to_vec_with_limit(compressed, MAX_PACKAGE_BYTES as usize)
+            .map_err(|_| CORRUPTED.to_string())?;
+    let mut files = Vec::new();
+    let mut rest = raw.as_slice();
+    let take = |count: usize, rest: &mut &[u8]| -> Result<Vec<u8>, String> {
+        if rest.len() < count {
+            return Err(CORRUPTED.into());
+        }
+        let (head, tail) = rest.split_at(count);
+        *rest = tail;
+        Ok(head.to_vec())
+    };
+    while !rest.is_empty() {
+        let path_len =
+            u32::from_le_bytes(take(4, &mut rest)?.try_into().expect("4 bytes")) as usize;
+        if path_len > MAX_PATH_BYTES {
+            return Err(CORRUPTED.into());
+        }
+        let path =
+            String::from_utf8(take(path_len, &mut rest)?).map_err(|_| CORRUPTED.to_string())?;
+        let len = u64::from_le_bytes(take(8, &mut rest)?.try_into().expect("8 bytes"));
+        if len > MAX_PACKAGE_BYTES {
+            return Err(CORRUPTED.into());
+        }
+        files.push((path, take(len as usize, &mut rest)?));
+    }
+    Ok(files)
+}
+
+fn program_from(files: Vec<(String, Vec<u8>)>) -> Result<EmbeddedProgram, String> {
+    let (name, source) = files
+        .into_iter()
+        .next()
+        .ok_or_else(|| CORRUPTED.to_string())?;
+    Ok(EmbeddedProgram {
+        name,
+        source: String::from_utf8(source).map_err(|_| CORRUPTED.to_string())?,
+    })
+}
+
+/// O executor com o programa gravado no fim, comprimido.
 pub fn embed(executor: &[u8], program: &EmbeddedProgram) -> Vec<u8> {
-    let source = program.source.as_bytes();
-    let name = program.name.as_bytes();
-    let mut bytes = Vec::with_capacity(executor.len() + source.len() + name.len() + TRAILER_LEN);
+    let package = pack(&[(program.name.as_str(), program.source.as_bytes())]);
+    let mut bytes = Vec::with_capacity(executor.len() + package.len() + TRAILER_LEN);
     bytes.extend_from_slice(executor);
-    bytes.extend_from_slice(source);
-    bytes.extend_from_slice(name);
-    bytes.extend_from_slice(&(name.len() as u32).to_le_bytes());
-    bytes.extend_from_slice(&(source.len() as u64).to_le_bytes());
+    bytes.extend_from_slice(&package);
+    bytes.extend_from_slice(&(package.len() as u64).to_le_bytes());
     bytes.extend_from_slice(&FORMAT_VERSION.to_le_bytes());
     bytes.extend_from_slice(MAGIC);
     bytes
 }
 
-struct Trailer {
-    name_len: u32,
-    source_len: u64,
-}
-
-fn parse_trailer(trailer: &[u8]) -> Result<Option<Trailer>, String> {
-    if trailer.len() != TRAILER_LEN || &trailer[16..24] != MAGIC {
+/// Tamanho do pacote, pelo trailer; `None` se não houver programa gravado.
+fn parse_trailer(trailer: &[u8]) -> Result<Option<u64>, String> {
+    if trailer.len() != TRAILER_LEN || &trailer[12..20] != MAGIC {
         return Ok(None);
     }
-    let name_len = u32::from_le_bytes(trailer[0..4].try_into().expect("4 bytes"));
-    let source_len = u64::from_le_bytes(trailer[4..12].try_into().expect("8 bytes"));
-    let version = u32::from_le_bytes(trailer[12..16].try_into().expect("4 bytes"));
+    let package_len = u64::from_le_bytes(trailer[0..8].try_into().expect("8 bytes"));
+    let version = u32::from_le_bytes(trailer[8..12].try_into().expect("4 bytes"));
     if version != FORMAT_VERSION {
         return Err(format!(
             "Este executável foi gerado por outra versão do Ferro Studio (formato {version})."
         ));
     }
-    if name_len > MAX_NAME_BYTES || source_len > MAX_SOURCE_BYTES {
-        return Err("O programa gravado neste executável está corrompido.".into());
+    if package_len > MAX_PACKAGE_BYTES {
+        return Err(CORRUPTED.into());
     }
-    Ok(Some(Trailer {
-        name_len,
-        source_len,
-    }))
-}
-
-fn decode(name: Vec<u8>, source: Vec<u8>) -> Result<EmbeddedProgram, String> {
-    let corrupted = |_| "O programa gravado neste executável está corrompido.".to_string();
-    Ok(EmbeddedProgram {
-        name: String::from_utf8(name).map_err(corrupted)?,
-        source: String::from_utf8(source).map_err(corrupted)?,
-    })
+    Ok(Some(package_len))
 }
 
 /// O programa gravado em `bytes`, se houver.
@@ -99,21 +138,15 @@ pub fn extract(bytes: &[u8]) -> Result<Option<EmbeddedProgram>, String> {
     if bytes.len() < TRAILER_LEN {
         return Ok(None);
     }
-    let Some(trailer) = parse_trailer(&bytes[bytes.len() - TRAILER_LEN..])? else {
+    let end = bytes.len() - TRAILER_LEN;
+    let Some(package_len) = parse_trailer(&bytes[end..])? else {
         return Ok(None);
     };
-    let payload = trailer.source_len as usize + trailer.name_len as usize;
-    let end = bytes.len() - TRAILER_LEN;
-    if payload > end {
-        return Err("O programa gravado neste executável está corrompido.".into());
+    let package_len = usize::try_from(package_len).map_err(|_| CORRUPTED.to_string())?;
+    if package_len > end {
+        return Err(CORRUPTED.into());
     }
-    let start = end - payload;
-    let source_end = start + trailer.source_len as usize;
-    decode(
-        bytes[source_end..end].to_vec(),
-        bytes[start..source_end].to_vec(),
-    )
-    .map(Some)
+    program_from(unpack(&bytes[end - package_len..end])?).map(Some)
 }
 
 /// Lê só o fim do arquivo: o executor não carrega a si mesmo inteiro na memória.
@@ -128,20 +161,17 @@ pub fn read_embedded(path: &Path) -> Result<Option<EmbeddedProgram>, String> {
     file.seek(SeekFrom::End(-(TRAILER_LEN as i64)))
         .map_err(io_error)?;
     file.read_exact(&mut trailer).map_err(io_error)?;
-    let Some(trailer) = parse_trailer(&trailer)? else {
+    let Some(package_len) = parse_trailer(&trailer)? else {
         return Ok(None);
     };
-    let payload = trailer.source_len + u64::from(trailer.name_len);
-    if payload > size - TRAILER_LEN as u64 {
-        return Err("O programa gravado neste executável está corrompido.".into());
+    if package_len > size - TRAILER_LEN as u64 {
+        return Err(CORRUPTED.into());
     }
-    file.seek(SeekFrom::End(-(TRAILER_LEN as i64) - payload as i64))
+    file.seek(SeekFrom::End(-(TRAILER_LEN as i64) - package_len as i64))
         .map_err(io_error)?;
-    let mut source = vec![0u8; trailer.source_len as usize];
-    file.read_exact(&mut source).map_err(io_error)?;
-    let mut name = vec![0u8; trailer.name_len as usize];
-    file.read_exact(&mut name).map_err(io_error)?;
-    decode(name, source).map(Some)
+    let mut package = vec![0u8; package_len as usize];
+    file.read_exact(&mut package).map_err(io_error)?;
+    program_from(unpack(&package)?).map(Some)
 }
 
 /// Compila a fonte para bytecode, com os diagnósticos já formatados.
@@ -232,6 +262,29 @@ mod tests {
         let len = bytes.len();
         bytes[len - 20..len - 12].copy_from_slice(&u64::MAX.to_le_bytes());
         assert!(extract(&bytes).is_err());
+        let mut bytes = embed(b"x", &program());
+        let len = bytes.len();
+        bytes[len - 25] ^= 0xff;
+        assert!(
+            extract(&bytes).is_err(),
+            "pacote adulterado não descomprime"
+        );
+    }
+
+    #[test]
+    fn o_programa_vai_comprimido() {
+        let source = "funcao inicio() {\n    escreva(\"repete \");\n}\n".repeat(200);
+        let program = EmbeddedProgram {
+            name: "grande.fer".into(),
+            source,
+        };
+        let bytes = embed(b"", &program);
+        assert!(
+            bytes.len() < program.source.len() / 10,
+            "{} bytes",
+            bytes.len()
+        );
+        assert_eq!(extract(&bytes).unwrap(), Some(program));
     }
 
     #[test]

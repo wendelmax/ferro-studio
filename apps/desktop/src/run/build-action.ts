@@ -176,7 +176,7 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     if (!targets.some((target) => target.available)) {
       const note = document.createElement("p");
       note.className = "release-note";
-      note.textContent = "Nenhum executor disponível nesta instalação. Em desenvolvimento, rode cargo build --release -p ferro-executor.";
+      note.textContent = "Nenhum executor disponível nesta instalação. Em desenvolvimento, rode cargo build --profile executor -p ferro-executor.";
       dom.releaseTargets.append(note);
     }
     dom.releaseSubmit.disabled = !targets.some((target) => target.available);

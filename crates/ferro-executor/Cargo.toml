@@ -17,3 +17,4 @@ ferro-hir = { path = "../ferro-hir" }
 ferro-frontend = { path = "../ferro-frontend" }
 ferro-bytecode = { path = "../ferro-bytecode" }
 ferro-vm = { path = "../ferro-vm" }
+miniz_oxide = "0.8"

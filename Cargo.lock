@@ -1271,6 +1271,7 @@ dependencies = [
  "ferro-frontend",
  "ferro-hir",
  "ferro-vm",
+ "miniz_oxide 0.8.9",
 ]
 
 [[package]]

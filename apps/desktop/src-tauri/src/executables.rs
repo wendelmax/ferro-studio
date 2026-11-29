@@ -121,6 +121,7 @@ fn find_executor(app: &AppHandle, target: &Target) -> Option<PathBuf> {
         {
             let name = target.executable_name("ferro-executor");
             candidates.push(dir.join(&name));
+            candidates.push(dir.join("..").join("executor").join(&name));
             candidates.push(dir.join("..").join("release").join(&name));
         }
     }

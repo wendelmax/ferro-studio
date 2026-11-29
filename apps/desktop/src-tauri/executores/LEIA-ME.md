@@ -9,7 +9,7 @@ de programas `.fer` para qualquer sistema, sem Rust instalado.
 Em desenvolvimento, basta o executor do sistema atual:
 
 ```sh
-cargo build --release -p ferro-executor
+cargo build --profile executor -p ferro-executor
 ```
 
 A IDE o encontra no mesmo `target/` em que foi compilada.
