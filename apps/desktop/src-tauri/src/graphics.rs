@@ -79,6 +79,15 @@ impl Host for DesktopHost {
         self.audio.tone(frequency, duration, gain)
     }
 
+    fn play_noise(
+        &mut self,
+        duration: std::time::Duration,
+        brightness: f32,
+        gain: f32,
+    ) -> Result<(), String> {
+        self.audio.noise(duration, brightness, gain)
+    }
+
     fn select_file(
         &mut self,
         filters: &[FileFilter],

@@ -318,6 +318,7 @@ impl Parser {
             ("Sons", "obter_volume") => Some((&[], Ret(I))),
             ("Sons", "obter_volume_reproducao") => Some((&[I], Ret(I))),
             ("Sons", "tocar_tom") => Some((&[I, I], Ret(hir::Type::Unit))),
+            ("Sons", "tocar_chiado") => Some((&[I, I, I], Ret(hir::Type::Unit))),
             _ => None,
         };
 

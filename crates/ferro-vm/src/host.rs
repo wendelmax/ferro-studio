@@ -71,6 +71,13 @@ pub trait Host {
         Err(unavailable("a reprodução de áudio"))
     }
 
+    /// `Sons.tocar_chiado`: ruído filtrado por `duration`; `brightness` (0 a 1)
+    /// vai do abafado ao agudo e `gain` (0 a 1) é o volume. Não espera terminar.
+    fn play_noise(&mut self, duration: Duration, brightness: f32, gain: f32) -> Result<(), String> {
+        let _ = (duration, brightness, gain);
+        Err(unavailable("a reprodução de áudio"))
+    }
+
     /// Diálogo de seleção de arquivo. `Ok(None)` quando o usuário cancela.
     fn select_file(
         &mut self,
