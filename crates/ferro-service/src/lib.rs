@@ -60,8 +60,8 @@ pub use markup::{CodeBehind, MarkupKind, format_markup, inspect_markup, inspect_
 pub use outline::{SymbolInfo, SymbolKind};
 pub use position::{LineIndex, Position};
 pub use programa_run::{
-    PreparedPrograma, export_programa_game, prepare_programa, programa_root_of,
-    start_prepared_programa,
+    PreparedPrograma, export_programa_game, prepare_programa, prepare_programa_with,
+    programa_root_of, start_prepared_programa,
 };
 pub use rename::{
     RenameEdit, RenameTarget, SymbolLocation, rename_symbol_ferro_rs, rename_target_ferro_rs,

@@ -19,3 +19,5 @@ ferro-bytecode = { path = "../ferro-bytecode" }
 ferro-vm = { path = "../ferro-vm" }
 # Programas com vários projetos (`.programa`): validação e execução.
 ferro-service = { path = "../ferro-service" }
+# A janela dos jogos (Macroquad) para `ferro executar`, sem o Slint.
+ferro-executor = { path = "../ferro-executor", default-features = false, features = ["jogo"] }
