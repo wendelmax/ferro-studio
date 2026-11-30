@@ -69,8 +69,13 @@ pub enum ProjectKind {
 /// A finalidade de um projeto biblioteca.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Purpose {
+    /// Regras puras: sem Graficos, Teclado, Mouse nem Sons.
     Logic,
+    /// Inventário de imagens e sons, por constantes tipadas.
     Resources,
+    /// Componentes de jogo: desenham e leem a entrada (HUD, animações,
+    /// entidades), sobre as regras e os recursos.
+    Game,
 }
 
 /// Tipo de recurso declarado em `<Recurso>`.
@@ -387,6 +392,7 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
             Some(attribute) => match attribute.value.trim() {
                 "Logica" => Some(Purpose::Logic),
                 "Recursos" => Some(Purpose::Resources),
+                "Jogo" => Some(Purpose::Game),
                 other => {
                     diagnostics.push(
                         Diagnostic::error(
@@ -394,7 +400,9 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
                             format!("Finalidade de projeto desconhecida: \"{other}\""),
                             attribute.value_span,
                         )
-                        .with_help("Use `Finalidade=\"Logica\"` ou `Finalidade=\"Recursos\"`."),
+                        .with_help(
+                            "Use `Finalidade=\"Logica\"`, `Finalidade=\"Jogo\"` ou `Finalidade=\"Recursos\"`.",
+                        ),
                     );
                     None
                 }
@@ -862,6 +870,9 @@ pub struct ExampleProject {
     /// Itens da biblioteca (`sprites/bola.png`) que o exemplo copia para
     /// `recursos/`.
     pub library: &'static [&'static str],
+    /// O exemplo é um `.programa` com vários projetos: `files` traz o
+    /// `.programa` e os `.projeto` prontos, cada projeto na sua pasta.
+    pub programa: bool,
 }
 
 /// Exemplos de projeto desktop.
@@ -883,6 +894,7 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
             ),
         ],
         library: &[],
+        programa: false,
     },
     ExampleProject {
         id: "estudos",
@@ -919,18 +931,46 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
             ),
         ],
         library: &[],
+        programa: false,
     },
     ExampleProject {
         id: "coletor-de-estrelas",
         name: "Coletor de Estrelas",
-        description: "Pilote a nave, pegue estrelas (as famosas valem mais) e desvie dos asteroides: inércia, seno e cosseno, efeitos e sons sintetizados.",
+        description: "Pilote a nave, pegue estrelas (as famosas valem mais) e desvie dos asteroides. Um programa com três projetos: o jogo, as regras (lógica) e o visual (desenho e sons).",
         kind: ProjectKind::Game,
         window: (640, 480),
-        files: &[(
-            DEFAULT_GAME_ENTRY,
-            include_str!("../assets/exemplos/jogos/coletor_de_estrelas.fer"),
-        )],
+        files: &[
+            (
+                "coletor-de-estrelas.programa",
+                include_str!("../assets/exemplos/jogos/coletor/coletor-de-estrelas.programa"),
+            ),
+            (
+                "Jogo/jogo.projeto",
+                include_str!("../assets/exemplos/jogos/coletor/Jogo/jogo.projeto"),
+            ),
+            (
+                "Jogo/principal.fer",
+                include_str!("../assets/exemplos/jogos/coletor/Jogo/principal.fer"),
+            ),
+            (
+                "Regras/regras.projeto",
+                include_str!("../assets/exemplos/jogos/coletor/Regras/regras.projeto"),
+            ),
+            (
+                "Regras/regras.fer",
+                include_str!("../assets/exemplos/jogos/coletor/Regras/regras.fer"),
+            ),
+            (
+                "Visual/visual.projeto",
+                include_str!("../assets/exemplos/jogos/coletor/Visual/visual.projeto"),
+            ),
+            (
+                "Visual/visual.fer",
+                include_str!("../assets/exemplos/jogos/coletor/Visual/visual.fer"),
+            ),
+        ],
         library: &[],
+        programa: true,
     },
     ExampleProject {
         id: "chuva-de-meteoros",
@@ -943,6 +983,7 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
             include_str!("../assets/exemplos/jogos/chuva_de_meteoros.fer"),
         )],
         library: &[],
+        programa: false,
     },
     ExampleProject {
         id: "minhoca",
@@ -955,6 +996,7 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
             include_str!("../assets/exemplos/jogos/minhoca.fer"),
         )],
         library: &[],
+        programa: false,
     },
     ExampleProject {
         id: "quebra-tijolos",
@@ -977,6 +1019,7 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
             "sons/fim_de_jogo.wav",
             "sons/vitoria.wav",
         ],
+        programa: false,
     },
 ];
 
@@ -994,6 +1037,9 @@ pub fn example_template(id: &str, name: &str) -> Result<Template, String> {
             )
         })?;
     let name = name.trim();
+    if example.programa {
+        return Ok(programa_example_template(example));
+    }
     let manifest = match example.kind {
         ProjectKind::Desktop => format!(
             "<Projeto Nome=\"{}\" Versao=\"0.1.0\" JanelaInicial=\"{DEFAULT_WINDOW}\" />\n",
@@ -1081,41 +1127,145 @@ pub fn desktop_template(name: &str) -> Result<Template, String> {
     })
 }
 
-/// Monta o modelo *Jogo 2D FERRO* (ADR 0022) para um projeto com este nome:
-/// o manifesto com `<Janela>`, o `principal.fer` com o ciclo iniciar /
-/// atualizar / desenhar e as pastas de recursos.
+/// Um exemplo `.programa`: os arquivos como estão, com as pastas de cada
+/// projeto criadas antes (as de cima primeiro).
+fn programa_example_template(example: &ExampleProject) -> Template {
+    let mut directories: Vec<String> = Vec::new();
+    for (path, _) in example.files {
+        let mut folder = String::new();
+        for part in path
+            .split('/')
+            .collect::<Vec<_>>()
+            .iter()
+            .rev()
+            .skip(1)
+            .rev()
+        {
+            if !folder.is_empty() {
+                folder.push('/');
+            }
+            folder.push_str(part);
+            if !directories.contains(&folder) {
+                directories.push(folder.clone());
+            }
+        }
+    }
+    Template {
+        files: example
+            .files
+            .iter()
+            .map(|(path, content)| TemplateFile {
+                path: (*path).to_owned(),
+                content: (*content).to_owned(),
+            })
+            .collect(),
+        assets: Vec::new(),
+        directories,
+    }
+}
+
+/// O arquivo a abrir depois de criar o exemplo: a entrada do jogo (no
+/// projeto Jogo, num `.programa`) ou a primeira tela.
+pub fn example_open_path(example: &ExampleProject) -> Option<&'static str> {
+    if example.kind != ProjectKind::Game {
+        return None;
+    }
+    Some(if example.programa {
+        "Jogo/principal.fer"
+    } else {
+        DEFAULT_GAME_ENTRY
+    })
+}
+
+/// Monta o modelo *Jogo 2D FERRO* (ADR 0022): um `.programa` com três
+/// projetos, como num jogo de verdade.
+///
+/// - `Jogo/`: o projeto de partida, com a `<Janela>` e o ciclo iniciar /
+///   atualizar / desenhar; só lê a entrada e desenha;
+/// - `Regras/`: biblioteca de lógica, com as regras como funções puras;
+/// - `Sprites/`: biblioteca de recursos, com imagens e sons da biblioteca do
+///   Ferro Studio por constantes (`Sprites.nave`).
 pub fn game_template(name: &str) -> Result<Template, String> {
     validate_project_name(name)?;
-    let name = name.trim();
-    let manifest = format!(
+    let name = escape(name.trim(), false);
+    let format = |source: String| {
+        crate::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
+    };
+    let programa = format(format!(
+        "<Programa Nome=\"{name}\" Formato=\"1\" ProjetoInicial=\"Jogo\">\n\
+         <Projeto Nome=\"Jogo\" Caminho=\"Jogo/jogo.{MANIFEST_EXTENSION}\" />\n\
+         <Projeto Nome=\"Regras\" Caminho=\"Regras/regras.{MANIFEST_EXTENSION}\" />\n\
+         <Projeto Nome=\"Sprites\" Caminho=\"Sprites/sprites.{MANIFEST_EXTENSION}\" />\n\
+         </Programa>\n"
+    ))?;
+    let jogo = format(format!(
         "<Projeto Tipo=\"Jogo\" Nome=\"{name}\" Versao=\"0.1.0\" Entrada=\"{DEFAULT_GAME_ENTRY}\" Formato=\"1\">\n\
-         <Janela Titulo=\"{title}\" Largura=\"800\" Altura=\"600\" Fps=\"60\" />\n\
-         </Projeto>\n",
-        name = escape(name, false),
-        title = escape(name, false),
+         <Referencia Projeto=\"Regras\" />\n\
+         <Referencia Projeto=\"Sprites\" />\n\
+         <Janela Titulo=\"{name}\" Largura=\"800\" Altura=\"600\" Fps=\"60\" />\n\
+         </Projeto>\n"
+    ))?;
+    let regras = format(
+        "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" Versao=\"0.1.0\" Formato=\"1\" />\n"
+            .to_owned(),
+    )?;
+    let mut sprites = String::from(
+        "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\" Versao=\"0.1.0\" Formato=\"1\">\n",
     );
-    let manifest =
-        crate::format_source(&manifest).map_err(|d| format!("modelo inválido: {}", d.message))?;
-    let mut directories = vec![RESOURCES_DIR.to_owned()];
-    directories.extend(GAME_RESOURCE_DIRS.iter().map(|dir| (*dir).to_owned()));
+    let mut assets = Vec::new();
+    for (constant, library, kind) in GAME_TEMPLATE_RESOURCES {
+        let path = format!("{RESOURCES_DIR}/{library}");
+        sprites.push_str(&format!(
+            "<Recurso Nome=\"{constant}\" Arquivo=\"{path}\" Tipo=\"{kind}\" />\n"
+        ));
+        let content = crate::biblioteca::file(library)
+            .ok_or_else(|| format!("A biblioteca não tem `{library}`."))?;
+        assets.push(TemplateAsset {
+            path: format!("Sprites/{path}"),
+            content,
+        });
+    }
+    sprites.push_str("</Projeto>\n");
+    let sprites = format(sprites)?;
+    let file = |path: &str, content: String| TemplateFile {
+        path: path.to_owned(),
+        content,
+    };
+    let mut directories = vec!["Jogo".to_owned(), "Regras".to_owned(), "Sprites".to_owned()];
+    directories.push(format!("Sprites/{RESOURCES_DIR}"));
+    directories.extend(
+        GAME_RESOURCE_DIRS
+            .iter()
+            .map(|dir| format!("Sprites/{dir}")),
+    );
     Ok(Template {
         files: vec![
-            TemplateFile {
-                path: format!("{}.{MANIFEST_EXTENSION}", file_stem(name)),
-                content: manifest,
-            },
-            TemplateFile {
-                path: DEFAULT_GAME_ENTRY.to_owned(),
-                content: GAME_ENTRY_TEMPLATE.to_owned(),
-            },
+            file(&format!("{}.programa", file_stem(&name)), programa),
+            file(&format!("Jogo/jogo.{MANIFEST_EXTENSION}"), jogo),
+            file(
+                &format!("Jogo/{DEFAULT_GAME_ENTRY}"),
+                GAME_ENTRY_TEMPLATE.to_owned(),
+            ),
+            file(&format!("Regras/regras.{MANIFEST_EXTENSION}"), regras),
+            file("Regras/regras.fer", GAME_RULES_TEMPLATE.to_owned()),
+            file(&format!("Sprites/sprites.{MANIFEST_EXTENSION}"), sprites),
         ],
-        assets: Vec::new(),
+        assets,
         directories,
     })
 }
 
-/// O `principal.fer` do modelo de jogo.
-const GAME_ENTRY_TEMPLATE: &str = include_str!("../assets/modelos/jogo/principal.fer");
+/// Recursos do modelo de jogo: constante, item da biblioteca e tipo.
+const GAME_TEMPLATE_RESOURCES: &[(&str, &str, &str)] = &[
+    ("nave", "sprites/nave_azul.png", "Imagem"),
+    ("moeda", "sprites/moeda.png", "Imagem"),
+    ("som_moeda", "sons/moeda.wav", "Som"),
+];
+
+/// O `principal.fer` do projeto Jogo do modelo.
+const GAME_ENTRY_TEMPLATE: &str = include_str!("../assets/modelos/jogo/Jogo/principal.fer");
+/// As regras do projeto Regras do modelo.
+const GAME_RULES_TEMPLATE: &str = include_str!("../assets/modelos/jogo/Regras/regras.fer");
 
 /// O `.projeto` com `module` acrescentado em `Permissoes`, no fim da lista.
 /// Sem mudança se o serviço já está lá; erro se o serviço não existe ou se o
