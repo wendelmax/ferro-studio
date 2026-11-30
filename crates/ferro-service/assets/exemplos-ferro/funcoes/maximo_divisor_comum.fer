@@ -1,0 +1,20 @@
+// Máximo divisor comum (MDC) pelo algoritmo de Euclides, com recursão.
+
+funcao mdc(a: inteiro, b: inteiro) -> inteiro {
+    se (b == 0) {
+        retorne a;
+    }
+    retorne mdc(b, a % b);
+}
+
+funcao inicio() {
+    escreval("Primeiro número:");
+    seja a: inteiro = leia();
+    escreval("Segundo número:");
+    seja b: inteiro = leia();
+    seja divisor: inteiro = mdc(a, b);
+    escreval("MDC(", a, ", ", b, ") = ", divisor);
+    se (divisor != 0) {
+        escreval("MMC(", a, ", ", b, ") = ", a / divisor * b);
+    }
+}

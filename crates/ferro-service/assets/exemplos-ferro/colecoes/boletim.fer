@@ -1,0 +1,32 @@
+// Boletim: guarda notas num vetor e calcula média, maior e menor.
+// Mostra vetor<real> dinâmico, adicionar e percorrer com para.
+
+funcao inicio() {
+    seja mutavel notas: vetor<real> = [];
+    escreval("Quantas notas?");
+    seja quantidade: inteiro = leia();
+    para (seja mutavel i = 0; i < quantidade; i += 1) {
+        escreval("Nota ", i + 1, ":");
+        seja nota: real = leia();
+        adicionar(notas, nota);
+    }
+    se (tamanho(notas) == 0) {
+        escreval("Nenhuma nota informada.");
+        retorne;
+    }
+    seja mutavel soma: real = 0.0;
+    seja mutavel maior: real = notas[0];
+    seja mutavel menor: real = notas[0];
+    para (seja mutavel i = 0; i < tamanho(notas); i += 1) {
+        soma = soma + notas[i];
+        maior = Matematica.maior_numero(maior, notas[i]);
+        menor = Matematica.menor_numero(menor, notas[i]);
+    }
+    seja media: real = Matematica.arredondar(soma / Tipos.inteiro_para_real(tamanho(notas)), 2);
+    escreval("Média: ", media, " | maior: ", maior, " | menor: ", menor);
+    se (media >= 7.0) {
+        escreval("Aprovado!");
+    } senao {
+        escreval("Em recuperação.");
+    }
+}

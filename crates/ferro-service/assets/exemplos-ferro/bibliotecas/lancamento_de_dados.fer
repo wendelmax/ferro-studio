@@ -1,0 +1,29 @@
+// Dados: lança dois dados muitas vezes e conta as somas.
+// Mostra Util.definir_semente (resultado repetível), Util.sorteia e um histograma.
+
+funcao dado() -> inteiro {
+    escolha Util.sorteia(1, 6) {
+        caso Resultado::Ok(face) => {
+            retorne face;
+        }
+        caso Resultado::Erro(_) => {
+            retorne 1;
+        }
+    }
+}
+
+funcao inicio() {
+    Util.definir_semente(2026);
+    seja mutavel contagem: vetor<inteiro> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    para (seja mutavel i = 0; i < 600; i += 1) {
+        seja soma: inteiro = dado() + dado();
+        contagem[soma] = contagem[soma] + 1;
+    }
+    para (seja mutavel soma = 2; soma <= 12; soma += 1) {
+        seja mutavel barra: cadeia = "";
+        para (seja mutavel j = 0; j < contagem[soma] / 4; j += 1) {
+            barra = barra + "#";
+        }
+        escreval(Texto.preencher_a_esquerda(' ', 2, Tipos.inteiro_para_cadeia(soma)), " | ", barra, " ", contagem[soma]);
+    }
+}

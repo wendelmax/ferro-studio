@@ -1,0 +1,27 @@
+// Adivinhe o número: o computador sorteia de 1 a 100 e dá dicas.
+// Mostra enquanto, Util.sorteia (com Resultado) e contagem de tentativas.
+
+funcao inicio() {
+    seja mutavel secreto: inteiro = 50;
+    escolha Util.sorteia(1, 100) {
+        caso Resultado::Ok(sorteado) => {
+            secreto = sorteado;
+        }
+        caso Resultado::Erro(_) => {}
+    }
+    seja mutavel tentativas = 0;
+    seja mutavel acertou: logico = falso;
+    escreval("Pensei num número de 1 a 100. Tente adivinhar!");
+    enquanto (!acertou) {
+        seja palpite: inteiro = leia();
+        tentativas += 1;
+        se (palpite < secreto) {
+            escreval("Mais alto.");
+        } senao se (palpite > secreto) {
+            escreval("Mais baixo.");
+        } senao {
+            acertou = verdadeiro;
+        }
+    }
+    escreval("Acertou em ", tentativas, " tentativa(s)!");
+}

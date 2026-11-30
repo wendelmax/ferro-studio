@@ -1,0 +1,88 @@
+// Chuva de meteoros: desvie dos meteoros que caem cada vez mais rápido.
+// Setas (ou A e D) movem a nave; ENTER recomeça; ESC sai.
+// Mostra vetores paralelos para vários objetos e dificuldade crescente.
+
+registro Partida {
+    nave_x: inteiro,
+    vidas: inteiro,
+    pontos: inteiro,
+    velocidade: inteiro
+}
+
+funcao sortear(minimo: inteiro, maximo: inteiro) -> inteiro {
+    escolha Util.sorteia(minimo, maximo) {
+        caso Resultado::Ok(n) => {
+            retorne n;
+        }
+        caso Resultado::Erro(_) => {
+            retorne minimo;
+        }
+    }
+}
+
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    Graficos.definir_dimensoes_janela(480, 640);
+    Graficos.definir_titulo_janela("Chuva de meteoros");
+    seja mutavel partida: Partida = Partida { nave_x: 220, vidas: 3, pontos: 0, velocidade: 3 };
+    seja mutavel meteoro_x: vetor<inteiro> = [];
+    seja mutavel meteoro_y: vetor<inteiro> = [];
+    para (seja mutavel i = 0; i < 6; i += 1) {
+        adicionar(meteoro_x, sortear(0, 450));
+        adicionar(meteoro_y, -sortear(0, 600));
+    }
+
+    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+        se (partida.vidas > 0) {
+            se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ESQUERDA) || Teclado.tecla_pressionada(Teclado.TECLA_A)) {
+                partida.nave_x = Matematica.maior_inteiro(0, partida.nave_x - 7);
+            }
+            se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_DIREITA) || Teclado.tecla_pressionada(Teclado.TECLA_D)) {
+                partida.nave_x = Matematica.menor_inteiro(440, partida.nave_x + 7);
+            }
+            para (seja mutavel i = 0; i < tamanho(meteoro_x); i += 1) {
+                meteoro_y[i] = meteoro_y[i] + partida.velocidade;
+                // Bateu na nave (40x30, embaixo da tela)?
+                se (meteoro_y[i] + 30 > 590 && meteoro_y[i] < 620 && meteoro_x[i] + 30 > partida.nave_x && meteoro_x[i] < partida.nave_x + 40) {
+                    partida.vidas -= 1;
+                    meteoro_y[i] = 700;
+                }
+                se (meteoro_y[i] > 640) {
+                    meteoro_x[i] = sortear(0, 450);
+                    meteoro_y[i] = -sortear(30, 300);
+                    partida.pontos += 1;
+                    se (partida.pontos % 15 == 0) {
+                        partida.velocidade += 1;
+                    }
+                }
+            }
+        } senao se (Teclado.tecla_pressionada(Teclado.TECLA_ENTER)) {
+            partida = Partida { nave_x: 220, vidas: 3, pontos: 0, velocidade: 3 };
+            para (seja mutavel i = 0; i < tamanho(meteoro_y); i += 1) {
+                meteoro_y[i] = -sortear(0, 600);
+            }
+        }
+
+        Graficos.definir_gradiente(Graficos.GRADIENTE_ABAIXO, Graficos.COR_PRETO, Graficos.COR_AZUL);
+        Graficos.desenhar_retangulo(0, 0, 480, 640, falso, verdadeiro);
+        Graficos.definir_cor(Graficos.COR_VERMELHO);
+        para (seja mutavel i = 0; i < tamanho(meteoro_x); i += 1) {
+            Graficos.desenhar_elipse(meteoro_x[i], meteoro_y[i], 30, 30, verdadeiro);
+        }
+        Graficos.definir_cor(Graficos.COR_BRANCO);
+        Graficos.desenhar_retangulo(partida.nave_x, 595, 40, 20, verdadeiro, verdadeiro);
+        Graficos.desenhar_retangulo(partida.nave_x + 15, 585, 10, 12, falso, verdadeiro);
+        Graficos.definir_tamanho_texto(18.0);
+        Graficos.desenhar_texto(10, 24, "Pontos: " + Tipos.inteiro_para_cadeia(partida.pontos));
+        Graficos.desenhar_texto(380, 24, "Vidas: " + Tipos.inteiro_para_cadeia(partida.vidas));
+        se (partida.vidas <= 0) {
+            Graficos.definir_tamanho_texto(30.0);
+            Graficos.desenhar_texto(120, 300, "Fim de jogo");
+            Graficos.definir_tamanho_texto(18.0);
+            Graficos.desenhar_texto(110, 340, "ENTER para tentar de novo");
+        }
+        Graficos.renderizar();
+        Util.aguarde(16);
+    }
+    Graficos.encerrar_modo_grafico();
+}

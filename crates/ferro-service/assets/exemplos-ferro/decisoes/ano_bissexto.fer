@@ -1,0 +1,20 @@
+// Ano bissexto: aplica a regra do calendário gregoriano.
+// Mostra operadores lógicos &&, || e !.
+
+funcao bissexto(ano: inteiro) -> logico {
+    retorne (ano % 4 == 0 && ano % 100 != 0) || ano % 400 == 0;
+}
+
+funcao inicio() {
+    escreval("Ano:");
+    seja ano: inteiro = leia();
+    se (bissexto(ano)) {
+        escreval(ano, " é bissexto: fevereiro tem 29 dias.");
+    } senao {
+        escreval(ano, " não é bissexto: fevereiro tem 28 dias.");
+    }
+    // A própria biblioteca Calendario confirma a resposta.
+    se (bissexto(ano) != Calendario.eh_bissexto(ano)) {
+        escreval("As duas regras discordam!");
+    }
+}

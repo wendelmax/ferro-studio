@@ -1,0 +1,43 @@
+// Palíndromo: confere se uma frase é igual de trás para frente.
+// Mostra Texto.caixa_baixa, Texto.substituir, Texto.obter_caracter e Opcao.
+
+funcao limpar(frase: cadeia) -> cadeia {
+    seja mutavel texto: cadeia = Texto.caixa_baixa(frase);
+    seja retirar: vetor<cadeia> = [" ", ",", ".", "!", "?", "-"];
+    para (seja mutavel i = 0; i < tamanho(retirar); i += 1) {
+        texto = Texto.substituir(texto, retirar[i], "");
+    }
+    retorne texto;
+}
+
+funcao caractere(texto: cadeia, posicao: inteiro) -> caracter {
+    escolha Texto.obter_caracter(texto, posicao) {
+        caso Opcao::Algum(c) => {
+            retorne c;
+        }
+        caso Opcao::Nenhum => {
+            retorne ' ';
+        }
+    }
+}
+
+funcao palindromo(frase: cadeia) -> logico {
+    seja texto: cadeia = limpar(frase);
+    seja n: inteiro = Texto.numero_caracteres(texto);
+    para (seja mutavel i = 0; i < n / 2; i += 1) {
+        se (caractere(texto, i) != caractere(texto, n - 1 - i)) {
+            retorne falso;
+        }
+    }
+    retorne verdadeiro;
+}
+
+funcao inicio() {
+    escreval("Digite uma frase:");
+    seja frase: cadeia = leia();
+    se (palindromo(frase)) {
+        escreval("É um palíndromo!");
+    } senao {
+        escreval("Não é um palíndromo.");
+    }
+}

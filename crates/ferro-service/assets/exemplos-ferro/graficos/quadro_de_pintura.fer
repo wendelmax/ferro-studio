@@ -1,0 +1,46 @@
+// Quadro de pintura: pinte com o mouse.
+// Mostra Mouse.posicao_x/y e botao_pressionado, guardando os pontos num vetor.
+// Botão esquerdo pinta, botão direito apaga tudo, as teclas 1, 2 e 3 trocam a cor.
+
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    Graficos.definir_dimensoes_janela(640, 480);
+    Graficos.definir_titulo_janela("Quadro de pintura");
+    seja cores: vetor<inteiro> = [Graficos.COR_VERMELHO, Graficos.COR_VERDE, Graficos.COR_AZUL];
+    seja mutavel cor_atual = 0;
+    // Cada ponto ocupa três posições: x, y e o número da cor.
+    seja mutavel pontos: vetor<inteiro> = [];
+    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+        se (Teclado.tecla_pressionada(Teclado.TECLA_1)) {
+            cor_atual = 0;
+        }
+        se (Teclado.tecla_pressionada(Teclado.TECLA_2)) {
+            cor_atual = 1;
+        }
+        se (Teclado.tecla_pressionada(Teclado.TECLA_3)) {
+            cor_atual = 2;
+        }
+        se (Mouse.botao_pressionado(Mouse.BOTAO_ESQUERDO)) {
+            adicionar(pontos, Mouse.posicao_x());
+            adicionar(pontos, Mouse.posicao_y());
+            adicionar(pontos, cor_atual);
+        }
+        se (Mouse.botao_pressionado(Mouse.BOTAO_DIREITO)) {
+            pontos = [];
+        }
+
+        Graficos.definir_cor(Graficos.COR_BRANCO);
+        Graficos.limpar();
+        para (seja mutavel i = 0; i < tamanho(pontos); i += 3) {
+            Graficos.definir_cor(cores[pontos[i + 2]]);
+            Graficos.desenhar_elipse(pontos[i] - 6, pontos[i + 1] - 6, 12, 12, verdadeiro);
+        }
+        Graficos.definir_cor(cores[cor_atual]);
+        Graficos.desenhar_retangulo(10, 10, 24, 24, verdadeiro, verdadeiro);
+        Graficos.definir_cor(Graficos.COR_PRETO);
+        Graficos.desenhar_texto(44, 28, "1 2 3: cor   esquerdo: pintar   direito: apagar   ESC: sair");
+        Graficos.renderizar();
+        Util.aguarde(16);
+    }
+    Graficos.encerrar_modo_grafico();
+}

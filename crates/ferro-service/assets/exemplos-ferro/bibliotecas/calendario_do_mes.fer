@@ -1,0 +1,30 @@
+// Calendário do mês: quantos dias tem cada mês de um ano.
+// Mostra Calendario.nome_mes, dias_no_mes e eh_bissexto.
+
+funcao inicio() {
+    escreval("Ano:");
+    seja ano: inteiro = leia();
+    seja mutavel total = 0;
+    para (seja mutavel mes = 1; mes <= 12; mes += 1) {
+        escolha Calendario.nome_mes(mes) {
+            caso Resultado::Ok(nome) => {
+                escolha Calendario.dias_no_mes(ano, mes) {
+                    caso Resultado::Ok(dias) => {
+                        total += dias;
+                        escreval(Texto.preencher_a_esquerda(' ', 10, nome), ": ", dias, " dias");
+                    }
+                    caso Resultado::Erro(erro) => {
+                        escreval(erro);
+                    }
+                }
+            }
+            caso Resultado::Erro(erro) => {
+                escreval(erro);
+            }
+        }
+    }
+    escreval("Total do ano: ", total, " dias");
+    se (Calendario.eh_bissexto(ano)) {
+        escreval(ano, " é bissexto.");
+    }
+}

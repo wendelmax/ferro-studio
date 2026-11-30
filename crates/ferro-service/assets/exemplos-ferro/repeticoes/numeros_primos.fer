@@ -1,0 +1,30 @@
+// Números primos: lista os primos até um limite.
+// Mostra laços aninhados, pare e uma função lógica.
+
+funcao primo(n: inteiro) -> logico {
+    se (n < 2) {
+        retorne falso;
+    }
+    seja mutavel divisor: inteiro = 2;
+    enquanto (divisor * divisor <= n) {
+        se (n % divisor == 0) {
+            retorne falso;
+        }
+        divisor += 1;
+    }
+    retorne verdadeiro;
+}
+
+funcao inicio() {
+    escreval("Listar primos até:");
+    seja limite: inteiro = leia();
+    seja mutavel quantidade = 0;
+    para (seja mutavel n = 2; n <= limite; n += 1) {
+        se (primo(n)) {
+            escreva(n, " ");
+            quantidade += 1;
+        }
+    }
+    escreval();
+    escreval(quantidade, " primo(s) encontrados.");
+}

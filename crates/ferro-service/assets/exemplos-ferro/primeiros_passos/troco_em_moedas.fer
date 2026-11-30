@@ -1,0 +1,15 @@
+// Troco em moedas: decompõe um valor em centavos nas moedas do real.
+// Mostra divisão inteira (/), resto (%) e um vetor de valores.
+
+funcao inicio() {
+    escreval("Troco em centavos (por exemplo, 287):");
+    seja mutavel restante: inteiro = leia();
+    seja moedas: vetor<inteiro> = [100, 50, 25, 10, 5, 1];
+    para (seja mutavel i = 0; i < tamanho(moedas); i += 1) {
+        seja quantidade: inteiro = restante / moedas[i];
+        se (quantidade > 0) {
+            escreval(quantidade, " x ", moedas[i], " centavo(s)");
+        }
+        restante = restante % moedas[i];
+    }
+}

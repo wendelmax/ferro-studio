@@ -1,0 +1,53 @@
+// Bola saltitante: uma bola cai com gravidade e quica nas paredes.
+// Mostra animação com laço, números reais para a física e Util.tempo_decorrido.
+// Aperte ESPAÇO para dar um impulso e ESC para sair.
+
+registro Bola {
+    x: real,
+    y: real,
+    vx: real,
+    vy: real
+}
+
+funcao atualizar(b: Bola, dt: real) -> Bola {
+    seja mutavel bola: Bola = b;
+    bola.vy = bola.vy + 900.0 * dt;
+    bola.x = bola.x + bola.vx * dt;
+    bola.y = bola.y + bola.vy * dt;
+    se (bola.y > 440.0) {
+        bola.y = 440.0;
+        bola.vy = -bola.vy * 0.85;
+    }
+    se (bola.x < 20.0 || bola.x > 620.0) {
+        bola.vx = -bola.vx;
+        bola.x = Matematica.maior_numero(20.0, Matematica.menor_numero(620.0, bola.x));
+    }
+    retorne bola;
+}
+
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    Graficos.definir_dimensoes_janela(640, 480);
+    Graficos.definir_titulo_janela("Bola saltitante");
+    seja mutavel bola: Bola = Bola { x: 100.0, y: 80.0, vx: 220.0, vy: 0.0 };
+    seja mutavel antes: inteiro = Util.tempo_decorrido();
+    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+        seja agora: inteiro = Util.tempo_decorrido();
+        // Passo de tempo limitado: pausar no depurador não faz a bola teletransportar.
+        seja dt: real = Matematica.menor_numero(0.05, Tipos.inteiro_para_real(agora - antes) / 1000.0);
+        antes = agora;
+        se (Teclado.tecla_pressionada(Teclado.TECLA_ESPACO)) {
+            bola.vy = -600.0;
+        }
+        bola = atualizar(bola, dt);
+
+        Graficos.definir_cor(Graficos.COR_PRETO);
+        Graficos.limpar();
+        Graficos.definir_cor(Graficos.COR_AMARELO);
+        Graficos.desenhar_elipse(Tipos.real_para_inteiro(bola.x) - 20, Tipos.real_para_inteiro(bola.y) - 20, 40, 40, verdadeiro);
+        Graficos.definir_cor(Graficos.COR_BRANCO);
+        Graficos.desenhar_texto(10, 20, "ESPAÇO: impulso   ESC: sair");
+        Graficos.renderizar();
+    }
+    Graficos.encerrar_modo_grafico();
+}

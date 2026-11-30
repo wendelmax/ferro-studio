@@ -13,7 +13,7 @@ import {
 test("constrói árvore aninhada para categorias com separador e mantém a tela inicial somente em FERRO", () => {
   const tree = buildFerroExampleCatalog([
     {
-      id: "classic-bib-mat-arredondar",
+      id: "bibliotecas-arredondar",
       category: "Bibliotecas / Matematica",
       title: "Arredondar",
       file_name: "arredondar.fer",
@@ -22,7 +22,7 @@ test("constrói árvore aninhada para categorias com separador e mantém a tela 
       source: "funcao inicio() {}",
     },
     {
-      id: "classic-bib-mat-raiz",
+      id: "bibliotecas-raiz",
       category: "Bibliotecas / Matematica",
       title: "Raiz",
       file_name: "raiz.fer",
