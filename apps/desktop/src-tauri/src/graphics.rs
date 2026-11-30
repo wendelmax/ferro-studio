@@ -70,6 +70,15 @@ impl Host for DesktopHost {
         self.audio.load(path)
     }
 
+    fn play_tone(
+        &mut self,
+        frequency: f32,
+        duration: std::time::Duration,
+        gain: f32,
+    ) -> Result<(), String> {
+        self.audio.tone(frequency, duration, gain)
+    }
+
     fn select_file(
         &mut self,
         filters: &[FileFilter],

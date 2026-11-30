@@ -64,6 +64,13 @@ pub trait Host {
         Err(unavailable("a reprodução de áudio"))
     }
 
+    /// `Sons.tocar_tom`: toca um tom puro de `frequency` Hz por `duration`,
+    /// com o volume `gain` (0 a 1), sem esperar terminar.
+    fn play_tone(&mut self, frequency: f32, duration: Duration, gain: f32) -> Result<(), String> {
+        let _ = (frequency, duration, gain);
+        Err(unavailable("a reprodução de áudio"))
+    }
+
     /// Diálogo de seleção de arquivo. `Ok(None)` quando o usuário cancela.
     fn select_file(
         &mut self,

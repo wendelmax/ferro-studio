@@ -2,7 +2,7 @@
 // Setas para os lados giram a nave; seta para cima acelera para a frente;
 // ENTER recomeça; ESC sai.
 // Mostra registros com o estado do jogo, seno e cosseno para girar e mover,
-// inércia e colisão entre caixas.
+// inércia, colisão entre caixas e sons sintetizados com Sons.tocar_tom.
 
 registro Jogo {
     x: real,
@@ -15,6 +15,8 @@ registro Jogo {
     estrela_y: inteiro,
     pontos: inteiro,
     inicio: inteiro,
+    ultimo_segundo: inteiro,
+    proximo_som_motor: inteiro,
     acabou: logico
 }
 
@@ -41,8 +43,29 @@ funcao novo_jogo() -> Jogo {
         estrela_y: sortear(60, 440),
         pontos: 0,
         inicio: Util.tempo_decorrido(),
+        ultimo_segundo: 30,
+        proximo_som_motor: 0,
         acabou: falso
     };
+}
+
+// Três notas subindo: a partida vai começar.
+funcao som_de_inicio() {
+    Sons.tocar_tom(523, 90);
+    Util.aguarde(100);
+    Sons.tocar_tom(659, 90);
+    Util.aguarde(100);
+    Sons.tocar_tom(784, 160);
+}
+
+// Três notas descendo e um acorde: o tempo acabou.
+funcao som_de_fim() {
+    Sons.tocar_tom(784, 110);
+    Util.aguarde(120);
+    Sons.tocar_tom(659, 110);
+    Util.aguarde(120);
+    Sons.tocar_tom(523, 600);
+    Sons.tocar_tom(392, 600);
 }
 
 funcao segundos_restantes(jogo: Jogo) -> inteiro {
@@ -57,6 +80,7 @@ funcao atualizar(estado: Jogo) -> Jogo {
     seja mutavel jogo: Jogo = estado;
     se (jogo.acabou) {
         se (Teclado.tecla_pressionada(Teclado.TECLA_ENTER)) {
+            som_de_inicio();
             retorne novo_jogo();
         }
         retorne jogo;
@@ -84,13 +108,31 @@ funcao atualizar(estado: Jogo) -> Jogo {
     }
     jogo.x = jogo.x + jogo.vx;
     jogo.y = jogo.y + jogo.vy;
-    // Bater na borda para a nave.
+    // Som do motor: um pulso a cada 100 ms, emendado no anterior. O motor
+    // ambiente fica mais agudo com a velocidade; com a seta para cima, a
+    // turbina soa por cima dele.
+    seja agora: inteiro = Util.tempo_decorrido();
+    se (agora >= jogo.proximo_som_motor) {
+        seja rapidez: inteiro = Tipos.real_para_inteiro(velocidade * 10.0);
+        Sons.tocar_tom(55 + rapidez, 120);
+        se (jogo.motor) {
+            Sons.tocar_tom(180 + rapidez * 3, 120);
+        }
+        jogo.proximo_som_motor = agora + 100;
+    }
+    // Bater na borda para a nave, com um baque se ela vinha rápido.
     se (jogo.x < 20.0 || jogo.x > 620.0) {
         jogo.x = Matematica.maior_numero(20.0, Matematica.menor_numero(620.0, jogo.x));
+        se (Matematica.valor_absoluto(jogo.vx) > 1.5) {
+            Sons.tocar_tom(70, 120);
+        }
         jogo.vx = 0.0;
     }
     se (jogo.y < 60.0 || jogo.y > 460.0) {
         jogo.y = Matematica.maior_numero(60.0, Matematica.menor_numero(460.0, jogo.y));
+        se (Matematica.valor_absoluto(jogo.vy) > 1.5) {
+            Sons.tocar_tom(70, 120);
+        }
         jogo.vy = 0.0;
     }
     // Colisão entre a caixa da nave (40x40 em volta do centro) e a da estrela (24x24).
@@ -98,12 +140,24 @@ funcao atualizar(estado: Jogo) -> Jogo {
     seja ny: inteiro = Tipos.real_para_inteiro(jogo.y) - 20;
     se (nx < jogo.estrela_x + 24 && nx + 40 > jogo.estrela_x && ny < jogo.estrela_y + 24 && ny + 40 > jogo.estrela_y) {
         jogo.pontos += 1;
+        // "Plim": duas notas agudas juntas formam um acorde.
+        Sons.tocar_tom(1047, 90);
+        Sons.tocar_tom(1568, 140);
         jogo.estrela_x = sortear(20, 600);
         jogo.estrela_y = sortear(60, 440);
     }
-    se (segundos_restantes(jogo) == 0) {
+    // Tique a cada segundo nos últimos 5 segundos.
+    seja segundos: inteiro = segundos_restantes(jogo);
+    se (segundos != jogo.ultimo_segundo) {
+        jogo.ultimo_segundo = segundos;
+        se (segundos > 0 && segundos <= 5) {
+            Sons.tocar_tom(880, 40);
+        }
+    }
+    se (segundos == 0) {
         jogo.acabou = verdadeiro;
         jogo.motor = falso;
+        som_de_fim();
     }
     retorne jogo;
 }
@@ -210,6 +264,7 @@ funcao inicio() {
     Graficos.iniciar_modo_grafico(verdadeiro);
     Graficos.definir_dimensoes_janela(640, 480);
     Graficos.definir_titulo_janela("Coletor de estrelas");
+    som_de_inicio();
     seja mutavel jogo: Jogo = novo_jogo();
     enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
         jogo = atualizar(jogo);

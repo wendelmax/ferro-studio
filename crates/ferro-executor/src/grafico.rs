@@ -399,6 +399,10 @@ impl Host for GameHost {
         self.audio.load(path)
     }
 
+    fn play_tone(&mut self, frequency: f32, duration: Duration, gain: f32) -> Result<(), String> {
+        self.audio.tone(frequency, duration, gain)
+    }
+
     fn graphics_open(&mut self, width: i32, height: i32) -> Result<(), String> {
         if width <= 0 || height <= 0 {
             return Err("As dimensões da janela precisam ser positivas.".into());
