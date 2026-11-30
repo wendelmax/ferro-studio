@@ -22,10 +22,15 @@ use types::{
 };
 
 pub(crate) fn render_ferro_with_map(program: &Program) -> GeneratedRust {
-    render(program, true)
+    render(program, true, false)
 }
 
-fn render(program: &Program, ferro: bool) -> GeneratedRust {
+pub(crate) fn render_library(program: &Program) -> String {
+    render(program, true, true).code
+}
+
+fn render(program: &Program, ferro: bool, library: bool) -> GeneratedRust {
+    let public = if library { "pub " } else { "" };
     let uses_matematica = ferro && program_uses_host_module(program, "Matematica");
     let uses_texto = ferro && program_uses_host_module(program, "Texto");
     let uses_tipos = ferro && program_uses_host_module(program, "Tipos");
@@ -64,12 +69,12 @@ fn render(program: &Program, ferro: bool) -> GeneratedRust {
     }
     for definition in &program.record_types {
         output.push_str(&format!(
-            "\n#[derive(Clone)]\nstruct {} {{\n",
+            "\n#[derive(Clone)]\n{public}struct {} {{\n",
             rust_ident(&definition.name)
         ));
         for field in &definition.fields {
             output.push_str(&format!(
-                "    {}: {},\n",
+                "    {public}{}: {},\n",
                 rust_ident(&field.name),
                 rust_type(field.ty, program)
             ));
@@ -118,7 +123,7 @@ fn render(program: &Program, ferro: bool) -> GeneratedRust {
     for definition in &program.enum_types {
         if definition.builtin.is_none() {
             output.push_str(&format!(
-                "\n#[derive(Clone)]\nenum {} {{\n",
+                "\n#[derive(Clone)]\n{public}enum {} {{\n",
                 rust_ident(&definition.name)
             ));
             for variant in &definition.variants {
@@ -191,7 +196,7 @@ fn render(program: &Program, ferro: bool) -> GeneratedRust {
             .collect::<Vec<_>>()
             .join(", ");
         output.push_str(&format!(
-            "\nfn {}({params}){} {{\n",
+            "\n{public}fn {}({params}){} {{\n",
             rust_ident(&function.source_name),
             function
                 .return_type
@@ -221,19 +226,25 @@ fn render(program: &Program, ferro: bool) -> GeneratedRust {
         }
         output.push_str("}\n");
     }
-    output.push_str("\nfn main() {\n");
+    if !library {
+        output.push_str("\nfn main() {\n");
+    }
     let body_start = output.len();
-    render_statements(
-        &program.body,
-        program,
-        1,
-        &mut output,
-        &mut mappings,
-        ferro,
-        None,
-    );
+    if !library {
+        render_statements(
+            &program.body,
+            program,
+            1,
+            &mut output,
+            &mut mappings,
+            ferro,
+            None,
+        );
+    }
     let body_end = output.len();
-    output.push_str("}\n");
+    if !library {
+        output.push_str("}\n");
+    }
     let generated_prefix_end = mappings
         .iter()
         .map(|mapping| mapping.generated.start)

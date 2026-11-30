@@ -308,8 +308,7 @@ pub(super) fn render_statements(
                 name,
                 arguments,
             } => {
-                // Após o link não sobra `LibraryCall`; este ramo mantém o
-                // backend exaustivo para programas ainda não ligados.
+                // A exportação em crates mantém as chamadas entre projetos.
                 output.push_str(&indent);
                 push_expr(
                     output,

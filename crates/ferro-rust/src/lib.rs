@@ -1,8 +1,10 @@
 //! Conversão verificada de programas Ferro (`.fer`) em Rust compilável.
 
 mod codegen;
+pub mod programa;
 mod screen;
 
+pub use programa::ExportedPrograma;
 pub use screen::{
     ScreenCargoProject, export_project_cargo_project, export_screen_cargo_project, screen_slint,
 };
@@ -94,6 +96,15 @@ fn export_with(
     options: &ferro_frontend::LowerOptions,
     allowed: &[&str],
 ) -> Result<GeneratedRust, Vec<Diagnostic>> {
+    let hir = lower_for_export(source, options, allowed)?;
+    Ok(codegen::render_ferro_with_map(&hir))
+}
+
+fn lower_for_export(
+    source: &str,
+    options: &ferro_frontend::LowerOptions,
+    allowed: &[&str],
+) -> Result<ferro_hir::Program, Vec<Diagnostic>> {
     let hir = ferro_frontend::lower_with(source, options)?;
     if let Some((module, name, span)) = find_first_unsupported_host_call(&hir, allowed) {
         return Err(vec![Diagnostic::error(
@@ -104,7 +115,7 @@ fn export_with(
             span,
         )]);
     }
-    Ok(codegen::render_ferro_with_map(&hir))
+    Ok(hir)
 }
 
 /// Gera um projeto Cargo completo (Edition 2024, sem dependências externas) a partir
@@ -115,8 +126,7 @@ pub fn export_ferro_rs_cargo_project(
 ) -> Result<ExportedCargoProject, Vec<Diagnostic>> {
     let generated = export_ferro_rs_with_map(source)?;
     let package_name = sanitize_cargo_package_name(requested_name);
-    let cargo_toml =
-        format!("[package]\nname = \"{package_name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n");
+    let cargo_toml = cargo_package_header(&package_name);
     let readme_md = format!(
         "# {package_name}\n\nProjeto Rust gerado a partir de Ferro (`.fer`).\n\n## Como executar\n\n```bash\ncargo run\n```\n"
     );
@@ -148,6 +158,10 @@ pub(crate) fn export_screen_code(
     options: &ferro_frontend::LowerOptions,
 ) -> Result<GeneratedRust, Vec<Diagnostic>> {
     export_with(source, options, SCREEN_SERVICES)
+}
+
+fn cargo_package_header(package_name: &str) -> String {
+    format!("[package]\nname = \"{package_name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n")
 }
 
 /// Nome Rust gerado para um registro, campo ou função FERRO (`pt_nome`), para

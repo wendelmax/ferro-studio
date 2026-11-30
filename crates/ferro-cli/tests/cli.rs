@@ -100,6 +100,7 @@ fn cli_has_portuguese_help_syntax_and_version_commands() {
     let help = cli().arg("ajuda").output().unwrap();
     assert!(help.status.success(), "{help:?}");
     assert!(String::from_utf8_lossy(&help.stdout).contains("ferro valida"));
+    assert!(String::from_utf8_lossy(&help.stdout).contains("exportação Macroquad"));
 
     let command_help = cli().args(["ajuda", "executar"]).output().unwrap();
     assert!(command_help.status.success(), "{command_help:?}");

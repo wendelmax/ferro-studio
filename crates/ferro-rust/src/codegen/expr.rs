@@ -330,7 +330,26 @@ pub(super) fn render_expr(expr: &Expr, program: &Program, ferro: bool) -> Mapped
                 (other, _) => vec![ExpressionPart::Text(format!("__ferro_telas::{other}()"))],
             }
         }
-        ExprKind::HostCall { .. } | ExprKind::LibraryCall { .. } => {
+        ExprKind::LibraryCall {
+            project,
+            name,
+            arguments,
+        } => {
+            let module = crate::programa::dependency_alias(project);
+            let name = crate::rust_name(name);
+            let mut parts = vec![ExpressionPart::Text(format!("::r#{module}::{name}("))];
+            for (index, argument) in arguments.iter().enumerate() {
+                if index > 0 {
+                    parts.push(ExpressionPart::Text(", ".into()));
+                }
+                parts.push(ExpressionPart::Nested(owned_value(
+                    argument, program, ferro,
+                )));
+            }
+            parts.push(ExpressionPart::Text(")".into()));
+            parts
+        }
+        ExprKind::HostCall { .. } => {
             vec![ExpressionPart::Text("0_i32".to_owned())]
         }
         ExprKind::Integer(value) if *value == i32::MIN => {
@@ -339,6 +358,13 @@ pub(super) fn render_expr(expr: &Expr, program: &Program, ferro: bool) -> Mapped
         ExprKind::Integer(value) => vec![ExpressionPart::Text(format!("{value}_i32"))],
         ExprKind::Real(value) => vec![ExpressionPart::Text(format_real(*value))],
         ExprKind::Boolean(value) => vec![ExpressionPart::Text(value.to_string())],
+        // Os caminhos entre crates são relativos ao manifesto do consumidor.
+        ExprKind::Resource(resource) if resource.path.starts_with("../") => {
+            vec![ExpressionPart::Text(format!(
+                "concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/\", {:?})",
+                resource.path
+            ))]
+        }
         ExprKind::Resource(resource) => vec![ExpressionPart::Text(format!("{:?}", resource.path))],
         ExprKind::String(value) => vec![ExpressionPart::Text(if ferro {
             format!("__ferro_string({value:?})")

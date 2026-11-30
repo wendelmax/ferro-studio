@@ -563,8 +563,12 @@ fn print_usage() {
          \n\
          Opções da validação:\n\
            -q, --quiet   só mostra arquivos com erro\n\
-           -h, --help    mostra esta ajuda",
-        env!("CARGO_PKG_VERSION")
+           -h, --help    mostra esta ajuda\n\
+         \n\
+         {}",
+        env!("CARGO_PKG_VERSION"),
+        ferro_rust::programa::rust_run_unavailable_message(ferro_tela::project::ProjectKind::Game)
+            .expect("jogos ainda não têm exportação Rust")
     );
 }
 

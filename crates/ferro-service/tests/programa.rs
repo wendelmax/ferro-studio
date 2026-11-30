@@ -3,7 +3,8 @@ use std::fs;
 use ferro_hir::SourceId;
 use ferro_service::QuickFix;
 use ferro_service::programa::{
-    analyze_programa_sources, diagnose_programa, inspect_programa_sources, load_programa,
+    analyze_programa_sources, diagnose_programa, export_description, inspect_programa_sources,
+    load_programa,
 };
 use ferro_tela::project::ProjectKind;
 use ferro_vm::{BufferIo, run};
@@ -17,6 +18,73 @@ fn fixture(files: &[(&str, &str)]) -> TempDir {
         fs::write(file, content).unwrap();
     }
     root
+}
+
+#[test]
+fn cargo_description_uses_the_loaded_graph_and_program_relative_resources() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            r#"<Programa Nome="A" Formato="1" ProjetoInicial="App"><Projeto Nome="App" Caminho="Aplicativos/MeuApp/app.projeto" /><Projeto Nome="Sprites" Caminho="Bibliotecas/Sprites/sprites.projeto" /></Programa>"#,
+        ),
+        (
+            "Aplicativos/MeuApp/app.projeto",
+            r#"<Projeto Nome="Meu App" JanelaInicial="J"><Referencia Projeto="Sprites" /></Projeto>"#,
+        ),
+        (
+            "Aplicativos/MeuApp/J.tela/J.design",
+            r#"<Janela Nome="J" Titulo="App" Largura="100" Altura="100"><Imagem Nome="Logo" X="0" Y="0" Arquivo="recursos/logo.png" /></Janela>"#,
+        ),
+        (
+            "Aplicativos/MeuApp/J.tela/J.fer",
+            "funcao img() { seja _ = Sprites.jogador; }",
+        ),
+        ("Aplicativos/MeuApp/recursos/logo.png", "logo"),
+        (
+            "Bibliotecas/Sprites/sprites.projeto",
+            r#"<Projeto Nome="Meus Sprites" Tipo="Biblioteca" Finalidade="Recursos"><Recurso Nome="jogador" Arquivo="recursos/jogador.png" Tipo="Imagem" /></Projeto>"#,
+        ),
+        ("Bibliotecas/Sprites/recursos/jogador.png", "png"),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    fs::write(root.path().join("Aplicativos/MeuApp/J.tela/J.fer"), "outro").unwrap();
+    let crates = export_description(&programa).unwrap();
+    assert_eq!(crates[0].key, "Sprites");
+    assert_eq!(crates[0].package_name, "meus-sprites");
+    assert_eq!(
+        crates[0].resources,
+        [(
+            "jogador".into(),
+            "Bibliotecas/Sprites/recursos/jogador.png".into(),
+            ferro_hir::ResourceKind::Image
+        )]
+    );
+    assert_eq!(crates[1].key, "App");
+    assert_eq!(crates[1].package_name, "meu-app");
+    assert_eq!(crates[1].initial_window.as_deref(), Some("J"));
+    assert_eq!(
+        crates[1].screens[0].2,
+        "funcao img() { seja _ = Sprites.jogador; }"
+    );
+    let exported = ferro_service::programa::export_cargo(&programa).unwrap();
+    assert!(
+        exported
+            .assets
+            .iter()
+            .any(|(path, bytes)| path == "App/ui/recursos/logo.png" && bytes == b"logo")
+    );
+    assert!(
+        exported
+            .assets
+            .iter()
+            .any(|(path, _)| path == "Sprites/assets/jogador.png")
+    );
+
+    fs::remove_file(root.path().join("Bibliotecas/Sprites/recursos/jogador.png")).unwrap();
+    fs::create_dir(root.path().join("Bibliotecas/Sprites/recursos/jogador.png")).unwrap();
+    let error = ferro_service::programa::export_cargo(&programa).unwrap_err();
+    assert!(error.contains("programa.invalid-resource-path"));
+    assert!(error.contains("jogador.png"));
 }
 
 #[test]

@@ -310,8 +310,8 @@ export const formatRustSource = (source: string) => invoke<string>("format_rust_
 export const checkRustSource = (source: string) =>
   invoke<RustSourceCompileDiagnostic[]>("check_rust_source", { source });
 export const registerFerroRustRun = () => invoke<number>("register_ferro_rs_run");
-export const runFerroRust = (id: number, source: string) =>
-  invoke<FerroRustRunResult>("run_ferro_rs", { id, source });
+export const runFerroRust = (id: number, source: string, workspaceId?: string, relativeSource?: string) =>
+  invoke<FerroRustRunResult>("run_ferro_rs", { id, source, workspaceId, relativeSource });
 
 export interface RustSourceCompileDiagnostic {
   severity: string;

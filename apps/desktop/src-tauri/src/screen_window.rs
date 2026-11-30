@@ -3,8 +3,53 @@
 //! (veja [`crate::screen_app`]), e o Exportar grava o projeto Cargo.
 
 use serde::Serialize;
+use std::path::Path;
 use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
+
+/// Exporta o `.programa` já salvo; escolher a pasta não executa Cargo.
+#[tauri::command]
+pub async fn programa_export_cargo(
+    app: AppHandle,
+    session: tauri::State<'_, crate::workspace::WorkspaceSession>,
+    workspace_id: String,
+    programa_path: String,
+) -> Result<Option<ferro_rust::ExportedPrograma>, String> {
+    let workspace = session.root(&workspace_id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let manifest =
+            crate::workspace::checked_file(&workspace, Path::new(&programa_path), false)?;
+        if !ferro_formatos::classify_path(&manifest)
+            .is_some_and(|file| file.kind() == ferro_formatos::Kind::Programa)
+        {
+            return Err("Escolha um arquivo .programa da pasta aberta.".into());
+        }
+        let root = manifest.parent().ok_or("O programa não está numa pasta.")?;
+        let programa = ferro_service::programa::load_programa(root).map_err(|diagnostics| {
+            diagnostics
+                .iter()
+                .map(|d| format!("{}: {}", d.code, d.message))
+                .collect::<Vec<_>>()
+                .join("\n")
+        })?;
+        let exported = ferro_service::programa::export_cargo(&programa)?;
+        let Some(selected) = app
+            .dialog()
+            .file()
+            .set_title("Exportar o programa como workspace Cargo")
+            .blocking_pick_folder()
+        else {
+            return Ok(None);
+        };
+        let destination = selected
+            .into_path()
+            .map_err(|error| format!("Não foi possível acessar a pasta selecionada: {error}"))?;
+        ferro_rust::programa::write_programa_cargo(&exported, &destination)?;
+        Ok(Some(exported))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
 
 /// Inicia a tela com o executor; devolve o rótulo da execução.
 #[tauri::command]
@@ -147,6 +192,9 @@ fn write_screen_project(
             .map_err(|_| format!("A imagem `{image}` da tela não foi encontrada."))?;
         if !source.starts_with(&screen_folder) {
             return Err(format!("A imagem `{image}` está fora da pasta da tela."));
+        }
+        if !source.is_file() {
+            return Err(format!("A imagem `{image}` não é um arquivo regular."));
         }
         let bytes = std::fs::read(&source).map_err(|error| error.to_string())?;
         write(&format!("ui/{image}"), &bytes)?;

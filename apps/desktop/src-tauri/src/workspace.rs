@@ -2493,7 +2493,11 @@ fn remove_file_from_listing(entries: &mut Vec<WorkspaceEntry>, relative_path: &s
     });
 }
 
-fn checked_file(root: &Path, relative: &Path, allow_exercise: bool) -> Result<PathBuf, String> {
+pub(crate) fn checked_file(
+    root: &Path,
+    relative: &Path,
+    allow_exercise: bool,
+) -> Result<PathBuf, String> {
     if relative.as_os_str().is_empty()
         || relative.is_absolute()
         || relative

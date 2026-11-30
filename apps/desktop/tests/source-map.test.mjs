@@ -23,7 +23,7 @@ test("Rust export API exposes generated and source editor ranges", () => {
 
 test("FERRO run API distinguishes execution, compiler diagnostics, limits and cancellation", () => {
   assert.match(api, /status: "executed"[\s\S]*status: "compile_error"[\s\S]*diagnostics: FerroRustCompileDiagnostic\[\][\s\S]*status: "compile_limit"[\s\S]*status: "runtime_limit"[\s\S]*reason: "time" \| "output" \| "string_memory"[\s\S]*status: "cancelled"/);
-  assert.match(api, /runFerroRust = \(id: number, source: string\)[\s\S]*\{ id, source \}/);
+  assert.match(api, /runFerroRust = \(id: number, source: string, workspaceId\?: string, relativeSource\?: string\)[\s\S]*"run_ferro_rs", \{ id, source, workspaceId, relativeSource \}/);
 });
 
 test("FERRO execution uses the shared registered cancellation token", () => {
@@ -31,7 +31,7 @@ test("FERRO execution uses the shared registered cancellation token", () => {
   const ferroExecution = readFileSync(new URL("../src/run/ferro-execution.ts", import.meta.url), "utf8");
   assert.match(tauri, /async fn run_ferro_rs\([\s\S]*id: u32,[\s\S]*run_ferro_rs_with_io[\s\S]*remove\(&id\)/);
   assert.match(main, /registerRun: api\.registerFerroRustRun/);
-  assert.match(ferroExecution, /registeredId = await dependencies\.registerRun\(\)[\s\S]*dependencies\.setRunId\(registeredId\)[\s\S]*dependencies\.runGeneratedRust\(registeredId, source\)/);
+  assert.match(ferroExecution, /registeredId = await dependencies\.registerRun\(\)[\s\S]*dependencies\.setRunId\(registeredId\)[\s\S]*dependencies\.runGeneratedRust\(registeredId, source\b/);
   assert.match(ferroExecution, /result\.status === "cancelled"[\s\S]*Execução Ferro cancelada durante/);
 });
 

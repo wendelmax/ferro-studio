@@ -20,7 +20,7 @@ export interface FerroRustExecutionDependencies {
   runListeners: () => Promise<unknown>;
   startVm: (source: string, lines: number[], pauseOnStart: boolean, path: string | null) => Promise<number>;
   registerRun: () => Promise<number>;
-  runGeneratedRust: (id: number, source: string) => Promise<FerroRustRunResult>;
+  runGeneratedRust: (id: number, source: string, workspaceId?: string, relativeSource?: string) => Promise<FerroRustRunResult>;
   setStatus: (message: string, kind?: "error" | "ok") => void;
   appendProcessOutput: (result: FerroRustRunResult) => void;
   appendConsole: (text: string, kind?: "error") => void;
@@ -96,7 +96,7 @@ export function createFerroRustExecutionController(dependencies: FerroRustExecut
       dependencies.setRunId(registeredId);
       dependencies.setRunning(true);
       await dependencies.runListeners();
-      const result = await dependencies.runGeneratedRust(registeredId, source);
+      const result = await dependencies.runGeneratedRust(registeredId, source, tab.workspaceId, tab.workspacePath);
       if (!dependencies.isCurrent(tab, document)) return;
       if (result.status === "cancelled") {
         dependencies.appendProcessOutput(result);

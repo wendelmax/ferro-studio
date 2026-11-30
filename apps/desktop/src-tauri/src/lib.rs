@@ -352,8 +352,11 @@ async fn check_rust_source(
 async fn run_ferro_rs(
     app: AppHandle,
     runs: State<'_, Runs>,
+    session: State<'_, workspace::WorkspaceSession>,
     id: u32,
     source: String,
+    workspace_id: Option<String>,
+    relative_source: Option<String>,
 ) -> Result<ferro_service::FerroRustRunResult, String> {
     let cancellation = runs
         .rust_source_cancellations
@@ -370,7 +373,18 @@ async fn run_ferro_rs(
         .ok_or_else(|| "O canal de entrada Ferro não está mais registrado.".to_string())?;
     let input_app = app.clone();
     let output_app = app;
+    let workspace = workspace_id.as_deref().and_then(|id| session.root(id).ok());
     let joined = tauri::async_runtime::spawn_blocking(move || {
+        if let (Some(root), Some(relative)) = (&workspace, &relative_source)
+            && let Ok(path) = workspace::checked_file(root, std::path::Path::new(relative), false)
+            && let Some(folder) = path.parent()
+            && game_project_of_in(folder, Some(root)).is_some()
+            && let Some(message) = ferro_rust::programa::rust_run_unavailable_message(
+                ferro_tela::project::ProjectKind::Game,
+            )
+        {
+            return Err(message.into());
+        }
         ferro_service::run_ferro_rs_with_io(
             &source,
             &cancellation,
@@ -727,11 +741,23 @@ async fn open_project_page(page: ProjectPage) -> Result<(), String> {
 fn game_project_of(
     folder: &std::path::Path,
 ) -> Option<(std::path::PathBuf, ferro_tela::project::GameWindow)> {
-    for dir in folder.ancestors().take(6) {
+    game_project_of_in(folder, None)
+}
+
+fn game_project_of_in(
+    folder: &std::path::Path,
+    workspace: Option<&std::path::Path>,
+) -> Option<(std::path::PathBuf, ferro_tela::project::GameWindow)> {
+    for dir in folder
+        .ancestors()
+        .take(6)
+        .take_while(|dir| workspace.is_none_or(|root| dir.starts_with(root)))
+    {
         let manifest = std::fs::read_dir(dir).ok()?.flatten().find(|entry| {
-            entry.path().extension().is_some_and(|ext| {
-                ext.eq_ignore_ascii_case(ferro_tela::project::MANIFEST_EXTENSION)
-            })
+            entry.file_type().is_ok_and(|ty| ty.is_file())
+                && entry.path().extension().is_some_and(|ext| {
+                    ext.eq_ignore_ascii_case(ferro_tela::project::MANIFEST_EXTENSION)
+                })
         });
         if let Some(manifest) = manifest {
             let source = std::fs::read_to_string(manifest.path()).ok()?;
@@ -1037,6 +1063,7 @@ pub fn run_app() {
             biblioteca::library_add,
             screen_window::screen_run_start,
             screen_window::screen_export_cargo,
+            screen_window::programa_export_cargo,
             read_file,
             open_files::pending_files,
             write_file,

@@ -1763,6 +1763,8 @@ dependencies = [
  "ferro-frontend",
  "ferro-hir",
  "ferro-tela",
+ "serde",
+ "tempfile",
 ]
 
 [[package]]
