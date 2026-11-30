@@ -160,19 +160,45 @@ fn loads_a_typed_resource_constant_and_keeps_string_paths() {
     #[cfg(unix)]
     {
         std::os::unix::fs::symlink(tmp.join("fora.png"), root.join("atalho.png")).unwrap();
+        std::os::unix::fs::symlink("recursos/jogador.png", root.join("atalho-arquivo.png"))
+            .unwrap();
+        std::os::unix::fs::symlink("recursos", root.join("atalho-pasta")).unwrap();
         let mut module = module;
-        let escaped = module
+        let resource_index = module
             .resources
+            .iter()
+            .position(|resource| resource.path == "../fora.png")
+            .unwrap();
+        let string_path = module
+            .strings
             .iter_mut()
-            .find(|resource| resource.path == "../fora.png")
+            .find(|value| *value == "recursos/jogador.png")
             .unwrap();
-        escaped.path = "atalho.png".into();
-        let mut io = BufferIo::default();
-        Vm::new(&module, &mut io)
-            .with_working_dir(&root)
-            .run()
-            .unwrap();
-        assert!(io.output.contains("fora da raiz"), "{}", io.output);
+        *string_path = "atalho-arquivo.png".into();
+
+        let mut failures = Vec::new();
+        for path in [
+            "atalho.png",
+            "atalho-arquivo.png",
+            "atalho-pasta/jogador.png",
+        ] {
+            module.resources[resource_index].path = path.into();
+            let mut io = BufferIo::default();
+            Vm::new(&module, &mut io)
+                .with_working_dir(&root)
+                .run()
+                .unwrap();
+            assert!(io.output.contains("tipado|texto|"), "{}", io.output);
+            let rejected = if path == "atalho.png" {
+                io.output.contains("fora da raiz") || io.output.contains("link simbólico")
+            } else {
+                io.output.contains("link simbólico")
+            };
+            if io.output.contains("escape|") || !rejected {
+                failures.push((path, io.output));
+            }
+        }
+        assert!(failures.is_empty(), "links não bloqueados: {failures:?}");
     }
     std::fs::remove_dir_all(&tmp).unwrap();
     result.unwrap();
@@ -980,6 +1006,7 @@ fn executes_ferro_multimedia_bridge_with_mock_host_and_workspace_confinement() {
     let _ = std::fs::remove_dir_all(&tmp_dir);
     std::fs::create_dir_all(&tmp_dir).unwrap();
     std::fs::write(tmp_dir.join("beep.wav"), b"RIFFdemo").unwrap();
+    std::fs::create_dir(tmp_dir.join("pasta.wav")).unwrap();
 
     let log = Arc::new(Mutex::new(MockLog::default()));
     let input = Arc::new(InputState::default());
@@ -1028,6 +1055,10 @@ funcao inicio() {
         caso Resultado::Ok(id) => { escreva("tipado:ok|"); Sons.liberar_som(id); }
         caso Resultado::Erro(e) => { escreva(e, "|"); }
     }
+    escolha Sons.carregar_som(Efeitos.pasta) {
+        caso Resultado::Ok(_) => { escreva("pasta:aceita|"); }
+        caso Resultado::Erro(e) => { escreva("pasta:", e, "|"); }
+    }
 
     escolha Sons.carregar_som("../fora.wav") {
         caso Resultado::Ok(_) => { escreva("esc:ok"); }
@@ -1041,14 +1072,17 @@ funcao inicio() {
         namespaces: vec![Namespace {
             name: "Efeitos".into(),
             functions: vec![],
-            constants: vec![NamespaceConstant {
-                name: "beep".into(),
-                ty: Type::Resource(ResourceKind::Sound),
-                resource: Some(ResourceRef {
-                    path: "beep.wav".into(),
-                    kind: ResourceKind::Sound,
-                }),
-            }],
+            constants: ["beep", "pasta"]
+                .into_iter()
+                .map(|name| NamespaceConstant {
+                    name: name.into(),
+                    ty: Type::Resource(ResourceKind::Sound),
+                    resource: Some(ResourceRef {
+                        path: format!("{name}.wav"),
+                        kind: ResourceKind::Sound,
+                    }),
+                })
+                .collect(),
         }],
         ..LowerOptions::default()
     };
@@ -1065,7 +1099,7 @@ funcao inicio() {
 
     assert_eq!(
         io.output,
-        "rgb:12,34,56|poly:ok|win:400x300|key:verdadeiro,A|mouse:verdadeiro,123,45|som:ok|vol:75|tipado:ok|esc:bloqueado"
+        "rgb:12,34,56|poly:ok|win:400x300|key:verdadeiro,A|mouse:verdadeiro,123,45|som:ok|vol:75|tipado:ok|pasta:O recurso 'pasta.wav' deve ser um arquivo regular.|esc:bloqueado"
     );
     let recorded = log.lock().unwrap();
     assert_eq!(recorded.opened, vec![(640, 480)]);

@@ -125,7 +125,7 @@ pub(super) fn resolve_path(ctx: &NativeContext, path: &str) -> PathBuf {
 }
 
 /// Caminhos em cadeia nas nativas mantêm a resolução original. Recursos
-/// tipados só podem abrir arquivos existentes dentro da raiz.
+/// tipados só podem abrir arquivos regulares dentro da raiz, sem seguir links.
 fn media_path<'a>(
     ctx: &NativeContext,
     value: &'a Value,
@@ -157,8 +157,29 @@ fn media_path<'a>(
         .work_dir
         .canonicalize()
         .map_err(|err| format!("Raiz do programa inacessível: {err}"))?;
-    let target = root
-        .join(path)
+    // O conteúdo pode ter mudado desde a validação do manifesto.
+    let mut target = root.clone();
+    let mut components = path.components().peekable();
+    while let Some(component) = components.next() {
+        target.push(component.as_os_str());
+        let kind = target
+            .symlink_metadata()
+            .map_err(|_| format!("Recurso '{raw}' não encontrado."))?
+            .file_type();
+        if kind.is_symlink() {
+            return Err(format!("Recurso '{raw}': link simbólico não é permitido."));
+        }
+        if components.peek().is_some() {
+            if !kind.is_dir() {
+                return Err(format!(
+                    "Recurso '{raw}': caminho intermediário não é uma pasta."
+                ));
+            }
+        } else if !kind.is_file() {
+            return Err(format!("O recurso '{raw}' deve ser um arquivo regular."));
+        }
+    }
+    let target = target
         .canonicalize()
         .map_err(|_| format!("Recurso '{raw}' não encontrado."))?;
     if !target.starts_with(&root) {

@@ -6,27 +6,30 @@ use ferro_hir::{
 const SOURCE: &str =
     "funcao inicio() { seja mutavel idade: inteiro = 16; idade += 1; escreva(idade); }";
 
-#[test]
-fn lowers_a_namespace_sound_constant_to_a_typed_expression() {
-    let sound = ResourceRef {
-        path: "SonsDoJogo/recursos/toque.wav".into(),
-        kind: ResourceKind::Sound,
-    };
-    let options = LowerOptions {
+fn sound_namespace(sound: ResourceRef) -> LowerOptions {
+    LowerOptions {
         namespaces: vec![Namespace {
             name: "SonsDoJogo".into(),
             functions: vec![],
             constants: vec![NamespaceConstant {
                 name: "toque".into(),
                 ty: Type::Resource(sound.kind),
-                resource: Some(sound.clone()),
+                resource: Some(sound),
             }],
         }],
         ..LowerOptions::default()
+    }
+}
+
+#[test]
+fn lowers_a_namespace_sound_constant_to_a_typed_expression() {
+    let sound = ResourceRef {
+        path: "SonsDoJogo/recursos/toque.wav".into(),
+        kind: ResourceKind::Sound,
     };
     let program = lower_with(
         "funcao inicio() { seja toque = SonsDoJogo.toque; seja _ = Sons.carregar_som(toque); }",
-        &options,
+        &sound_namespace(sound.clone()),
     )
     .unwrap();
     let StmtKind::Declare {
@@ -38,6 +41,28 @@ fn lowers_a_namespace_sound_constant_to_a_typed_expression() {
     };
     assert_eq!(initializer.ty, Type::Resource(ResourceKind::Sound));
     assert_eq!(initializer.kind, ExprKind::Resource(sound));
+}
+
+#[test]
+fn rejects_a_resource_as_a_vector_element() {
+    let source = "funcao inicio() { seja sons = [SonsDoJogo.toque]; }";
+    let errors = lower_with(
+        source,
+        &sound_namespace(ResourceRef {
+            path: "SonsDoJogo/recursos/toque.wav".into(),
+            kind: ResourceKind::Sound,
+        }),
+    )
+    .unwrap_err();
+    let error = errors
+        .iter()
+        .find(|error| error.code == "ferro.vector-element-type")
+        .unwrap();
+    assert!(error.message.contains("recurso<som>"), "{error:?}");
+    assert_eq!(
+        &source[error.span.start as usize..error.span.end as usize],
+        "SonsDoJogo.toque"
+    );
 }
 
 #[test]

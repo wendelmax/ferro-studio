@@ -1129,13 +1129,21 @@ impl Parser {
         }
         let close = self.expect(Kind::RBracket, "Esperado `]` após elementos do vetor")?;
         let element_type = elements[0].ty;
-        if element_type.is_vector() || element_type == hir::Type::Unit {
+        let Some(ty) = hir::Type::vector_of(element_type) else {
+            let message = if element_type.is_vector() || element_type == hir::Type::Unit {
+                "Vetores aninhados e valores sem retorno não podem ser elementos".to_owned()
+            } else {
+                format!(
+                    "Valores do tipo `{}` não podem ser elementos de um vetor",
+                    type_label(element_type)
+                )
+            };
             return self.fail(
                 "ferro.vector-element-type",
-                "Vetores aninhados e valores sem retorno não podem ser elementos",
+                message,
                 syntax_span(elements[0].span),
             );
-        }
+        };
         if let Some(incompatible) = elements.iter().find(|element| element.ty != element_type) {
             return self.fail(
                 "ferro.vector-element-type",
@@ -1143,7 +1151,6 @@ impl Parser {
                 syntax_span(incompatible.span),
             );
         }
-        let ty = hir::Type::vector_of(element_type).expect("element type is scalar");
         Ok(hir::Expr {
             kind: hir::ExprKind::VectorLiteral(elements),
             ty,
