@@ -131,6 +131,13 @@ jobs:
         with:
           targets: ${{ matrix.target }}
 
+      - name: Dependências do sistema (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          # O som (Sons) usa a ALSA.
+          sudo apt-get -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::Retries=2 install -y libasound2-dev
+
       - name: Construir executor
         shell: bash
         run: |

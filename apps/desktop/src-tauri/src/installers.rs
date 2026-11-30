@@ -78,7 +78,8 @@ fn deb_arch(target: &Target) -> &'static str {
 /// um app com janelas, das bibliotecas de fonte e de janela (Wayland ou X11),
 /// que o executor carrega ao abrir a janela.
 pub(crate) fn linux_dependencies(window: bool) -> (String, String) {
-    let base = format!("libc6 (>= {GLIBC_MINIMUM})");
+    // A ALSA vem com o som (Sons), que o executor tem em todo app.
+    let base = format!("libc6 (>= {GLIBC_MINIMUM}), libasound2");
     if !window {
         return (base, String::new());
     }
@@ -243,32 +244,44 @@ pub(crate) fn build_deb(
 /// falta pelo gerenciador de pacotes da distribuição e põe o app no menu do
 /// usuário (`~/.local`), sem precisar de administrador.
 pub(crate) fn install_script(app: &AppSource, package: &str, arm: bool) -> String {
-    let checks = if app.window {
-        r#"faltando=""
-tem() { ldconfig -p 2>/dev/null | grep -q "$1" || ls /usr/lib*/"$1"* /usr/lib/*/"$1"* >/dev/null 2>&1; }
-tem libfontconfig.so.1 || faltando="$faltando fontconfig"
+    // O executor usa a ALSA (Sons) em todo app; as bibliotecas de janela, só
+    // nos apps com janela.
+    let (window_checks, apt, dnf, pacman, zypper) = if app.window {
+        (
+            r#"tem libfontconfig.so.1 || faltando="$faltando fontconfig"
 tem libxkbcommon.so.0 || faltando="$faltando xkbcommon"
 if ! tem libwayland-client.so.0 && ! tem libX11.so.6; then faltando="$faltando janela(wayland/x11)"; fi
-if [ -n "$faltando" ]; then
-  echo "Faltam bibliotecas para abrir a janela:$faltando"
-  if command -v apt-get >/dev/null; then cmd="sudo apt-get install -y libfontconfig1 libxkbcommon0 libwayland-client0 libx11-6 libxcursor1 libxrandr2 libxi6"
-  elif command -v dnf >/dev/null; then cmd="sudo dnf install -y fontconfig libxkbcommon libwayland-client libX11 libXcursor libXrandr libXi"
-  elif command -v pacman >/dev/null; then cmd="sudo pacman -S --needed fontconfig libxkbcommon wayland libx11 libxcursor libxrandr libxi"
-  elif command -v zypper >/dev/null; then cmd="sudo zypper install -y fontconfig libxkbcommon0 libwayland-client0 libX11-6 libXcursor1 libXrandr2 libXi6"
+"#,
+            "libasound2 libfontconfig1 libxkbcommon0 libwayland-client0 libx11-6 libxcursor1 libxrandr2 libxi6",
+            "alsa-lib fontconfig libxkbcommon libwayland-client libX11 libXcursor libXrandr libXi",
+            "alsa-lib fontconfig libxkbcommon wayland libx11 libxcursor libxrandr libxi",
+            "libasound2 fontconfig libxkbcommon0 libwayland-client0 libX11-6 libXcursor1 libXrandr2 libXi6",
+        )
+    } else {
+        ("", "libasound2", "alsa-lib", "alsa-lib", "libasound2")
+    };
+    let checks = format!(
+        r#"faltando=""
+tem() {{ ldconfig -p 2>/dev/null | grep -q "$1" || ls /usr/lib*/"$1"* /usr/lib/*/"$1"* >/dev/null 2>&1; }}
+tem libasound.so.2 || faltando="$faltando som(alsa)"
+{window_checks}if [ -n "$faltando" ]; then
+  echo "Faltam bibliotecas:$faltando"
+  if command -v apt-get >/dev/null; then cmd="sudo apt-get install -y {apt}"
+  elif command -v dnf >/dev/null; then cmd="sudo dnf install -y {dnf}"
+  elif command -v pacman >/dev/null; then cmd="sudo pacman -S --needed {pacman}"
+  elif command -v zypper >/dev/null; then cmd="sudo zypper install -y {zypper}"
   else cmd=""; fi
   if [ -n "$cmd" ]; then
     printf "Instalar agora com:\n  %s\n[s/N] " "$cmd"
     read -r resposta
-    case "$resposta" in s|S|sim|SIM) sh -c "$cmd" || { echo "A instalação das dependências falhou."; exit 1; } ;; *) echo "Instale as bibliotecas e rode este script de novo."; exit 1 ;; esac
+    case "$resposta" in s|S|sim|SIM) sh -c "$cmd" || {{ echo "A instalação das dependências falhou."; exit 1; }} ;; *) echo "Instale as bibliotecas e rode este script de novo."; exit 1 ;; esac
   else
     echo "Instale as bibliotecas pelo gerenciador de pacotes da sua distribuição e rode este script de novo."
     exit 1
   fi
 fi
 "#
-    } else {
-        ""
-    };
+    );
     format!(
         r#"#!/bin/sh
 # Instala {title} no menu do usuário (~/.local), sem administrador.
@@ -321,7 +334,7 @@ pub(crate) fn build_tar_gz(
     let folder = format!("{package}-{version}");
     let desktop = desktop_entry(app, &package, "@EXEC@", &package);
     let readme = format!(
-        "{} {version}\n\nPara instalar no menu de aplicativos:\n    ./instalar.sh\n\nO instalador confere os requisitos (arquitetura, glibc {GLIBC_MINIMUM} e as bibliotecas de janela) e oferece instalar o que faltar.\nPara rodar sem instalar: ./{package}\nPara remover: ./desinstalar.sh\n\nFeito com o Ferro Studio. Interface feita com Slint (https://slint.dev).\n",
+        "{} {version}\n\nPara instalar no menu de aplicativos:\n    ./instalar.sh\n\nO instalador confere os requisitos (arquitetura, glibc {GLIBC_MINIMUM}, a ALSA do som e as bibliotecas de janela) e oferece instalar o que faltar.\nPara rodar sem instalar: ./{package}\nPara remover: ./desinstalar.sh\n\nFeito com o Ferro Studio. Interface feita com Slint (https://slint.dev).\n",
         app.title
     );
     tar_gz(|builder| {
@@ -601,7 +614,7 @@ mod tests {
 
     #[test]
     fn dependencias_seguem_o_tipo_de_app() {
-        assert_eq!(linux_dependencies(false).0, "libc6 (>= 2.35)");
+        assert_eq!(linux_dependencies(false).0, "libc6 (>= 2.35), libasound2");
         let (depends, recommends) = linux_dependencies(true);
         assert!(
             depends.contains("libfontconfig1") && depends.contains("libwayland-client0 | libx11-6")
@@ -643,7 +656,7 @@ mod tests {
         assert!(
             control.contains("Package: minha-calculadora\nVersion: 1.2.0\nArchitecture: amd64")
         );
-        assert!(control.contains("Depends: libc6 (>= 2.35)"));
+        assert!(control.contains("Depends: libc6 (>= 2.35), libasound2"));
     }
 
     #[test]
@@ -669,7 +682,8 @@ mod tests {
         assert!(
             script.contains("aarch64|arm64")
                 && script.contains("glibc")
-                && script.contains("apt-get install")
+                && script.contains("apt-get install -y libasound2")
+                && script.contains("libasound.so.2")
         );
     }
 

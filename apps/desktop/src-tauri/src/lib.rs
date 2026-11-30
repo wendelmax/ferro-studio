@@ -16,7 +16,6 @@
 //! `run:output` (`text`), `run:clear`, `run:input` (`expected`),
 //! `run:paused` (`info`) e `run:finished` (`outcome`).
 
-mod audio;
 mod executables;
 mod graphics;
 mod installers;

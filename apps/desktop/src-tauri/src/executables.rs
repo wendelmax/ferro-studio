@@ -290,7 +290,7 @@ pub(crate) fn app_source(
             });
         }
     }
-    ferro_executor::check_packageable(name, source)?;
+    let graphics = ferro_executor::check_packageable(name, source)?;
     let program = EmbeddedProgram {
         name: name.rsplit(['/', '\\']).next().unwrap_or(name).to_string(),
         source: source.to_string(),
@@ -298,7 +298,7 @@ pub(crate) fn app_source(
     Ok(AppSource {
         package: ferro_executor::Package::program(&program),
         stem: executable_stem(name),
-        window: false,
+        window: graphics,
         title: executable_stem(name),
         icon: None,
     })

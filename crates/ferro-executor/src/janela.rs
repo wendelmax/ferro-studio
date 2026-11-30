@@ -391,9 +391,14 @@ thread_local! {
 /// `Dialogo` no app gerado: a mensagem abre numa janela própria.
 struct AppHost {
     title: String,
+    audio: crate::som::AudioOutput,
 }
 
 impl Host for AppHost {
+    fn load_sound(&mut self, path: &Path) -> Result<Box<dyn ferro_service::Sound>, String> {
+        self.audio.load(path)
+    }
+
     fn show_message(&mut self, text: &str) -> Result<(), String> {
         let result = block_on(
             Compiler::default()
@@ -422,6 +427,7 @@ fn host_factory(title: String) -> ferro_service::ScreenHostFactory {
     Box::new(move || {
         Box::new(AppHost {
             title: title.clone(),
+            audio: crate::som::AudioOutput::default(),
         }) as Box<dyn Host>
     })
 }
