@@ -271,7 +271,30 @@ dialog h2 {
 }
 
 #tips {
-  width: min(640px, calc(100% - 24px));
+  width: min(720px, calc(100% - 24px));
+}
+
+.tips-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.tips-tabs button {
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tips-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
 }
 
 .tips-meta {
@@ -392,6 +415,52 @@ dialog h2 {
   fill: var(--text);
   font-family: var(--mono);
   font-size: 12px;
+}
+
+.tip-code-preview {
+  margin: 0;
+  padding: var(--space-3);
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+}
+
+.tip-code-preview code {
+  font-family: inherit;
+}
+
+.tip-code-preview .hl-keyword {
+  color: var(--syntax-keyword);
+  font-weight: 600;
+}
+
+.tip-code-preview .hl-type {
+  color: var(--syntax-type);
+}
+
+.tip-code-preview .hl-function {
+  color: var(--syntax-function);
+}
+
+.tip-code-preview .hl-string {
+  color: var(--syntax-string);
+}
+
+.tip-code-preview .hl-number {
+  color: var(--syntax-number);
+}
+
+.tip-code-preview .hl-comment {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+
+.tip-code-preview .hl-operator {
+  color: var(--syntax-operator);
 }
 
 #tips-description {

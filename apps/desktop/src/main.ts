@@ -1316,11 +1316,17 @@ mountToolchainStatusShell({
   syncLanguageControls,
   forceRustLint: () => forceLinting(view),
 });
-const tips = mountTips(() => {
-  const tipsDialog = $<HTMLDialogElement>("tips");
-  if (tipsDialog.open) tipsDialog.close();
-  themeEditor.open();
-});
+const tips = mountTips(
+  () => {
+    const tipsDialog = $<HTMLDialogElement>("tips");
+    if (tipsDialog.open) tipsDialog.close();
+    themeEditor.open();
+  },
+  (topicId) => {
+    activate(helpId);
+    void openHelp(topicId);
+  },
+);
 $("home-tips").onclick = tips.open;
 {
   const tipsStartup = $<HTMLInputElement>("tips-startup");

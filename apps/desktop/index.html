@@ -868,6 +868,10 @@
     </dialog>
 
     <dialog id="tips" aria-labelledby="tips-title">
+      <div class="tips-tabs" role="tablist" aria-label="Categoria das dicas">
+        <button id="tips-tab-syntax" type="button" role="tab" aria-selected="true" data-tips-category="syntax">Sintaxe</button>
+        <button id="tips-tab-ide" type="button" role="tab" aria-selected="false" data-tips-category="ide">IDE</button>
+      </div>
       <div class="tips-meta">
         <span id="tips-badge"></span>
         <span id="tips-shortcut"></span>
@@ -878,6 +882,8 @@
       <div class="tips-actions">
         <button id="tips-previous" aria-label="Dica anterior">←</button>
         <button id="tips-next" aria-label="Próxima dica">→</button>
+        <button id="tips-random" type="button" aria-label="Sortear outra dica">Sortear outra</button>
+        <button id="tips-help" type="button" hidden>Abrir ajuda</button>
         <label><input id="tips-startup" type="checkbox" /> Mostrar dicas ao iniciar</label>
         <button id="tips-theme">Trocar tema</button>
         <form method="dialog"><button>Fechar</button></form>
