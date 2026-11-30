@@ -463,3 +463,58 @@ fn reports_missing_reference_with_quick_fix() {
     assert_eq!(missing.help_topic.as_deref(), Some("ferro:referencia"));
     assert!(matches!(missing.fix, Some(QuickFix::AddReference { .. })));
 }
+
+#[test]
+fn ignores_resource_use_in_string_and_comment() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Sprites\" Caminho=\"Sprites/sprites.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+        ),
+        (
+            "Sprites/sprites.projeto",
+            "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\"><Recurso Nome=\"jogador\" Arquivo=\"recursos/jogador.png\" Tipo=\"Imagem\" /></Projeto>",
+        ),
+        ("Sprites/recursos/jogador.png", "png"),
+        (
+            "App/app.fer",
+            "funcao inicio() {\n    // Sprites.jogador\n    seja descricao = \"Sprites.jogador\";\n}",
+        ),
+    ]);
+    let diagnostics = diagnose_programa(root.path());
+    assert!(
+        !diagnostics
+            .iter()
+            .any(|d| d.code == "programa.missing-reference")
+    );
+    assert!(load_programa(root.path()).is_ok());
+}
+
+#[test]
+#[cfg(unix)]
+fn reports_symlinked_source_directory() {
+    use std::os::unix::fs::symlink;
+
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+        ),
+        ("App/codigo/a.fer", "funcao inicio() {}"),
+    ]);
+    symlink(
+        root.path().join("App/codigo"),
+        root.path().join("App/atalho"),
+    )
+    .unwrap();
+    let errors = load_programa(root.path()).unwrap_err();
+    assert!(errors.iter().any(|d| d.code == "programa.invalid-path"));
+}

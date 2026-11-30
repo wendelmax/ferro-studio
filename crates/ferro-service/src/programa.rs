@@ -10,6 +10,7 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use ferro_formatos::Kind;
+use ferro_frontend::module_uses;
 use ferro_hir::{Diagnostic, Severity, SourceId, Span};
 use ferro_tela::programa::{ProgramaManifest, analyze_programa_manifest};
 use ferro_tela::project::{
@@ -477,17 +478,17 @@ impl Loader {
                 continue;
             };
             for resource in &project.manifest.resources {
-                let valid = checked_path(root, &project.dir, &resource.path)
-                    .is_ok_and(|path| path.is_file());
-                if valid {
-                    continue;
-                }
+                let reason = match checked_path(root, &project.dir, &resource.path) {
+                    Ok(path) if path.is_file() => continue,
+                    Ok(_) => "o arquivo não existe".to_owned(),
+                    Err(reason) => reason,
+                };
                 self.add_file(
                     Diagnostic::error(
                         "programa.invalid-resource-path",
                         format!(
-                            "O recurso `{}` de `{}` aponta para um arquivo fora da pasta do projeto: \"{}\"",
-                            resource.name, project.key, resource.path
+                            "O recurso `{}` de `{}` tem caminho inválido: {} (\"{}\")",
+                            resource.name, project.key, reason, resource.path
                         ),
                         Span::default(),
                     )
@@ -626,16 +627,50 @@ impl Loader {
         sources
     }
 
-    fn collect_fer_files(&self, root: &Path, base: &Path, dir: &Path, files: &mut Vec<PathBuf>) {
-        let Ok(entries) = fs::read_dir(dir) else {
-            return;
+    fn collect_fer_files(
+        &mut self,
+        root: &Path,
+        base: &Path,
+        dir: &Path,
+        files: &mut Vec<PathBuf>,
+    ) {
+        let entries = match fs::read_dir(dir) {
+            Ok(entries) => entries,
+            Err(error) => {
+                self.add_read_error(dir, error);
+                return;
+            }
         };
-        for entry in entries.flatten() {
+        for entry in entries {
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(error) => {
+                    self.add_read_error(dir, error);
+                    continue;
+                }
+            };
             let path = entry.path();
-            let Ok(metadata) = fs::symlink_metadata(&path) else {
-                continue;
+            let metadata = match fs::symlink_metadata(&path) {
+                Ok(metadata) => metadata,
+                Err(error) => {
+                    self.add_read_error(&path, error);
+                    continue;
+                }
             };
             if metadata.file_type().is_symlink() {
+                self.add_file(
+                    Diagnostic::error(
+                        "programa.invalid-path",
+                        format!(
+                            "Atalho simbólico não é permitido em `{}`",
+                            relative_name(&self.root, &path)
+                        ),
+                        Span::default(),
+                    )
+                    .with_help("Use arquivos e pastas reais dentro da raiz do programa."),
+                    &path,
+                    "",
+                );
                 continue;
             }
             if metadata.is_dir() {
@@ -646,8 +681,22 @@ impl Loader {
             } else if metadata.is_file() {
                 let relative = path.strip_prefix(base).unwrap_or(&path);
                 let as_text = relative.to_string_lossy().replace('\\', "/");
-                if checked_path(root, base, &as_text).is_ok() {
-                    files.push(path);
+                match checked_path(root, base, &as_text) {
+                    Ok(_) => files.push(path),
+                    Err(reason) => {
+                        self.add_file(
+                            Diagnostic::error(
+                                "programa.invalid-path",
+                                format!(
+                                    "Caminho de fonte inválido em `{}`: {reason}",
+                                    relative_name(&self.root, &path)
+                                ),
+                                Span::default(),
+                            ),
+                            &path,
+                            "",
+                        );
+                    }
                 }
             }
         }
@@ -670,23 +719,21 @@ impl Loader {
         projects: &BTreeMap<String, Project>,
         sources: &[SourceFile],
     ) {
-        let mut reported = BTreeSet::new();
+        // O lexer é a autoridade do compilador: comentários e cadeias não
+        // contam como uso, então um `Sprites.jogador` escrito só neles não
+        // deve exigir `<Referencia>`.
+        let resource_keys: Vec<&str> = projects
+            .values()
+            .filter(|project| !project.manifest.resources.is_empty())
+            .map(|project| project.key.as_str())
+            .collect();
         for source in sources {
             let Some(consumer) = projects.get(&source.project) else {
                 continue;
             };
-            for project in projects.values() {
-                if project.manifest.resources.is_empty()
-                    || consumer.references.contains(&project.key)
-                {
-                    continue;
-                }
-                let used = project
-                    .manifest
-                    .resources
-                    .iter()
-                    .any(|resource| qualified_use(&source.text, &project.key, &resource.name));
-                if !used || !reported.insert((source.project.clone(), project.key.clone())) {
+            let mut reported = BTreeSet::new();
+            for (used, _span) in module_uses(&source.text, &resource_keys) {
+                if consumer.references.contains(&used) || !reported.insert(used.clone()) {
                     continue;
                 }
                 let Some((path, text)) = self.manifest_files.get(&source.project).cloned() else {
@@ -696,20 +743,18 @@ impl Loader {
                     Diagnostic::error(
                         "programa.missing-reference",
                         format!(
-                            "O recurso `{}` precisa de `<Referencia Projeto=\"{}\" />` em `{}`",
-                            project.key, project.key, source.project
+                            "O projeto `{}` precisa de `<Referencia Projeto=\"{}\" />` em `{}`",
+                            used, used, source.project
                         ),
                         project_start_span(&text),
                     )
                     .with_help(format!(
                         "Acrescente `<Referencia Projeto=\"{}\" />` ao manifesto de `{}`.",
-                        project.key, source.project
+                        used, source.project
                     )),
                     &path,
                     &text,
-                    QuickFix::AddReference {
-                        project: project.key.clone(),
-                    },
+                    QuickFix::AddReference { project: used },
                 );
             }
         }
@@ -743,6 +788,21 @@ impl Loader {
     fn add_fix_file(&mut self, diagnostic: Diagnostic, path: &Path, text: &str, fix: QuickFix) {
         let file = relative_name(&self.root, path);
         self.add_with_fix(diagnostic, Some((file, text.to_owned())), Some(fix));
+    }
+
+    fn add_read_error(&mut self, path: &Path, error: impl std::fmt::Display) {
+        self.add_file(
+            Diagnostic::error(
+                "programa.read-error",
+                format!(
+                    "Não foi possível ler `{}`: {error}",
+                    relative_name(&self.root, path)
+                ),
+                Span::default(),
+            ),
+            path,
+            "",
+        );
     }
 
     fn add(&mut self, diagnostic: Diagnostic, file: Option<(String, String)>) {
@@ -852,20 +912,6 @@ fn project_start_span(text: &str) -> Span {
         Some(at) => Span::new(at as u32, (at + "<Projeto".len()).min(text.len()) as u32),
         None => Span::default(),
     }
-}
-
-/// Uso qualificado `Chave.recurso`, com fronteira de identificador.
-fn qualified_use(text: &str, key: &str, name: &str) -> bool {
-    let needle = format!("{key}.{name}");
-    text.match_indices(&needle).any(|(at, _)| {
-        let before = text[..at].chars().next_back();
-        let after = text[at + needle.len()..].chars().next();
-        before.is_none_or(|ch| !is_ident(ch)) && after.is_none_or(|ch| !is_ident(ch))
-    })
-}
-
-fn is_ident(ch: char) -> bool {
-    ch.is_ascii_alphanumeric() || ch == '_'
 }
 
 /// Sugestão por distância de edição, com o mesmo limite de `ferro-tela`.
