@@ -1,69 +1,9 @@
-<title>Operação de Bitwise OR</title>
+<title>Ou Bit a Bit</title>
 <body>
 <div>
-            <h1>Operação de Bitwise OR</h1>
-            <p>O operador binário OR, ou disjunção binária devolve um bit 1 sempre que pelo menos um dos operandos seja '1', conforme podemos confirmar pela tabela de verdade, onde A e B são os bits de entrada e S é o bit-resposta, ou bit de saída:</p>
-
-
-                <table>
-                    <thead>
-                        <tr>
-                            <th>B</th>
-                            <th>A</th>
-                            <th>S</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>0</td>
-                            <td>0</td>
-                            <td>0</td>
-                        </tr>
-                        <tr>
-                            <td>0</td>
-                            <td>1</td>
-                            <td>1</td>
-                        </tr>
-                        <tr>
-                            <td>1</td>
-                            <td>0</td>
-                            <td>1</td>
-                        </tr>
-                        <tr>
-                            <td>1</td>
-                            <td>1</td>
-                            <td>1</td>
-                        </tr>
-                    </tbody>
-                </table>
-
-            <p>Sua sintaxe é o operador '|' (Digito de Canalização (em inglês: pipe)) entre os dois inteiros.</p>
-            <div class="codigo-ferro" data-type='sintaxe' data-title="Exemplo de Sintaxe" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_bitwise/bitwise_or/exemplo1.fer"></div>
-            <h2>Tabela de compatibilidade de tipos da operação de Bitwise OR</h2>
-
-
-                <table>
-                    <thead>
-                        <tr>
-                            <td>Operando Esquerdo</td>
-                            <td>Operando Direito</td>
-                            <td>Tipo Resultado</td>
-                            <td>Exemplo</td>
-                            <td>Resultado</td>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><span class="tipo">inteiro</span></td>
-                            <td><span class="tipo">inteiro</span></td>
-                            <td><span class="tipo">inteiro</span></td>
-                            <td><span class="inteiro">2</span> <span class="operador">|</span> <span class="inteiro">8</span></td>
-                            <td><span class="inteiro">10</span></td>
-                        </tr>
-                    </tbody>
-                </table>
-
-            <p>Os operadores bitwise trabalham apenas com valores do tipo inteiro. O exemplo a seguir mostra em Ferro o mesmo caso usado anteriormente.</p>
-            <div class="codigo-ferro" data-type='exemplo' data-title="Exemplo" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_bitwise/bitwise_or/exemplo2.fer"></div>
-        </div>
+    <h1>Ou Bit a Bit</h1>
+    <p><code>a | b</code> liga todo bit que esteja ligado em qualquer um dos números. É a forma de juntar sinalizadores num valor só.</p>
+    <div class="codigo-ferro" data-type='sintaxe' data-title="Ou bit a bit" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_bitwise/bitwise_or/exemplo1.fer"></div>
+    <div class="codigo-ferro" data-type='exemplo' data-title="Somando permissões" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_bitwise/bitwise_or/exemplo2.fer"></div>
+</div>
 </body>

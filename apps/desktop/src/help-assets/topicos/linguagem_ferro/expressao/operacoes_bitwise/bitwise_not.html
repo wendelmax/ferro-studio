@@ -1,54 +1,9 @@
-<title>Operação de Bitwise NOT</title>
+<title>Negação Bit a Bit</title>
 <body>
 <div>
-            <h1>Operação de Bitwise NOT</h1>
-            <p>Muito semelhante ao operador lógico 'nao', o operador unário NOT, ou negação binária devolve um bit 1 sempre que ambos operandos forem '1', conforme podemos confirmar pela tabela de verdade, onde A é o bit de entrada e S é o bit-resposta, ou bit de saída:</p>
-
-
-            <table>
-                <thead>
-                    <tr>
-                        <td>A</td>
-                        <td>S</td>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>0</td>
-                        <td>1</td>
-                    </tr>
-                    <tr>
-                        <td>1</td>
-                        <td>0</td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <p>Sua sintaxe é o operador '~' entre os dois inteiros.</p>
-            <div class="codigo-ferro" data-type='sintaxe' data-title="Exemplo de Sintaxe" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_bitwise/bitwise_not/exemplo1.fer"></div>
-            <h2>Tabela de compatibilidade de tipos da operação de Bitwise NOT</h2>
-
-
-            <table>
-                <thead>
-                    <tr>
-                        <td>Operando</td>
-                        <td>Tipo Resultado</td>
-                        <td>Exemplo</td>
-                        <td>Resultado</td>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><span class="tipo">inteiro</span></td>
-                        <td><span class="tipo">inteiro</span></td>
-                        <td><span class="operador">~</span> <span class="inteiro">1</span></td>
-                        <td><span class="inteiro"><span class="operador">-</span>2</span></td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <p>Os operadores bitwise trabalham apenas com valores do tipo inteiro. O exemplo a seguir mostra em Ferro o mesmo caso usado anteriormente. Também é importante compreender o conceito "Complemento de dois", apresentado no tópico "Operações Bitwise".</p>
-            <div class="codigo-ferro" data-type='exemplo' data-title="Exemplo" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_bitwise/bitwise_not/exemplo2.fer"></div>
-        </div>
+    <h1>Negação Bit a Bit</h1>
+    <p><code>~a</code> troca cada bit do número: zeros viram uns e uns viram zeros. Para inteiros com sinal, isso resulta em <code>-a - 1</code>.</p>
+    <div class="codigo-ferro" data-type='sintaxe' data-title="Negação bit a bit" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_bitwise/bitwise_not/exemplo1.fer"></div>
+    <div class="codigo-ferro" data-type='exemplo' data-title="Negando duas vezes" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_bitwise/bitwise_not/exemplo2.fer"></div>
+</div>
 </body>

@@ -1,9 +1,1 @@
-se (5 > 4 && 6 == 6) { // Operacao logica E (&&) com operacoes relacionais
-    // Comandos
-}
-
-enquanto (verdadeiro && 5 < 4) { // Operacao logica E (&&) com valor logico e relacional
-    // Comandos
-}
-
-seja saida: logico = 5 > 3 && 4 < 5 && 6 < 7; // Operacao logica E (&&) encadeada
+seja pode_entrar = tem_ingresso && idade >= 16;

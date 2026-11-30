@@ -1,4 +1,6 @@
 funcao inicio() {
-    escreval(23 << 1);
-    escreval(-105 >> 1);
+    para (seja mutavel i = 0; i <= 4; i += 1) {
+        escreval("1 << ", i, " = ", 1 << i);
+    }
+    escreval("200 >> 3 = ", 200 >> 3);
 }

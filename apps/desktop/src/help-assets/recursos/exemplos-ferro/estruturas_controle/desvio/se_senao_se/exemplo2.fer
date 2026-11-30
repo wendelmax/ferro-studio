@@ -1,7 +1,7 @@
-se (12 < 5) {
-    // Instrucoes executadas se a primeira condicao for verdadeira
-} senao se ("palavra" == "texto") {
-    // Instrucoes executadas se a condicao anterior for falsa e esta for verdadeira
+se (velocidade > 110) {
+    multa = 300;
+} senao se (velocidade > 90) {
+    multa = 150;
 } senao {
-    // Instrucoes executadas se todas as condicoes anteriores forem falsas
+    multa = 0;
 }

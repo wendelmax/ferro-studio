@@ -1,8 +1,1 @@
-/*
-Para fazer a operacao Bitwise -105 >> 1:
-10010111 (decimal -105)
-RIGHT-SHIFT uma vez
---------
-11001011 (decimal -53)
-*/
-seja resultado: inteiro = -105 >> 1;
+seja metade = valor >> 1;   // desloca 1 bit para a direita

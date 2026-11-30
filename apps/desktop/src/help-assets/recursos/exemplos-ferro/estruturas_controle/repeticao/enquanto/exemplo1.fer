@@ -1,4 +1,3 @@
-seja condicao: logico = verdadeiro;
 enquanto (condicao) {
-    // Executa as instrucoes dentro do laco enquanto a condicao for verdadeira
+    // repetido enquanto a condição for verdadeira
 }

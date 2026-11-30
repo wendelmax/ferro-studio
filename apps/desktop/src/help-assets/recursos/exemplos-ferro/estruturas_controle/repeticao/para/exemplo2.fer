@@ -1,6 +1,10 @@
 funcao inicio() {
-    para (seja mutavel c: inteiro = 1; c <= 10; c += 1) {
-        seja tab: inteiro = c * 3;
-        escreval("3 x ", c, " = ", tab);
+    seja degraus = 5;
+    para (seja mutavel linha = 1; linha <= degraus; linha += 1) {
+        seja mutavel desenho = "";
+        para (seja mutavel coluna = 0; coluna < linha; coluna += 1) {
+            desenho = desenho + "#";
+        }
+        escreval(desenho);
     }
 }

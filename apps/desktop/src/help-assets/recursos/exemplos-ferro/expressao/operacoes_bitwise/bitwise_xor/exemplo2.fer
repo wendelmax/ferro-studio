@@ -1,3 +1,7 @@
 funcao inicio() {
-    escreval(5 ^ 3);
+    seja mutavel lampada = 0;
+    para (seja mutavel clique = 1; clique <= 3; clique += 1) {
+        lampada = lampada ^ 1;
+        escreval("Clique ", clique, ": lâmpada ", lampada);
+    }
 }

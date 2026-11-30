@@ -1,7 +1,5 @@
 funcao inicio() {
-    escreval(10 - 3);
-
-    seja valor: inteiro = 10 - 3;
-
-    escreval(valor);
+    seja ano_de_lancamento = 1969;
+    seja anos = Calendario.ano_atual() - ano_de_lancamento;
+    escreval("A chegada à Lua foi há ", anos, " anos.");
 }

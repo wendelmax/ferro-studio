@@ -1,14 +1,9 @@
 funcao inicio() {
-    // Atribuicao de valor literal a uma variavel mutavel
-    seja mutavel a = 0;
-    a = 2;
-
-    // Entrada informada pelo usuario convertida para inteiro
-    seja b: inteiro = leia();
-
-    // Atribuicao atraves do valor de outra variavel
-    seja mutavel c = 0;
-    c = b;
-
-    escreval("a = ", a, ", b = ", b, ", c = ", c);
+    seja mutavel pontos = 0;
+    pontos += 50;
+    escreval("Fase 1: ", pontos);
+    pontos *= 2;
+    escreval("Bônus em dobro: ", pontos);
+    pontos -= 30;
+    escreval("Penalidade: ", pontos);
 }

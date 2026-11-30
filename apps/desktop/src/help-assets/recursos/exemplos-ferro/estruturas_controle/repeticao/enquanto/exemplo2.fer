@@ -1,8 +1,10 @@
 funcao inicio() {
-    seja mutavel parar: caracter = 'N';
-
-    enquanto (parar != 'S') {
-        escreva("Deseja parar o laço? (S/N) ");
-        leia(parar);
+    seja mutavel saldo: real = 1000.0;
+    seja mutavel meses = 0;
+    // Quantos meses até dobrar com 2% ao mês?
+    enquanto (saldo < 2000.0) {
+        saldo = saldo * 1.02;
+        meses += 1;
     }
+    escreval("O saldo dobra em ", meses, " meses.");
 }

@@ -1,22 +1,10 @@
 funcao inicio() {
-    seja variavel: inteiro = 5;
-
-    // Escreve no console um texto qualquer
-    escreval("Escreva um texto aqui.");
-
-    // Escreve no console o valor da variavel "variavel"
-    escreval(variavel);
-
-    // Escreve no console o resultado da operacao
-    escreval(variavel + variavel);
-
-    // Escreve no console o texto e o valor contido na variavel
-    escreval("O valor da variável é: ", variavel);
-
-    // Escreve no console o texto com quebra de linha
-    escreval("Texto com");
-    escreval("quebra-linha");
-
-    // Escreve no console o texto com espaco de tabulacao
-    escreval("Texto com\t tabulação");
+    seja planeta = "Marte";
+    seja luas = 2;
+    escreva("Contagem: ");
+    para (seja mutavel i = 3; i >= 1; i -= 1) {
+        escreva(i, "... ");
+    }
+    escreval("decolar!");
+    escreval("Destino: {planeta}, com ", luas, " luas.");
 }

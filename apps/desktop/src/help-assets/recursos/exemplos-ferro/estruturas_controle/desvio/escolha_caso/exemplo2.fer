@@ -1,25 +1,27 @@
-enum Valor {
-    Zero,
-    Um,
-    Dois,
-    Outro,
+enum Clima {
+    Sol,
+    Chuva(inteiro),
+    Neve
+}
+
+funcao conselho(clima: Clima) -> cadeia {
+    escolha clima {
+        caso Clima::Sol => {
+            retorne "leve protetor solar";
+        }
+        caso Clima::Chuva(milimetros) => {
+            se (milimetros > 20) {
+                retorne "leve guarda-chuva e capa";
+            }
+            retorne "leve guarda-chuva";
+        }
+        caso Clima::Neve => {
+            retorne "leve um casaco bem quente";
+        }
+    }
 }
 
 funcao inicio() {
-    seja valor: Valor = Valor::Um;
-
-    escolha valor {
-        caso Valor::Zero => {
-            escreval("O valor é igual a 0");
-        }
-        caso Valor::Um => {
-            escreval("O valor é igual a 1");
-        }
-        caso Valor::Dois => {
-            escreval("O valor é igual a 2");
-        }
-        caso _ => {
-            escreval("O valor não é igual a 0, 1 ou 2");
-        }
-    }
+    escreval("Hoje: ", conselho(Clima::Chuva(35)));
+    escreval("Amanhã: ", conselho(Clima::Sol));
 }

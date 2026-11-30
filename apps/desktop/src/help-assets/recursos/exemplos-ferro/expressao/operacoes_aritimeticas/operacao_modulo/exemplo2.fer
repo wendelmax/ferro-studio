@@ -1,7 +1,6 @@
 funcao inicio() {
-    escreval(7 % 3);
-
-    seja valor: inteiro = 7 % 3;
-
-    escreval(valor);
+    seja minutos_totais = 135;
+    seja horas = minutos_totais / 60;
+    seja minutos = minutos_totais % 60;
+    escreval(minutos_totais, " min = ", horas, " h e ", minutos, " min");
 }

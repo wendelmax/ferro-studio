@@ -1,14 +1,18 @@
-funcao inicio() {
-    escreva("Informe a nota: ");
-    seja nota: real = leia();
-
-    se (nota >= 9.0) {
-        escreval("O aluno teve um desempenho muito bom na prova");
-    } senao se (nota >= 7.0) {
-        escreval("O aluno teve um desempenho bom na prova");
-    } senao se (nota >= 6.0) {
-        escreval("O aluno teve um desempenho razoável na prova");
-    } senao {
-        escreval("O aluno teve um desempenho insatisfatório na prova");
+funcao faixa_etaria(idade: inteiro) -> cadeia {
+    se (idade < 0) {
+        retorne "idade inválida";
+    } senao se (idade < 12) {
+        retorne "criança";
+    } senao se (idade < 18) {
+        retorne "adolescente";
+    } senao se (idade < 60) {
+        retorne "adulto";
     }
+    retorne "pessoa idosa";
+}
+
+funcao inicio() {
+    escreval("Idade:");
+    seja idade: inteiro = leia();
+    escreval("Faixa etária: ", faixa_etaria(idade));
 }

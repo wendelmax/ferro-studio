@@ -1,7 +1,3 @@
-// Em Ferro, nao ha comando limpa() no console de texto.
-// Para separar etapas no console, use escreval(): cada chamada escreve uma quebra
-escreval();
-escreval();
-
-// No modo grafico, utilize:
-// Graficos.limpar();
+escreval();                  // linha em branco
+escreval("----- Etapa 2 -----");  // separador visual
+Graficos.limpar();           // apaga o quadro no modo gráfico

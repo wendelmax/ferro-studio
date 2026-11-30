@@ -1,1 +1,3 @@
-escreval("Escreva o texto a ser exibido aqui");
+escreva(valor1, valor2);   // continua na mesma linha
+escreval(valor1, valor2);  // termina com quebra de linha
+escreval("Olá, {nome}!");  // interpolação de cadeias

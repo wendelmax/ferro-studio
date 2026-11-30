@@ -1,9 +1,7 @@
 funcao inicio() {
-    // Variavel inicializada diretamente no codigo
-    seja nome1: cadeia = "Variável declarada através de atribuição";
-
-    escreval(nome1);
-    escreva("Digite seu nome: ");
-    seja nome2 = leia();
-    escreval("\nOlá ", nome2);
+    seja frase = "  aprender programando  ";
+    seja limpa = Texto.aparar(frase);
+    escreval("[", limpa, "] tem ", Texto.numero_caracteres(limpa), " caracteres");
+    escreval(Texto.caixa_alta(limpa));
+    escreval("Tem \"prog\"? ", Texto.contem(limpa, "prog"));
 }

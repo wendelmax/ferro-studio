@@ -1,7 +1,7 @@
 funcao inicio() {
-    escreval(5 + 8);
-
-    seja valor: inteiro = 5 + 8;
-
-    escreval(valor);
+    seja manha = 3;
+    seja tarde = 5;
+    escreval("Copos de água no dia: ", manha + tarde);
+    seja saudacao = "Bom" + " " + "dia";
+    escreval(saudacao);
 }

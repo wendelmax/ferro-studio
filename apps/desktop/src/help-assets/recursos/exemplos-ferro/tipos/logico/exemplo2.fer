@@ -1,8 +1,6 @@
 funcao inicio() {
-    escreva("Digite um valor para ser comparado: ");
-    seja num: inteiro = leia();
-
-    seja teste: logico = num > 0;
-
-    escreval("O número digitado é maior que zero? ", teste);
+    seja nota = 7.5;
+    seja frequencia = 80;
+    seja aprovado = nota >= 6.0 && frequencia >= 75;
+    escreval("Aprovado? ", aprovado);
 }

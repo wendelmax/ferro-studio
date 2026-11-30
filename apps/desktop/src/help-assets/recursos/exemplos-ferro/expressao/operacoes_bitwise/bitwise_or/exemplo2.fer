@@ -1,3 +1,8 @@
 funcao inicio() {
-    escreval(5 | 3);
+    seja LEITURA = 4;
+    seja ESCRITA = 2;
+    seja mutavel permissoes = 0;
+    permissoes = permissoes | LEITURA;
+    permissoes = permissoes | ESCRITA;
+    escreval("Permissões combinadas: ", permissoes);
 }

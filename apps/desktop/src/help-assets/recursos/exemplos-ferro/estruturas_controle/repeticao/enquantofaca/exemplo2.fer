@@ -1,11 +1,11 @@
 funcao inicio() {
-    seja mutavel aresta: real = 0.0;
-
+    seja mutavel nota: inteiro = -1;
     faca {
-        escreva("Informe o valor da aresta: ");
-        leia(aresta);
-    } enquanto (aresta <= 0.0);
-
-    seja area: real = aresta * aresta;
-    escreval("A área é: ", area);
+        escreval("Nota de 0 a 10:");
+        nota = leia();
+        se (nota < 0 || nota > 10) {
+            escreval("Fora do intervalo, tente de novo.");
+        }
+    } enquanto (nota < 0 || nota > 10);
+    escreval("Nota registrada: ", nota);
 }

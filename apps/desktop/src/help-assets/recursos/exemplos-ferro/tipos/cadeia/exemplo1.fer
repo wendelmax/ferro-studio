@@ -1,1 +1,3 @@
-seja nome_da_variavel: cadeia = "Ferro";
+seja nome: cadeia = "Ferro";
+seja vazia = "";
+seja frase = "Linha com \"aspas\" e acento: ação";

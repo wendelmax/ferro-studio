@@ -1,10 +1,20 @@
 funcao inicio() {
-    // Variavel inicializada diretamente no codigo
-    seja vogal: caracter = 'a';
-
-    escreva("Digite uma consoante: ");
-    seja consoante: caracter = leia();
-
-    escreval("Vogal: ", vogal);
-    escreval("Consoante: ", consoante);
+    seja palavra = "Ferro";
+    escolha Texto.obter_caracter(palavra, 0) {
+        caso Opcao::Algum(inicial) => {
+            escreval("A palavra começa com ", inicial);
+        }
+        caso Opcao::Nenhum => {
+            escreval("Palavra vazia.");
+        }
+    }
+    seja digito: caracter = '7';
+    escolha Tipos.caracter_para_inteiro(digito) {
+        caso Resultado::Ok(valor) => {
+            escreval("O dígito ", digito, " vezes 3 dá ", valor * 3);
+        }
+        caso Resultado::Erro(erro) => {
+            escreval(erro);
+        }
+    }
 }

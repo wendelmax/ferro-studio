@@ -1,39 +1,9 @@
-<title>OU lógico (||)</title>
+<title>Operação Lógica Ou</title>
 <body>
 <div>
-            <h1>OU lógico (<code>||</code>)</h1>
-            <p>Quando uma instrução deve ser executada se pelo menos uma entre duas ou mais condições for verdadeira, usamos o operador lógico <code>||</code> (OU lógico).</p>
-            <p>O resultado de <code>a || b</code> é <code>verdadeiro</code> sempre que ao menos um dos operandos for verdadeiro. Se o operando da esquerda for <code>verdadeiro</code>, o resultado é imediato por curto-circuito.</p>
-            <table>
-                <tr>
-                    <th>Operação 1</th>
-                    <th>Operação 2</th>
-                    <th>Operação 1 <code>||</code> Operação 2</th>
-                </tr>
-                <tr>
-                    <td>verdadeiro</td>
-                    <td>verdadeiro</td>
-                    <td>verdadeiro</td>
-                </tr>
-                <tr>
-                    <td>verdadeiro</td>
-                    <td>falso</td>
-                    <td>verdadeiro</td>
-                </tr>
-                <tr>
-                    <td>falso</td>
-                    <td>verdadeiro</td>
-                    <td>verdadeiro</td>
-                </tr>
-                <tr>
-                    <td>falso</td>
-                    <td>falso</td>
-                    <td>falso</td>
-                </tr>
-            </table>
-            <p>Em geral, operadores lógicos são combinados com estruturas condicionais e laços.</p>
-            <div class="codigo-ferro" data-type='sintaxe' data-title="Exemplo de Sintaxe" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_logicas/ou/exemplo1.fer"></div>
-            <p>Para melhor compreensão deste conceito, confira o exemplo abaixo.</p>
-            <div class="codigo-ferro" data-type='exemplo' data-title="Exemplo" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_logicas/ou/exemplo2.fer"></div>
-        </div>
+    <h1>Operação Lógica Ou</h1>
+    <p><code>a || b</code> é verdadeiro quando pelo menos um dos lados é verdadeiro. Se o lado esquerdo já for verdadeiro, o direito nem é calculado.</p>
+    <div class="codigo-ferro" data-type='sintaxe' data-title="Combinando com Ou" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_logicas/ou/exemplo1.fer"></div>
+    <div class="codigo-ferro" data-type='exemplo' data-title="Dia sem aula" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_logicas/ou/exemplo2.fer"></div>
+</div>
 </body>

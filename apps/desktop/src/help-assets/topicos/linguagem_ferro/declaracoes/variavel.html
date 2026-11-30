@@ -1,12 +1,11 @@
-<title>Declaração de Variáveis</title>
+<title>Variáveis</title>
 <body>
 <div>
-            <h1>Declaração de Variáveis</h1>
-            <p>Os programas armazenam dados na memória enquanto executam cálculos, leem entradas ou exibem resultados. As variáveis associam um nome legível a um valor tipado em memória.</p>
-            <p>Em Ferro (<code>.fer</code>), toda declaração começa com a palavra reservada <span class="palavra-reservada">seja</span>, seguida do nome, de dois-pontos com o tipo explícito e de um valor inicial obrigatório. Quando o valor precisar ser alterado posteriormente (ou lido com <code>leia</code>), adicione <span class="palavra-reservada">mutavel</span> logo após <span class="palavra-reservada">seja</span>.</p>
-            <div class="codigo-ferro" data-type='sintaxe' data-title="Exemplo de Sintaxe" data-file="../../../recursos/exemplos-ferro/declaracoes/variavel/exemplo1.fer"></div>
-            <p>Essa regra espelha diretamente <code>let</code> e <code>let mut</code> em Rust: nada muda por acidente e toda variável nasce inicializada com um valor válido.</p>
-            <p>Escolha nomes descritivos para facilitar a leitura do algoritmo. Confira o exemplo abaixo.</p>
-            <div class="codigo-ferro" data-type='exemplo' data-title="Exemplo" data-file="../../../recursos/exemplos-ferro/declaracoes/variavel/exemplo2.fer"></div>
-        </div>
+    <h1>Variáveis</h1>
+    <p>Uma variável é um nome ligado a um valor. No Ferro, ela é criada com <span class="palavra-reservada">seja</span> e, por padrão, <b>não pode mudar</b>: isso evita alterações por engano e deixa claro quais valores são fixos.</p>
+    <p>Quando o valor precisa mudar (um contador, um total), use <span class="palavra-reservada">seja mutavel</span>. O tipo pode ser escrito depois de dois-pontos ou deduzido pelo valor inicial.</p>
+    <div class="codigo-ferro" data-type='sintaxe' data-title="Declarando variáveis" data-file="../../../recursos/exemplos-ferro/declaracoes/variavel/exemplo1.fer"></div>
+    <p>Toda variável precisa de um valor inicial: o Ferro não deixa usar um nome que ainda não tem valor.</p>
+    <div class="codigo-ferro" data-type='exemplo' data-title="Variáveis numa compra" data-file="../../../recursos/exemplos-ferro/declaracoes/variavel/exemplo2.fer"></div>
+</div>
 </body>

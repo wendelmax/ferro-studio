@@ -1,39 +1,9 @@
-<title>E lógico (&amp;&amp;)</title>
+<title>Operação Lógica E</title>
 <body>
 <div>
-            <h1>E lógico (<code>&amp;&amp;</code>)</h1>
-            <p>Quando uma instrução só deve ser executada se duas ou mais condições forem verdadeiras ao mesmo tempo, usamos o operador lógico <code>&amp;&amp;</code> (E lógico).</p>
-            <p>O resultado de <code>a &amp;&amp; b</code> é <code>verdadeiro</code> somente quando <b>ambos</b> os operandos são verdadeiros. Se o operando da esquerda for <code>falso</code>, a expressão já retorna <code>falso</code> por curto-circuito.</p>
-            <table>
-                <tr>
-                    <th>Operação 1</th>
-                    <th>Operação 2</th>
-                    <th>Operação 1 <code>&amp;&amp;</code> Operação 2</th>
-                </tr>
-                <tr>
-                    <td>verdadeiro</td>
-                    <td>verdadeiro</td>
-                    <td>verdadeiro</td>
-                </tr>
-                <tr>
-                    <td>verdadeiro</td>
-                    <td>falso</td>
-                    <td>falso</td>
-                </tr>
-                <tr>
-                    <td>falso</td>
-                    <td>verdadeiro</td>
-                    <td>falso</td>
-                </tr>
-                <tr>
-                    <td>falso</td>
-                    <td>falso</td>
-                    <td>falso</td>
-                </tr>
-            </table>
-            <p>Em geral, operadores lógicos são combinados com estruturas condicionais e laços.</p>
-            <div class="codigo-ferro" data-type='sintaxe' data-title="Exemplo de Sintaxe" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_logicas/e/exemplo1.fer"></div>
-            <p>Para melhor compreensão deste conceito, confira o exemplo abaixo.</p>
-            <div class="codigo-ferro" data-type='exemplo' data-title="Exemplo" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_logicas/e/exemplo2.fer"></div>
-        </div>
+    <h1>Operação Lógica E</h1>
+    <p><code>a &amp;&amp; b</code> é verdadeiro somente quando os dois lados são verdadeiros. Se o lado esquerdo já for falso, o direito nem é calculado.</p>
+    <div class="codigo-ferro" data-type='sintaxe' data-title="Combinando com E" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_logicas/e/exemplo1.fer"></div>
+    <div class="codigo-ferro" data-type='exemplo' data-title="Dia de praia" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_logicas/e/exemplo2.fer"></div>
+</div>
 </body>

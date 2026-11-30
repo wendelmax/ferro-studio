@@ -1,3 +1,2 @@
-escreval(1 - 5); // Operacao aritmetica 1 - 5 escrita na tela
-
-seja numero: real = 50.0 - 30.0; // Operacao aritmetica 50.0 - 30.0 armazenada na variavel numero
+seja diferenca = a - b;
+seja oposto = -valor;
