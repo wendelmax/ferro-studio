@@ -230,6 +230,34 @@ pub(super) fn render_expr(expr: &Expr, program: &Program, ferro: bool) -> Mapped
             parts.push(ExpressionPart::Text(")".to_owned()));
             parts
         }
+        // Jogos: Graficos, Teclado, Mouse e Sons vão para o runtime Macroquad.
+        // Vetores são copiados, como nas chamadas de funções do programa.
+        ExprKind::HostCall {
+            module,
+            name,
+            arguments,
+        } if super::GAME_MODULES.contains(&module.as_str()) => {
+            let mut parts = vec![ExpressionPart::Text(format!("__ferro_jogo::{name}("))];
+            for (index, argument) in arguments.iter().enumerate() {
+                if index > 0 {
+                    parts.push(ExpressionPart::Text(", ".to_owned()));
+                }
+                let rendered = render_expr(argument, program, ferro);
+                if argument.ty == Type::String {
+                    parts.push(ExpressionPart::Text("&(".to_owned()));
+                    parts.push(ExpressionPart::Nested(rendered));
+                    parts.push(ExpressionPart::Text(")".to_owned()));
+                } else if argument.ty.is_vector() {
+                    parts.push(ExpressionPart::Text("(".to_owned()));
+                    parts.push(ExpressionPart::Nested(rendered));
+                    parts.push(ExpressionPart::Text(").clone()".to_owned()));
+                } else {
+                    parts.push(ExpressionPart::Nested(rendered));
+                }
+            }
+            parts.push(ExpressionPart::Text(")".to_owned()));
+            parts
+        }
         ExprKind::HostCall {
             module,
             name,

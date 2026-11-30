@@ -1,6 +1,6 @@
 //! Conversão verificada de programas Ferro (`.fer`) em Rust compilável.
 
-mod codegen;
+pub(crate) mod codegen;
 pub mod programa;
 mod screen;
 
@@ -60,6 +60,102 @@ pub struct ExportedCargoProject {
     pub main_rs: String,
     pub readme_md: String,
     pub mappings: Vec<SourceMapSegment>,
+    /// Outros arquivos do projeto, com caminho relativo à pasta dele: as
+    /// fontes e os recursos (imagens, sons) de um jogo.
+    pub files: Vec<(String, Vec<u8>)>,
+}
+
+pub use codegen::GameWindow;
+
+/// Fontes embutidas nos jogos exportados: as mesmas da VM (Liberation Sans).
+const GAME_FONTS: [(&str, &[u8]); 4] = [
+    (
+        "fontes/LiberationSans-Regular.ttf",
+        include_bytes!("../../ferro-vm/assets/fontes/LiberationSans-Regular.ttf"),
+    ),
+    (
+        "fontes/LiberationSans-Italic.ttf",
+        include_bytes!("../../ferro-vm/assets/fontes/LiberationSans-Italic.ttf"),
+    ),
+    (
+        "fontes/LiberationSans-Bold.ttf",
+        include_bytes!("../../ferro-vm/assets/fontes/LiberationSans-Bold.ttf"),
+    ),
+    (
+        "fontes/LiberationSans-BoldItalic.ttf",
+        include_bytes!("../../ferro-vm/assets/fontes/LiberationSans-BoldItalic.ttf"),
+    ),
+];
+
+/// Projeto Cargo de um jogo (um programa já ligado, com as bibliotecas): o
+/// `main.rs` com o runtime Macroquad, o `Cargo.toml` com `macroquad` e as
+/// fontes. `resources` são os arquivos que o jogo carrega (imagens e sons),
+/// com o caminho que o código usa.
+pub fn export_game_cargo_project(
+    program: &ferro_hir::Program,
+    window: &GameWindow,
+    requested_name: &str,
+    resources: Vec<(String, Vec<u8>)>,
+) -> Result<ExportedCargoProject, Vec<Diagnostic>> {
+    if let Some((module, name, span)) = find_first_unsupported_host_call(program, &[]) {
+        return Err(vec![unsupported(module, name, span)]);
+    }
+    let generated = codegen::render_game_with_map(program, Some(window));
+    Ok(cargo_project(generated, requested_name, true, resources))
+}
+
+/// O programa usa Graficos, Teclado, Mouse ou Sons (vira jogo Macroquad na
+/// exportação)? `false` também quando ele não compila.
+pub fn is_game_source(source: &str) -> bool {
+    ferro_frontend::lower(source).is_ok_and(|program| codegen::uses_game_modules(&program))
+}
+
+fn unsupported(module: &str, name: &str, span: ferro_hir::Span) -> Diagnostic {
+    let message = if codegen::GAME_MODULES.contains(&module) {
+        format!("A exportação Rust de jogos ainda não traz `{module}.{name}`.")
+    } else {
+        format!(
+            "A exportação Rust para chamadas nativas `{module}.{name}` ainda não está disponível."
+        )
+    };
+    Diagnostic::error("ferro-rust.host-call-unsupported", message, span)
+}
+
+fn cargo_project(
+    generated: GeneratedRust,
+    requested_name: &str,
+    game: bool,
+    resources: Vec<(String, Vec<u8>)>,
+) -> ExportedCargoProject {
+    let package_name = sanitize_cargo_package_name(requested_name);
+    let mut cargo_toml = cargo_package_header(&package_name);
+    let mut files = Vec::new();
+    let readme_md = if game {
+        cargo_toml.push_str(
+            "\n[dependencies]\n# Janela, desenho, teclado, mouse e som do jogo.\nmacroquad = { version = \"0.4\", features = [\"audio\"] }\n# Medida do texto, como na VM do Ferro Studio.\nfontdue = \"0.9\"\n",
+        );
+        files.extend(
+            GAME_FONTS
+                .iter()
+                .map(|(path, bytes)| ((*path).to_owned(), bytes.to_vec())),
+        );
+        files.extend(resources);
+        format!(
+            "# {package_name}\n\nJogo Rust gerado a partir de Ferro, com [Macroquad](https://macroquad.rs).\n\n## Como executar\n\n```bash\ncargo run --release\n```\n\nAs imagens e os sons ficam nas pastas copiadas junto; rode a partir desta pasta, ou deixe as pastas ao lado do executável.\n"
+        )
+    } else {
+        format!(
+            "# {package_name}\n\nProjeto Rust gerado a partir de Ferro (`.fer`).\n\n## Como executar\n\n```bash\ncargo run\n```\n"
+        )
+    };
+    ExportedCargoProject {
+        package_name,
+        cargo_toml,
+        main_rs: generated.code,
+        readme_md,
+        mappings: generated.mappings,
+        files,
+    }
 }
 
 /// Gera Rust para Ferro e preserva os spans HIR de origem.
@@ -108,13 +204,7 @@ fn lower_for_export(
 ) -> Result<ferro_hir::Program, Vec<Diagnostic>> {
     let hir = ferro_frontend::lower_with(source, options)?;
     if let Some((module, name, span)) = find_first_unsupported_host_call(&hir, allowed) {
-        return Err(vec![Diagnostic::error(
-            "ferro-rust.host-call-unsupported",
-            format!(
-                "A exportação Rust para chamadas nativas `{module}.{name}` ainda não está disponível."
-            ),
-            span,
-        )]);
+        return Err(vec![unsupported(module, name, span)]);
     }
     Ok(hir)
 }
@@ -125,19 +215,10 @@ pub fn export_ferro_rs_cargo_project(
     source: &str,
     requested_name: &str,
 ) -> Result<ExportedCargoProject, Vec<Diagnostic>> {
+    let hir = ferro_frontend::lower(source)?;
+    let game = codegen::uses_game_modules(&hir);
     let generated = export_ferro_rs_with_map(source)?;
-    let package_name = sanitize_cargo_package_name(requested_name);
-    let cargo_toml = cargo_package_header(&package_name);
-    let readme_md = format!(
-        "# {package_name}\n\nProjeto Rust gerado a partir de Ferro (`.fer`).\n\n## Como executar\n\n```bash\ncargo run\n```\n"
-    );
-    Ok(ExportedCargoProject {
-        package_name,
-        cargo_toml,
-        main_rs: generated.code,
-        readme_md,
-        mappings: generated.mappings,
-    })
+    Ok(cargo_project(generated, requested_name, game, Vec::new()))
 }
 
 /// Grava um [`ExportedCargoProject`] em disco (`Cargo.toml`, `src/main.rs` e `README.md`).
@@ -150,6 +231,13 @@ pub fn write_cargo_project(
     std::fs::write(dir.join("Cargo.toml"), &project.cargo_toml)?;
     std::fs::write(src_dir.join("main.rs"), &project.main_rs)?;
     std::fs::write(dir.join("README.md"), &project.readme_md)?;
+    for (path, bytes) in &project.files {
+        let file = dir.join(path);
+        if let Some(parent) = file.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(file, bytes)?;
+    }
     Ok(())
 }
 
@@ -200,6 +288,80 @@ fn sanitize_cargo_package_name(raw: &str) -> String {
     }
 }
 
+/// Funções de Graficos, Teclado, Mouse e Sons que o jogo exportado (pelo
+/// Macroquad) já traz.
+pub const GAME_FUNCTIONS: &[(&str, &str)] = &[
+    ("Graficos", "iniciar_modo_grafico"),
+    ("Graficos", "encerrar_modo_grafico"),
+    ("Graficos", "fechar_janela"),
+    ("Graficos", "minimizar_janela"),
+    ("Graficos", "restaurar_janela"),
+    ("Graficos", "ocultar_borda_janela"),
+    ("Graficos", "exibir_borda_janela"),
+    ("Graficos", "definir_dimensoes_janela"),
+    ("Graficos", "definir_titulo_janela"),
+    ("Graficos", "entrar_modo_tela_cheia"),
+    ("Graficos", "sair_modo_tela_cheia"),
+    ("Graficos", "definir_icone_janela"),
+    ("Graficos", "largura_janela"),
+    ("Graficos", "altura_janela"),
+    ("Graficos", "largura_tela"),
+    ("Graficos", "altura_tela"),
+    ("Graficos", "limpar"),
+    ("Graficos", "renderizar"),
+    ("Graficos", "definir_cor"),
+    ("Graficos", "definir_gradiente"),
+    ("Graficos", "definir_opacidade"),
+    ("Graficos", "definir_rotacao"),
+    ("Graficos", "criar_cor"),
+    ("Graficos", "obter_rgb"),
+    ("Graficos", "desenhar_retangulo"),
+    ("Graficos", "desenhar_elipse"),
+    ("Graficos", "desenhar_linha"),
+    ("Graficos", "desenhar_ponto"),
+    ("Graficos", "desenhar_poligono"),
+    ("Graficos", "desenhar_texto"),
+    ("Graficos", "definir_fonte_texto"),
+    ("Graficos", "definir_tamanho_texto"),
+    ("Graficos", "definir_estilo_texto"),
+    ("Graficos", "largura_texto"),
+    ("Graficos", "altura_texto"),
+    ("Graficos", "carregar_imagem"),
+    ("Graficos", "liberar_imagem"),
+    ("Graficos", "largura_imagem"),
+    ("Graficos", "altura_imagem"),
+    ("Graficos", "desenhar_imagem"),
+    ("Graficos", "desenhar_porcao_imagem"),
+    ("Teclado", "tecla_pressionada"),
+    ("Teclado", "alguma_tecla_pressionada"),
+    ("Teclado", "ler_tecla"),
+    ("Teclado", "caracter_tecla"),
+    ("Mouse", "botao_pressionado"),
+    ("Mouse", "algum_botao_pressionado"),
+    ("Mouse", "ler_botao"),
+    ("Mouse", "posicao_x"),
+    ("Mouse", "posicao_y"),
+    ("Mouse", "ocultar_cursor"),
+    ("Mouse", "exibir_cursor"),
+    ("Sons", "carregar_som"),
+    ("Sons", "liberar_som"),
+    ("Sons", "reproduzir_som"),
+    ("Sons", "interromper_som"),
+    ("Sons", "definir_volume"),
+    ("Sons", "obter_volume"),
+    ("Sons", "definir_volume_reproducao"),
+    ("Sons", "tocar_tom"),
+    ("Sons", "tocar_chiado"),
+];
+
+fn host_supported(module: &str, name: &str, extra: &[&str]) -> bool {
+    matches!(
+        module,
+        "Matematica" | "Texto" | "Tipos" | "Util" | "Calendario" | "Arquivos" | "Json" | "Internet"
+    ) || extra.contains(&module)
+        || GAME_FUNCTIONS.contains(&(module, name))
+}
+
 fn find_first_unsupported_host_call<'a>(
     program: &'a ferro_hir::Program,
     extra: &[&str],
@@ -242,18 +404,7 @@ fn find_host_call_in_stmts<'a>(
                 name,
                 arguments,
             } => {
-                if !matches!(
-                    module.as_str(),
-                    "Matematica"
-                        | "Texto"
-                        | "Tipos"
-                        | "Util"
-                        | "Calendario"
-                        | "Arquivos"
-                        | "Json"
-                        | "Internet"
-                ) && !extra.contains(&module.as_str())
-                {
+                if !host_supported(module, name, extra) {
                     Some((module.as_str(), name.as_str(), stmt.span))
                 } else {
                     arguments
@@ -314,18 +465,7 @@ fn find_host_call_in_expr<'a>(
             name,
             arguments,
         } => {
-            if !matches!(
-                module.as_str(),
-                "Matematica"
-                    | "Texto"
-                    | "Tipos"
-                    | "Util"
-                    | "Calendario"
-                    | "Arquivos"
-                    | "Json"
-                    | "Internet"
-            ) && !extra.contains(&module.as_str())
-            {
+            if !host_supported(module, name, extra) {
                 Some((module.as_str(), name.as_str(), expr.span))
             } else {
                 arguments
@@ -371,7 +511,9 @@ fn find_host_call_in_expr<'a>(
 }
 
 fn rust_ident(name: &str) -> String {
-    format!("pt_{name}")
+    // Funções de biblioteca chegam do ligador com o nome do projeto
+    // (`Regras.mover`): `pt_Regras__mover`.
+    format!("pt_{}", name.replace('.', "__"))
 }
 
 fn default_value(ty: Ty) -> &'static str {

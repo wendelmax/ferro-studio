@@ -77,7 +77,8 @@ struct Prepared {
 fn prepare(path: &Path, project: Option<&str>) -> Result<Prepared, String> {
     let programa = load(path)?;
     select(&programa, project)?;
-    let package = crate::janela::programa_package(&programa, path.file_name().expect("manifesto"))?;
+    let package =
+        crate::janela::package_loaded_programa(&programa, path.file_name().expect("manifesto"))?;
     let root = unpack(&package)?;
     let snapshot = load(&root.path().join(&package.files[0].0))?;
     let launch = Launch::new(snapshot, project)?;

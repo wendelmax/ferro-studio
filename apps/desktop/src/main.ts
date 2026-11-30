@@ -75,6 +75,7 @@ import { mountFontSizeControls } from "./shell/font-size";
 import { appendConsole, appendProcessOutput, clearConsole, consoleText } from "./run/console";
 import { applyPageTheme, editorTheme, onSystemThemeChange, themeChoice } from "./editor/theme";
 import { createEditorShell } from "./editor/editor-shell";
+import { createAutoSave } from "./editor/auto-save";
 import { mountDesignerShell, textChange } from "./designer/designer-shell";
 import { mountCanvasInteractions } from "./designer/interactions";
 import { mountSidePanel } from "./designer/side-panel";
@@ -95,6 +96,7 @@ import {
 } from "./editor/decorations";
 
 let tabsShell: ReturnType<typeof createTabsShell>;
+let autoSave: ReturnType<typeof createAutoSave> | undefined;
 const toolchainState = createToolchainState();
 
 function activeTab() { return tabsShell.activeTab(); }
@@ -219,6 +221,9 @@ const {
     renderMappingGutter: () => rustPreview.renderMappingGutter(),
     centerSelection,
     designerChanged: (docChanged, selectionSet) => designer?.editorChanged(docChanged, selectionSet),
+    documentChanged: (tab) => {
+      if (tab.path || (tab.workspaceId && tab.workspacePath)) autoSave?.schedule(tab.id);
+    },
   },
   navigation: { goToDeclarationAt },
   extensions: {
@@ -397,6 +402,8 @@ const workspaceFilesShell = createWorkspaceFilesShell({
   workspace: {
     activeId: tabCollection.activeId,
     homeId,
+    flushAutoSave: (tabId) => autoSave?.flush(tabId) ?? Promise.resolve(true),
+    cancelAutoSave: (tabId) => autoSave?.cancel(tabId),
     reloadTab: (tab, text) => {
       tab.saved = text;
       if (activeTab() === tab) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
@@ -465,6 +472,7 @@ const workspaceFilesShell = createWorkspaceFilesShell({
   },
 });
 const { fileIO, recentWorkspaces, recentWorkspacesView, workspaceExplorer } = workspaceFilesShell;
+autoSave = createAutoSave({ saveTab: (tabId) => fileIO.saveTab(tabId), delayMs: 1000 });
 const guidanceLevel = $<HTMLSelectElement>("settings-guidance-level");
 guidanceLevel.value = contextualGuidance.level();
 guidanceLevel.onchange = () => {
@@ -606,6 +614,7 @@ const exportActive = createExportAction({
   screen: screenExecution,
   exportFerroRust: api.exportFerroRust,
   exportCargoProject: api.exportCargoProject,
+  exportGame: api.exportGameCargo,
   setStatus,
 });
 const buildActions = createBuildActions({
@@ -1110,6 +1119,7 @@ function cycleTab(step: number) {
 function paletteContext() {
   return createPaletteContext({
     activeTab: activeTab(),
+    workspaceKind: workspaceExplorer.kind(),
     cargoAvailable: toolchainState.cargoAvailable(),
     rustcAvailable: toolchainState.rustcAvailable(),
     runActive: runState.runId !== null,
@@ -1187,6 +1197,10 @@ mountIdeCommandShell({
     toggleRustPreview: () => $<HTMLButtonElement>("btn-rust").click(),
     toggleUiPreview: () => $<HTMLButtonElement>("btn-ui-preview").click(),
     openFolder: () => $<HTMLButtonElement>("home-open-folder").click(),
+    closeFolder: () => workspaceExplorer.close(),
+    closeProject: () => workspaceExplorer.close(),
+    closeWorkspace: () => workspaceExplorer.close(),
+    closeSolution: () => workspaceExplorer.close(),
     openProject: () => $<HTMLButtonElement>("home-open-project").click(),
     newProject: () => $<HTMLButtonElement>("home-new-project").click(),
     newScreen: () => workspaceExplorer.newScreen(),

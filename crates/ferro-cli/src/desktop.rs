@@ -146,15 +146,13 @@ pub(crate) fn new_programa(args: &[String]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let key = if game { "Jogo" } else { "App" };
-    let template = if game {
-        project::game_template(key)
-    } else {
-        project::desktop_template(key)
-    };
     let built = (|| {
         let name = folder_name(folder)?;
-        let mut template = template?;
+        if game {
+            return Ok((name, project::game_template(name)?));
+        }
+        let key = "App";
+        let mut template = project::desktop_template(key)?;
         let prefix = |path: &str| format!("{key}/{path}");
         for directory in &mut template.directories {
             *directory = prefix(directory);

@@ -210,7 +210,7 @@ fn validate_command(args: &[String]) -> ExitCode {
                             .unwrap_or(file.to_str().unwrap_or("programa"));
                         if diagnostic.severity == ferro_service::Level::Error {
                             errors += 1;
-                            eprintln!("{name}: {}", diagnostic.message);
+                            eprintln!("{name}: erro[{}]: {}", diagnostic.code, diagnostic.message);
                         } else {
                             total_warnings += 1;
                             if !quiet {
@@ -388,7 +388,9 @@ fn help_command(args: &[String]) -> ExitCode {
             "uso: ferro formatar [--check] <arquivo.fer | .design | .projeto | .programa>"
         }
         "exportar-rust" => "uso: ferro exportar-rust <arquivo.fer>",
-        "exportar-cargo" => "uso: ferro exportar-cargo <arquivo.fer | .design | .programa> <pasta>",
+        "exportar-cargo" => {
+            "uso: ferro exportar-cargo <arquivo.fer | tela.design | arquivo.programa | pasta do jogo> <pasta>"
+        }
         "sintaxe" => "uso: ferro sintaxe",
         "ajuda" | "--help" | "-h" => "uso: ferro ajuda [comando]",
         "--version" | "-V" => "uso: ferro --version",
@@ -517,7 +519,9 @@ fn export_rust_command(args: &[String]) -> ExitCode {
 
 fn export_cargo_command(args: &[String]) -> ExitCode {
     if args.len() != 2 || args.iter().any(|arg| arg == "-h" || arg == "--help") {
-        eprintln!("uso: ferro exportar-cargo <arquivo.fer | .design | .programa> <pasta-destino>");
+        eprintln!(
+            "uso: ferro exportar-cargo <arquivo.fer | tela.design | arquivo.programa | pasta do jogo> <pasta-destino>"
+        );
         return ExitCode::FAILURE;
     }
     let file = &args[0];
@@ -549,6 +553,11 @@ fn export_cargo_command(args: &[String]) -> ExitCode {
     }
     if ferro_formatos::kind_of(path, &[Kind::Design]).is_some() {
         return export_screen_command(path, target_dir);
+    }
+    // A pasta de um jogo exporta o binário Macroquad; o arquivo .programa
+    // explícito exporta o workspace e todos os seus membros.
+    if path.is_dir() {
+        return export_game_command(path, target_dir);
     }
     if !is_ferro_file(path) {
         return report_unsupported_extension(path);
@@ -592,6 +601,65 @@ fn export_cargo_command(args: &[String]) -> ExitCode {
         Err(error) => {
             eprintln!(
                 "{}: não foi possível gravar projeto Cargo: {error}",
+                target_dir.display()
+            );
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// `exportar-cargo` de um jogo em `.programa`: o projeto de partida e as
+/// bibliotecas ligados num jogo Rust com Macroquad, com os recursos das
+/// bibliotecas copiados nos mesmos caminhos.
+fn export_game_command(dir: &Path, target_dir: &Path) -> ExitCode {
+    let dir = if dir.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        dir
+    };
+    if target_dir.join("Cargo.toml").exists() {
+        eprintln!(
+            "{}: já existe um Cargo.toml na pasta de destino",
+            target_dir.display()
+        );
+        return ExitCode::FAILURE;
+    }
+    let report = |diagnostics: Vec<ferro_service::DiagnosticInfo>| {
+        for d in diagnostics {
+            eprintln!(
+                "{}:{}:{}: {}",
+                d.file.as_deref().unwrap_or(""),
+                d.start.line,
+                d.start.column,
+                d.message
+            );
+        }
+        ExitCode::FAILURE
+    };
+    let project = match ferro_service::export_programa_game(dir) {
+        Ok(Some(project)) => project,
+        Ok(None) => {
+            eprintln!(
+                "{}: por enquanto, a exportação de um programa é para jogos (projeto de partida `Tipo=\"Jogo\"`)",
+                dir.display()
+            );
+            return ExitCode::FAILURE;
+        }
+        Err(diagnostics) => return report(diagnostics),
+    };
+    match ferro_rust::write_cargo_project(&project, target_dir) {
+        Ok(()) => {
+            println!(
+                "{}: jogo \"{}\" gerado (Rust + Macroquad)",
+                target_dir.display(),
+                project.package_name
+            );
+            println!("  cd {} && cargo run --release", target_dir.display());
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!(
+                "{}: não foi possível gravar o projeto: {error}",
                 target_dir.display()
             );
             ExitCode::FAILURE
@@ -705,6 +773,7 @@ fn print_usage() {
            ferro exportar-cargo <arquivo.fer> <pasta>         gera um projeto Cargo pronto\n\
            ferro exportar-cargo <tela.design> <pasta>         gera um projeto Cargo com a tela em Slint\n\
            ferro exportar-cargo <arquivo.programa> <pasta>    gera um workspace Cargo\n\
+           ferro exportar-cargo <pasta do jogo> <pasta>       gera um jogo Rust com Macroquad\n\
            ferro executar [--bytecode] <arquivo.fer>          executa um programa na VM\n\
            ferro executar <arquivo.programa> [--projeto <chave>]\n\
            ferro executar <arquivo.projeto>                   executa um projeto na VM\n\

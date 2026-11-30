@@ -1,0 +1,429 @@
+// Visual do Coletor de estrelas: o desenho e os sons. É uma biblioteca de
+// jogo (Finalidade="Jogo"): pode desenhar e tocar sons, e usa as Regras para
+// os dados das estrelas famosas. O Jogo chama Visual.desenhar_nave,
+// Visual.som_de_explosao...
+
+funcao cor(r: inteiro, g: inteiro, b: inteiro) -> inteiro {
+    escolha Graficos.criar_cor(r, g, b) {
+        caso Resultado::Ok(c) => {
+            retorne c;
+        }
+        caso Resultado::Erro(_) => {
+            retorne Graficos.COR_BRANCO;
+        }
+    }
+}
+
+// --- Sons -------------------------------------------------------------------
+
+// Três notas subindo: a partida vai começar.
+funcao som_de_inicio() {
+    Sons.tocar_tom(523, 90);
+    Util.aguarde(100);
+    Sons.tocar_tom(659, 90);
+    Util.aguarde(100);
+    Sons.tocar_tom(784, 160);
+}
+
+// "Plim": duas notas agudas juntas formam um acorde.
+funcao som_de_estrela() {
+    Sons.tocar_tom(1047, 90);
+    Sons.tocar_tom(1568, 140);
+}
+
+// Um "tlim" baixinho: chegou uma estrela famosa.
+funcao som_de_chegada_famosa() {
+    Sons.tocar_tom(1319, 120);
+}
+
+// Estrela famosa pega: quatro notas subindo bem rápido.
+funcao som_de_famosa() {
+    Sons.tocar_tom(784, 70);
+    Util.aguarde(60);
+    Sons.tocar_tom(988, 70);
+    Util.aguarde(60);
+    Sons.tocar_tom(1175, 70);
+    Util.aguarde(60);
+    Sons.tocar_tom(1568, 220);
+    Sons.tocar_tom(1047, 220);
+}
+
+// Explosão: uma rajada de chiado grave, um estalo agudo curto e vários tons
+// graves juntos, levemente desafinados entre si, que juntos soam como um
+// estrondo.
+funcao som_de_explosao() {
+    Sons.tocar_chiado(900, 25, 100);
+    Sons.tocar_tom(420, 60);
+    Sons.tocar_tom(180, 220);
+    Sons.tocar_tom(97, 500);
+    Sons.tocar_tom(73, 700);
+    Sons.tocar_tom(51, 900);
+    Sons.tocar_tom(43, 900);
+}
+
+// Três notas descendo e um acorde: o jogo acabou.
+funcao som_de_fim() {
+    Sons.tocar_tom(784, 110);
+    Util.aguarde(120);
+    Sons.tocar_tom(659, 110);
+    Util.aguarde(120);
+    Sons.tocar_tom(523, 600);
+    Sons.tocar_tom(392, 600);
+}
+
+// Tique dos últimos segundos.
+funcao som_de_tique() {
+    Sons.tocar_tom(880, 40);
+}
+
+// Motor: chiados de 260 ms que entram e saem devagar e se sobrepõem, então o
+// som fica contínuo. O motor ambiente é um "uuu" abafado e baixo; acelerando,
+// a turbina sopra um "shhh" por cima, mais agudo quanto mais rápido.
+funcao som_do_motor(rapidez: real, acelerando: logico) {
+    seja r: inteiro = Tipos.real_para_inteiro(rapidez * 10.0);
+    Sons.tocar_chiado(260, 5 + r / 3, 45);
+    se (acelerando) {
+        Sons.tocar_chiado(260, 55 + r / 2, 85);
+    }
+}
+
+// --- Nave -------------------------------------------------------------------
+// Cada peça é descrita com o bico para cima, pela distância (dx, dy) do centro
+// (cx, cy); seno e cosseno do ângulo giram a peça para onde a nave aponta.
+
+funcao peca_x(cx: real, seno: real, cosseno: real, dx: real, dy: real) -> inteiro {
+    retorne Tipos.real_para_inteiro(cx + dx * cosseno - dy * seno);
+}
+
+funcao peca_y(cy: real, seno: real, cosseno: real, dx: real, dy: real) -> inteiro {
+    retorne Tipos.real_para_inteiro(cy + dx * seno + dy * cosseno);
+}
+
+// Cada forma gira em torno do próprio centro: basta pôr o centro de cada peça
+// no lugar girado e girar todas pelo mesmo ângulo.
+funcao retangulo(cx: real, cy: real, seno: real, cosseno: real, dx: real, dy: real, largura: inteiro, altura: inteiro) {
+    Graficos.desenhar_retangulo(peca_x(cx, seno, cosseno, dx, dy) - largura / 2, peca_y(cy, seno, cosseno, dx, dy) - altura / 2, largura, altura, falso, verdadeiro);
+}
+
+funcao elipse(cx: real, cy: real, seno: real, cosseno: real, dx: real, dy: real, largura: inteiro, altura: inteiro) {
+    Graficos.desenhar_elipse(peca_x(cx, seno, cosseno, dx, dy) - largura / 2, peca_y(cy, seno, cosseno, dx, dy) - altura / 2, largura, altura, verdadeiro);
+}
+
+// Polígono de uma peça: os vértices (dx, dy) são girados aqui, então o
+// desenho do polígono não usa a rotação do Graficos.
+funcao poligono(cx: real, cy: real, seno: real, cosseno: real, dxs: vetor<real>, dys: vetor<real>) {
+    seja mutavel xs: vetor<inteiro> = [];
+    seja mutavel ys: vetor<inteiro> = [];
+    para (seja mutavel i = 0; i < tamanho(dxs); i += 1) {
+        adicionar(xs, peca_x(cx, seno, cosseno, dxs[i], dys[i]));
+        adicionar(ys, peca_y(cy, seno, cosseno, dxs[i], dys[i]));
+    }
+    Graficos.definir_rotacao(0);
+    escolha Graficos.desenhar_poligono(xs, ys, verdadeiro) {
+        caso Resultado::Ok(_) => {}
+        caso Resultado::Erro(_) => {}
+    }
+}
+
+// A nave com volume: asas com espessura, casco com degradê de cilindro e
+// filete de luz, cabine de vidro com reflexo, bocal do motor e luzes nas
+// pontas. A luz vem sempre do lado esquerdo da nave.
+funcao desenhar_nave(x: real, y: real, angulo: inteiro, motor: logico) {
+    seja a: real = Regras.radianos(angulo);
+    seja s: real = Matematica.seno(a);
+    seja c: real = Matematica.cosseno(a);
+    // Chama do motor, tremulando, atrás da nave.
+    se (motor) {
+        Graficos.definir_rotacao(angulo);
+        seja tremor: inteiro = (Util.tempo_decorrido() / 60) % 3;
+        Graficos.definir_cor(cor(255, 120, 20));
+        elipse(x, y, s, c, 0.0, 20.0 + Tipos.inteiro_para_real(tremor), 10, 14 + tremor * 3);
+        Graficos.definir_cor(cor(255, 210, 80));
+        elipse(x, y, s, c, 0.0, 19.0 + Tipos.inteiro_para_real(tremor), 5, 9 + tremor * 2);
+    }
+
+    // Asas: primeiro a borda de baixo, escura e um pouco deslocada (é a
+    // espessura da asa); depois a face de cima, clara.
+    Graficos.definir_cor(cor(40, 55, 120));
+    poligono(x, y, s, c, [0.0, 20.0, 15.0, 0.0, -15.0, -20.0], [-4.0, 16.0, 19.0, 15.0, 19.0, 16.0]);
+    Graficos.definir_cor(cor(95, 130, 220));
+    poligono(x, y, s, c, [0.0, 19.0, 14.0, 0.0, -14.0, -19.0], [-6.0, 13.0, 16.0, 12.0, 16.0, 13.0]);
+    // Metade esquerda da asa, de frente para a luz, mais clara.
+    Graficos.definir_cor(cor(140, 170, 245));
+    poligono(x, y, s, c, [0.0, 0.0, -14.0, -19.0], [-6.0, 12.0, 16.0, 13.0]);
+
+    // Bocal do motor.
+    Graficos.definir_rotacao(angulo);
+    Graficos.definir_gradiente(Graficos.GRADIENTE_DIREITA, cor(150, 150, 160), cor(50, 50, 60));
+    retangulo(x, y, s, c, 0.0, 16.0, 9, 5);
+
+    // Casco: degradê de claro (lado da luz) a escuro, como um cilindro.
+    Graficos.definir_gradiente(Graficos.GRADIENTE_DIREITA, cor(250, 252, 255), cor(130, 140, 165));
+    elipse(x, y, s, c, 0.0, -2.0, 16, 36);
+    // Filete de luz ao longo do casco.
+    Graficos.definir_cor(Graficos.COR_BRANCO);
+    Graficos.definir_opacidade(170);
+    elipse(x, y, s, c, -3.5, -1.0, 3, 22);
+    Graficos.definir_opacidade(255);
+
+    // Cabine: vidro escuro embaixo e claro em cima, com um reflexo.
+    Graficos.definir_gradiente(Graficos.GRADIENTE_ABAIXO, cor(150, 230, 255), cor(20, 70, 140));
+    elipse(x, y, s, c, 0.0, -8.0, 10, 12);
+    Graficos.definir_cor(Graficos.COR_BRANCO);
+    Graficos.definir_opacidade(210);
+    elipse(x, y, s, c, -2.0, -10.5, 3, 4);
+    Graficos.definir_opacidade(255);
+
+    // Luzes nas pontas das asas, com um brilho em volta.
+    para (seja mutavel lado = -1; lado <= 1; lado += 2) {
+        seja dx: real = 18.0 * Tipos.inteiro_para_real(lado);
+        Graficos.definir_cor(cor(255, 60, 60));
+        Graficos.definir_opacidade(70);
+        elipse(x, y, s, c, dx, 14.0, 9, 9);
+        Graficos.definir_opacidade(255);
+        elipse(x, y, s, c, dx, 14.0, 4, 4);
+    }
+    Graficos.definir_rotacao(0);
+}
+
+// --- Estrela ----------------------------------------------------------------
+
+// Uma estrela de cinco pontas com centro (cx, cy): os vértices alternam entre
+// a ponta (raio de fora) e o vão (raio de dentro), a cada 36 graus.
+funcao poligono_estrela(cx: inteiro, cy: inteiro, raio_fora: real, raio_dentro: real, giro: real) {
+    seja mutavel xs: vetor<inteiro> = [];
+    seja mutavel ys: vetor<inteiro> = [];
+    para (seja mutavel i = 0; i < 10; i += 1) {
+        seja mutavel raio: real = raio_fora;
+        se (i % 2 == 1) {
+            raio = raio_dentro;
+        }
+        // -90 graus põe a primeira ponta para cima.
+        seja angulo: real = (Tipos.inteiro_para_real(i * 36 - 90)) * Matematica.PI / 180.0 + giro;
+        adicionar(xs, cx + Tipos.real_para_inteiro(Matematica.cosseno(angulo) * raio));
+        adicionar(ys, cy + Tipos.real_para_inteiro(Matematica.seno(angulo) * raio));
+    }
+    escolha Graficos.desenhar_poligono(xs, ys, verdadeiro) {
+        caso Resultado::Ok(_) => {}
+        caso Resultado::Erro(_) => {}
+    }
+}
+
+// A estrela ocupa a caixa de 24x24 a partir de (x, y): brilho em volta,
+// estrela dourada girando devagar e pulsando, miolo claro e cintilações.
+funcao desenhar_estrela(x: inteiro, y: inteiro) {
+    seja cx: inteiro = x + 12;
+    seja cy: inteiro = y + 12;
+    seja tempo: real = Tipos.inteiro_para_real(Util.tempo_decorrido());
+    seja pulso: real = 1.0 + 0.12 * Matematica.seno(tempo / 180.0);
+    seja giro: real = tempo / 1500.0;
+    // Brilho: círculos bem transparentes, um dentro do outro; somados, ficam
+    // mais fortes no centro e somem para fora, como um degradê.
+    Graficos.definir_cor(cor(255, 210, 90));
+    Graficos.definir_opacidade(14);
+    para (seja mutavel r = 26; r >= 10; r -= 3) {
+        Graficos.desenhar_elipse(cx - r, cy - r, 2 * r, 2 * r, verdadeiro);
+    }
+    Graficos.definir_opacidade(255);
+    // Estrela dourada e, por cima, uma menor e mais clara.
+    Graficos.definir_cor(cor(255, 190, 30));
+    poligono_estrela(cx, cy, 14.0 * pulso, 6.0 * pulso, giro);
+    Graficos.definir_cor(cor(255, 240, 150));
+    poligono_estrela(cx, cy, 7.0 * pulso, 3.0 * pulso, giro);
+    // Cintilações: quatro pontinhos que acendem e apagam em volta.
+    Graficos.definir_cor(Graficos.COR_BRANCO);
+    para (seja mutavel k = 0; k < 4; k += 1) {
+        seja kr: real = Tipos.inteiro_para_real(k);
+        seja brilho: real = Matematica.seno(tempo / 250.0 + kr * 1.6);
+        se (brilho > 0.3) {
+            seja angulo: real = kr * Matematica.PI / 2.0 + Matematica.PI / 4.0 - giro;
+            seja px: inteiro = cx + Tipos.real_para_inteiro(Matematica.cosseno(angulo) * 19.0);
+            seja py: inteiro = cy + Tipos.real_para_inteiro(Matematica.seno(angulo) * 19.0);
+            seja t: inteiro = Tipos.real_para_inteiro(brilho * 4.0);
+            Graficos.desenhar_linha(px - t, py, px + t, py);
+            Graficos.desenhar_linha(px, py - t, px, py + t);
+        }
+    }
+}
+
+// --- Asteroides ---------------------------------------------------------------
+
+// Rochas com crateras: centro e raio de cada uma, no mesmo índice.
+funcao desenhar_asteroides(xs: vetor<real>, ys: vetor<real>, raios: vetor<inteiro>) {
+    para (seja mutavel i = 0; i < tamanho(xs); i += 1) {
+        seja r: inteiro = raios[i];
+        seja x: inteiro = Tipos.real_para_inteiro(xs[i]);
+        seja y: inteiro = Tipos.real_para_inteiro(ys[i]);
+        Graficos.definir_cor(cor(120, 110, 100));
+        Graficos.desenhar_elipse(x - r, y - r, 2 * r, 2 * r, verdadeiro);
+        // Crateras.
+        Graficos.definir_cor(cor(85, 78, 70));
+        Graficos.desenhar_elipse(x - r / 2, y - r / 2, r / 2, r / 2, verdadeiro);
+        Graficos.desenhar_elipse(x + r / 5, y + r / 6, r / 3, r / 3, verdadeiro);
+    }
+}
+
+// --- Efeitos ------------------------------------------------------------------
+
+// Uma bolha da bola de fogo: centro deslocado do ponto da explosão.
+funcao bolha(x: inteiro, y: inteiro, angulo: real, distancia: real, raio: inteiro) {
+    seja bx: inteiro = x + Tipos.real_para_inteiro(Matematica.cosseno(angulo) * distancia);
+    seja by: inteiro = y + Tipos.real_para_inteiro(Matematica.seno(angulo) * distancia);
+    Graficos.desenhar_elipse(bx - raio, by - raio, 2 * raio, 2 * raio, verdadeiro);
+}
+
+// Bola de fogo em (x, y) que começou em `comeco` (ms; -1: nenhuma): bolhas
+// vermelhas, laranja e amarelas, de tamanhos diferentes e pulsando, que
+// crescem e somem em 0,8 segundo, com fagulhas voando para fora.
+funcao desenhar_explosao(x: inteiro, y: inteiro, comeco: inteiro) {
+    se (comeco < 0) {
+        retorne;
+    }
+    seja t: inteiro = Util.tempo_decorrido() - comeco;
+    se (t >= 800) {
+        retorne;
+    }
+    seja tempo: real = Tipos.inteiro_para_real(t);
+    seja tamanho_fogo: real = 10.0 + tempo / 14.0;
+    Graficos.definir_opacidade(255 - t * 255 / 800);
+    // Três camadas, de fora para dentro; cada uma com oito bolhas.
+    seja cores_r: vetor<inteiro> = [190, 255, 255];
+    seja cores_g: vetor<inteiro> = [35, 120, 225];
+    seja cores_b: vetor<inteiro> = [15, 20, 90];
+    para (seja mutavel camada = 0; camada < 3; camada += 1) {
+        Graficos.definir_cor(cor(cores_r[camada], cores_g[camada], cores_b[camada]));
+        seja escala: real = 1.0 - Tipos.inteiro_para_real(camada) * 0.3;
+        para (seja mutavel k = 0; k < 8; k += 1) {
+            seja kr: real = Tipos.inteiro_para_real(k);
+            // Seno de valores "quebrados" dá tamanhos e posições irregulares.
+            seja pulso: real = 0.75 + 0.25 * Matematica.seno(kr * 1.7 + tempo / 60.0);
+            seja angulo: real = kr * Matematica.PI / 4.0 + Tipos.inteiro_para_real(camada) * 0.4;
+            seja raio: inteiro = Tipos.real_para_inteiro(tamanho_fogo * 0.6 * escala * pulso);
+            bolha(x, y, angulo, tamanho_fogo * 0.45 * escala, raio);
+        }
+    }
+    // Fagulhas: pontos que voam para fora e esfriam.
+    Graficos.definir_cor(cor(255, 210, 80));
+    para (seja mutavel k = 0; k < 14; k += 1) {
+        seja kr: real = Tipos.inteiro_para_real(k);
+        seja angulo: real = kr * 2.0 * Matematica.PI / 14.0 + Matematica.seno(kr * 3.1) * 0.3;
+        seja distancia: real = tamanho_fogo * (1.2 + 0.4 * Matematica.seno(kr * 2.3));
+        bolha(x, y, angulo, distancia, 2);
+    }
+    Graficos.definir_opacidade(255);
+}
+
+// Pó de estrela em (x, y), começado em `comeco` (ms; -1: nenhum): um clarão
+// rápido e trinta partículas douradas e brancas que se espalham, desaceleram,
+// encolhem e somem em 1 segundo. Direção, rapidez e tamanho de cada partícula
+// vêm de senos do seu número: parecem aleatórios, mas são sempre os mesmos a
+// cada quadro.
+funcao desenhar_poeira(x: inteiro, y: inteiro, comeco: inteiro) {
+    se (comeco < 0) {
+        retorne;
+    }
+    seja t: inteiro = Util.tempo_decorrido() - comeco;
+    se (t >= 1000) {
+        retorne;
+    }
+    seja tempo: real = Tipos.inteiro_para_real(t) / 1000.0;
+    // Clarão: camadas transparentes, mais fortes no centro, que crescem e
+    // somem nos primeiros 0,25 s.
+    se (t < 250) {
+        seja r: inteiro = 10 + t / 8;
+        Graficos.definir_cor(cor(255, 245, 200));
+        Graficos.definir_opacidade(50 - t * 50 / 250);
+        para (seja mutavel camada = 0; camada < 4; camada += 1) {
+            seja rc: inteiro = r - camada * r / 5;
+            Graficos.desenhar_elipse(x - rc, y - rc, 2 * rc, 2 * rc, verdadeiro);
+        }
+    }
+    // Partículas: andam rápido no começo e freiam (1 - (1 - t)²).
+    seja avanco: real = 1.0 - (1.0 - tempo) * (1.0 - tempo);
+    Graficos.definir_opacidade(255 - t * 255 / 1000);
+    para (seja mutavel k = 0; k < 30; k += 1) {
+        seja kr: real = Tipos.inteiro_para_real(k);
+        seja angulo: real = kr * 2.0 * Matematica.PI / 30.0 + Matematica.seno(kr * 7.3) * 0.5;
+        seja alcance: real = 25.0 + 30.0 * (0.5 + 0.5 * Matematica.seno(kr * 3.7));
+        seja px: inteiro = x + Tipos.real_para_inteiro(Matematica.cosseno(angulo) * alcance * avanco);
+        // Um pouco de queda, como poeira.
+        seja py: inteiro = y + Tipos.real_para_inteiro(Matematica.seno(angulo) * alcance * avanco + 18.0 * tempo * tempo);
+        seja tamanho_ponto: inteiro = Matematica.maior_inteiro(1, Tipos.real_para_inteiro((2.5 + 1.5 * Matematica.seno(kr * 5.1)) * (1.0 - tempo)));
+        se (k % 3 == 0) {
+            Graficos.definir_cor(Graficos.COR_BRANCO);
+        } senao {
+            Graficos.definir_cor(cor(255, 200 + k % 5 * 10, 60));
+        }
+        Graficos.desenhar_elipse(px - tamanho_ponto, py - tamanho_ponto, 2 * tamanho_ponto, 2 * tamanho_ponto, verdadeiro);
+    }
+    Graficos.definir_opacidade(255);
+}
+
+// A estrela famosa `indice` (-1: nenhuma) em (x, y), que some em `ate` (ms):
+// uma esfera com brilho em degradê na cor dela, o nome em cima e os pontos
+// embaixo. Pisca no último segundo e meio antes de sumir.
+funcao desenhar_famosa(indice: inteiro, x: inteiro, y: inteiro, ate: inteiro) {
+    se (indice < 0) {
+        retorne;
+    }
+    seja agora: inteiro = Util.tempo_decorrido();
+    se (ate - agora < 1500 && (agora / 150) % 2 == 0) {
+        retorne;
+    }
+    seja r0: inteiro = Regras.vermelho_da_famosa(indice);
+    seja g0: inteiro = Regras.verde_da_famosa(indice);
+    seja b0: inteiro = Regras.azul_da_famosa(indice);
+    seja pulso: real = 1.0 + 0.08 * Matematica.seno(Tipos.inteiro_para_real(agora) / 200.0);
+    seja raio: inteiro = Tipos.real_para_inteiro(Tipos.inteiro_para_real(Regras.raio_da_famosa(indice)) * pulso);
+    // Brilho em volta: círculos transparentes somados.
+    Graficos.definir_cor(cor(r0, g0, b0));
+    Graficos.definir_opacidade(16);
+    para (seja mutavel r = raio * 2 + 8; r > raio; r -= 3) {
+        Graficos.desenhar_elipse(x - r, y - r, 2 * r, 2 * r, verdadeiro);
+    }
+    Graficos.definir_opacidade(255);
+    // Esfera: a cor da estrela e um miolo quase branco, deslocado para a luz.
+    Graficos.desenhar_elipse(x - raio, y - raio, 2 * raio, 2 * raio, verdadeiro);
+    Graficos.definir_cor(cor((r0 + 255 * 2) / 3, (g0 + 255 * 2) / 3, (b0 + 255 * 2) / 3));
+    Graficos.desenhar_elipse(x - raio * 2 / 3, y - raio * 2 / 3, raio, raio, verdadeiro);
+    // Nome e pontos.
+    Graficos.definir_tamanho_texto(15.0);
+    seja texto: cadeia = Regras.nome_da_famosa(indice);
+    Graficos.definir_cor(Graficos.COR_BRANCO);
+    Graficos.desenhar_texto(x - Graficos.largura_texto(texto) / 2, y - raio * 2 - 10, texto);
+    seja valor: cadeia = Tipos.inteiro_para_cadeia(Regras.pontos_da_famosa(indice)) + " pontos";
+    Graficos.definir_cor(cor(r0, g0, b0));
+    Graficos.desenhar_texto(x - Graficos.largura_texto(valor) / 2, y + raio * 2 + 22, valor);
+}
+
+// Aviso ("+10 Betelgeuse") que começou em `comeco` (ms; -1: nenhum): sobe e
+// some em 1,2 segundo.
+funcao desenhar_aviso(texto: cadeia, x: inteiro, y: inteiro, comeco: inteiro) {
+    se (comeco < 0) {
+        retorne;
+    }
+    seja t: inteiro = Util.tempo_decorrido() - comeco;
+    se (t >= 1200) {
+        retorne;
+    }
+    Graficos.definir_tamanho_texto(20.0);
+    Graficos.definir_cor(cor(255, 230, 120));
+    Graficos.definir_opacidade(255 - t * 255 / 1200);
+    Graficos.desenhar_texto(x - Graficos.largura_texto(texto) / 2, y - 20 - t / 25, texto);
+    Graficos.definir_opacidade(255);
+}
+
+// Placar no alto e, no fim, o resultado.
+funcao desenhar_placar(pontos: inteiro, vidas: inteiro, segundos: inteiro, acabou: logico) {
+    Graficos.definir_cor(Graficos.COR_BRANCO);
+    Graficos.definir_tamanho_texto(18.0);
+    Graficos.desenhar_texto(10, 24, "Pontos: " + Tipos.inteiro_para_cadeia(pontos));
+    Graficos.desenhar_texto(270, 24, "Vidas: " + Tipos.inteiro_para_cadeia(vidas));
+    Graficos.desenhar_texto(500, 24, "Tempo: " + Tipos.inteiro_para_cadeia(segundos));
+    se (acabou) {
+        Graficos.definir_tamanho_texto(32.0);
+        Graficos.desenhar_texto(170, 230, "Fim! " + Tipos.inteiro_para_cadeia(pontos) + " pontos");
+        Graficos.definir_tamanho_texto(18.0);
+        Graficos.desenhar_texto(200, 270, "ENTER para jogar de novo");
+    }
+}

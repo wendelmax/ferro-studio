@@ -27,6 +27,8 @@ pub mod grafico;
 pub mod ico;
 #[cfg(feature = "janelas")]
 pub mod janela;
+#[cfg(feature = "janelas")]
+pub mod jogo;
 pub mod msi;
 #[cfg(feature = "janelas")]
 pub mod programa;
@@ -132,11 +134,12 @@ impl Package {
         }
     }
 
-    /// O app tem janelas quando o primeiro arquivo é o `.projeto` do projeto.
+    /// O app tem janelas quando começa por um manifesto `.projeto` ou `.programa`.
     pub fn is_window_app(&self) -> bool {
-        self.files
-            .first()
-            .is_some_and(|(path, _)| path.to_ascii_lowercase().ends_with(".projeto"))
+        self.files.first().is_some_and(|(path, _)| {
+            let path = path.to_ascii_lowercase();
+            path.ends_with(".projeto") || path.ends_with(".programa")
+        })
     }
 
     /// O primeiro arquivo é o manifesto de um programa multi-projeto.

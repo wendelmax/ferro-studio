@@ -1,0 +1,221 @@
+//! Jogos em `.programa`: o modelo, o exemplo Coletor de estrelas e as regras
+//! que separam a lógica do desenho.
+
+use std::fs;
+use std::path::Path;
+
+use ferro_service::{prepare_programa, programa_root_of};
+use ferro_tela::project::Template;
+use tempfile::TempDir;
+
+fn write_template(root: &Path, template: &Template) {
+    for folder in &template.directories {
+        fs::create_dir_all(root.join(folder)).unwrap();
+    }
+    for file in &template.files {
+        fs::write(root.join(&file.path), &file.content).unwrap();
+    }
+    for asset in &template.assets {
+        fs::write(root.join(&asset.path), asset.content).unwrap();
+    }
+}
+
+fn fixture(files: &[(&str, &str)]) -> TempDir {
+    let root = TempDir::new().unwrap();
+    for (path, content) in files {
+        let file = root.path().join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, content).unwrap();
+    }
+    root
+}
+
+fn codes(root: &Path) -> Vec<String> {
+    match prepare_programa(root, None) {
+        Ok(_) => Vec::new(),
+        Err(diagnostics) => diagnostics.into_iter().map(|d| d.code).collect(),
+    }
+}
+
+#[test]
+fn modelo_de_jogo_liga_regras_e_sprites_e_compila() {
+    let root = TempDir::new().unwrap();
+    write_template(
+        root.path(),
+        &ferro_tela::project::game_template("Meu Jogo").unwrap(),
+    );
+    let prepared = prepare_programa(root.path(), None).unwrap().unwrap();
+    assert_eq!(
+        prepared.game_window(),
+        Some(("Meu Jogo".to_owned(), 800, 600))
+    );
+    let module = ferro_bytecode::compile_ferro(&prepared.analyzed.program).unwrap();
+    // As constantes de recurso apontam para os arquivos da biblioteca Sprites,
+    // a partir da raiz do programa.
+    let paths: Vec<&str> = module.resources.iter().map(|r| r.path.as_str()).collect();
+    assert!(
+        paths.contains(&"Sprites/recursos/sprites/nave_azul.png"),
+        "{paths:?}"
+    );
+    let entry = root.path().join("Jogo/principal.fer");
+    assert!(prepared.runs_initial(&entry));
+    // Um arquivo de biblioteca também roda o jogo de partida.
+    assert!(prepared.runs_initial(&root.path().join("Regras/regras.fer")));
+}
+
+#[test]
+fn o_texto_do_editor_entra_no_lugar_do_arquivo_salvo() {
+    let root = TempDir::new().unwrap();
+    write_template(
+        root.path(),
+        &ferro_tela::project::game_template("Meu Jogo").unwrap(),
+    );
+    let rules = root.path().join("Regras/regras.fer");
+    // Ainda não salvo: um erro de digitação aparece no arquivo certo.
+    let broken = "funcao mover(posicao: real) -> real {\n    retorne posicao +;\n}\n";
+    let diagnostics = match prepare_programa(root.path(), Some((&rules, broken))) {
+        Err(diagnostics) => diagnostics,
+        Ok(_) => panic!("o texto do editor deveria falhar"),
+    };
+    assert!(
+        diagnostics
+            .iter()
+            .any(|d| d.file.as_deref() == Some("Regras/regras.fer")),
+        "{diagnostics:?}"
+    );
+    // Um `.fer` solto na pasta, fora dos projetos, roda sozinho.
+    let loose = root.path().join("rascunho.fer");
+    fs::write(&loose, "funcao inicio() {}\n").unwrap();
+    assert!(
+        prepare_programa(root.path(), Some((&loose, "funcao inicio() {}\n")))
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[test]
+fn acha_o_programa_nas_pastas_de_cima() {
+    let root = TempDir::new().unwrap();
+    write_template(
+        root.path(),
+        &ferro_tela::project::game_template("Meu Jogo").unwrap(),
+    );
+    let found = programa_root_of(&root.path().join("Sprites/recursos/sprites")).unwrap();
+    assert_eq!(found, root.path());
+    let alone = TempDir::new().unwrap();
+    assert!(programa_root_of(alone.path()).is_none());
+}
+
+#[test]
+fn coletor_de_estrelas_e_um_programa_com_jogo_regras_e_visual() {
+    let root = TempDir::new().unwrap();
+    write_template(
+        root.path(),
+        &ferro_tela::project::example_template("coletor-de-estrelas", "Coletor").unwrap(),
+    );
+    let prepared = prepare_programa(root.path(), None).unwrap().unwrap();
+    assert_eq!(
+        prepared.game_window(),
+        Some(("Coletor de estrelas".to_owned(), 640, 480))
+    );
+    let keys: Vec<&str> = prepared.programa.order.iter().map(String::as_str).collect();
+    for key in ["Jogo", "Regras", "Visual"] {
+        assert!(keys.contains(&key), "{keys:?}");
+    }
+    ferro_bytecode::compile_ferro(&prepared.analyzed.program).unwrap();
+}
+
+const PROGRAMA: &str = r#"<Programa Nome="A" Formato="1" ProjetoInicial="Jogo"><Projeto Nome="Jogo" Caminho="Jogo/jogo.projeto" /><Projeto Nome="Regras" Caminho="Regras/regras.projeto" /><Projeto Nome="Visual" Caminho="Visual/visual.projeto" /></Programa>"#;
+const JOGO: &str = r#"<Projeto Nome="Jogo" Tipo="Jogo" Entrada="principal.fer"><Referencia Projeto="Regras" /><Referencia Projeto="Visual" /><Janela Titulo="J" Largura="320" Altura="200" Fps="60" /></Projeto>"#;
+
+#[test]
+fn biblioteca_de_logica_nao_desenha() {
+    let root = fixture(&[
+        ("a.programa", PROGRAMA),
+        ("Jogo/jogo.projeto", JOGO),
+        (
+            "Jogo/principal.fer",
+            "funcao inicio() { Visual.tela(Regras.dobro(2)); }",
+        ),
+        (
+            "Regras/regras.projeto",
+            r#"<Projeto Nome="Regras" Tipo="Biblioteca" Finalidade="Logica" />"#,
+        ),
+        (
+            "Regras/regras.fer",
+            "// Graficos só no comentário não conta.\nfuncao dobro(n: inteiro) -> inteiro { retorne n * 2; }",
+        ),
+        (
+            "Visual/visual.projeto",
+            r#"<Projeto Nome="Visual" Tipo="Biblioteca" Finalidade="Jogo"><Referencia Projeto="Regras" /></Projeto>"#,
+        ),
+        (
+            "Visual/visual.fer",
+            "funcao tela(n: inteiro) { Graficos.limpar(); Graficos.renderizar(); }",
+        ),
+    ]);
+    // A biblioteca de jogo desenha à vontade; a de lógica fica pura.
+    assert!(codes(root.path()).is_empty(), "{:?}", codes(root.path()));
+
+    fs::write(
+        root.path().join("Regras/regras.fer"),
+        "funcao dobro(n: inteiro) -> inteiro { Graficos.limpar(); retorne n * 2; }",
+    )
+    .unwrap();
+    assert!(
+        codes(root.path()).contains(&"programa.logic-multimedia".to_owned()),
+        "{:?}",
+        codes(root.path())
+    );
+}
+
+#[test]
+fn logica_nao_depende_da_biblioteca_de_jogo() {
+    let root = fixture(&[
+        ("a.programa", PROGRAMA),
+        ("Jogo/jogo.projeto", JOGO),
+        ("Jogo/principal.fer", "funcao inicio() {}"),
+        (
+            "Regras/regras.projeto",
+            r#"<Projeto Nome="Regras" Tipo="Biblioteca" Finalidade="Logica"><Referencia Projeto="Visual" /></Projeto>"#,
+        ),
+        ("Regras/regras.fer", "funcao um() -> inteiro { retorne 1; }"),
+        (
+            "Visual/visual.projeto",
+            r#"<Projeto Nome="Visual" Tipo="Biblioteca" Finalidade="Jogo" />"#,
+        ),
+        ("Visual/visual.fer", "funcao nada() {}"),
+    ]);
+    assert!(
+        codes(root.path()).contains(&"programa.library-reference".to_owned()),
+        "{:?}",
+        codes(root.path())
+    );
+}
+
+#[test]
+fn resultado_em_varias_funcoes_da_mesma_biblioteca_nao_e_duplicado() {
+    let root = fixture(&[
+        ("a.programa", PROGRAMA),
+        ("Jogo/jogo.projeto", JOGO),
+        (
+            "Jogo/principal.fer",
+            "funcao inicio() { escreva(Visual.cor(1) + Visual.outra(2)); }",
+        ),
+        (
+            "Regras/regras.projeto",
+            r#"<Projeto Nome="Regras" Tipo="Biblioteca" Finalidade="Logica" />"#,
+        ),
+        ("Regras/regras.fer", "funcao um() -> inteiro { retorne 1; }"),
+        (
+            "Visual/visual.projeto",
+            r#"<Projeto Nome="Visual" Tipo="Biblioteca" Finalidade="Jogo" />"#,
+        ),
+        (
+            "Visual/visual.fer",
+            "funcao cor(n: inteiro) -> inteiro {\n    escolha Util.sorteia(n, n) {\n        caso Resultado::Ok(v) => {\n            retorne v;\n        }\n        caso Resultado::Erro(_) => {\n            retorne 0;\n        }\n    }\n}\n\
+             funcao outra(n: inteiro) -> inteiro {\n    escolha Util.sorteia(n, n) {\n        caso Resultado::Ok(v) => {\n            retorne v;\n        }\n        caso Resultado::Erro(_) => {\n            retorne 0;\n        }\n    }\n}\n",
+        ),
+    ]);
+    assert!(codes(root.path()).is_empty(), "{:?}", codes(root.path()));
+}

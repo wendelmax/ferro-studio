@@ -30,6 +30,7 @@ janelas = [
     "dep:ab_glyph",
     "dep:rodio",
     "dep:tempfile",
+    "dep:macroquad",
 ]
 
 [dependencies]
@@ -60,6 +61,10 @@ ab_glyph = { version = "0.2", optional = true }
 # Sons: o mesmo motor da IDE.
 rodio = { version = "0.23", default-features = false, features = ["playback", "symphonia-mp3", "symphonia-wav", "symphonia-pcm"], optional = true }
 tempfile = { version = "3", optional = true }
+
+# Janela dos jogos (Graficos, Teclado, Mouse): desenho, entrada e janela pelo
+# Macroquad, o mesmo motor da exportação Rust de jogos (ADR 0022).
+macroquad = { version = "0.4", default-features = false, optional = true }
 
 [dev-dependencies]
 # Janelas sem tela nos testes (CI): o cenário de paridade roda pela ponte Slint.

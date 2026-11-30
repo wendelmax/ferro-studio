@@ -337,7 +337,9 @@ pub(super) fn render_statements(
                         mappings,
                         value,
                         program,
-                        matches!(value.ty, Type::Record(_) | Type::Enum(_)),
+                        // Cadeia também: `retorne nomes[i]` não pode mover o
+                        // texto para fora do vetor.
+                        matches!(value.ty, Type::Record(_) | Type::Enum(_) | Type::String),
                         ferro,
                     );
                 }

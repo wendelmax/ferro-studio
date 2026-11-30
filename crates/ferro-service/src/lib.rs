@@ -16,6 +16,7 @@ mod markup;
 mod outline;
 mod position;
 pub mod programa;
+pub mod programa_run;
 mod rename;
 mod run;
 mod screen_bindings;
@@ -58,6 +59,10 @@ pub use ferro_vm::{FileFilter, Host, Sound, graphics};
 pub use markup::{CodeBehind, MarkupKind, format_markup, inspect_markup, inspect_markup_with_code};
 pub use outline::{SymbolInfo, SymbolKind};
 pub use position::{LineIndex, Position};
+pub use programa_run::{
+    PreparedPrograma, export_programa_game, prepare_programa, programa_root_of,
+    start_prepared_programa,
+};
 pub use rename::{
     RenameEdit, RenameTarget, SymbolLocation, rename_symbol_ferro_rs, rename_target_ferro_rs,
     resolve_symbol_ferro_rs,

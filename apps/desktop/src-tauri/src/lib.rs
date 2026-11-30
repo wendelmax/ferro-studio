@@ -829,6 +829,35 @@ fn debug_ferro_rs(
         id,
     });
     let host_observer = Arc::clone(&observer);
+    // Num `.programa`, roda o projeto de partida com as bibliotecas ligadas;
+    // a raiz do programa é a base de `Arquivos.*` e dos recursos.
+    let file = path.as_deref().map(std::path::Path::new);
+    if let Some(file) = file
+        && let Some(root) = file.parent().and_then(ferro_service::programa_root_of)
+        && let Some(prepared) = ferro_service::prepare_programa(&root, Some((file, &source)))?
+        && prepared.runs_initial(file)
+    {
+        let options = RunOptions {
+            pause_on_start: pause_on_start.unwrap_or(true),
+            ..RunOptions::default()
+        };
+        let handle = ferro_service::start_prepared_programa(
+            &prepared,
+            &breakpoints,
+            options,
+            observer,
+            move |interrupt| {
+                Box::new(graphics::DesktopHost::new(
+                    app,
+                    id,
+                    host_observer,
+                    interrupt,
+                ))
+            },
+        )?;
+        *current = Some((id, handle));
+        return Ok(id);
+    }
     // `Arquivos.*` e ativos multimídia ficam confinados à pasta do programa;
     // num projeto de jogo, à pasta do projeto (onde fica `recursos/`), com a
     // janela do `<Janela>` do manifesto.
@@ -1119,10 +1148,12 @@ pub fn run_app() {
             workspace::workspace_write_file,
             workspace::workspace_create_file,
             workspace::workspace_restore,
+            workspace::workspace_close,
             workspace::workspace_rename_file,
             workspace::workspace_delete_file,
             workspace::workspace_export,
             workspace::export_cargo_project,
+            workspace::export_game_cargo,
             executables::executable_targets,
             executables::build_executable,
             executables::release_program,

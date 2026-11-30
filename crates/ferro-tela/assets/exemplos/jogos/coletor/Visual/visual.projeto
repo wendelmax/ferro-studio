@@ -1,0 +1,3 @@
+<Projeto Nome="Visual" Tipo="Biblioteca" Finalidade="Jogo" Versao="0.1.0" Formato="1">
+    <Referencia Projeto="Regras" />
+</Projeto>

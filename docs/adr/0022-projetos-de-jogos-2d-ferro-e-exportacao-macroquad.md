@@ -267,7 +267,17 @@ Slint e Macroquad.
   `recursos/` sprites e sons feitos para o Ferro Studio
   (`scripts/gerar_biblioteca.py`, em `ferro_tela::biblioteca`); o exemplo
   Quebra-tijolos leva os itens da biblioteca que usa, e o tópico *Jogos 2D*
-  da ajuda explica o projeto de jogo.
+  da ajuda explica o projeto de jogo. A janela dos jogos no executor é do
+  Macroquad (o mesmo motor da exportação), com antisserrilhado.
+  *Jogos em `.programa`:* o modelo *Jogo 2D* cria um `.programa` com o
+  projeto Jogo (partida, `<Janela>`), a biblioteca Regras
+  (`Finalidade="Logica"`, sem `Graficos`/`Teclado`/`Mouse`/`Sons`) e a
+  biblioteca Sprites (`Finalidade="Recursos"`). Uma terceira finalidade,
+  `Jogo`, guarda componentes que desenham e leem a entrada sobre as regras e
+  os recursos; a lógica não pode referenciá-la. A IDE executa e depura o
+  projeto de partida com as bibliotecas ligadas, o executor e o Gerar
+  executável aceitam o `.programa`, e `ferro valida` confere o programa
+  inteiro. O Coletor de Estrelas é um programa com Jogo, Regras e Visual.
 - **Fase 2 (IDE para jogos):** reconhecimento de `recursos/` no Explorador com
   prévia de sprites e sons, botão *Avançar 1 quadro (Step Frame)*, medidor de
   FPS e histórico circular de quadros no depurador.
@@ -275,6 +285,18 @@ Slint e Macroquad.
   `Cargo.toml` (`macroquad`) + `src/main.rs` + cópia da pasta `recursos/`, com
   testes de paridade entre VM e binário Macroquad para formas, texto, entrada e
   áudio.
+  *Estado:* implementada. `ferro exportar-cargo <pasta do .programa>` e o
+  Exportar da IDE geram um projeto Rust com `macroquad` (áudio incluído) e
+  `fontdue`: o programa ligado (jogo de partida e bibliotecas) vira um único
+  `main.rs`, com as fontes da VM e os recursos das bibliotecas copiados nos
+  mesmos caminhos. Um `.fer` avulso que usa `Graficos` também vira jogo. O
+  runtime gerado repete a arquitetura do executor: o programa traduzido roda
+  numa thread e entrega cada quadro ao laço do Macroquad, com os mesmos
+  cálculos da VM (centro da rotação, opacidade, medida do texto). Funções ainda
+  fora da exportação (GIF, transformar ou salvar imagem, fontes carregadas,
+  posição da música) dão erro claro com o nome da função. Os testes de
+  paridade comparam o código gerado; a comparação de pixels entre VM e
+  binário fica para depois.
 - **Fase 4 (exportação Web e catálogo):** opção de gerar pacote Web
   (`wasm32-unknown-unknown` + HTML mínimo para Macroquad) e modelos iniciais de
   jogos 2D na janela *Novo projeto*.

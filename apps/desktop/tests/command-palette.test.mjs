@@ -23,6 +23,7 @@ test("builds palette capabilities from the active tab and current execution stat
   assert.deepEqual(context, {
     language: "rust", cargoProject: true, cargoAvailable: true, canRunAsRust: false,
     runActive: true, paused: true, ferroRunPending: false, screen: false,
+    workspaceKind: null,
   });
 });
 
@@ -38,6 +39,7 @@ test("empty palette context does not advertise a language or Cargo project", () 
   }), {
     language: null, cargoProject: false, cargoAvailable: true, canRunAsRust: false,
     runActive: false, paused: false, ferroRunPending: false, screen: false,
+    workspaceKind: null,
   });
 });
 

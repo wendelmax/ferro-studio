@@ -1,0 +1,136 @@
+// Meu jogo: pegue as moedas com a nave.
+// Este projeto só lê o teclado e desenha. As regras (movimento, colisão,
+// pontos) ficam no projeto Regras; as imagens e os sons, no projeto Sprites,
+// e chegam aqui como constantes: Sprites.nave, Sprites.moeda.
+// A janela (título e tamanho) vem do <Janela> do jogo.projeto.
+// Setas movem a nave; ESC sai.
+
+registro Jogo {
+    x: real,
+    y: real,
+    moeda_x: real,
+    moeda_y: real,
+    tempo_moeda: real,
+    pontos: inteiro,
+    img_nave: inteiro,
+    img_moeda: inteiro,
+    som_moeda: inteiro
+}
+
+funcao sortear(minimo: inteiro, maximo: inteiro) -> real {
+    escolha Util.sorteia(minimo, maximo) {
+        caso Resultado::Ok(n) => {
+            retorne Tipos.inteiro_para_real(n);
+        }
+        caso Resultado::Erro(_) => {
+            retorne Tipos.inteiro_para_real(minimo);
+        }
+    }
+}
+
+funcao iniciar() -> Jogo {
+    seja mutavel jogo: Jogo = Jogo {
+        x: 368.0,
+        y: 268.0,
+        moeda_x: sortear(0, Graficos.largura_janela() - 32),
+        moeda_y: sortear(0, Graficos.altura_janela() - 32),
+        tempo_moeda: 0.0,
+        pontos: 0,
+        img_nave: -1,
+        img_moeda: -1,
+        som_moeda: -1
+    };
+    escolha Graficos.carregar_imagem(Sprites.nave) {
+        caso Resultado::Ok(id) => {
+            jogo.img_nave = id;
+        }
+        caso Resultado::Erro(_) => {}
+    }
+    escolha Graficos.carregar_imagem(Sprites.moeda) {
+        caso Resultado::Ok(id) => {
+            jogo.img_moeda = id;
+        }
+        caso Resultado::Erro(_) => {}
+    }
+    escolha Sons.carregar_som(Sprites.som_moeda) {
+        caso Resultado::Ok(id) => {
+            jogo.som_moeda = id;
+        }
+        caso Resultado::Erro(_) => {}
+    }
+    retorne jogo;
+}
+
+funcao atualizar(jogo: Jogo, dt: real) -> Jogo {
+    seja mutavel novo: Jogo = jogo;
+    seja velocidade: real = 260.0;
+    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ESQUERDA)) {
+        novo.x = Regras.mover(novo.x, -velocidade, dt);
+    }
+    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_DIREITA)) {
+        novo.x = Regras.mover(novo.x, velocidade, dt);
+    }
+    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ACIMA)) {
+        novo.y = Regras.mover(novo.y, -velocidade, dt);
+    }
+    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ABAIXO)) {
+        novo.y = Regras.mover(novo.y, velocidade, dt);
+    }
+    novo.x = Regras.limitar(novo.x, 0.0, Tipos.inteiro_para_real(Graficos.largura_janela() - 64));
+    novo.y = Regras.limitar(novo.y, 0.0, Tipos.inteiro_para_real(Graficos.altura_janela() - 64));
+    novo.tempo_moeda = novo.tempo_moeda + dt;
+    se (Regras.colide(novo.x, novo.y, 64.0, 64.0, novo.moeda_x, novo.moeda_y, 32.0, 32.0)) {
+        novo.pontos = novo.pontos + Regras.pontos_da_moeda(novo.tempo_moeda);
+        novo.moeda_x = sortear(0, Graficos.largura_janela() - 32);
+        novo.moeda_y = sortear(0, Graficos.altura_janela() - 32);
+        novo.tempo_moeda = 0.0;
+        se (novo.som_moeda >= 0) {
+            escolha Sons.reproduzir_som(novo.som_moeda, falso) {
+                caso Resultado::Ok(_) => {}
+                caso Resultado::Erro(_) => {}
+            }
+        }
+    }
+    retorne novo;
+}
+
+funcao desenhar(jogo: Jogo) {
+    Graficos.definir_cor(Graficos.COR_PRETO);
+    Graficos.limpar();
+    seja moeda_x: inteiro = Tipos.real_para_inteiro(jogo.moeda_x);
+    seja moeda_y: inteiro = Tipos.real_para_inteiro(jogo.moeda_y);
+    se (jogo.img_moeda >= 0) {
+        Graficos.desenhar_imagem(moeda_x, moeda_y, jogo.img_moeda);
+    } senao {
+        Graficos.definir_cor(Graficos.COR_AMARELO);
+        Graficos.desenhar_elipse(moeda_x, moeda_y, 32, 32, verdadeiro);
+    }
+    seja nave_x: inteiro = Tipos.real_para_inteiro(jogo.x);
+    seja nave_y: inteiro = Tipos.real_para_inteiro(jogo.y);
+    se (jogo.img_nave >= 0) {
+        Graficos.desenhar_imagem(nave_x, nave_y, jogo.img_nave);
+    } senao {
+        Graficos.definir_cor(Graficos.COR_AZUL);
+        Graficos.desenhar_retangulo(nave_x, nave_y, 64, 64, verdadeiro, verdadeiro);
+    }
+    Graficos.definir_cor(Graficos.COR_BRANCO);
+    Graficos.desenhar_texto(16, 24, "Pontos: " + Tipos.inteiro_para_cadeia(jogo.pontos));
+    Graficos.renderizar();
+}
+
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    seja mutavel jogo: Jogo = iniciar();
+    seja mutavel antes: inteiro = Util.tempo_decorrido();
+    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+        seja agora: inteiro = Util.tempo_decorrido();
+        // O tempo do quadro é limitado a 0,05 s: pausar no depurador não faz o
+        // jogo dar um salto.
+        seja dt: real = Matematica.menor_numero(0.05, Tipos.inteiro_para_real(agora - antes) / 1000.0);
+        antes = agora;
+        jogo = atualizar(jogo, dt);
+        desenhar(jogo);
+        Util.aguarde(16);
+    }
+    Graficos.encerrar_modo_grafico();
+}

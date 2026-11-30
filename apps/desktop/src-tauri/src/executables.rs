@@ -266,6 +266,22 @@ pub(crate) fn app_source(
 ) -> Result<AppSource, String> {
     if let Some(id) = &location.workspace_id {
         let root = session.root(id)?;
+        // Um `.programa` vira app inteiro: todos os projetos, com o jogo de
+        // partida e as bibliotecas.
+        if let Some(programa_root) = ferro_service::programa_root_of(&root) {
+            let programa = ferro_executor::janela::check_programa(&programa_root)?;
+            let icon = programa
+                .icon
+                .as_deref()
+                .and_then(|icon| fs::read(icon).ok());
+            return Ok(AppSource {
+                package: ferro_executor::janela::programa_package(&programa_root)?,
+                stem: executable_stem(&programa.name),
+                window: true,
+                title: programa.name,
+                icon,
+            });
+        }
         let has_manifest = fs::read_dir(&root).is_ok_and(|entries| {
             entries.flatten().any(|entry| {
                 entry

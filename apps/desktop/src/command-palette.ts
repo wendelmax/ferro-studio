@@ -92,6 +92,8 @@ export interface PaletteContext {
   ferroRunPending: boolean;
   /** A aba ativa é uma tela: executa e exporta, mas não depura. */
   screen?: boolean;
+  /** Tipo da única raiz de trabalho aberta, se houver. */
+  workspaceKind?: "folder" | "project" | null;
 }
 
 export type PaletteLanguage = Exclude<SourceLanguage, null>;
@@ -104,6 +106,7 @@ export interface PaletteContextDependencies {
   paused: boolean;
   ferroRunPending: boolean;
   screen?: boolean;
+  workspaceKind?: "folder" | "project" | null;
   canRunAsRust: (language: PaletteLanguage, rustcAvailable: boolean | null) => boolean;
 }
 
@@ -119,12 +122,16 @@ export function createPaletteContext(dependencies: PaletteContextDependencies): 
     paused: dependencies.paused,
     ferroRunPending: dependencies.ferroRunPending,
     screen: dependencies.screen === true,
+    workspaceKind: dependencies.workspaceKind ?? null,
   };
 }
 
 export function isPaletteCommandAvailable(command: string, context: PaletteContext): boolean {
   if (command === "Paleta de comandos") return false;
   if (command === "Sobre (fora do editor); ir à declaração (no editor)") return false;
+  if (command === "Fechar pasta") return context.workspaceKind === "folder";
+  if (command === "Fechar projeto") return context.workspaceKind === "project";
+  if (command === "Fechar workspace" || command === "Fechar solução") return context.workspaceKind !== null && context.workspaceKind !== undefined;
   const hasTab = context.language !== null;
   if (TAB_COMMANDS.has(command) && !hasTab) return false;
   const idle = !context.runActive && !context.ferroRunPending;

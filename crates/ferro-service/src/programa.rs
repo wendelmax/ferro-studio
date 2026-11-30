@@ -325,6 +325,7 @@ impl Loader {
         self.check_references(&projects, &keys);
         let sources = self.collect_sources(&root, &projects, &order);
         self.check_missing_references(&projects, &sources);
+        self.check_pure_logic(&projects, &sources);
 
         if self.has_errors() {
             return None;
@@ -488,6 +489,41 @@ impl Loader {
                     continue;
                 }
                 match project.manifest.purpose {
+                    Some(Purpose::Logic)
+                        if target.manifest.kind == ProjectKind::Library
+                            && target.manifest.purpose == Some(Purpose::Game) =>
+                    {
+                        self.add_file(
+                            Diagnostic::error(
+                                "programa.library-reference",
+                                format!(
+                                    "A biblioteca de lógica `{}` não pode referenciar a biblioteca de jogo `{}`",
+                                    project.key, reference
+                                ),
+                                owner_span,
+                            )
+                            .with_help(
+                                "As regras não dependem do desenho: a biblioteca de jogo é que usa a de lógica.",
+                            ),
+                            &path,
+                            &text,
+                        );
+                    }
+                    Some(Purpose::Game) if target.manifest.kind != ProjectKind::Library => {
+                        self.add_file(
+                            Diagnostic::error(
+                                "programa.library-reference",
+                                format!(
+                                    "A biblioteca de jogo `{}` não pode referenciar o executável `{}`",
+                                    project.key, reference
+                                ),
+                                owner_span,
+                            )
+                            .with_help("Bibliotecas só podem referenciar bibliotecas."),
+                            &path,
+                            &text,
+                        );
+                    }
                     Some(Purpose::Logic) if target.manifest.kind != ProjectKind::Library => {
                         self.add_file(
                             Diagnostic::error(
@@ -810,6 +846,39 @@ impl Loader {
             path: path.to_path_buf(),
             text,
         });
+    }
+
+    /// Biblioteca de lógica não desenha nem lê a entrada: é o que separa as
+    /// regras do visual. Quem desenha é o jogo ou uma biblioteca de jogo.
+    fn check_pure_logic(&mut self, projects: &BTreeMap<String, Project>, sources: &[SourceFile]) {
+        const MULTIMEDIA: &[&str] = &["Graficos", "Teclado", "Mouse", "Sons"];
+        for source in sources {
+            let pure = projects.get(&source.project).is_some_and(|project| {
+                project.manifest.kind == ProjectKind::Library
+                    && project.manifest.purpose == Some(Purpose::Logic)
+            });
+            if !pure {
+                continue;
+            }
+            if let Some((module, span)) = module_uses(&source.text, MULTIMEDIA).into_iter().next() {
+                let text = source.text.clone();
+                self.add_file(
+                    Diagnostic::error(
+                        "programa.logic-multimedia",
+                        format!(
+                            "A biblioteca de lógica `{}` não usa `{module}`: só regras, sem desenho nem entrada",
+                            source.project
+                        ),
+                        span,
+                    )
+                    .with_help(
+                        "Passe o desenho para o jogo, ou use `Finalidade=\"Jogo\"` numa biblioteca de componentes de jogo.",
+                    ),
+                    &source.path,
+                    &text,
+                );
+            }
+        }
     }
 
     fn check_missing_references(

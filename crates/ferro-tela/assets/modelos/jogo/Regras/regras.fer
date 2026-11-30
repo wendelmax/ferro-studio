@@ -1,0 +1,30 @@
+// Regras do jogo: só lógica, sem Graficos, Teclado nem Sons.
+// O projeto Jogo chama estas funções pelo nome do projeto: Regras.mover,
+// Regras.colide... Separar as regras do desenho deixa cada parte pequena e
+// fácil de trocar: outro visual, as mesmas regras.
+
+// A posição depois de `dt` segundos andando a `velocidade` pixels por segundo.
+funcao mover(posicao: real, velocidade: real, dt: real) -> real {
+    retorne posicao + velocidade * dt;
+}
+
+// `valor` dentro do intervalo de `minimo` a `maximo`.
+funcao limitar(valor: real, minimo: real, maximo: real) -> real {
+    retorne Matematica.maior_numero(minimo, Matematica.menor_numero(maximo, valor));
+}
+
+// Dois retângulos (x, y, largura, altura) se tocam?
+funcao colide(ax: real, ay: real, al: real, aa: real, bx: real, by: real, bl: real, ba: real) -> logico {
+    retorne ax < bx + bl && bx < ax + al && ay < by + ba && by < ay + aa;
+}
+
+// Pontos por moeda: vale mais quem pega rápido.
+funcao pontos_da_moeda(segundos: real) -> inteiro {
+    se (segundos < 2.0) {
+        retorne 30;
+    }
+    se (segundos < 5.0) {
+        retorne 20;
+    }
+    retorne 10;
+}

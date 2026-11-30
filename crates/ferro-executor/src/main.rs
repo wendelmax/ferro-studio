@@ -122,6 +122,9 @@ fn run_project_args(args: &[String]) -> ExitCode {
             }
         }
     }
+    if has_programa(&dir) {
+        return run_game_programa(&dir);
+    }
     if is_game_project(&dir) {
         return run_game_project(&dir);
     }
@@ -159,10 +162,79 @@ fn run_window_app(package: &ferro_executor::Package, exe_dir: &Path) -> ExitCode
         eprintln!("{message}");
         return ExitCode::FAILURE;
     }
+    if has_programa(&dir) {
+        return run_game_programa(&dir);
+    }
     if is_game_project(&dir) {
         return run_game_project(&dir);
     }
     report(ferro_executor::janela::run(&dir, exe_dir))
+}
+
+/// A pasta tem um `.programa`?
+#[cfg(feature = "janelas")]
+fn has_programa(dir: &Path) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|entries| {
+        entries.flatten().any(|entry| {
+            entry
+                .path()
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("programa"))
+        })
+    })
+}
+
+/// Um `.programa` com jogo de partida: o jogo e as bibliotecas ligados, na
+/// janela gráfica da `<Janela>`, com a raiz do programa como base dos caminhos.
+#[cfg(feature = "janelas")]
+fn run_game_programa(dir: &Path) -> ExitCode {
+    if let Err(message) = ferro_executor::janela::check_programa(dir) {
+        eprintln!("{message}");
+        return ExitCode::FAILURE;
+    }
+    let prepared = match ferro_service::prepare_programa(dir, None) {
+        Ok(Some(prepared)) => prepared,
+        _ => {
+            eprintln!("Não foi possível carregar o programa.");
+            return ExitCode::FAILURE;
+        }
+    };
+    let Some((title, width, height)) = prepared.game_window() else {
+        eprintln!("O projeto de partida não é um jogo.");
+        return ExitCode::FAILURE;
+    };
+    let module = match ferro_bytecode::compile_ferro(&prepared.analyzed.program) {
+        Ok(module) => module,
+        Err(error) => {
+            eprintln!("{}", error.message);
+            return ExitCode::FAILURE;
+        }
+    };
+    let sources = prepared.analyzed.sources.clone();
+    let dir = dir.to_path_buf();
+    let run = ferro_executor::grafico::run(move |host, interrupt| {
+        let mut io = StdIo;
+        Vm::new(&module, &mut io)
+            .with_working_dir(dir)
+            .with_game_window(title, width, height)
+            .with_host(host)
+            .with_interrupt(interrupt)
+            .run()
+    });
+    match run {
+        Ok((_, true)) | Ok((Ok(()), false)) => ExitCode::SUCCESS,
+        Ok((Err(error), false)) => {
+            println!();
+            let (file, text) = sources.get(&error.span.source).cloned().unwrap_or_default();
+            let diagnostic = ferro_hir::Diagnostic::error("exec.error", error.message, error.span);
+            eprintln!("{}", diagnostic.render(&text, &file));
+            ExitCode::FAILURE
+        }
+        Err(message) => {
+            eprintln!("{message}");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 /// A pasta tem um `.projeto` com `Tipo="Jogo"`?

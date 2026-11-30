@@ -303,9 +303,11 @@ mod tests {
         let folder =
             super::create_desktop_project_in(&temp.0, "Coletor", Some("coletor-de-estrelas"))
                 .unwrap();
-        assert!(folder.join("principal.fer").is_file());
-        assert!(folder.join("recursos/sons").is_dir());
-        let (_, window) = crate::game_project_of(&folder).expect("é um projeto de jogo");
+        // O Coletor de estrelas é um `.programa`: Jogo, Regras e Visual.
+        assert!(folder.join("coletor-de-estrelas.programa").is_file());
+        assert!(folder.join("Visual/visual.fer").is_file());
+        let (_, window) =
+            crate::game_project_of(&folder.join("Jogo")).expect("é um projeto de jogo");
         assert_eq!((window.width, window.height), (640, 480));
     }
 
@@ -321,25 +323,24 @@ mod tests {
     }
 
     #[test]
-    fn create_game_project_makes_manifest_entry_and_resources() {
+    fn create_game_project_makes_a_programa_with_game_rules_and_sprites() {
         let temp = TempDir::new();
         let folder = super::create_game_project_in(&temp.0, "Meu Jogo").unwrap();
-        assert!(
-            folder.join("Meu Jogo.projeto").is_file() || folder.join("meu-jogo.projeto").is_file()
-        );
-        assert!(folder.join("principal.fer").is_file());
-        for dir in ["recursos/sprites", "recursos/sons", "recursos/fontes"] {
-            assert!(folder.join(dir).is_dir(), "{dir}");
-        }
-        let (root, window) = crate::game_project_of(&folder).expect("é um projeto de jogo");
-        assert_eq!(root, folder);
+        assert!(folder.join("meu-jogo.programa").is_file());
+        assert!(folder.join("Jogo/principal.fer").is_file());
+        assert!(folder.join("Regras/regras.fer").is_file());
+        let png = fs::read(folder.join("Sprites/recursos/sprites/nave_azul.png")).unwrap();
+        assert_eq!(&png[1..4], b"PNG");
+        // O projeto Jogo continua sendo reconhecido como jogo, com a janela.
+        let (root, window) =
+            crate::game_project_of(&folder.join("Jogo")).expect("é um projeto de jogo");
+        assert_eq!(root, folder.join("Jogo"));
         assert_eq!((window.width, window.height), (800, 600));
-        // Um .fer numa subpasta também pertence ao jogo.
-        std::fs::create_dir_all(folder.join("cenas")).unwrap();
-        assert_eq!(
-            crate::game_project_of(&folder.join("cenas")).unwrap().0,
-            folder
-        );
+        // E o programa liga as bibliotecas.
+        let prepared = ferro_service::prepare_programa(&folder, None)
+            .unwrap()
+            .unwrap();
+        assert!(prepared.game_window().is_some());
         // Um aplicativo desktop não é jogo.
         let app = super::create_desktop_project_in(&temp.0, "App", None).unwrap();
         assert!(crate::game_project_of(&app).is_none());
@@ -1388,6 +1389,22 @@ impl WorkspaceSession {
             .ok_or_else(|| {
                 "Esta pasta não está mais aberta. Abra-a novamente para continuar.".into()
             })
+    }
+
+    fn close(&self, id: &str) -> Result<(), String> {
+        let mut state = self.0.lock().unwrap_or_else(|error| error.into_inner());
+        let root = state.roots.remove(id).ok_or_else(|| {
+            "Esta pasta não está mais aberta. Abra-a novamente para continuar.".to_string()
+        })?;
+        state.directories.remove(id);
+        if state
+            .ids
+            .get(&root)
+            .is_some_and(|registered_id| registered_id == id)
+        {
+            state.ids.remove(&root);
+        }
+        Ok(())
     }
 
     fn directory(&self, id: &str) -> Result<cap_std::fs::Dir, String> {
@@ -3308,8 +3325,16 @@ pub async fn workspace_create_desktop_project(
             },
             open_path: if program {
                 PROGRAM_FILE.to_owned()
-            } else if game || example_is_game {
-                ferro_tela::project::DEFAULT_GAME_ENTRY.to_owned()
+            } else if game {
+                // O modelo de jogo é um `.programa`: o ciclo fica no projeto Jogo.
+                format!("Jogo/{}", ferro_tela::project::DEFAULT_GAME_ENTRY)
+            } else if let Some(path) = example.as_deref().and_then(|id| {
+                ferro_tela::project::EXAMPLE_PROJECTS
+                    .iter()
+                    .find(|e| e.id == id)
+                    .and_then(ferro_tela::project::example_open_path)
+            }) {
+                path.to_owned()
             } else {
                 let window = ferro_tela::project::DEFAULT_WINDOW;
                 format!(
@@ -3346,6 +3371,28 @@ pub async fn workspace_restore(
     tauri::async_runtime::spawn_blocking(move || restore_saved_workspace(&session, &config_dir))
         .await
         .map_err(|error| format!("Não foi possível restaurar o último projeto: {error}"))?
+}
+
+#[tauri::command]
+pub fn workspace_close(
+    app: AppHandle,
+    workspace_id: String,
+    session: State<'_, WorkspaceSession>,
+) -> Result<(), String> {
+    let root = session.root(&workspace_id)?;
+    let config_dir = app
+        .path()
+        .app_config_dir()
+        .map_err(|error| format!("Não foi possível localizar as preferências da IDE: {error}"))?;
+    if let Some(saved_root) = load_last_workspace(&config_dir)? {
+        let matches_root = fs::canonicalize(&root)
+            .map(|canonical_root| canonical_root == saved_root)
+            .unwrap_or(saved_root == root);
+        if matches_root {
+            clear_last_workspace(&config_dir)?;
+        }
+    }
+    session.close(&workspace_id)
 }
 
 #[tauri::command]
@@ -3708,6 +3755,156 @@ pub async fn export_cargo_project(
     })
     .await
     .map_err(|error| format!("Não foi possível exportar o projeto Cargo: {error}"))?
+}
+
+/// O que aconteceu ao exportar um jogo para Rust.
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum GameExport {
+    /// Não é jogo: a exportação segue o caminho comum.
+    NaoJogo,
+    Cancelado,
+    #[serde(rename_all = "camelCase")]
+    Exportado {
+        package_name: String,
+        project_dir: String,
+    },
+}
+
+/// O jogo da aba como projeto Rust com Macroquad: o `.programa` inteiro (jogo
+/// de partida, bibliotecas e recursos) quando o arquivo é de um programa de
+/// jogo, ou o próprio `.fer` quando ele usa Graficos, Teclado, Mouse ou Sons.
+fn game_cargo_project(
+    path: Option<&Path>,
+    source: &str,
+    fallback_name: &str,
+) -> Result<Option<ferro_rust::ExportedCargoProject>, String> {
+    let join = |diagnostics: Vec<ferro_service::DiagnosticInfo>| {
+        diagnostics
+            .iter()
+            .map(|d| match &d.file {
+                Some(file) => format!("{file}:{}: {}", d.start.line, d.message),
+                None => d.message.clone(),
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    if let Some(root) = path
+        .and_then(Path::parent)
+        .and_then(ferro_service::programa_root_of)
+        && let Some(project) = ferro_service::export_programa_game(&root).map_err(join)?
+    {
+        return Ok(Some(project));
+    }
+    if !ferro_rust::is_game_source(source) {
+        return Ok(None);
+    }
+    ferro_rust::export_ferro_rs_cargo_project(source, fallback_name)
+        .map(Some)
+        .map_err(|diagnostics| {
+            diagnostics
+                .iter()
+                .map(|d| d.message.clone())
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+}
+
+fn write_game_project(
+    destination_parent: &Path,
+    project: &ferro_rust::ExportedCargoProject,
+) -> Result<PathBuf, String> {
+    let parent = fs::canonicalize(destination_parent)
+        .map_err(|_| "A pasta de destino não está disponível.".to_string())?;
+    let project_dir = parent.join(&project.package_name);
+    if project_dir.exists() {
+        return Err(format!(
+            "Já existe uma pasta \"{}\" no destino selecionado.",
+            project.package_name
+        ));
+    }
+    ferro_rust::write_cargo_project(project, &project_dir)
+        .map_err(|error| format!("Não foi possível gravar o projeto Rust: {error}"))?;
+    Ok(project_dir)
+}
+
+#[tauri::command]
+pub async fn export_game_cargo(
+    app: AppHandle,
+    path: Option<String>,
+    source: String,
+    package_name: String,
+) -> Result<GameExport, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(project) =
+            game_cargo_project(path.as_deref().map(Path::new), &source, &package_name)?
+        else {
+            return Ok(GameExport::NaoJogo);
+        };
+        let Some(selected) = app
+            .dialog()
+            .file()
+            .set_title("Exportar o jogo para Rust (Macroquad)")
+            .blocking_pick_folder()
+        else {
+            return Ok(GameExport::Cancelado);
+        };
+        let destination = selected
+            .into_path()
+            .map_err(|error| format!("Não foi possível acessar a pasta selecionada: {error}"))?;
+        let project_dir = write_game_project(&destination, &project)?;
+        Ok(GameExport::Exportado {
+            package_name: project.package_name.clone(),
+            project_dir: project_dir.to_string_lossy().into_owned(),
+        })
+    })
+    .await
+    .map_err(|error| format!("Não foi possível exportar o jogo: {error}"))?
+}
+
+#[cfg(test)]
+mod game_export_tests {
+    use super::{game_cargo_project, write_game_project};
+    use std::fs;
+
+    #[test]
+    fn exports_a_programa_game_with_its_resources() {
+        let base = std::env::temp_dir().join(format!("ferro-exporta-jogo-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let root = base.join("jogo");
+        let template = ferro_tela::project::game_template("Pega Moedas").unwrap();
+        for folder in &template.directories {
+            fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        for file in &template.files {
+            fs::write(root.join(&file.path), &file.content).unwrap();
+        }
+        for asset in &template.assets {
+            fs::write(root.join(&asset.path), asset.content).unwrap();
+        }
+        let entry = root.join("Jogo/principal.fer");
+        let project = game_cargo_project(Some(&entry), "", "x").unwrap().unwrap();
+        assert!(
+            project.cargo_toml.contains("macroquad"),
+            "{}",
+            project.cargo_toml
+        );
+        assert!(project.main_rs.contains("#[macroquad::main"));
+        let out = base.join("saida");
+        fs::create_dir_all(&out).unwrap();
+        let dir = write_game_project(&out, &project).unwrap();
+        assert!(dir.join("Sprites/recursos/sprites/nave_azul.png").is_file());
+        assert!(dir.join("fontes/LiberationSans-Regular.ttf").is_file());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn a_console_program_is_not_a_game() {
+        let source = "funcao inicio() {\n    escreva(1);\n}\n";
+        assert!(game_cargo_project(None, source, "ola").unwrap().is_none());
+        let game = "funcao inicio() {\n    Graficos.iniciar_modo_grafico(verdadeiro);\n    Graficos.renderizar();\n}\n";
+        assert!(game_cargo_project(None, game, "jogo").unwrap().is_some());
+    }
 }
 
 #[cfg(test)]

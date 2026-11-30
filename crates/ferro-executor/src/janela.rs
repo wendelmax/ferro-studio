@@ -174,7 +174,7 @@ const MAX_PROJECT_BYTES: u64 = 200 * 1024 * 1024;
 pub fn project_package(dir: &Path) -> Result<crate::Package, String> {
     if let Some(manifest) = programa_manifest_in(dir)? {
         let programa = crate::programa::load(&manifest)?;
-        return programa_package(&programa, manifest.file_name().expect("manifesto"));
+        return package_loaded_programa(&programa, manifest.file_name().expect("manifesto"));
     }
     load_project(dir)?;
     collect_package(dir, None)
@@ -188,7 +188,7 @@ fn programa_manifest_in(dir: &Path) -> Result<Option<PathBuf>, String> {
         .map(|entry| entry.path()))
 }
 
-pub(crate) fn programa_package(
+pub(crate) fn package_loaded_programa(
     programa: &Programa,
     manifest: &std::ffi::OsStr,
 ) -> Result<crate::Package, String> {
@@ -258,6 +258,64 @@ fn include_asset(files: &mut BTreeSet<PathBuf>, root: &Path, base: &Path, asset:
     if path != root && path.starts_with(root) {
         files.insert(path);
     }
+}
+
+/// O app de um `.programa`: a pasta do programa inteira (todos os projetos),
+/// com o `.programa` primeiro.
+pub fn programa_package(dir: &Path) -> Result<crate::Package, String> {
+    check_programa(dir)?;
+    project_package(dir)
+}
+
+/// Um `.programa` cujo projeto de partida é jogo: o nome do programa e o
+/// ícone do projeto de partida.
+#[derive(Debug)]
+pub struct GamePrograma {
+    pub name: String,
+    pub icon: Option<PathBuf>,
+}
+
+/// Confere o programa para virar app: carrega, liga as bibliotecas e exige
+/// um jogo de partida que não use bibliotecas de tela.
+pub fn check_programa(dir: &Path) -> Result<GamePrograma, String> {
+    let prepared = ferro_service::prepare_programa(dir, None)
+        .map_err(|diagnostics| {
+            diagnostics
+                .iter()
+                .map(|d| match &d.file {
+                    Some(file) => format!("{file}:{}: {}", d.start.line, d.message),
+                    None => d.message.clone(),
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        })?
+        .ok_or("O programa não tem fontes.")?;
+    if prepared.game_window().is_none() {
+        return Err(
+            "Por enquanto, um programa vira app quando o projeto de partida é um jogo.".into(),
+        );
+    }
+    let module =
+        ferro_bytecode::compile_ferro(&prepared.analyzed.program).map_err(|error| error.message)?;
+    let screen_only: Vec<&str> = crate::window_libraries(&module)
+        .into_iter()
+        .filter(|library| !crate::GRAPHICS_LIBRARIES.contains(library))
+        .collect();
+    if !screen_only.is_empty() {
+        return Err(format!(
+            "Um jogo não usa as bibliotecas de tela: {}.",
+            screen_only.join(", ")
+        ));
+    }
+    let initial = prepared.programa.initial_project();
+    Ok(GamePrograma {
+        name: prepared.programa.name.clone(),
+        icon: initial
+            .manifest
+            .icon
+            .as_ref()
+            .map(|icon| initial.dir.join(icon)),
+    })
 }
 
 fn collect_package(
@@ -331,6 +389,7 @@ fn collect_package(
             files.push((relative, bytes));
         }
     }
+    // O manifesto da raiz primeiro: é por ele que o executor reconhece o app.
     files.sort_by(|(a, _), (b, _)| {
         let manifest = |path: &str| match programa {
             Some((name, _)) => std::ffi::OsStr::new(path) != name,
@@ -1226,7 +1285,7 @@ mod tests {
         let package = project_package(root.path()).unwrap();
         assert_eq!(package.files[0].0, "app.programa");
         assert!(package.is_programa());
-        assert!(!package.is_window_app());
+        assert!(package.is_window_app());
         assert!(
             package
                 .files
@@ -1460,13 +1519,18 @@ mod tests {
     fn projeto_de_jogo_confere_a_entrada_e_empacota_os_recursos() {
         let dir = std::env::temp_dir().join(format!("ferro-pacote-jogo-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let template = ferro_tela::project::game_template("Meu Jogo").unwrap();
-        for folder in &template.directories {
-            std::fs::create_dir_all(dir.join(folder)).unwrap();
-        }
-        for file in &template.files {
-            std::fs::write(dir.join(&file.path), &file.content).unwrap();
-        }
+        std::fs::create_dir_all(dir.join("recursos/sons")).unwrap();
+        std::fs::write(
+            dir.join("meu-jogo.projeto"),
+            "<Projeto Tipo=\"Jogo\" Nome=\"Meu Jogo\" Versao=\"0.1.0\" Entrada=\"principal.fer\" Formato=\"1\">\n\
+             <Janela Titulo=\"Meu Jogo\" Largura=\"800\" Altura=\"600\" Fps=\"60\" />\n</Projeto>\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("principal.fer"),
+            "funcao inicio() {\n    Graficos.iniciar_modo_grafico(verdadeiro);\n    Graficos.renderizar();\n}\n",
+        )
+        .unwrap();
         std::fs::write(dir.join("recursos/sons/bip.wav"), b"RIFF").unwrap();
 
         let project = load_project(&dir).unwrap();
@@ -1490,6 +1554,46 @@ mod tests {
         assert!(check_project(&dir).unwrap_err().contains("Dialogo"));
         std::fs::remove_file(dir.join("principal.fer")).unwrap();
         assert!(check_project(&dir).unwrap_err().contains("principal.fer"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn programa_de_jogo_vira_app_com_todos_os_projetos() {
+        let dir =
+            std::env::temp_dir().join(format!("ferro-pacote-programa-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let template = ferro_tela::project::game_template("Meu Jogo").unwrap();
+        for folder in &template.directories {
+            std::fs::create_dir_all(dir.join(folder)).unwrap();
+        }
+        for file in &template.files {
+            std::fs::write(dir.join(&file.path), &file.content).unwrap();
+        }
+        for asset in &template.assets {
+            std::fs::write(dir.join(&asset.path), asset.content).unwrap();
+        }
+        let programa = check_programa(&dir).unwrap();
+        assert_eq!(programa.name, "Meu Jogo");
+        let package = programa_package(&dir).unwrap();
+        assert!(package.is_window_app());
+        let paths: Vec<&str> = package.files.iter().map(|(p, _)| p.as_str()).collect();
+        assert_eq!(paths[0], "meu-jogo.programa");
+        for path in [
+            "Jogo/jogo.projeto",
+            "Jogo/principal.fer",
+            "Regras/regras.fer",
+            "Sprites/recursos/sprites/nave_azul.png",
+        ] {
+            assert!(paths.contains(&path), "{path} em {paths:?}");
+        }
+
+        // Um jogo de partida que usa biblioteca de tela não vira app.
+        std::fs::write(
+            dir.join("Jogo/principal.fer"),
+            "funcao inicio() {\n    Dialogo.mensagem(\"oi\");\n}\n",
+        )
+        .unwrap();
+        assert!(check_programa(&dir).unwrap_err().contains("Dialogo"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
