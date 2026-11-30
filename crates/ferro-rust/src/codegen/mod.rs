@@ -1,5 +1,27 @@
 mod expr;
 mod runtime;
+
+/// O runtime dos jogos exportados (Graficos, Teclado, Mouse e Sons) pelo
+/// Macroquad.
+pub(crate) const FERRO_JOGO_RUNTIME: &str = include_str!("jogo_runtime.rs");
+
+/// Bibliotecas multimídia: o programa que usa alguma vira jogo Macroquad.
+pub(crate) const GAME_MODULES: &[&str] = &["Graficos", "Teclado", "Mouse", "Sons"];
+
+/// Janela do jogo exportado: título, largura e altura.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GameWindow {
+    pub title: String,
+    pub width: i32,
+    pub height: i32,
+}
+
+/// O programa usa Graficos, Teclado, Mouse ou Sons?
+pub(crate) fn uses_game_modules(program: &Program) -> bool {
+    GAME_MODULES
+        .iter()
+        .any(|module| program_uses_host_module(program, module))
+}
 mod stmt;
 mod types;
 
@@ -22,10 +44,20 @@ use types::{
 };
 
 pub(crate) fn render_ferro_with_map(program: &Program) -> GeneratedRust {
-    render(program, true)
+    render(program, true, None)
 }
 
-fn render(program: &Program, ferro: bool) -> GeneratedRust {
+/// Como [`render_ferro_with_map`], com a janela do jogo (num projeto de jogo,
+/// a `<Janela>` do manifesto).
+pub(crate) fn render_game_with_map(
+    program: &Program,
+    window: Option<&GameWindow>,
+) -> GeneratedRust {
+    render(program, true, window)
+}
+
+fn render(program: &Program, ferro: bool, window: Option<&GameWindow>) -> GeneratedRust {
+    let game = ferro && uses_game_modules(program);
     let uses_matematica = ferro && program_uses_host_module(program, "Matematica");
     let uses_texto = ferro && program_uses_host_module(program, "Texto");
     let uses_tipos = ferro && program_uses_host_module(program, "Tipos");
@@ -35,6 +67,9 @@ fn render(program: &Program, ferro: bool) -> GeneratedRust {
     let uses_json = ferro && program_uses_host_module(program, "Json");
     let uses_internet = ferro && program_uses_host_module(program, "Internet");
     let mut output = String::new();
+    if game {
+        output.push_str(FERRO_JOGO_RUNTIME);
+    }
     if uses_matematica {
         output.push_str(FERRO_MATEMATICA_RUNTIME);
     }
@@ -221,7 +256,12 @@ fn render(program: &Program, ferro: bool) -> GeneratedRust {
         }
         output.push_str("}\n");
     }
-    output.push_str("\nfn main() {\n");
+    // Num jogo, `inicio` roda numa thread e o `main` é o laço do Macroquad.
+    output.push_str(if game {
+        "\nfn __ferro_inicio() {\n"
+    } else {
+        "\nfn main() {\n"
+    });
     let body_start = output.len();
     render_statements(
         &program.body,
@@ -234,6 +274,13 @@ fn render(program: &Program, ferro: bool) -> GeneratedRust {
     );
     let body_end = output.len();
     output.push_str("}\n");
+    if game {
+        let window = window.cloned().unwrap_or_else(|| default_window(program));
+        output.push_str(&format!(
+            "\nfn __ferro_janela() -> macroquad::window::Conf {{\n    macroquad::window::Conf {{\n        window_title: {:?}.to_owned(),\n        window_width: {},\n        window_height: {},\n        high_dpi: true,\n        window_resizable: false,\n        sample_count: 4,\n        ..Default::default()\n    }}\n}}\n\n#[macroquad::main(__ferro_janela)]\nasync fn main() {{\n    __ferro_jogo::executar({}, {}, __ferro_inicio).await;\n}}\n",
+            window.title, window.width, window.height, window.width, window.height
+        ));
+    }
     let generated_prefix_end = mappings
         .iter()
         .map(|mapping| mapping.generated.start)
@@ -343,4 +390,78 @@ fn render_shared_runtime(code: &str, ferro: bool) -> String {
         );
     }
     output
+}
+
+/// A janela de um programa avulso: o tamanho e o título que ele pede com
+/// valores fixos (`definir_dimensoes_janela(640, 480)`), ou 640x480.
+fn default_window(program: &Program) -> GameWindow {
+    let mut window = GameWindow {
+        title: "Ferro".to_owned(),
+        width: 640,
+        height: 480,
+    };
+    visit_host_statements(program, &mut |module, name, arguments| {
+        if module != "Graficos" {
+            return;
+        }
+        use ferro_hir::ExprKind as E;
+        match (name, arguments) {
+            ("definir_dimensoes_janela", [w, h]) => {
+                if let (E::Integer(w), E::Integer(h)) = (&w.kind, &h.kind)
+                    && *w > 0
+                    && *h > 0
+                {
+                    window.width = *w;
+                    window.height = *h;
+                }
+            }
+            ("definir_titulo_janela", [title]) => {
+                if let E::String(title) = &title.kind {
+                    window.title = title.clone();
+                }
+            }
+            _ => {}
+        }
+    });
+    window
+}
+
+/// Chamadas nativas usadas como comando (`Graficos.definir_titulo_janela(...)`),
+/// também dentro de blocos.
+fn visit_host_statements(program: &Program, visit: &mut dyn FnMut(&str, &str, &[ferro_hir::Expr])) {
+    fn walk(stmts: &[ferro_hir::Stmt], visit: &mut dyn FnMut(&str, &str, &[ferro_hir::Expr])) {
+        use ferro_hir::StmtKind as S;
+        for stmt in stmts {
+            match &stmt.kind {
+                S::HostCall {
+                    module,
+                    name,
+                    arguments,
+                } => visit(module, name, arguments),
+                S::If {
+                    then_branch,
+                    else_branch,
+                    ..
+                } => {
+                    walk(then_branch, visit);
+                    if let Some(other) = else_branch {
+                        walk(other, visit);
+                    }
+                }
+                S::While { body, .. } | S::DoWhile { body, .. } | S::For { body, .. } => {
+                    walk(body, visit)
+                }
+                S::Choose { arms, .. } => {
+                    for arm in arms {
+                        walk(&arm.body, visit);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    walk(&program.body, visit);
+    for function in &program.functions {
+        walk(&function.body, visit);
+    }
 }
