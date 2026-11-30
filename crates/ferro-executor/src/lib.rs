@@ -27,6 +27,8 @@ pub mod grafico;
 pub mod ico;
 #[cfg(feature = "janelas")]
 pub mod janela;
+#[cfg(feature = "janelas")]
+pub mod jogo;
 pub mod msi;
 #[cfg(feature = "janelas")]
 pub mod quadro;
