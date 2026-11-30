@@ -16,8 +16,8 @@
 - Uma raiz aberta contém no máximo um `.programa`. Segundo `.programa` é erro de validação com a lista de arquivos encontrados.
 - Chave de projeto é `[A-Za-z_][A-Za-z0-9_]*`, única no programa; `Nome` dentro do `.projeto` é nome de exibição.
 - Chaves reservadas (erro de validação): `Matematica`, `Texto`, `Util`, `Tipos`, `Calendario`, `Arquivos`, `Json`, `Internet`, `Graficos`, `Teclado`, `Mouse`, `Sons`, `Telas`, `Opcao`, `Resultado`.
-- `Tipo` aceito pelo validador: `Desktop` (padrão), `Jogo` (Fase 1 do ADR 0022, projeto isolado já existente na `main`) e `Biblioteca` (novo). Dentro de `.programa`, somente `Desktop` e `Biblioteca`; `Finalidade`: `Logica` e `Recursos` (obrigatória em biblioteca); `ProjetoInicial` precisa ser `Desktop`; `Recurso Tipo`: `Imagem` e `Som`.
-- `Jogo` dentro de `.programa` e `CLI elaborado` ficam fora desta entrega (issue #387); o tipo `Jogo` isolado com `Tipo="Jogo"`, `Entrada` e `<Janela>` continua funcionando, e jogos/scripts simples continuam como `.fer` avulsos, sem manifesto automático.
+- `Tipo` aceito pelo validador: `Desktop` (padrão), `Jogo` (Fase 1 do ADR 0022) e `Biblioteca` (novo). `.programa` aceita os três; `Finalidade`: `Logica` e `Recursos` (obrigatória em biblioteca); `ProjetoInicial` pode ser `Desktop` ou `Jogo`, nunca biblioteca; `Recurso Tipo`: `Imagem` e `Som`.
+- `Jogo` é executável de primeira classe em `.programa`, com `Entrada` e `<Janela>` preservados e acesso a bibliotecas de lógica/recursos. Jogos/scripts simples continuam como `.fer` avulsos, sem manifesto automático. Exportação Rust/Macroquad de jogos em workspace e `CLI elaborado` ficam para a issue #387.
 - Sem sintaxe `use`: código de biblioteca é acessado por nome qualificado (`Regras.calcular`, `Sprites.jogador`).
 - Um projeto referenciado por dois projetos do mesmo programa é carregado e analisado uma única vez.
 - Biblioteca de lógica não pode referenciar projeto executável; biblioteca de recursos pode referenciar biblioteca de lógica.
@@ -36,7 +36,7 @@
 2. Chave de projeto igual a namespace embutido (`Texto`, `Graficos`): deve ser rejeitada na validação e o embutido deve vencer na resolução. Testes: `rejects_builtin_namespace_keys` (Task 4) e `builtin_namespace_wins_over_project_key` (Task 5).
 3. `Sprites.jogador` usado sem `<Referencia>` declarada: erro deve apontar a referência faltante e oferecer correção. Testes: `reports_missing_reference_with_quick_fix` (Task 4) e `resource_without_reference_reports_missing_reference` (Task 6).
 4. `Caminho`/`Arquivo` com `..`, absoluto ou symlink: nenhuma leitura, cópia ou exportação pode seguir o caminho. Testes: `rejects_unsafe_manifest_paths` (Task 4), `rejects_resource_path_outside_program_root` (Task 7) e `rejects_unsafe_project_paths` (Task 9).
-5. Dois `.programa` na raiz, `ProjetoInicial` apontando para biblioteca ou inexistente: erro claro, com lista de arquivos ou chave. Testes: `rejects_multiple_programa_files_and_library_initial` e `rejects_unknown_initial_project` (Task 4).
+5. Dois `.programa` na raiz, `ProjetoInicial` apontando para biblioteca, inexistente ou jogo sem `Entrada`/`<Janela>`: erro claro, com lista de arquivos ou chave; jogo válido como inicial deve executar pela VM. Testes: `rejects_multiple_programa_files_and_library_initial`, `rejects_unknown_initial_project`, `accepts_game_as_initial_project` (Task 4) e `runs_a_game_initial_project` (Task 8).
 
 ---
 
@@ -96,7 +96,7 @@ Adicionar `Programa` ao enum e a `Programa { extension: "programa", label: "Prog
 
 - [ ] **Step 4: Atualizar literais e mensagens**
 
-Substituir `.ferproj` por `.projeto` nos arquivos listados em **Files**, exceto onde a mensagem deve orientar sobre a renomeação: em `classify("antigo.ferproj") == None`, os comandos `validar`/`formatar`/abrir projeto devem dizer `"extensão renomeada: use .projeto"`. Trocar o filtro `add_filter("Projeto Ferro (.ferproj)", &["ferproj"])` por `add_filter("Programa Ferro (.programa)", &["programa"])` em `workspace.rs:2914` e criar filtro separado para `.projeto`. Renomear o teste `a_pasta_do_ferproj_vira_o_projeto` para `a_pasta_do_projeto_vira_o_workspace` sem alterar sua asserção.
+Substituir `.ferproj` por `.projeto` nos arquivos listados em **Files**, exceto onde a mensagem deve orientar sobre a renomeação: em `classify("antigo.ferproj") == None`, os comandos `validar`/`formatar`/abrir projeto devem dizer `"extensão renomeada: use .projeto"`. Preservar a flag `ferro novo --jogo`, o atributo `Tipo="Jogo"` e `<Janela>` em todos os literais e testes de CLI. Trocar o filtro `add_filter("Projeto Ferro (.ferproj)", &["ferproj"])` por `add_filter("Programa Ferro (.programa)", &["programa"])` em `workspace.rs:2914` e criar filtro separado para `.projeto`. Renomear o teste `a_pasta_do_ferproj_vira_o_projeto` para `a_pasta_do_projeto_vira_o_workspace` sem alterar sua asserção.
 
 - [ ] **Step 5: Rodar os testes afetados**
 
@@ -388,13 +388,14 @@ pub fn load_programa(root: &Path) -> Result<Programa, Vec<ferro_hir::Diagnostic>
 pub fn diagnose_programa(root: &Path) -> Vec<DiagnosticInfo>;
 impl Programa {
     pub fn resources_for(&self, project_key: &str) -> &[ferro_tela::project::ResourceDecl];
+    pub fn initial_project(&self) -> &Project;
 }
 ```
 `DiagnosticInfo` ganha `pub file: Option<String>`; `QuickFix` ganha `AddReference { project: String }`. `ferro_service::describe_with(index: &LineIndex, diagnostic: &ferro_hir::Diagnostic, file: Option<&str>) -> DiagnosticInfo`; `describe` delega com `file: None`.
 
 - [ ] **Step 1: Escrever testes do carregador**
 
-Em `crates/ferro-service/tests/programa.rs`, montar pastas temporárias com `.programa`, `.projeto` e arquivos `.fer`. Use um helper `fixture(files: &[(&str, &str)]) -> TempDir` que grava cada par `(caminho relativo, conteúdo)`; as asserções abaixo usam esse helper.
+Em `crates/ferro-service/tests/programa.rs`, montar pastas temporárias com `.programa`, `.projeto` e arquivos `.fer`. Use um helper `fixture(files: &[(&str, &str)]) -> TempDir` que grava cada par `(caminho relativo, conteúdo)`; as asserções abaixo usam esse helper e `ferro_tela::project::ProjectKind`.
 
 ```rust
 #[test]
@@ -469,7 +470,23 @@ fn rejects_multiple_programa_files_and_library_initial() {
         ("Regras/regras.projeto", "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />"),
     ]);
     let errors = load_programa(library.path()).unwrap_err();
-    assert_eq!(errors[0].code, "programa.initial-not-desktop");
+    assert_eq!(errors[0].code, "programa.initial-not-executable");
+}
+
+#[test]
+fn accepts_game_as_initial_project() {
+    let root = fixture(&[
+        ("app.programa", "<Programa Nome=\"Aventura\" Formato=\"1\" ProjetoInicial=\"Jogo\"><Projeto Nome=\"Jogo\" Caminho=\"Jogo/jogo.projeto\" /><Projeto Nome=\"Sprites\" Caminho=\"Sprites/sprites.projeto\" /></Programa>"),
+        ("Jogo/jogo.projeto", "<Projeto Nome=\"Jogo\" Tipo=\"Jogo\" Entrada=\"principal.fer\"><Referencia Projeto=\"Sprites\" /><Janela Titulo=\"Jogo\" Largura=\"800\" Altura=\"600\" Fps=\"60\" /></Projeto>"),
+        ("Jogo/principal.fer", "funcao inicio() { seja img = Sprites.jogador; }"),
+        ("Jogo/outro.fer", "funcao inicio() {}"),
+        ("Sprites/sprites.projeto", "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\" />"),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    assert_eq!(programa.initial_project().manifest.kind, ProjectKind::Game);
+    assert_eq!(programa.initial_project().manifest.game.as_ref().unwrap().window.title, "Jogo");
+    assert_eq!(programa.sources.iter().filter(|s| s.project == "Jogo").count(), 1);
+    assert!(programa.sources.iter().any(|s| s.path.ends_with("principal.fer")));
 }
 
 #[test]
@@ -518,7 +535,7 @@ Expected: FAIL — módulo não existe.
 
 - [ ] **Step 3: Implementar validação e grafo**
 
-`load_programa`: (1) listar `*.programa` na raiz — zero devolve erro `programa.not-found`, dois ou mais `programa.multiple` com a lista ordenada; (2) `analyze_programa_manifest`, validando `ProjetoInicial` inexistente com `programa.unknown-initial` e sugestão da chave mais próxima; (3) para cada `<Projeto>`, validar `Caminho` com `Component::Normal` apenas, `symlink_metadata` em cada componente, `canonicalize` e `starts_with(root)`; (4) `analyze_manifest` em cada `.projeto`; (5) validar chaves (reservadas usam `programa.builtin-key` com sugestão), `ProjetoInicial` Desktop (`programa.initial-not-desktop`), `Tipo`×`Finalidade`, biblioteca de lógica não referenciar executável (`programa.library-reference`), biblioteca de recursos referenciar apenas biblioteca de lógica; (6) DFS com marcação branca/cinza/preta para ordem topológica e ciclo (`programa.cycle`, mensagem com `A -> B -> A`); (7) coletar `.fer` recursivamente de cada projeto, exceto `recursos/`, atribuindo `SourceId` sequencial a partir de 0; (8) para cada `<Recurso>`, validar `Arquivo` com as mesmas regras de caminho, limitadas à pasta do projeto (`programa.invalid-resource-path`). Referência a chave inexistente usa `programa.unknown-reference` com sugestão de nome próximo; uso de recurso sem `<Referencia>` usa `programa.missing-reference` no manifesto do consumidor.
+`load_programa`: (1) listar `*.programa` na raiz — zero devolve erro `programa.not-found`, dois ou mais `programa.multiple` com a lista ordenada; (2) `analyze_programa_manifest`, validando `ProjetoInicial` inexistente com `programa.unknown-initial` e sugestão da chave mais próxima; (3) para cada `<Projeto>`, validar `Caminho` com `Component::Normal` apenas, `symlink_metadata` em cada componente, `canonicalize` e `starts_with(root)`; (4) `analyze_manifest` em cada `.projeto`; (5) validar chaves (reservadas usam `programa.builtin-key` com sugestão), `ProjetoInicial` `Desktop` ou `Jogo` (`programa.initial-not-executable`), `Tipo`×`Finalidade`, biblioteca de lógica não referenciar executável (`programa.library-reference`), biblioteca de recursos referenciar apenas biblioteca de lógica; para `Tipo="Jogo"`, exigir `Entrada` e `<Janela>` já validados por `analyze_manifest` e conferir que o arquivo de `Entrada` existe dentro da raiz; (6) DFS com marcação branca/cinza/preta para ordem topológica e ciclo (`programa.cycle`, mensagem com `A -> B -> A`); (7) coletar `.fer` recursivamente de cada projeto, exceto os dentro de `recursos/`, atribuindo `SourceId` sequencial a partir de 0 — em projeto `Jogo`, coletar somente o arquivo de `Entrada` como fonte executável; (8) para cada `<Recurso>`, validar `Arquivo` com as mesmas regras de caminho, limitadas à pasta do projeto (`programa.invalid-resource-path`). Referência a chave inexistente usa `programa.unknown-reference` com sugestão de nome próximo; uso de recurso sem `<Referencia>` usa `programa.missing-reference` no manifesto do consumidor. Implementar `initial_project()` devolvendo `&self.projects[&self.initial]`.
 
 - [ ] **Step 4: Adaptar diagnósticos**
 
@@ -690,7 +707,7 @@ Criar `ferro-hir/src/link.rs`: rebasear `BindingId`, `FunctionId` e `TypeId` de 
 
 - [ ] **Step 5: Ligar ao carregador e executar na VM**
 
-`analyze_programa_sources` faz `lower_with` de cada `SourceFile` com `source_id` e `namespaces` derivados das bibliotecas alcançáveis, chama `link` uma única vez por biblioteca e devolve `AnalyzedPrograma`. `inspect_programa_sources` roda `missing_permissions` em cada fonte com as `Permissoes` do projeto inicial. Teste em `crates/ferro-service/tests/programa.rs` compila `analyzed.program` com `ferro_bytecode::compile_ferro`, executa na VM com `Io` de memória e asserta a saída da função da biblioteca.
+`analyze_programa_sources` faz `lower_with` de cada `SourceFile` com `source_id` e `namespaces` derivados das bibliotecas alcançáveis, chama `link` uma única vez por biblioteca e devolve `AnalyzedPrograma`. Para jogo, a única fonte do projeto inicial é `Entrada`, já filtrada por `load_programa`. `inspect_programa_sources` roda `missing_permissions` em cada fonte com as `Permissoes` do projeto inicial. Teste em `crates/ferro-service/tests/programa.rs` compila `analyzed.program` com `ferro_bytecode::compile_ferro`, executa na VM com `Io` de memória e asserta a saída da função da biblioteca.
 
 - [ ] **Step 6: Rodar e commitar**
 
@@ -782,11 +799,25 @@ fn resource_without_reference_reports_missing_reference() {
     assert_eq!(missing.file.as_deref(), Some("App/app.projeto"));
     assert!(matches!(missing.fix, Some(QuickFix::AddReference { project }) if project == "Sprites"));
 }
+
+#[test]
+fn game_initial_can_use_resource_constants() {
+    let root = fixture(&[
+        ("app.programa", "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"Jogo\"><Projeto Nome=\"Jogo\" Caminho=\"Jogo/jogo.projeto\" /><Projeto Nome=\"Sprites\" Caminho=\"Sprites/sprites.projeto\" /></Programa>"),
+        ("Jogo/jogo.projeto", "<Projeto Nome=\"Jogo\" Tipo=\"Jogo\" Entrada=\"principal.fer\"><Referencia Projeto=\"Sprites\" /><Janela Titulo=\"Jogo\" Largura=\"800\" Altura=\"600\" Fps=\"60\" /></Projeto>"),
+        ("Jogo/principal.fer", "funcao inicio() { seja img = Sprites.jogador; seja _ = Graficos.carregar_imagem(img); }"),
+        ("Sprites/sprites.projeto", "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\"><Recurso Nome=\"jogador\" Arquivo=\"recursos/jogador.png\" Tipo=\"Imagem\" /></Projeto>"),
+        ("Sprites/recursos/jogador.png", "png"),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    let analyzed = analyze_programa_sources(&programa).unwrap();
+    assert!(format!("{:?}", analyzed.program).contains("Resource"));
+}
 ```
 
 - [ ] **Step 2: Rodar e confirmar falha**
 
-Run: `cargo test -p ferro-vm --test ferro_core loads_a_typed_resource_constant_and_keeps_string_paths`
+Run: `cargo test -p ferro-vm --test ferro_core loads_a_typed_resource_constant_and_keeps_string_paths && cargo test -p ferro-service --test programa game_initial_can_use_resource_constants`
 Expected: FAIL — variantes não existem.
 
 - [ ] **Step 3: Adicionar os tipos e a emissão de bytecode**
@@ -835,6 +866,7 @@ pub struct ProgramaCrate {
     pub references: Vec<String>,
     pub resources: Vec<(String, String, ferro_hir::ResourceKind)>, // (nome, caminho, tipo)
     pub initial_window: Option<String>,
+    pub game_window: Option<ferro_tela::project::GameWindow>,
 }
 #[derive(serde::Serialize)]
 pub struct ExportedPrograma {
@@ -844,12 +876,13 @@ pub struct ExportedPrograma {
 pub fn export_programa_cargo(root: &Path, crates: &[ProgramaCrate], initial: &str) -> Result<ExportedPrograma, String>;
 pub fn write_programa_cargo(project: &ExportedPrograma, dir: &Path) -> Result<(), String>;
 pub fn export_library_rs(sources: &[&str]) -> Result<String, Vec<ferro_hir::Diagnostic>>;
+pub fn rust_run_unavailable_message(kind: ProjectKind) -> Option<&'static str>; // Some(...) para Game; None para Desktop/Library
 ```
 `ferro_service::programa::export_description(&Programa) -> Result<Vec<ProgramaCrate>, String>` converte o modelo carregado, usando `cargo_package_name` para nomes de crates.
 
 - [ ] **Step 1: Escrever teste do workspace gerado**
 
-Em `crates/ferro-rust/tests/programa_export.rs`:
+Em `crates/ferro-rust/tests/programa_export.rs`, definir localmente os helpers `root`, `crates`, `with_resource` e `game_crates` com os valores usados nos testes (`game_crates()`: um crate `Jogo` com `kind: Game`, `sources: [("principal.fer", ...)]`, `game_window` com título `Jogo`, largura 800, altura 600 e fps 60, referência `Sprites`; um crate `Sprites` com `purpose: Resources` e recurso `jogador` em `recursos/jogador.png`):
 ```rust
 #[test]
 fn exports_three_crates_with_path_dependencies_and_assets() {
@@ -865,6 +898,16 @@ fn exports_three_crates_with_path_dependencies_and_assets() {
 ```
 ```rust
 #[test]
+fn exports_game_crate_without_binary_and_reports_rust_unavailable() {
+    let crates = game_crates();
+    let exported = export_programa_cargo(&root, &crates, "Jogo").unwrap();
+    assert!(exported.files.iter().any(|(p, c)| p == "Jogo/src/lib.rs" && c.contains("principal")));
+    assert!(exported.files.iter().all(|(p, _)| p != "Jogo/src/main.rs"));
+    let message = ferro_rust::programa::rust_run_unavailable_message(ProjectKind::Game).unwrap();
+    assert!(message.contains("exportação Macroquad"));
+}
+
+#[test]
 fn rejects_resource_path_outside_program_root() {
     let crates = with_resource("segredo", "../segredo.png", ResourceKind::Image);
     let error = export_programa_cargo(&root, &crates, "App").unwrap_err();
@@ -879,7 +922,7 @@ Expected: FAIL — módulo `programa` não existe.
 
 - [ ] **Step 3: Implementar geração e escrita**
 
-`programa.rs`: raiz com `[workspace] members`, `resolver = "2"`; crate `App` via `cargo_files` de `screen.rs` com `[dependencies]` das bibliotecas por `path`, na ordem do grafo; crates `Logica` via `export_library_rs`; crates `Recursos` via `lib.rs` com `pub const <nome>: &'static str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/<arquivo>");` e `pub static <nome>_bytes: &[u8] = include_bytes!("assets/<arquivo>");` para `Imagem` (para `Som`, só a constante de caminho), sem arquivo `.fer` gerado. `export_programa_cargo` valida cada recurso contra `root` antes de ler bytes; `write_programa_cargo` recusa destino com `Cargo.toml` e grava com rollback. Unificar `edition = "2024"` e o sanitizador `cargo_package_name` de `ferro-rust::lib.rs` nos crates gerados. O aviso de consentimento Cargo da IDE passa a dizer que o comando compila o workspace gerado.
+`programa.rs`: raiz com `[workspace] members`, `resolver = "2"`; crate `App` via `cargo_files` de `screen.rs` com `[dependencies]` das bibliotecas por `path`, na ordem do grafo; projeto `Jogo` gera crate com fontes e recursos, sem `src/main.rs` Macroquad nesta entrega, e a IDE/CLI informam que “Executar como Rust” não está disponível para jogos; crates `Logica` via `export_library_rs`; crates `Recursos` via `lib.rs` com `pub const <nome>: &'static str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/<arquivo>");` e `pub static <nome>_bytes: &[u8] = include_bytes!("assets/<arquivo>");` para `Imagem` (para `Som`, só a constante de caminho), sem arquivo `.fer` gerado. `export_programa_cargo` valida cada recurso contra `root` antes de ler bytes; `write_programa_cargo` recusa destino com `Cargo.toml` e grava com rollback. Unificar `edition = "2024"` e o sanitizador `cargo_package_name` de `ferro-rust::lib.rs` nos crates gerados. Implementar `rust_run_unavailable_message`: `Some("... exportação Macroquad ...")` para `ProjectKind::Game`, `None` para os demais. O aviso de consentimento Cargo da IDE passa a dizer que o comando compila o workspace gerado.
 
 - [ ] **Step 4: Expor no Tauri e testar o contrato**
 
@@ -949,6 +992,13 @@ fn standalone_fer_files_keep_running_without_a_manifest() {
 fn game_project_manifest_and_cli_flag_survive_the_rename() {
     // ferro novo --jogo <pasta>; validar/executar <slug>.projeto com <Janela>
 }
+
+#[test]
+fn runs_a_game_initial_project() {
+    // ferro novo --programa <pasta> --jogo; validar app.programa com ProjetoInicial="Jogo"
+    // ferro executar app.programa -> abre a janela 2D com <Janela> e sprite da biblioteca
+    // ferro exportar-cargo app.programa <destino> -> workspace sem binário Macroquad
+}
 ```
 
 - [ ] **Step 2: Rodar e confirmar falha**
@@ -958,11 +1008,11 @@ Expected: FAIL — flags não existem.
 
 - [ ] **Step 3: Implementar os subcomandos**
 
-`novo --programa <pasta>` cria `<slug>.programa` + `App/app.projeto` (Desktop, com `JanelaPrincipal.design`/`.fer` via `desktop_template`) e prints caminhos; `novo --biblioteca <pasta> [--finalidade logica|recursos]` cria manifesto de biblioteca. `novo --jogo` e o manifesto com `<Janela>` continuam intactos após a renomeação para `.projeto`. `validar <arquivo.programa>` chama `diagnose_programa` e imprime `"{n} erro(s), {m} aviso(s)"`. `executar <arquivo.programa> [--projeto <chave>]` chama `ferro_executor::programa::run`. `formatar` aceita `Kind::Programa` e `Kind::Manifest`; acrescentar `ferro-service` e `ferro-executor` às dependências da CLI.
+`novo --programa <pasta>` cria `<slug>.programa` + `App/app.projeto` (Desktop, com `JanelaPrincipal.design`/`.fer` via `desktop_template`) e prints caminhos; `novo --programa <pasta> --jogo` cria o mesmo contêiner com `Jogo/jogo.projeto` (`Tipo="Jogo"`, `Entrada` e `<Janela>`) como `ProjetoInicial`; `novo --biblioteca <pasta> [--finalidade logica|recursos]` cria manifesto de biblioteca. `novo --jogo` e o manifesto com `<Janela>` continuam intactos após a renomeação para `.projeto`. `validar <arquivo.programa>` chama `diagnose_programa` e imprime `"{n} erro(s), {m} aviso(s)"`. `executar <arquivo.programa> [--projeto <chave>]` chama `ferro_executor::programa::run`. `formatar` aceita `Kind::Programa` e `Kind::Manifest`; acrescentar `ferro-service` e `ferro-executor` às dependências da CLI.
 
 - [ ] **Step 4: Implementar execução no executor**
 
-`programa::run` carrega com `ferro_service::programa::load_programa`, escolhe `ProjetoInicial` ou `--projeto` (somente `Desktop`), usa `analyze_programa_sources` para os módulos de biblioteca, copia a raiz do programa e as fontes/resources para `temp_dir()/ferro-programa-<hash>` e roda a janela inicial via `janela::run_screen`. `check` valida manifestos, grafo e recursos sem executar. Em `main.rs`, `--programa <arquivo>` despacha para `programa::run`; `Package::is_programa` reconhece o manifesto como primeiro arquivo do pacote. `project_package` mantém `.programa` primeiro quando a pasta é um programa (teste em `janela.rs`).
+`programa::run` carrega com `ferro_service::programa::load_programa`, escolhe `ProjetoInicial` ou `--projeto` (Desktop ou Jogo), usa `analyze_programa_sources` para os módulos de biblioteca, copia a raiz do programa e as fontes/resources para `temp_dir()/ferro-programa-<hash>` e registra essa raiz no `NativeContext` (`set_root`). Para `Desktop`, roda via `janela::run_screen`. Para `Jogo`, usa `ferro_executor::grafico::run` com o módulo analisado, `with_working_dir(root)`, `with_game_window(título, largura, altura)` lidos de `manifest.game.window` e o host gráfico; a VM é sempre o caminho de execução. `--projeto` com biblioteca é erro.  `check` valida manifestos, grafo e recursos sem executar. Em `main.rs`, `--programa <arquivo>` despacha para `programa::run`; `Package::is_programa` reconhece o manifesto como primeiro arquivo do pacote. `project_package` mantém `.programa` primeiro quando a pasta é um programa (teste em `janela.rs`).
 
 - [ ] **Step 5: Rodar e commitar**
 
@@ -998,7 +1048,7 @@ git commit -m "feat: CLI e executor entendem programas multi-projeto"
 #[tauri::command] pub fn workspace_close_project(workspace_id: String, project_key: String, session: State<'_, WorkspaceSession>) -> Result<ProgramaInfo, String>;
 #[tauri::command] pub async fn programa_run_start(app: AppHandle, session: State<'_, WorkspaceSession>, workspace_id: String, programa_path: String) -> Result<String, String>;
 ```
-`ProgramaInfo { name, initial, projects: Vec<ProgramaInfoProject> }` descreve o programa e sua lista de projetos; `ProgramaInfoProject { key, display_name, kind, purpose, references, is_initial }` é serializado em camelCase. `projectKey?: string` é acrescentado a `Tab`.
+`ProgramaInfo { name, initial, projects: Vec<ProgramaInfoProject> }` descreve o programa e sua lista de projetos; `ProgramaInfoProject { key, display_name, kind, purpose, references, is_initial }` é serializado em camelCase. `kind` inclui `game`, e a barra de execução desabilita “Executar como Rust” quando o inicial é jogo, com mensagem sobre a Fase 2 do ADR 0022. `projectKey?: string` é acrescentado a `Tab`.
 
 - [ ] **Step 1: Escrever testes de backend e frontend**
 
@@ -1020,7 +1070,7 @@ Expected: FAIL — comandos/nós não existem.
 
 - [ ] **Step 4: Implementar o Explorador e as ações**
 
-Em `api.ts`, wrappers para os novos comandos. Em `explorer.ts`, Manter `workspaceState` como raiz única; `openWorkspaceProject` passa a abrir `.programa` quando presente e `.projeto` caso contrário; diálogo ganha “Novo programa com projetos” (`kind: "programa-com-projetos"`) criando `.programa`, projeto Desktop e, opcionalmente, bibliotecas. `explorerTree` desenha programa → projetos → arquivos, mantendo `groupScreens`. Barra de execução mostra `ProjetoInicial`, permite trocar apenas na sessão (`workspace_set_initial` sem gravar manifesto) e oferece a ação explícita “Executar como Rust” sobre o workspace exportado (`programa_export_cargo`; consentimento prévia e comandos Cargo com os limites atuais). `renderDiagnostics` recebe um `jump(file, offset)` que abre a aba do arquivo (`DiagnosticInfo.file`) antes de posicionar o cursor; sem `file`, mantém o comportamento atual. “Fechar projeto” remove abas com `workspaceId`+`projectKey` e esconde a árvore, sem apagar arquivos; “Fechar programa” fecha a raiz. Atalho de abrir projeto passa a dizer “Abrir programa/projeto”.
+Em `api.ts`, wrappers para os novos comandos. Em `explorer.ts`, Manter `workspaceState` como raiz única; `openWorkspaceProject` passa a abrir `.programa` quando presente e `.projeto` caso contrário; diálogo ganha “Novo programa com projetos” (`kind: "programa-com-projetos"`) criando `.programa` e projeto Desktop ou Jogo (com `<Janela>`), além de bibliotecas opcionais. `explorerTree` desenha programa → projetos → arquivos, mantendo `groupScreens`. Barra de execução mostra `ProjetoInicial`, permite trocar apenas na sessão (`workspace_set_initial` sem gravar manifesto) e oferece a ação explícita “Executar como Rust” sobre o workspace exportado (`programa_export_cargo`; consentimento prévia e comandos Cargo com os limites atuais), desabilitada quando o projeto de partida é `Jogo`. `renderDiagnostics` recebe um `jump(file, offset)` que abre a aba do arquivo (`DiagnosticInfo.file`) antes de posicionar o cursor; sem `file`, mantém o comportamento atual. “Fechar projeto” remove abas com `workspaceId`+`projectKey` e esconde a árvore, sem apagar arquivos; “Fechar programa” fecha a raiz. Atalho de abrir projeto passa a dizer “Abrir programa/projeto”.
 
 - [ ] **Step 5: Emendar a spec de autosave**
 
@@ -1083,11 +1133,11 @@ Expected: FAIL — tópicos não existem.
 
 - [ ] **Step 3: Escrever os artigos e ligar o F1**
 
-Cada artigo segue `help-assets/README.md:7-13`: sintaxe em `data-type='sintaxe'`, exemplo completo em `data-type='exemplo'` com `<code class="codigo-ferro" data-file="...">` apontando para um `.fer` em `recursos/exemplos-ferro`. Adicionar os IDs a `ferro-help.ts`, grupo “Projetos e programas” em `help.ts:628-688` e entradas em `CONTEXTUAL_TOPIC_MAP`. F1 sobre `Programa`, `Projeto`, `Referencia`, `Biblioteca` abre o artigo; `Chave.simbolo` continua resolvendo para `ferro-lib:` quando for namespace embutido. `ferro-language.ts` passa a receber os namespaces/constantes do programa aberto e completa `Chave.` com funções e recursos (`Sprites.jogador`). `diagnostic-guidance.ts` usa `DiagnosticInfo.help_topic` para oferecer “Abrir ajuda” ligado ao artigo correspondente. `validar <pasta>` continua aceitando pasta com `principal.fer` sem manifesto (regressão acima). O artigo de jogos explica que `Tipo="Jogo"` já existe em projeto isolado e que o `.programa` com jogos vem pela issue #387.
+Cada artigo segue `help-assets/README.md:7-13`: sintaxe em `data-type='sintaxe'`, exemplo completo em `data-type='exemplo'` com `<code class="codigo-ferro" data-file="...">` apontando para um `.fer` em `recursos/exemplos-ferro`. Adicionar os IDs a `ferro-help.ts`, grupo “Projetos e programas” em `help.ts:628-688` e entradas em `CONTEXTUAL_TOPIC_MAP`. F1 sobre `Programa`, `Projeto`, `Referencia`, `Biblioteca` abre o artigo; `Chave.simbolo` continua resolvendo para `ferro-lib:` quando for namespace embutido. `ferro-language.ts` passa a receber os namespaces/constantes do programa aberto e completa `Chave.` com funções e recursos (`Sprites.jogador`). `diagnostic-guidance.ts` usa `DiagnosticInfo.help_topic` para oferecer “Abrir ajuda” ligado ao artigo correspondente. `validar <pasta>` continua aceitando pasta com `principal.fer` sem manifesto (regressão acima). O artigo de jogos explica que `Tipo="Jogo"` funciona em projeto isolado e dentro de `.programa`, inclusive como projeto de partida com `<Janela>` e bibliotecas, e que a exportação Rust/Macroquad em workspace e a CLI elaborada ficam para a issue #387.
 
 - [ ] **Step 4: Espelhar os textos na CLI e escrever ADRs**
 
-`help_texts.rs` com resumos curtos para os mesmos IDs; `help_command` em `main.rs:241-270` passa a procurar `help_texts::topic` antes dos textos fixos e `print_usage` documenta as novas flags. Emendar ADR 0023 (`.ferws`→`.programa`, `.ferproj`→`.projeto`, ressalva da extensão genérica), ADR 0018 (extensão `.projeto` + filhos) e ADR 0022 (mantém `Status: Aceita; Fase 1 implementada`, `Tipo="Jogo"` e `<Janela>`; registra que a integração com `.programa` vai para a issue #387, sem afirmar que jogos são apenas `.fer` avulsos). Criar ADR 0025 com `Status: Aceita`, `Data: 2026-11-30`, `Responsável: mantenedor do produto`, `Relacionados` e `Emendas`, referenciando o desenho. Atualizar README/ARQUITETURA/FERRO-RUST/UX/DISTRIBUICAO com os novos formatos e o exemplo de `.programa`.
+`help_texts.rs` com resumos curtos para os mesmos IDs; `help_command` em `main.rs:241-270` passa a procurar `help_texts::topic` antes dos textos fixos e `print_usage` documenta as novas flags. Emendar ADR 0023 (`.ferws`→`.programa`, `.ferproj`→`.projeto`, ressalva da extensão genérica), ADR 0018 (extensão `.projeto` + filhos) e ADR 0022 (mantém `Status: Aceita; Fase 1 implementada`, `Tipo="Jogo"` e `<Janela>`; registra que jogos agora participam de `.programa` por VM, inclusive como projeto de partida, e que a exportação Macroquad em workspace e a CLI elaborada ficam para a issue #387). Criar ADR 0025 com `Status: Aceita`, `Data: 2026-11-30`, `Responsável: mantenedor do produto`, `Relacionados` e `Emendas`, referenciando o desenho. Atualizar README/ARQUITETURA/FERRO-RUST/UX/DISTRIBUICAO com os novos formatos e o exemplo de `.programa`.
 
 - [ ] **Step 5: Rodar verificação final e commitar**
 
