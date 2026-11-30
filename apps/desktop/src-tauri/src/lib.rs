@@ -373,18 +373,13 @@ async fn run_ferro_rs(
         .ok_or_else(|| "O canal de entrada Ferro não está mais registrado.".to_string())?;
     let input_app = app.clone();
     let output_app = app;
-    let workspace = workspace_id.as_deref().and_then(|id| session.root(id).ok());
+    let session = session.inner().clone();
     let joined = tauri::async_runtime::spawn_blocking(move || {
-        if let (Some(root), Some(relative)) = (&workspace, &relative_source)
-            && let Ok(path) = workspace::checked_file(root, std::path::Path::new(relative), false)
-            && let Some(folder) = path.parent()
-            && game_project_of_in(folder, Some(root)).is_some()
-            && let Some(message) = ferro_rust::programa::rust_run_unavailable_message(
-                ferro_tela::project::ProjectKind::Game,
-            )
-        {
-            return Err(message.into());
-        }
+        check_ferro_rust_context(
+            &session,
+            workspace_id.as_deref(),
+            relative_source.as_deref(),
+        )?;
         ferro_service::run_ferro_rs_with_io(
             &source,
             &cancellation,
@@ -427,6 +422,41 @@ async fn run_ferro_rs(
         .unwrap_or_else(|error| error.into_inner())
         .remove(&id);
     joined.map_err(|error| error.to_string())?
+}
+
+fn check_ferro_rust_context(
+    session: &workspace::WorkspaceSession,
+    workspace_id: Option<&str>,
+    relative_source: Option<&str>,
+) -> Result<(), String> {
+    let (id, relative) = match (workspace_id, relative_source) {
+        (None, None) => return Ok(()),
+        (Some(id), Some(relative)) => (id, relative),
+        _ => return Err("Informe a pasta de trabalho e o caminho da fonte Ferro.".into()),
+    };
+    let root = session.root(id)?;
+    let path = workspace::checked_file(&root, std::path::Path::new(relative), false)?;
+    if !path.starts_with(&root) {
+        return Err("O arquivo está fora da pasta de trabalho registrada.".into());
+    }
+    if ferro_formatos::classify_path(&path)
+        .is_none_or(|file| file.kind() != ferro_formatos::Kind::Source)
+    {
+        return Err("A origem da execução deve ser um arquivo .fer.".into());
+    }
+    let folder = path
+        .parent()
+        .ok_or("O arquivo Ferro não está numa pasta.")?;
+    let game = game_project_of_in(folder, &root)
+        .map_err(|error| format!("Não foi possível verificar o projeto Ferro: {error}"))?;
+    if game.is_some()
+        && let Some(message) = ferro_rust::programa::rust_run_unavailable_message(
+            ferro_tela::project::ProjectKind::Game,
+        )
+    {
+        return Err(message.into());
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -738,36 +768,43 @@ async fn open_project_page(page: ProjectPage) -> Result<(), String> {
 /// O projeto de jogo que contém a pasta `folder`: sobe até 6 pastas procurando
 /// um `.projeto`; o primeiro encontrado decide. Devolve a pasta do projeto e a
 /// janela do manifesto, ou `None` se não for um jogo.
-fn game_project_of(
-    folder: &std::path::Path,
-) -> Option<(std::path::PathBuf, ferro_tela::project::GameWindow)> {
-    game_project_of_in(folder, None)
+fn game_project_of(folder: &std::path::Path) -> Option<GameProjectLocation> {
+    find_game_project(folder.ancestors().take(6)).ok().flatten()
 }
+
+type GameProjectLocation = (std::path::PathBuf, ferro_tela::project::GameWindow);
 
 fn game_project_of_in(
     folder: &std::path::Path,
-    workspace: Option<&std::path::Path>,
-) -> Option<(std::path::PathBuf, ferro_tela::project::GameWindow)> {
-    for dir in folder
-        .ancestors()
-        .take(6)
-        .take_while(|dir| workspace.is_none_or(|root| dir.starts_with(root)))
-    {
-        let manifest = std::fs::read_dir(dir).ok()?.flatten().find(|entry| {
-            entry.file_type().is_ok_and(|ty| ty.is_file())
-                && entry.path().extension().is_some_and(|ext| {
-                    ext.eq_ignore_ascii_case(ferro_tela::project::MANIFEST_EXTENSION)
-                })
-        });
-        if let Some(manifest) = manifest {
-            let source = std::fs::read_to_string(manifest.path()).ok()?;
-            let game = ferro_tela::project::analyze_manifest(&source)
-                .manifest?
-                .game?;
-            return Some((dir.to_path_buf(), game.window));
+    workspace: &std::path::Path,
+) -> std::io::Result<Option<GameProjectLocation>> {
+    find_game_project(
+        folder
+            .ancestors()
+            .take_while(|dir| dir.starts_with(workspace)),
+    )
+}
+
+fn find_game_project<'a>(
+    folders: impl Iterator<Item = &'a std::path::Path>,
+) -> std::io::Result<Option<GameProjectLocation>> {
+    for dir in folders {
+        for entry in std::fs::read_dir(dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            if path.extension().is_some_and(|ext| {
+                ext.eq_ignore_ascii_case(ferro_tela::project::MANIFEST_EXTENSION)
+            }) && entry.file_type()?.is_file()
+            {
+                let source = std::fs::read_to_string(path)?;
+                let game = ferro_tela::project::analyze_manifest(&source)
+                    .manifest
+                    .and_then(|manifest| manifest.game);
+                return Ok(game.map(|game| (dir.to_path_buf(), game.window)));
+            }
         }
     }
-    None
+    Ok(None)
 }
 
 /// Executa ou depura Ferro na VM educacional, sem depender de `rustc`.

@@ -32,7 +32,7 @@ test("the Cargo consent warning explains compilation of a generated workspace", 
 test("the IDE checks the project type before attempting to run Ferro as Rust", () => {
   const handlers = read("../src-tauri/src/lib.rs");
   const command = handlers.split("async fn run_ferro_rs(")[1].split("#[tauri::command]")[0];
-  assert.match(command, /game_project_of[\s\S]*rust_run_unavailable_message[\s\S]*run_ferro_rs_with_io/);
+  assert.match(command, /check_ferro_rust_context[\s\S]*run_ferro_rs_with_io/);
   const execution = read("../src/run/ferro-execution.ts");
   assert.match(execution, /runGeneratedRust\(registeredId, source, tab\.workspaceId, tab\.workspacePath\)/);
 });

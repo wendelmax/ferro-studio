@@ -172,7 +172,7 @@ fn rejects_resource_symlink_even_when_target_is_inside_root() {
 }
 
 #[test]
-fn a_failed_write_rolls_back_without_overwriting_existing_files() {
+fn existing_assets_are_never_overwritten() {
     let source = root();
     let exported = export_programa_cargo(source.path(), &crates(), "App").unwrap();
     let destination = TempDir::new().unwrap();
@@ -187,6 +187,22 @@ fn a_failed_write_rolls_back_without_overwriting_existing_files() {
 }
 
 #[test]
+fn a_failed_write_rolls_back_without_removing_preexisting_empty_members() {
+    let source = root();
+    let mut exported = export_programa_cargo(source.path(), &game_crates(), "Jogo").unwrap();
+    exported
+        .files
+        .push(("Jogo/src/lib.rs".into(), "duplicate".into()));
+    let destination = TempDir::new().unwrap();
+    let member = destination.path().join("Jogo");
+    fs::create_dir(&member).unwrap();
+    assert!(write_programa_cargo(&exported, destination.path()).is_err());
+    assert!(!destination.path().join("Cargo.toml").exists());
+    assert!(!destination.path().join("Sprites").exists());
+    assert!(fs::read_dir(member).unwrap().next().is_none());
+}
+
+#[test]
 fn a_destination_with_a_manifest_is_never_overwritten() {
     let source = root();
     let exported = export_programa_cargo(source.path(), &crates(), "App").unwrap();
@@ -196,6 +212,44 @@ fn a_destination_with_a_manifest_is_never_overwritten() {
     let error = write_programa_cargo(&exported, destination.path()).unwrap_err();
     assert!(error.contains("Cargo.toml"));
     assert_eq!(fs::read_to_string(manifest).unwrap(), "original");
+}
+
+#[test]
+fn a_nonempty_workspace_member_is_rejected_before_generating_cargo_targets() {
+    let source = root();
+    let exported = export_programa_cargo(source.path(), &game_crates(), "Jogo").unwrap();
+    for existing in [
+        "Jogo/src/main.rs",
+        "Jogo/build.rs",
+        "Sprites/examples/existing.rs",
+    ] {
+        let destination = TempDir::new().unwrap();
+        let path = destination.path().join(existing);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, "original").unwrap();
+        let error = write_programa_cargo(&exported, destination.path()).unwrap_err();
+        assert!(
+            error.contains(existing.split('/').next().unwrap()),
+            "{error}"
+        );
+        assert_eq!(fs::read_to_string(path).unwrap(), "original");
+        assert!(!destination.path().join("Cargo.toml").exists());
+        assert!(!destination.path().join("Jogo/Cargo.toml").exists());
+        assert!(!destination.path().join("Sprites/Cargo.toml").exists());
+    }
+}
+
+#[test]
+fn accepts_empty_member_directories_and_leaves_unrelated_files_intact() {
+    let source = root();
+    let exported = export_programa_cargo(source.path(), &game_crates(), "Jogo").unwrap();
+    let destination = TempDir::new().unwrap();
+    fs::create_dir(destination.path().join("Jogo")).unwrap();
+    let unrelated = destination.path().join("notas.txt");
+    fs::write(&unrelated, "original").unwrap();
+    write_programa_cargo(&exported, destination.path()).unwrap();
+    assert_eq!(fs::read_to_string(unrelated).unwrap(), "original");
+    assert!(destination.path().join("Jogo/src/lib.rs").is_file());
 }
 
 #[cfg(unix)]
@@ -255,11 +309,82 @@ fn generated_game_and_libraries_compile_without_external_dependencies() {
 fn generated_desktop_workspace_compiles_with_slint() {
     let source = root();
     let mut projects = crates();
+    projects[1].key = "slint".into();
+    projects[0].references[0] = "slint".into();
+    projects[0].screens[0].2 = "funcao calcular() -> inteiro { slint.pontos() }".into();
     projects[0].screens[0]
         .2
         .push_str("\nfuncao imagem() { seja _ = Sprites.jogador; }");
     let exported = export_programa_cargo(source.path(), &projects, "App").unwrap();
     check_every_workspace_member(&exported);
+}
+
+#[test]
+fn cargo_accepts_library_keys_that_match_desktop_runtime_dependencies() {
+    let source = root();
+    let mut projects = crates();
+    for key in [
+        "slint",
+        "slint_build",
+        "rfd",
+        "arboard",
+        "notify_rust",
+        "__ferro_dep_slint",
+    ] {
+        let mut library = project(key, &format!("regra-{key}"), ProjectKind::Library);
+        library.sources.push((
+            "regra.fer".into(),
+            "funcao pontos() -> inteiro { 1 }".into(),
+        ));
+        projects.push(library);
+        projects[0].references.push(key.into());
+    }
+    projects[0].screens[0].2.push_str(
+        r#"
+        funcao colisoes() -> inteiro {
+            Dialogo.mensagem("oi");
+            AreaTransferencia.copiar("oi");
+            Notificacao.mostrar("oi", "oi");
+            slint.pontos() + slint_build.pontos() + rfd.pontos() + arboard.pontos()
+                + notify_rust.pontos() + __ferro_dep_slint.pontos()
+        }"#,
+    );
+    let exported = export_programa_cargo(source.path(), &projects, "App").unwrap();
+    let destination = TempDir::new().unwrap();
+    write_programa_cargo(&exported, destination.path()).unwrap();
+    let metadata = Command::new(env!("CARGO"))
+        .args([
+            "metadata",
+            "--offline",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--manifest-path",
+        ])
+        .arg(destination.path().join("Cargo.toml"))
+        .output()
+        .unwrap();
+    assert!(
+        metadata.status.success(),
+        "{}",
+        String::from_utf8_lossy(&metadata.stderr)
+    );
+    let code = file(&exported, "App/src/main.rs");
+    for key in [
+        "slint",
+        "slint_build",
+        "rfd",
+        "arboard",
+        "notify_rust",
+        "__ferro_dep_slint",
+    ] {
+        let alias = format!("__ferro_dep_{key}");
+        assert!(
+            file(&exported, "App/Cargo.toml")
+                .contains(&format!("{alias} = {{ path = \"../{key}\""))
+        );
+        assert!(code.contains(&format!("::r#{alias}::pt_pontos()")));
+    }
 }
 
 fn check_every_workspace_member(exported: &ExportedPrograma) {

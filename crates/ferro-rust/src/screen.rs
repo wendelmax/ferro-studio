@@ -22,15 +22,19 @@ pub struct ScreenCargoProject {
 }
 
 const SLINT_VERSION: &str = "1";
+const SLINT_PACKAGE: &str = "slint";
+const SLINT_BUILD_PACKAGE: &str = "slint-build";
 
 /// Os serviços do sistema no programa exportado, com a dependência de cada
 /// um. O comportamento segue o da IDE: `mensagem` e `confirmar` mostram caixas
 /// do sistema, os diálogos de arquivo devolvem `Opcao`, `colar` devolve
 /// `Nenhum` quando não há texto, e uma notificação que falha não para a tela.
-const SERVICES: &[(&str, &str, &str)] = &[
+type ScreenService = (&'static str, &'static str, &'static str, &'static str);
+const SERVICES: &[ScreenService] = &[
     (
         "Dialogo",
-        "rfd = \"0.15\"",
+        "rfd",
+        "0.15",
         r#"
 mod __ferro_dialogo {
     fn caixa(texto: &str) -> rfd::MessageDialog {
@@ -79,7 +83,8 @@ mod __ferro_dialogo {
     ),
     (
         "AreaTransferencia",
-        "arboard = \"3\"",
+        "arboard",
+        "3",
         r#"
 mod __ferro_area_transferencia {
     pub fn copiar(texto: &str) {
@@ -96,7 +101,8 @@ mod __ferro_area_transferencia {
     ),
     (
         "Notificacao",
-        "notify-rust = \"4\"",
+        "notify-rust",
+        "4",
         r#"
 mod __ferro_notificacao {
     pub fn mostrar(titulo: &str, texto: &str) {
@@ -108,13 +114,21 @@ mod __ferro_notificacao {
 ];
 
 /// Serviços que o code-behind usa, pelo lexer (comentários não contam).
-fn used_services(code: &str) -> Vec<&'static (&'static str, &'static str, &'static str)> {
-    let names: Vec<&str> = SERVICES.iter().map(|(name, _, _)| *name).collect();
+fn used_services(code: &str) -> Vec<&'static ScreenService> {
+    let names: Vec<&str> = SERVICES.iter().map(|(name, ..)| *name).collect();
     let uses = ferro_frontend::module_uses(code, &names);
     SERVICES
         .iter()
-        .filter(|(name, _, _)| uses.iter().any(|(module, _)| module == name))
+        .filter(|(name, ..)| uses.iter().any(|(module, _)| module == name))
         .collect()
+}
+
+pub(crate) fn reserves_dependency_alias(alias: &str) -> bool {
+    [SLINT_PACKAGE, SLINT_BUILD_PACKAGE]
+        .into_iter()
+        .chain(SERVICES.iter().map(|&(_, package, ..)| package))
+        // Cargo converte hífens em underscores ao expor o nome ao Rust.
+        .any(|package| alias == package.replace('-', "_"))
 }
 
 fn data_type(ty: Type, program: &Program, path: &mut Vec<String>) -> Result<DataType, String> {
@@ -321,7 +335,7 @@ fn cargo_files(
     files: &str,
 ) -> Vec<(String, String)> {
     let cargo_toml = format!(
-        "{}\n[dependencies]\nslint = \"{SLINT_VERSION}\"\n{dependencies}\n[build-dependencies]\nslint-build = \"{SLINT_VERSION}\"\n",
+        "{}\n[dependencies]\n{SLINT_PACKAGE} = \"{SLINT_VERSION}\"\n{dependencies}\n[build-dependencies]\n{SLINT_BUILD_PACKAGE} = \"{SLINT_VERSION}\"\n",
         crate::cargo_package_header(package_name)
     );
     let build_rs = format!(
@@ -363,13 +377,13 @@ pub fn export_screen_cargo_project(
     );
     let code = &prepared.code;
     let services = used_services(code_source);
-    let runtime: String = services.iter().map(|(_, _, code)| *code).collect();
+    let runtime: String = services.iter().map(|(_, _, _, code)| *code).collect();
     let main_rs = format!(
         "// Gerado pelo Ferro Studio a partir de {window}.fer e {window}.design.\n#![allow(dead_code, non_camel_case_types, non_snake_case, unused)]\n{code}\n{runtime}{adapter}"
     );
     let dependencies: String = services
         .iter()
-        .map(|(_, dependency, _)| format!("{dependency}\n"))
+        .map(|(_, package, version, _)| format!("{package} = \"{version}\"\n"))
         .collect();
 
     let package_name = crate::cargo_package_name(name);
@@ -523,7 +537,7 @@ pub(crate) fn export_workspace_screen_crate(
         .collect::<Vec<_>>()
         .join("\n");
     let services = used_services(&all_code);
-    let runtime: String = services.iter().map(|(_, _, code)| *code).collect();
+    let runtime: String = services.iter().map(|(_, _, _, code)| *code).collect();
     let telas = slint::TELAS_RUNTIME;
     let main_rs = format!(
         "// Gerado pelo Ferro Studio a partir das telas do projeto.\n#![allow(dead_code, non_camel_case_types, non_snake_case, unused)]\n\nslint::include_modules!();\n#[allow(unused_imports)]\nuse slint::Model as _;\n{runtime}{telas}{modules}\nfn main() -> Result<(), slint::PlatformError> {{\n    {}::mostrar(None, None)?;\n    slint::run_event_loop()\n}}\n",
@@ -531,7 +545,7 @@ pub(crate) fn export_workspace_screen_crate(
     );
     let mut dependencies: String = services
         .iter()
-        .map(|(_, dependency, _)| format!("{dependency}\n"))
+        .map(|(_, package, version, _)| format!("{package} = \"{version}\"\n"))
         .collect();
     dependencies.push_str(path_dependencies);
 

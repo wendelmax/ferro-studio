@@ -346,6 +346,62 @@ mod tests {
     }
 
     #[test]
+    fn ferro_rust_context_rejects_deep_game_entry_but_stops_at_workspace_root() {
+        let temp = TempDir::new();
+        let root = fs::canonicalize(&temp.0).unwrap();
+        let entry = "a/b/c/d/e/f/g/h/principal.fer";
+        let source = root.join(entry);
+        let inner = root.join("a");
+        fs::create_dir_all(source.parent().unwrap()).unwrap();
+        fs::write(&source, "funcao inicio() {}").unwrap();
+        fs::write(
+            root.join("jogo.projeto"),
+            format!(r#"<Projeto Nome="Jogo" Tipo="Jogo" Entrada="{entry}"><Janela /></Projeto>"#),
+        )
+        .unwrap();
+        let session = super::WorkspaceSession::default();
+        let outer_id = session.register(root).unwrap();
+        let inner_id = session.register(inner).unwrap();
+        let error =
+            crate::check_ferro_rust_context(&session, Some(&outer_id), Some(entry)).unwrap_err();
+        assert!(error.contains("exportação Macroquad"), "{error}");
+        assert!(
+            crate::check_ferro_rust_context(
+                &session,
+                Some(&inner_id),
+                Some("b/c/d/e/f/g/h/principal.fer")
+            )
+            .is_ok()
+        );
+        assert!(crate::check_ferro_rust_context(&session, None, None).is_ok());
+    }
+
+    #[test]
+    fn ferro_rust_context_rejects_invalid_workspace_or_source() {
+        let temp = TempDir::new();
+        let session = super::WorkspaceSession::default();
+        let id = session
+            .register(fs::canonicalize(&temp.0).unwrap())
+            .unwrap();
+        fs::write(temp.0.join("avulso.fer"), "funcao inicio() {}").unwrap();
+        fs::write(temp.0.join("outro.rs"), "").unwrap();
+        assert!(crate::check_ferro_rust_context(&session, Some(&id), Some("avulso.fer")).is_ok());
+        for (id, source) in [
+            (Some("desconhecido"), Some("avulso.fer")),
+            (Some(id.as_str()), Some("../avulso.fer")),
+            (Some(id.as_str()), Some("sumiu.fer")),
+            (Some(id.as_str()), Some("outro.rs")),
+            (Some(id.as_str()), None),
+            (None, Some("avulso.fer")),
+        ] {
+            assert!(
+                crate::check_ferro_rust_context(&session, id, source).is_err(),
+                "{id:?} {source:?}"
+            );
+        }
+    }
+
+    #[test]
     fn creates_a_desktop_project_folder_without_overwriting() {
         let temp = TempDir::new();
         let folder = super::create_desktop_project_in(&temp.0, "  Meu App  ", None).unwrap();

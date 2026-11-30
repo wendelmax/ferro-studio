@@ -237,7 +237,10 @@ fn needs_prefix(name: &str) -> bool {
 }
 
 pub(crate) fn dependency_alias(key: &str) -> String {
-    if needs_prefix(key) || key.starts_with("__ferro_dep_") {
+    if needs_prefix(key)
+        || key.starts_with("__ferro_dep_")
+        || crate::screen::reserves_dependency_alias(key)
+    {
         format!("__ferro_dep_{key}")
     } else {
         key.to_owned()
@@ -472,8 +475,8 @@ fn read_asset(root: &Path, relative: &Path, key: &str) -> Result<Vec<u8>, String
     Ok(bytes)
 }
 
-/// Grava um workspace sem sobrescrever arquivos. Em caso de falha, remove só
-/// os arquivos e diretórios criados por esta gravação.
+/// Grava um workspace sem sobrescrever arquivos nem usar pastas de membros
+/// ocupadas. Em caso de falha, remove só o que esta gravação criou.
 pub fn write_programa_cargo(project: &ExportedPrograma, dir: &Path) -> Result<(), String> {
     match fs::symlink_metadata(dir.join("Cargo.toml")) {
         Ok(_) => return Err("A pasta escolhida já tem um Cargo.toml; escolha outra pasta.".into()),
@@ -492,9 +495,25 @@ pub fn write_programa_cargo(project: &ExportedPrograma, dir: &Path) -> Result<()
                     .assets
                     .iter()
                     .map(|(path, bytes)| (path, bytes.as_slice())),
-            );
+            )
+            .map(|(path, bytes)| checked_relative(path).map(|path| (path, bytes)))
+            .collect::<Result<Vec<_>, _>>()?;
+        // Arquivos que nem constam da exportação (build.rs, src/main.rs,
+        // exemplos etc.) podem virar alvos Cargo se o membro já estiver ocupado.
+        let members: BTreeSet<_> = files
+            .iter()
+            .filter_map(|(path, _)| {
+                path.parent()
+                    .unwrap()
+                    .components()
+                    .next()
+                    .map(|component| component.as_os_str())
+            })
+            .collect();
+        for member in members {
+            check_member_destination(&dir.join(member))?;
+        }
         for (relative, bytes) in files {
-            let relative = checked_relative(relative)?;
             let mut parent = dir.to_path_buf();
             for component in relative.parent().unwrap().components() {
                 parent.push(component);
@@ -522,6 +541,34 @@ pub fn write_programa_cargo(project: &ExportedPrograma, dir: &Path) -> Result<()
         }
     }
     result
+}
+
+fn check_member_destination(path: &Path) -> Result<(), String> {
+    let error = |err| format!("Não foi possível acessar {}: {err}", path.display());
+    match fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.is_dir() => {
+            if fs::read_dir(path)
+                .map_err(error)?
+                .next()
+                .transpose()
+                .map_err(error)?
+                .is_none()
+            {
+                Ok(())
+            } else {
+                Err(format!(
+                    "A pasta do membro `{}` não está vazia; escolha outro destino.",
+                    path.display()
+                ))
+            }
+        }
+        Ok(_) => Err(format!(
+            "O destino do membro `{}` não é uma pasta regular.",
+            path.display()
+        )),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(err) => Err(error(err)),
+    }
 }
 
 fn ensure_directory(path: &Path, created: &mut Vec<(PathBuf, bool)>) -> Result<(), String> {
