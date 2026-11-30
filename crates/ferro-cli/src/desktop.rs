@@ -153,6 +153,9 @@ pub(crate) fn new_project(args: &[String], game: bool) -> ExitCode {
         for file in &template.files {
             fs::write(folder.join(&file.path), &file.content)?;
         }
+        for asset in &template.assets {
+            fs::write(folder.join(&asset.path), asset.content)?;
+        }
         Ok(())
     })();
     match result {
@@ -160,6 +163,9 @@ pub(crate) fn new_project(args: &[String], game: bool) -> ExitCode {
             println!("{}: projeto \"{}\" criado", folder.display(), name.trim());
             for file in &template.files {
                 println!("  {}", file.path);
+            }
+            for asset in &template.assets {
+                println!("  {}", asset.path);
             }
             for directory in &template.directories {
                 println!("  {directory}/");

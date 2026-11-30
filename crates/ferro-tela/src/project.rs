@@ -626,10 +626,20 @@ pub struct TemplateFile {
     pub content: String,
 }
 
+/// Um arquivo binário do modelo, com caminho relativo à pasta do projeto.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TemplateAsset {
+    pub path: String,
+    pub content: &'static [u8],
+}
+
 /// Arquivos e pastas que o modelo *Aplicativo Desktop FERRO* cria.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Template {
     pub files: Vec<TemplateFile>,
+    /// Arquivos binários (sprites e sons da biblioteca), com caminho relativo
+    /// à pasta do projeto.
+    pub assets: Vec<TemplateAsset>,
     pub directories: Vec<String>,
 }
 
@@ -646,6 +656,9 @@ pub struct ExampleProject {
     pub window: (i32, i32),
     /// Arquivos da pasta do projeto, além do manifesto.
     pub files: &'static [(&'static str, &'static str)],
+    /// Itens da biblioteca (`sprites/bola.png`) que o exemplo copia para
+    /// `recursos/`.
+    pub library: &'static [&'static str],
 }
 
 /// Exemplos de projeto desktop.
@@ -666,6 +679,7 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
                 include_str!("../assets/exemplos/contador/JanelaPrincipal.fer"),
             ),
         ],
+        library: &[],
     },
     ExampleProject {
         id: "estudos",
@@ -701,6 +715,7 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
                 include_str!("../assets/exemplos/estudos/Sobre.tela/Sobre.fer"),
             ),
         ],
+        library: &[],
     },
     ExampleProject {
         id: "coletor-de-estrelas",
@@ -712,6 +727,7 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
             DEFAULT_GAME_ENTRY,
             include_str!("../assets/exemplos/jogos/coletor_de_estrelas.fer"),
         )],
+        library: &[],
     },
     ExampleProject {
         id: "chuva-de-meteoros",
@@ -723,6 +739,7 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
             DEFAULT_GAME_ENTRY,
             include_str!("../assets/exemplos/jogos/chuva_de_meteoros.fer"),
         )],
+        library: &[],
     },
     ExampleProject {
         id: "minhoca",
@@ -734,6 +751,29 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
             DEFAULT_GAME_ENTRY,
             include_str!("../assets/exemplos/jogos/minhoca.fer"),
         )],
+        library: &[],
+    },
+    ExampleProject {
+        id: "quebra-tijolos",
+        name: "Quebra-tijolos",
+        description: "Rebata a bola e quebre os tijolos: imagens e sons da biblioteca, guardados em recursos/.",
+        kind: ProjectKind::Game,
+        window: (480, 560),
+        files: &[(
+            DEFAULT_GAME_ENTRY,
+            include_str!("../assets/exemplos/jogos/quebra_tijolos.fer"),
+        )],
+        library: &[
+            "sprites/raquete.png",
+            "sprites/bola.png",
+            "sprites/tijolo.png",
+            "sprites/coracao.png",
+            "sons/bipe.wav",
+            "sons/moeda.wav",
+            "sons/dano.wav",
+            "sons/fim_de_jogo.wav",
+            "sons/vitoria.wav",
+        ],
     },
 ];
 
@@ -786,7 +826,23 @@ pub fn example_template(id: &str, name: &str) -> Result<Template, String> {
             directories.push(folder.to_owned());
         }
     }
-    Ok(Template { files, directories })
+    let assets = example
+        .library
+        .iter()
+        .map(|item| {
+            crate::biblioteca::file(item)
+                .map(|content| TemplateAsset {
+                    path: format!("{RESOURCES_DIR}/{item}"),
+                    content,
+                })
+                .ok_or_else(|| format!("A biblioteca não tem `{item}`."))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Template {
+        files,
+        assets,
+        directories,
+    })
 }
 
 /// Monta o modelo *Aplicativo Desktop FERRO* para um projeto com este nome.
@@ -810,6 +866,7 @@ pub fn desktop_template(name: &str) -> Result<Template, String> {
     files.extend(screen_template(DEFAULT_WINDOW, name)?);
     Ok(Template {
         files,
+        assets: Vec::new(),
         directories: vec![
             RESOURCES_DIR.to_owned(),
             screen_folder(DEFAULT_WINDOW).to_owned(),
@@ -845,6 +902,7 @@ pub fn game_template(name: &str) -> Result<Template, String> {
                 content: GAME_ENTRY_TEMPLATE.to_owned(),
             },
         ],
+        assets: Vec::new(),
         directories,
     })
 }

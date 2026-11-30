@@ -100,6 +100,7 @@ const SECTION_ORDER: readonly string[] = [
   "faca_enquanto.html",
   "para.html",
   "bibliotecas",
+  "jogos",
 ];
 
 function orderRank(segment: string): number {

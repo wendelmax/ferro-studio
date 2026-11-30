@@ -265,7 +265,9 @@ Slint e Macroquad.
   de Estrelas, Chuva de Meteoros e Minhoca) são projetos de jogo, na pasta
   *Jogos* dos exemplos. A *Biblioteca de recursos* do Explorador copia para
   `recursos/` sprites e sons feitos para o Ferro Studio
-  (`scripts/gerar_biblioteca.py`).
+  (`scripts/gerar_biblioteca.py`, em `ferro_tela::biblioteca`); o exemplo
+  Quebra-tijolos leva os itens da biblioteca que usa, e o tópico *Jogos 2D*
+  da ajuda explica o projeto de jogo.
 - **Fase 2 (IDE para jogos):** reconhecimento de `recursos/` no Explorador com
   prévia de sprites e sons, botão *Avançar 1 quadro (Step Frame)*, medidor de
   FPS e histórico circular de quadros no depurador.

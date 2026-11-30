@@ -531,7 +531,7 @@ fn jogos_de_exemplo_viram_projetos_de_jogo_validos() {
         .iter()
         .filter(|example| example.kind == ProjectKind::Game)
         .collect();
-    assert_eq!(jogos.len(), 3);
+    assert_eq!(jogos.len(), 4);
     for example in jogos {
         let template = project::example_template(example.id, example.name).unwrap();
         let analysis = analyze_manifest(&template.files[0].content);
@@ -560,5 +560,66 @@ fn jogos_de_exemplo_viram_projetos_de_jogo_validos() {
             .unwrap_or_else(|e| panic!("{}: {e:?}", example.id));
         ferro_bytecode::compile_ferro(&program).unwrap();
         assert!(template.directories.iter().any(|d| d == "recursos/sons"));
+        // Cada item da biblioteca vai para recursos/, numa pasta que o modelo cria.
+        assert_eq!(
+            template.assets.len(),
+            example.library.len(),
+            "{}",
+            example.id
+        );
+        for asset in &template.assets {
+            let (folder, _) = asset.path.rsplit_once('/').unwrap();
+            assert!(
+                template.directories.iter().any(|d| d == folder),
+                "{}",
+                asset.path
+            );
+            assert!(!asset.content.is_empty(), "{}", asset.path);
+        }
     }
+}
+
+#[test]
+fn quebra_tijolos_leva_sprites_e_sons_da_biblioteca_que_usa() {
+    let template = project::example_template("quebra-tijolos", "Quebra-tijolos").unwrap();
+    let entry = template
+        .files
+        .iter()
+        .find(|file| file.path == "principal.fer")
+        .unwrap();
+    for asset in &template.assets {
+        let (folder, file) = asset.path.rsplit_once('/').unwrap();
+        let used = format!("\"{file}\"");
+        assert!(entry.content.contains(&used), "{} não é usado", asset.path);
+        assert!(
+            folder == "recursos/sprites" || folder == "recursos/sons",
+            "{folder}"
+        );
+    }
+    assert!(
+        template
+            .assets
+            .iter()
+            .any(|a| a.path == "recursos/sprites/bola.png")
+    );
+    assert!(
+        template
+            .assets
+            .iter()
+            .any(|a| a.path == "recursos/sons/bipe.wav")
+    );
+}
+
+#[test]
+fn biblioteca_tem_um_arquivo_para_cada_item_do_indice() {
+    let index: serde_json::Value = serde_json::from_str(ferro_tela::biblioteca::INDEX).unwrap();
+    let mut total = 0;
+    for (kind, folder) in [("sprites", "sprites"), ("sons", "sons")] {
+        for item in index[kind].as_array().unwrap() {
+            let path = format!("{folder}/{}", item["arquivo"].as_str().unwrap());
+            assert!(ferro_tela::biblioteca::file(&path).is_some(), "{path}");
+            total += 1;
+        }
+    }
+    assert_eq!(total, ferro_tela::biblioteca::FILES.len());
 }

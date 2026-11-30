@@ -1,0 +1,21 @@
+<title>Jogos 2D</title>
+<body>
+<div>
+    <h1>Jogos 2D</h1>
+    <p>Um jogo no Ferro é um laço que se repete dezenas de vezes por segundo: lê o teclado e o mouse, atualiza o estado (posições, pontos, vidas), desenha tudo na janela e espera um pouco antes do próximo quadro. As bibliotecas <code>Graficos</code>, <code>Teclado</code>, <code>Mouse</code> e <code>Sons</code> fazem o trabalho.</p>
+    <div class="codigo-ferro" data-type='sintaxe' data-title="O ciclo de um jogo" data-file="../../../recursos/exemplos-ferro/jogos/exemplo1.fer"></div>
+    <h2>O projeto de jogo</h2>
+    <p>Crie o jogo com <b>Novo projeto → Jogo 2D</b>. A pasta do projeto traz:</p>
+    <ul>
+        <li>o manifesto <code>.ferproj</code>, com <code>Tipo="Jogo"</code>, o arquivo de <code>Entrada</code> e a <code>&lt;Janela&gt;</code> com título, largura, altura e quadros por segundo. A janela do jogo já abre com esse título e esse tamanho;</li>
+        <li><code>principal.fer</code>, com o ciclo pronto em três funções: <code>iniciar</code> cria o estado, <code>atualizar</code> recebe o estado e o tempo do quadro e devolve o estado novo, <code>desenhar</code> mostra o estado;</li>
+        <li><code>recursos/sprites</code>, <code>recursos/sons</code> e <code>recursos/fontes</code>, para as imagens, os sons e as fontes do jogo.</li>
+    </ul>
+    <p>Os caminhos de arquivo no código são relativos à pasta do projeto: <code>Graficos.carregar_imagem("recursos/sprites/nave.png")</code>. Carregar pode falhar (o arquivo pode não estar lá), por isso devolve <code>Resultado</code>.</p>
+    <h2>A biblioteca de sprites e sons</h2>
+    <p>O botão <b>Biblioteca</b> do explorador mostra sprites (naves, asteroides, moedas, tijolos, personagens) e sons (pulo, moeda, explosão, laser) feitos para o Ferro Studio. Os itens escolhidos são copiados para <code>recursos/</code> do projeto aberto; um arquivo que já existe não é substituído. O exemplo <b>Quebra-tijolos</b>, em <b>Exemplos → Jogos</b>, usa só sprites e sons da biblioteca.</p>
+    <div class="codigo-ferro" data-type='exemplo' data-title="Um sprite que anda com as setas" data-file="../../../recursos/exemplos-ferro/jogos/exemplo2.fer"></div>
+    <h2>Gerar o jogo</h2>
+    <p><b>Gerar executável</b> transforma o projeto num programa que roda sem a IDE, levando junto a pasta <code>recursos/</code>.</p>
+</div>
+</body>
