@@ -18,6 +18,12 @@ Ferro é uma linguagem de pseudocódigo em português cuja prévia mostra a evol
 
 Executar e depurar um `.fer` usam a VM educacional, sem exigir Rust instalado; `Arquivos.*` fica restrito à pasta do programa. A opção **Executar como Rust**, na paleta de comandos, compila o Rust gerado com `rustc` quando a toolchain está disponível. A depuração mostra os valores da VM. A depuração não representa execução, ownership ou borrowing do Rust. O laboratório de ownership continua sendo conteúdo editorial baseado em cenários, não uma análise do buffer do aluno.
 
+## Jogos (Graficos, Teclado, Mouse e Sons)
+
+Um programa que usa `Graficos`, `Teclado`, `Mouse` ou `Sons` vira um jogo Rust com [Macroquad](https://macroquad.rs). **Exportar** (Ctrl+Shift+B) ou `ferro exportar-cargo <arquivo.fer | pasta do .programa> <destino>` gera o projeto: `Cargo.toml` com `macroquad` (com áudio) e `fontdue`, `src/main.rs` com o programa traduzido e um runtime de jogo, as fontes Liberation Sans da VM e, num `.programa`, os recursos das bibliotecas nos mesmos caminhos. O jogo de partida e as bibliotecas ligados viram um único `main.rs`.
+
+O programa traduzido roda numa thread e cada `renderizar` entrega o quadro ao laço do Macroquad, como o executor faz: laços como `enquanto (!Teclado.tecla_pressionada(...)) { ... renderizar(); aguarde(16); }` funcionam sem reescrever. A janela vem da `<Janela>` do projeto de jogo, ou de `definir_dimensoes_janela`/`definir_titulo_janela` com valores fixos num `.fer`. Funções ainda fora da exportação (GIF, transformar ou salvar imagem, fontes carregadas, pausar ou posicionar a música, `renderizar_imagem`) dão erro com o nome da função.
+
 ## Executar arquivos Rust (`.rs`)
 
 A IDE compila arquivos `.rs` como Rust 2021 usando `rustc` encontrado no `PATH`. A toolchain Rust precisa estar instalada no sistema; os instaladores do Ferro Studio não incluem nem instalam `rustc`. Sem a toolchain, o botão Executar fica indisponível. A execução de cada arquivo exige ação explícita e uma confirmação por sessão.

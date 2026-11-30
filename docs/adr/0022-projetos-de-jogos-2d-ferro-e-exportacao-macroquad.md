@@ -285,6 +285,18 @@ Slint e Macroquad.
   `Cargo.toml` (`macroquad`) + `src/main.rs` + cópia da pasta `recursos/`, com
   testes de paridade entre VM e binário Macroquad para formas, texto, entrada e
   áudio.
+  *Estado:* implementada. `ferro exportar-cargo <pasta do .programa>` e o
+  Exportar da IDE geram um projeto Rust com `macroquad` (áudio incluído) e
+  `fontdue`: o programa ligado (jogo de partida e bibliotecas) vira um único
+  `main.rs`, com as fontes da VM e os recursos das bibliotecas copiados nos
+  mesmos caminhos. Um `.fer` avulso que usa `Graficos` também vira jogo. O
+  runtime gerado repete a arquitetura do executor: o programa traduzido roda
+  numa thread e entrega cada quadro ao laço do Macroquad, com os mesmos
+  cálculos da VM (centro da rotação, opacidade, medida do texto). Funções ainda
+  fora da exportação (GIF, transformar ou salvar imagem, fontes carregadas,
+  posição da música) dão erro claro com o nome da função. Os testes de
+  paridade comparam o código gerado; a comparação de pixels entre VM e
+  binário fica para depois.
 - **Fase 4 (exportação Web e catálogo):** opção de gerar pacote Web
   (`wasm32-unknown-unknown` + HTML mínimo para Macroquad) e modelos iniciais de
   jogos 2D na janela *Novo projeto*.
