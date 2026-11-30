@@ -7,6 +7,7 @@ mod screen;
 pub use programa::ExportedPrograma;
 pub use screen::{
     ScreenCargoProject, export_project_cargo_project, export_screen_cargo_project, screen_slint,
+    screen_slint_analyzed,
 };
 
 use ferro_hir::Diagnostic;

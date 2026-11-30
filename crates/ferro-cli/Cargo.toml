@@ -17,3 +17,5 @@ ferro-tela = { path = "../ferro-tela", features = ["frontend"] }
 ferro-formatos = { path = "../ferro-formatos" }
 ferro-bytecode = { path = "../ferro-bytecode" }
 ferro-vm = { path = "../ferro-vm" }
+ferro-service = { path = "../ferro-service" }
+ferro-executor = { path = "../ferro-executor" }

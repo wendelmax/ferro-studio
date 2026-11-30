@@ -1680,10 +1680,12 @@ name = "ferro-cli"
 version = "0.7.0"
 dependencies = [
  "ferro-bytecode",
+ "ferro-executor",
  "ferro-formatos",
  "ferro-frontend",
  "ferro-hir",
  "ferro-rust",
+ "ferro-service",
  "ferro-tela",
  "ferro-vm",
 ]
@@ -1737,6 +1739,7 @@ dependencies = [
  "rodio",
  "serde_json",
  "slint-interpreter",
+ "tempfile",
  "tiny-skia 0.11.4",
  "uuid",
 ]

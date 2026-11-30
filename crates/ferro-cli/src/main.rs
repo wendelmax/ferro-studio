@@ -17,6 +17,23 @@ pub(crate) fn is_ferro_file(path: &Path) -> bool {
     ferro_formatos::kind_of(path, &[Kind::Source]).is_some()
 }
 
+fn is_programa(path: &Path) -> bool {
+    ferro_formatos::kind_of(path, &[Kind::Programa]).is_some()
+}
+
+fn programa_root(path: &Path) -> Result<&Path, String> {
+    if !fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_file()) {
+        return Err(format!(
+            "{}: arquivo .programa não encontrado ou inválido",
+            path.display()
+        ));
+    }
+    Ok(path
+        .parent()
+        .filter(|dir| !dir.as_os_str().is_empty())
+        .unwrap_or(Path::new(".")))
+}
+
 pub(crate) fn is_legacy_file(path: &Path) -> bool {
     ferro_formatos::is_retired_path(path)
 }
@@ -34,7 +51,12 @@ pub(crate) fn report_unsupported_extension(path: &Path) -> ExitCode {
         eprintln!(
             "{}: extensão não suportada (use {})",
             path.display(),
-            ferro_formatos::describe_alternatives(&[Kind::Source, Kind::Design, Kind::Manifest])
+            ferro_formatos::describe_alternatives(&[
+                Kind::Source,
+                Kind::Design,
+                Kind::Manifest,
+                Kind::Programa
+            ])
         );
     }
     ExitCode::FAILURE
@@ -70,7 +92,7 @@ fn main() -> ExitCode {
             println!("ferro {}", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;
         }
-        Some("executar") => return run::main(&args[1..]),
+        Some("executar") => return execute_command(&args[1..]),
         Some("depurar") => return debug::main(&args[1..]),
         Some("formatar") => return format_command(&args[1..]),
         Some("novo") => return new_command(&args[1..]),
@@ -91,6 +113,40 @@ fn main() -> ExitCode {
     }
 
     validate_command(&args)
+}
+
+fn execute_command(args: &[String]) -> ExitCode {
+    let Some(path) = args.first().map(Path::new) else {
+        return run::main(args);
+    };
+    let result = match ferro_formatos::kind_of(path, &[Kind::Programa, Kind::Manifest]) {
+        Some(Kind::Programa) => {
+            let project = match args {
+                [_] => None,
+                [_, flag, key] if flag == "--projeto" && !key.starts_with('-') => {
+                    Some(key.as_str())
+                }
+                _ => {
+                    eprintln!("uso: ferro executar <arquivo.programa> [--projeto <chave>]");
+                    return ExitCode::FAILURE;
+                }
+            };
+            programa_root(path).and_then(|root| ferro_executor::programa::run(path, project, root))
+        }
+        Some(Kind::Manifest) if args.len() == 1 => ferro_executor::janela::run_manifest(path),
+        Some(Kind::Manifest) => {
+            eprintln!("uso: ferro executar <arquivo.projeto>");
+            return ExitCode::FAILURE;
+        }
+        _ => return run::main(args),
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 fn validate_command(args: &[String]) -> ExitCode {
@@ -119,7 +175,12 @@ fn validate_command(args: &[String]) -> ExitCode {
     if files.is_empty() {
         eprintln!(
             "nenhum arquivo {} encontrado",
-            ferro_formatos::describe_alternatives(&[Kind::Source, Kind::Design, Kind::Manifest])
+            ferro_formatos::describe_alternatives(&[
+                Kind::Source,
+                Kind::Design,
+                Kind::Manifest,
+                Kind::Programa
+            ])
         );
         return ExitCode::FAILURE;
     }
@@ -131,6 +192,41 @@ fn validate_command(args: &[String]) -> ExitCode {
 
     for file in files {
         total += 1;
+
+        if is_programa(&file) {
+            match programa_root(&file) {
+                Ok(root) => {
+                    let mut errors = 0;
+                    for diagnostic in ferro_service::programa::diagnose_programa(root) {
+                        let name = diagnostic
+                            .file
+                            .as_deref()
+                            .unwrap_or(file.to_str().unwrap_or("programa"));
+                        if diagnostic.severity == ferro_service::Level::Error {
+                            errors += 1;
+                            eprintln!("{name}: {}", diagnostic.message);
+                        } else {
+                            total_warnings += 1;
+                            if !quiet {
+                                println!("{name}: aviso: {}", diagnostic.message);
+                            }
+                        }
+                    }
+                    total_errors += errors;
+                    if errors != 0 {
+                        failed += 1;
+                    } else if !quiet {
+                        println!("{}: programa válido", file.display());
+                    }
+                }
+                Err(error) => {
+                    eprintln!("{error}");
+                    failed += 1;
+                    total_errors += 1;
+                }
+            }
+            continue;
+        }
 
         let source = match read_source(&file) {
             Ok(source) => source,
@@ -207,9 +303,15 @@ fn new_command(args: &[String]) -> ExitCode {
     if args.first().is_some_and(|arg| arg == "--jogo") {
         return desktop::new_project(&args[1..], true);
     }
+    if args.first().is_some_and(|arg| arg == "--programa") {
+        return desktop::new_programa(&args[1..]);
+    }
+    if args.first().is_some_and(|arg| arg == "--biblioteca") {
+        return desktop::new_library(&args[1..]);
+    }
     if args.len() != 1 || args[0] == "-h" || args[0] == "--help" {
         eprintln!(
-            "uso: ferro novo <arquivo.fer>\n     ferro novo --desktop <pasta> [--nome \"Nome do aplicativo\"] [--exemplo contador]\n     ferro novo --jogo <pasta> [--nome \"Nome do jogo\"]"
+            "uso: ferro novo <arquivo.fer>\n     ferro novo --desktop <pasta> [--nome \"Nome do aplicativo\"] [--exemplo contador]\n     ferro novo --jogo <pasta> [--nome \"Nome do jogo\"]\n     ferro novo --programa <pasta> [--jogo]\n     ferro novo --biblioteca <pasta> [--finalidade logica|recursos]"
         );
         return ExitCode::FAILURE;
     }
@@ -258,15 +360,21 @@ fn help_command(args: &[String]) -> ExitCode {
         return ExitCode::FAILURE;
     }
     let usage = match args[0].as_str() {
-        "valida" | "validar" => "uso: ferro valida [--quiet] [<arquivo.fer | diretório>...]",
-        "executar" => "uso: ferro executar [--bytecode] <arquivo.fer>",
+        "valida" | "validar" => {
+            "uso: ferro valida [--quiet] [<arquivo.fer | .programa | .projeto | diretório>...]"
+        }
+        "executar" => {
+            "uso: ferro executar [--bytecode] <arquivo.fer>\n     ferro executar <arquivo.programa> [--projeto <chave>]\n     ferro executar <arquivo.projeto>"
+        }
         "depurar" => "uso: ferro depurar [--ponto <linha>]... <arquivo.fer>",
         "novo" => {
-            "uso: ferro novo <arquivo.fer> | --desktop <pasta> [--nome <nome>] | --jogo <pasta> [--nome <nome>]"
+            "uso: ferro novo <arquivo.fer> | --desktop <pasta> [--nome <nome>] | --jogo <pasta> [--nome <nome>]\n     ferro novo --programa <pasta> [--jogo]\n     ferro novo --biblioteca <pasta> [--finalidade logica|recursos]"
         }
-        "formatar" => "uso: ferro formatar [--check] <arquivo.fer | .design | .projeto>",
+        "formatar" => {
+            "uso: ferro formatar [--check] <arquivo.fer | .design | .projeto | .programa>"
+        }
         "exportar-rust" => "uso: ferro exportar-rust <arquivo.fer>",
-        "exportar-cargo" => "uso: ferro exportar-cargo <arquivo.fer> <pasta>",
+        "exportar-cargo" => "uso: ferro exportar-cargo <arquivo.fer | .design | .programa> <pasta>",
         "sintaxe" => "uso: ferro sintaxe",
         "ajuda" | "--help" | "-h" => "uso: ferro ajuda [comando]",
         "--version" | "-V" => "uso: ferro --version",
@@ -293,7 +401,7 @@ fn format_command(args: &[String]) -> ExitCode {
         }
     }
     let Some(file) = file else {
-        eprintln!("uso: ferro formatar [--check] <arquivo.fer | .design | .projeto>");
+        eprintln!("uso: ferro formatar [--check] <arquivo.fer | .design | .projeto | .programa>");
         return ExitCode::FAILURE;
     };
     let path = Path::new(file);
@@ -395,12 +503,36 @@ fn export_rust_command(args: &[String]) -> ExitCode {
 
 fn export_cargo_command(args: &[String]) -> ExitCode {
     if args.len() != 2 || args.iter().any(|arg| arg == "-h" || arg == "--help") {
-        eprintln!("uso: ferro exportar-cargo <arquivo.fer|tela.design> <pasta-destino>");
+        eprintln!("uso: ferro exportar-cargo <arquivo.fer | .design | .programa> <pasta-destino>");
         return ExitCode::FAILURE;
     }
     let file = &args[0];
     let target_dir = Path::new(&args[1]);
     let path = Path::new(file);
+    if is_programa(path) {
+        let result = (|| {
+            let root = programa_root(path)?;
+            let programa = ferro_service::programa::load_programa(root).map_err(|errors| {
+                errors
+                    .into_iter()
+                    .map(|diagnostic| diagnostic.message)
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            })?;
+            let exported = ferro_service::programa::export_cargo(&programa)?;
+            ferro_rust::programa::write_programa_cargo(&exported, target_dir)
+        })();
+        return match result {
+            Ok(()) => {
+                println!("{}: workspace Cargo gerado", target_dir.display());
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("{error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if ferro_formatos::kind_of(path, &[Kind::Design]).is_some() {
         return export_screen_command(path, target_dir);
     }
@@ -552,11 +684,16 @@ fn print_usage() {
            ferro novo --desktop <pasta> [--nome <nome>]       cria um projeto desktop\n\
            ferro novo --desktop <pasta> --exemplo contador    cria o projeto de exemplo\n\
            ferro novo --jogo <pasta> [--nome <nome>]          cria um projeto de jogo 2D\n\
-           ferro formatar [--check] <arquivo>                 formata .fer, .design ou .projeto\n\
+           ferro novo --programa <pasta> [--jogo]             cria um programa multi-projeto\n\
+           ferro novo --biblioteca <pasta> [--finalidade logica|recursos]\n\
+           ferro formatar [--check] <arquivo>                 formata .fer, .design, .projeto ou .programa\n\
            ferro exportar-rust <arquivo.fer>                  imprime o Rust gerado\n\
            ferro exportar-cargo <arquivo.fer> <pasta>         gera um projeto Cargo pronto\n\
            ferro exportar-cargo <tela.design> <pasta>         gera um projeto Cargo com a tela em Slint\n\
+           ferro exportar-cargo <arquivo.programa> <pasta>    gera um workspace Cargo\n\
            ferro executar [--bytecode] <arquivo.fer>          executa um programa na VM\n\
+           ferro executar <arquivo.programa> [--projeto <chave>]\n\
+           ferro executar <arquivo.projeto>                   executa um projeto na VM\n\
            ferro depurar [--ponto <linha>]... <arquivo.fer>   depura um programa interativamente\n\
            ferro sintaxe                                     mostra uma referência da linguagem Ferro\n\
            ferro --version                                   mostra a versão instalada\n\

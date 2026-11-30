@@ -281,6 +281,7 @@ pub struct ScreenRun {
     permissions: Option<Vec<String>>,
     /// Pasta do projeto, entregue ao `Arquivos` quando ele é permitido.
     project_dir: Option<std::path::PathBuf>,
+    resource_root: Option<std::path::PathBuf>,
 }
 
 fn first_message(diagnostics: &[ferro_hir::Diagnostic], file: &str) -> String {
@@ -356,7 +357,21 @@ impl ScreenRun {
         design_source: &str,
         code_source: &str,
     ) -> Result<(Self, ScreenStep), ScreenStartError> {
-        Self::start_with(design_source, code_source, None)
+        Self::start_inner(design_source, code_source, None, None, &|_| {})
+    }
+
+    /// Inicia uma tela cujo code-behind já foi ligado às bibliotecas.
+    pub fn start_analyzed(
+        design_source: &str,
+        program: &hir::Program,
+        permissions: Vec<String>,
+        files_dir: std::path::PathBuf,
+        resource_root: std::path::PathBuf,
+    ) -> Result<(Self, ScreenStep), ScreenStartError> {
+        Self::start_inner(design_source, "", Some(program), None, &|run| {
+            run.set_project(permissions.clone(), Some(files_dir.clone()));
+            run.resource_root = Some(resource_root.clone());
+        })
     }
 
     /// Abre a tela pedida por `Telas.abrir` (ADR 0018, Emenda 5), a partir do
@@ -369,13 +384,33 @@ impl ScreenRun {
         design_source: &str,
         code_source: &str,
     ) -> Result<(Self, ScreenStep), ScreenStartError> {
+        self.open_inner(request, design_source, code_source, None)
+    }
+
+    pub fn open_analyzed(
+        &self,
+        request: &ScreenOpen,
+        design_source: &str,
+        program: &hir::Program,
+    ) -> Result<(Self, ScreenStep), ScreenStartError> {
+        self.open_inner(request, design_source, "", Some(program))
+    }
+
+    fn open_inner(
+        &self,
+        request: &ScreenOpen,
+        design_source: &str,
+        code_source: &str,
+        program: Option<&hir::Program>,
+    ) -> Result<(Self, ScreenStep), ScreenStartError> {
         let data = request
             .data
             .as_ref()
             .map(|(value, shape)| (value, shape.as_str(), request.screen.as_str()));
-        let (run, step) = Self::start_inner(design_source, code_source, data, &|run| {
+        let (run, step) = Self::start_inner(design_source, code_source, program, data, &|run| {
             run.permissions = self.permissions.clone();
             run.project_dir = self.project_dir.clone();
+            run.resource_root = self.resource_root.clone();
         })?;
         if run.document.root.control_name().map(|n| n.value.as_str()) != Some(&request.screen) {
             return Err(ScreenStartError::Invalid(format!(
@@ -424,17 +459,10 @@ impl ScreenRun {
         self.state.list()?.get(slot).cloned()
     }
 
-    fn start_with(
-        design_source: &str,
-        code_source: &str,
-        data: Option<(&ScreenValue, &str, &str)>,
-    ) -> Result<(Self, ScreenStep), ScreenStartError> {
-        Self::start_inner(design_source, code_source, data, &|_| {})
-    }
-
     fn start_inner(
         design_source: &str,
         code_source: &str,
+        analyzed: Option<&hir::Program>,
         data: Option<(&ScreenValue, &str, &str)>,
         configure: &dyn Fn(&mut Self),
     ) -> Result<(Self, ScreenStep), ScreenStartError> {
@@ -448,16 +476,24 @@ impl ScreenRun {
                 )));
             }
         };
-        let program = ferro_frontend::lower_with(
-            code_source,
-            &crate::designer::code_behind_options(design_source),
-        )
-        .map_err(|d| ScreenStartError::Invalid(first_message(&d, "Código da tela")))?;
-        let check = crate::designer::check_screen(design_source, Some(code_source));
-        if let Some(problem) = check.design.first().or(check.code.first()) {
-            return Err(ScreenStartError::Invalid(problem.message.clone()));
-        }
-        let module = ferro_bytecode::compile_ferro(&program).map_err(|error| {
+        let lowered;
+        let program = match analyzed {
+            Some(program) => program,
+            None => {
+                lowered = ferro_frontend::lower_with(
+                    code_source,
+                    &crate::designer::code_behind_options(design_source),
+                )
+                .map_err(|d| ScreenStartError::Invalid(first_message(&d, "Código da tela")))?;
+                let check =
+                    crate::designer::check_lowered_screen(&document, Some((code_source, &lowered)));
+                if let Some(problem) = check.design.first().or(check.code.first()) {
+                    return Err(ScreenStartError::Invalid(problem.message.clone()));
+                }
+                &lowered
+            }
+        };
+        let module = ferro_bytecode::compile_ferro(program).map_err(|error| {
             ScreenStartError::Invalid(format!("Código da tela: {}", error.message))
         })?;
         let (screen, _) = screen_type(&document);
@@ -466,14 +502,15 @@ impl ScreenRun {
             module,
             state: ScreenValue::List(Vec::new()),
             history: Vec::new(),
-            record_types: program.record_types,
-            enum_types: program.enum_types,
+            record_types: program.record_types.clone(),
+            enum_types: program.enum_types.clone(),
             screen,
             document,
             step_budget: SCREEN_EVENT_STEP_BUDGET,
             host: None,
             permissions: None,
             project_dir: None,
+            resource_root: None,
         };
         configure(&mut run);
         run.state = run.initial_window();
@@ -583,7 +620,7 @@ impl ScreenRun {
     }
 
     fn record_by_name(&self, name: &str) -> Option<&hir::RecordDef> {
-        self.record_types.iter().find(|record| record.name == name)
+        self.record_types.iter().rfind(|record| record.name == name)
     }
 
     /// Valor padrão de um tipo Ferro: `0`, `""`, `falso`, vetor vazio, e os
@@ -683,6 +720,10 @@ impl ScreenRun {
         let requests = Rc::new(RefCell::new(Vec::new()));
         let result = {
             let mut vm = Vm::new(&self.module, &mut io);
+            #[cfg(all(not(target_arch = "wasm32"), feature = "stdlib"))]
+            if let Some(root) = &self.resource_root {
+                vm = vm.with_working_dir(root);
+            }
             let inner: Box<dyn Host> = match &self.host {
                 Some(factory) => factory(),
                 None => Box::new(NoHost),

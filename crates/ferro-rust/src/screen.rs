@@ -193,7 +193,7 @@ fn data_fields(
 
 /// O registro de `Dados` da tela, com os tipos do code-behind.
 fn data_record(program: &Program, window: &str) -> Result<Option<DataRecord>, String> {
-    let Some(window) = program.record_types.iter().find(|r| r.name == window) else {
+    let Some(window) = program.record_types.iter().rfind(|r| r.name == window) else {
         return Ok(None);
     };
     let Some(field) = window.fields.iter().find(|f| f.name == "dados") else {
@@ -211,6 +211,29 @@ fn data_record(program: &Program, window: &str) -> Result<Option<DataRecord>, St
 /// gerados (e a IDE) carregam no interpretador do Slint, com o código rodando
 /// na VM.
 pub fn screen_slint(design_source: &str, code_source: &str) -> Result<slint::SlintScreen, String> {
+    let (document, screen) = parse_screen(design_source)?;
+    let window = &screen.window.name;
+    let options = ferro_tela::codebehind::lower_options(design_source);
+    let program = ferro_frontend::lower_with(code_source, &options).map_err(|diagnostics| {
+        render_errors(code_source, &format!("{window}.fer"), &diagnostics)
+    })?;
+    let data = data_record(&program, window)?;
+    Ok(slint::export_screen(&document, &screen, data.as_ref()))
+}
+
+/// Gera somente a interface Slint a partir do code-behind já ligado.
+pub fn screen_slint_analyzed(
+    design_source: &str,
+    program: &Program,
+) -> Result<slint::SlintScreen, String> {
+    let (document, screen) = parse_screen(design_source)?;
+    let data = data_record(program, &screen.window.name)?;
+    Ok(slint::export_screen(&document, &screen, data.as_ref()))
+}
+
+fn parse_screen(
+    design_source: &str,
+) -> Result<(ferro_tela::Document, ferro_tela::codebehind::ScreenType), String> {
     let document = ferro_tela::parse(design_source).map_err(|diagnostics| {
         render_errors(
             design_source,
@@ -229,13 +252,7 @@ pub fn screen_slint(design_source: &str, code_source: &str) -> Result<slint::Sli
             &design_diagnostics,
         ));
     }
-    let window = screen.window.name.clone();
-    let options = ferro_tela::codebehind::lower_options(design_source);
-    let program = ferro_frontend::lower_with(code_source, &options).map_err(|diagnostics| {
-        render_errors(code_source, &format!("{window}.fer"), &diagnostics)
-    })?;
-    let data = data_record(&program, &window)?;
-    Ok(slint::export_screen(&document, &screen, data.as_ref()))
+    Ok((document, screen))
 }
 
 fn render_errors(source: &str, file: &str, diagnostics: &[ferro_hir::Diagnostic]) -> String {

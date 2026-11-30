@@ -1074,27 +1074,71 @@ pub struct AnalyzedPrograma {
 /// Analisa cada fonte alcançável uma única vez e liga as bibliotecas em um
 /// único `Program`. A ordem das bibliotecas é a ordem topológica do grafo.
 pub fn analyze_programa_sources(programa: &Programa) -> Result<AnalyzedPrograma, Vec<Diagnostic>> {
+    analyze_entry(programa, None)
+}
+
+/// Liga o code-behind da tela selecionada às bibliotecas alcançáveis.
+pub fn analyze_programa_screen(
+    programa: &Programa,
+    design_path: &Path,
+    design_source: &str,
+) -> Result<AnalyzedPrograma, Vec<Diagnostic>> {
+    let document = ferro_tela::parse(design_source).map_err(|error| vec![error])?;
+    let code_path = design_path.with_extension(ferro_formatos::extension(Kind::Source));
+    let empty = SourceFile {
+        id: SourceId(programa.sources.len() as u32),
+        project: programa.initial.clone(),
+        path: code_path.clone(),
+        text: String::new(),
+    };
+    let code = programa
+        .sources
+        .iter()
+        .find(|source| source.project == programa.initial && source.path == code_path)
+        .unwrap_or(&empty);
+    analyze_entry(programa, Some((code, design_source, &document)))
+}
+
+fn analyze_entry(
+    programa: &Programa,
+    screen: Option<(&SourceFile, &str, &ferro_tela::Document)>,
+) -> Result<AnalyzedPrograma, Vec<Diagnostic>> {
     let reachable = reachable_projects(programa);
-    let sources: Vec<&SourceFile> = programa
+    let mut sources: Vec<&SourceFile> = programa
         .sources
         .iter()
         .filter(|source| reachable.contains(&source.project))
+        .filter(|source| screen.is_none() || source.project != programa.initial)
         .collect();
+    if let Some((code, _, _)) = screen {
+        sources.push(code);
+    }
     let namespaces = project_namespaces(programa, &reachable, &sources);
 
     let mut errors = Vec::new();
     let mut libraries: Vec<(String, Program)> = Vec::new();
     let mut main = None;
     for source in &sources {
+        let code_behind = screen.filter(|_| source.project == programa.initial);
         let options = LowerOptions {
             source_id: source.id,
-            require_entry: false,
+            require_entry: source.project == programa.initial
+                && programa.initial_project().manifest.kind == ProjectKind::Game,
             namespaces: namespaces.clone(),
-            ..LowerOptions::default()
+            ..code_behind.map_or_else(LowerOptions::default, |(_, design, _)| {
+                ferro_tela::codebehind::lower_options(design)
+            })
         };
         match lower_with(&source.text, &options) {
             Ok(program) => {
-                if source.project == programa.initial && has_entry(&source.text) {
+                if let Some((_, _, document)) = code_behind {
+                    let check = crate::designer::check_lowered_screen(
+                        document,
+                        Some((&source.text, &program)),
+                    );
+                    errors.extend(check.design.into_iter().chain(check.code));
+                    main = Some(program);
+                } else if source.project == programa.initial && has_entry(&source.text) {
                     if main.is_some() {
                         errors.push(Diagnostic::error(
                             "ferro.link-duplicate-symbol",
@@ -1111,7 +1155,11 @@ pub fn analyze_programa_sources(programa: &Programa) -> Result<AnalyzedPrograma,
                     libraries.push((source.project.clone(), program));
                 }
             }
-            Err(diagnostics) => errors.extend(diagnostics),
+            Err(diagnostics) => errors.extend(diagnostics.into_iter().map(|mut diagnostic| {
+                // Até um erro no EOF (por exemplo, falta de `inicio`) é desta fonte.
+                diagnostic.span.source = source.id;
+                diagnostic
+            })),
         }
     }
     if !errors.is_empty() {

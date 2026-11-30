@@ -29,6 +29,8 @@ pub mod ico;
 pub mod janela;
 pub mod msi;
 #[cfg(feature = "janelas")]
+pub mod programa;
+#[cfg(feature = "janelas")]
 pub mod quadro;
 pub mod remoto;
 #[cfg(feature = "janelas")]
@@ -116,7 +118,7 @@ fn program_from(files: Vec<(String, Vec<u8>)>) -> Result<EmbeddedProgram, String
 }
 
 /// Os arquivos gravados no executável. O primeiro é o principal: o `.fer` de
-/// um programa de console ou o `.projeto` de um app com janelas.
+/// um programa de console, o `.projeto` de um app com janelas ou o `.programa`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Package {
     pub files: Vec<(String, Vec<u8>)>,
@@ -135,6 +137,13 @@ impl Package {
         self.files
             .first()
             .is_some_and(|(path, _)| path.to_ascii_lowercase().ends_with(".projeto"))
+    }
+
+    /// O primeiro arquivo é o manifesto de um programa multi-projeto.
+    pub fn is_programa(&self) -> bool {
+        self.files
+            .first()
+            .is_some_and(|(path, _)| path.to_ascii_lowercase().ends_with(".programa"))
     }
 
     /// O programa de console (o primeiro arquivo).
