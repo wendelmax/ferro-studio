@@ -2,8 +2,11 @@ use std::fs;
 
 use ferro_hir::SourceId;
 use ferro_service::QuickFix;
-use ferro_service::programa::{diagnose_programa, load_programa};
+use ferro_service::programa::{
+    analyze_programa_sources, diagnose_programa, inspect_programa_sources, load_programa,
+};
 use ferro_tela::project::ProjectKind;
+use ferro_vm::{BufferIo, run};
 use tempfile::TempDir;
 
 fn fixture(files: &[(&str, &str)]) -> TempDir {
@@ -517,4 +520,196 @@ fn reports_symlinked_source_directory() {
     .unwrap();
     let errors = load_programa(root.path()).unwrap_err();
     assert!(errors.iter().any(|d| d.code == "programa.invalid-path"));
+}
+
+#[test]
+fn analyzes_transitive_library_once_and_uses_initial_permissions() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Regras\" Caminho=\"Regras/regras.projeto\" /><Projeto Nome=\"Comum\" Caminho=\"Comum/comum.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" Permissoes=\"Dialogo\"><Referencia Projeto=\"Regras\" /></Projeto>",
+        ),
+        (
+            "App/app.fer",
+            "funcao inicio() { escreva(Regras.calcular(2)); }",
+        ),
+        (
+            "Regras/regras.projeto",
+            "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\"><Referencia Projeto=\"Comum\" /></Projeto>",
+        ),
+        (
+            "Regras/regras.fer",
+            "funcao calcular(n: inteiro) -> inteiro { n * Comum.dobro(n) }",
+        ),
+        (
+            "Comum/comum.projeto",
+            "<Projeto Nome=\"Comum\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />",
+        ),
+        (
+            "Comum/comum.fer",
+            "funcao dobro(n: inteiro) -> inteiro { n * 2 }",
+        ),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    let analyzed = analyze_programa_sources(&programa).unwrap();
+    assert_eq!(analyzed.sources.len(), 3);
+    assert!(format!("{:?}", analyzed.program).contains("Call"));
+
+    let diagnostics = inspect_programa_sources(&programa, &analyzed);
+    assert!(
+        diagnostics
+            .iter()
+            .all(|d| d.code != "design.missing-permission")
+    );
+}
+
+#[test]
+fn library_permission_error_points_to_library_file_and_fixes_initial_project() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Regras\" Caminho=\"Regras/regras.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" Permissoes=\"Dialogo\"><Referencia Projeto=\"Regras\" /></Projeto>",
+        ),
+        (
+            "App/app.fer",
+            "funcao inicio() { escreva(Regras.avisar()); }",
+        ),
+        (
+            "Regras/regras.projeto",
+            "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />",
+        ),
+        (
+            "Regras/regras.fer",
+            "funcao avisar() { AreaTransferencia.copiar(\"x\"); }",
+        ),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    let analyzed = analyze_programa_sources(&programa).unwrap();
+    let warning = inspect_programa_sources(&programa, &analyzed)
+        .into_iter()
+        .find(|d| d.code == "design.missing-permission")
+        .unwrap();
+    assert_eq!(warning.file.as_deref(), Some("Regras/regras.fer"));
+    assert!(matches!(warning.fix, Some(QuickFix::AddPermission { .. })));
+}
+
+#[test]
+fn rejects_duplicate_symbols_between_files_of_the_same_project() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+        ),
+        ("App/a.fer", "funcao calcular() -> inteiro { 1 }"),
+        ("App/b.fer", "funcao calcular() -> inteiro { 2 }"),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    let errors = analyze_programa_sources(&programa).unwrap_err();
+    assert!(
+        errors
+            .iter()
+            .any(|d| d.code == "ferro.link-duplicate-symbol")
+    );
+}
+
+#[test]
+fn linked_libraries_run_in_the_virtual_machine() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Regras\" Caminho=\"Regras/regras.projeto\" /><Projeto Nome=\"Comum\" Caminho=\"Comum/comum.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\"><Referencia Projeto=\"Regras\" /></Projeto>",
+        ),
+        (
+            "App/app.fer",
+            "funcao inicio() { escreva(Regras.calcular(2)); }",
+        ),
+        (
+            "Regras/regras.projeto",
+            "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\"><Referencia Projeto=\"Comum\" /></Projeto>",
+        ),
+        (
+            "Regras/regras.fer",
+            "funcao calcular(n: inteiro) -> inteiro { n * Comum.dobro(n) }",
+        ),
+        (
+            "Comum/comum.projeto",
+            "<Projeto Nome=\"Comum\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />",
+        ),
+        (
+            "Comum/comum.fer",
+            "funcao dobro(n: inteiro) -> inteiro { n * 2 }",
+        ),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    let analyzed = analyze_programa_sources(&programa).unwrap();
+    let module = ferro_bytecode::compile_ferro(&analyzed.program).unwrap();
+    let mut io = BufferIo::default();
+    run(&module, &mut io).unwrap();
+    assert_eq!(io.output, "8");
+}
+
+#[test]
+fn equal_library_function_names_keep_separate_debug_sources() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Regras\" Caminho=\"Regras/regras.projeto\" /><Projeto Nome=\"Extras\" Caminho=\"Extras/extras.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\"><Referencia Projeto=\"Regras\" /><Referencia Projeto=\"Extras\" /></Projeto>",
+        ),
+        (
+            "App/app.fer",
+            "funcao inicio() { escreva(Regras.calcular(), Extras.calcular()); }",
+        ),
+        (
+            "Regras/regras.projeto",
+            "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />",
+        ),
+        ("Regras/regras.fer", "funcao calcular() -> inteiro { 1 }"),
+        (
+            "Extras/extras.projeto",
+            "<Projeto Nome=\"Extras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />",
+        ),
+        ("Extras/extras.fer", "funcao calcular() -> inteiro { 2 }"),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    let analyzed = analyze_programa_sources(&programa).unwrap();
+    let module = ferro_bytecode::compile_ferro(&analyzed.program).unwrap();
+    let sources_by_name: std::collections::HashMap<&str, &str> = module
+        .functions
+        .iter()
+        .filter_map(|function| {
+            let (file, _) = analyzed.sources.get(&function.span.source)?;
+            Some((function.name.as_str(), file.as_str()))
+        })
+        .collect();
+    assert_eq!(
+        sources_by_name.get("Regras.calcular").copied(),
+        Some("Regras/regras.fer")
+    );
+    assert_eq!(
+        sources_by_name.get("Extras.calcular").copied(),
+        Some("Extras/extras.fer")
+    );
+    let mut io = BufferIo::default();
+    run(&module, &mut io).unwrap();
+    assert_eq!(io.output, "12");
 }

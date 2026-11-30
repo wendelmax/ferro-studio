@@ -310,6 +310,7 @@ fn expr_uses_host_module(expr: &Expr, target: &str) -> bool {
                     .any(|arg| expr_uses_host_module(arg, target))
         }
         ExprKind::Call { arguments, .. }
+        | ExprKind::LibraryCall { arguments, .. }
         | ExprKind::VectorLiteral(arguments)
         | ExprKind::RecordLiteral {
             fields: arguments, ..

@@ -3,8 +3,10 @@
 //! Spans usam offsets UTF-8 em bytes e intervalos semiabertos `[start, end)`.
 
 pub mod diagnostic;
+pub mod link;
 
 pub use diagnostic::{Diagnostic, Severity};
+pub use link::link;
 
 /// Identifica o arquivo de origem de um `Span`. `DEFAULT` representa a fonte
 /// única dos fluxos `.fer` tradicionais, que não informam um arquivo à parte.
@@ -379,6 +381,22 @@ pub struct Expr {
     pub span: Span,
 }
 
+/// Assinatura de uma função oferecida por um namespace de projeto.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamespaceFunction {
+    pub name: String,
+    pub parameters: Vec<Type>,
+    pub return_type: Option<Type>,
+}
+
+/// Namespace de projeto (`Regras.calcular`), usado no lowering e depois
+/// resolvido pelo linkage para uma função do HIR.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Namespace {
+    pub name: String,
+    pub functions: Vec<NamespaceFunction>,
+}
+
 /// Uma parte literal ou expressiva de uma cadeia interpolada. O `Span` da
 /// parte cobre o texto literal decodificado ou `{...}`, incluindo as chaves.
 #[derive(Debug, Clone, PartialEq)]
@@ -396,6 +414,12 @@ pub enum ExprKind {
     },
     HostCall {
         module: String,
+        name: String,
+        arguments: Vec<Expr>,
+    },
+    /// Chamada qualificada a uma biblioteca do programa; resolvida no link.
+    LibraryCall {
+        project: String,
         name: String,
         arguments: Vec<Expr>,
     },

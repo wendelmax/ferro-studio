@@ -33,6 +33,8 @@ pub struct ExternalRecord {
     pub fields: Vec<ExternalField>,
 }
 
+pub use ferro_hir::{Namespace, NamespaceFunction};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LowerOptions {
     /// Registros registrados antes do código, na ordem dada; um registro só
@@ -43,6 +45,9 @@ pub struct LowerOptions {
     pub require_entry: bool,
     /// Arquivo de origem associado aos spans produzidos pelo lowering.
     pub source_id: SourceId,
+    /// Namespaces de bibliotecas do programa (`Regras.calcular`, ...).
+    /// Namespaces embutidos (`Texto`, `Graficos`, ...) sempre vêm primeiro.
+    pub namespaces: Vec<Namespace>,
 }
 
 impl Default for LowerOptions {
@@ -51,6 +56,7 @@ impl Default for LowerOptions {
             records: Vec::new(),
             require_entry: true,
             source_id: SourceId::DEFAULT,
+            namespaces: Vec::new(),
         }
     }
 }
@@ -58,6 +64,31 @@ impl Default for LowerOptions {
 /// [`lower`] com registros externos e a exigência de `inicio` configurável.
 pub fn lower_with(source: &str, options: &LowerOptions) -> Result<Program, Vec<Diagnostic>> {
     lower_with_warnings(source, options).map(|(program, _)| program)
+}
+
+/// Verdadeiro quando a fonte declara `funcao inicio()`, mesmo com corpo vazio.
+pub fn has_entry(source: &str) -> bool {
+    let (tokens, _) = lexer::lex_in(source, SourceId::DEFAULT);
+    tokens.windows(2).any(|window| {
+        matches!(
+            (&window[0].kind, &window[1].kind),
+            (lexer::Kind::Ident(a), lexer::Kind::Ident(b))
+                if a == "funcao" && b == "inicio"
+        )
+    })
+}
+
+/// Assinaturas das funções declaradas em uma fonte, para construir os
+/// namespaces antes de analisar as chamadas qualificadas. Erros de sintaxe
+/// são tratados pelo `lower_with` de cada fonte.
+pub fn declared_functions(source: &str) -> Vec<NamespaceFunction> {
+    let (tokens, _) = lexer::lex_in(source, SourceId::DEFAULT);
+    Parser::new_in(tokens, source.to_owned(), SourceId::DEFAULT)
+        .with_options(&LowerOptions {
+            require_entry: false,
+            ..LowerOptions::default()
+        })
+        .declared_functions()
 }
 
 /// [`lower_with`] que também devolve os avisos: o programa roda, mas algo

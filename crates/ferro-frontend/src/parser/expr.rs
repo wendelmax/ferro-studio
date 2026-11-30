@@ -4,8 +4,83 @@ use ferro_hir::{Diagnostic, SourceId, Span};
 use super::Parser;
 use super::constants::*;
 use crate::lexer::{Kind, lex_in};
+use crate::lower::Namespace;
 
 impl Parser {
+    /// `Chave.funcao(...)`: o namespace de projeto é o último na ordem de
+    /// resolução, depois de bindings locais e namespaces embutidos.
+    fn library_call(
+        &mut self,
+        project: &str,
+        namespace: &Namespace,
+        start: Span,
+    ) -> Result<hir::Expr, Vec<Diagnostic>> {
+        self.advance(); // '.'
+        let (member, member_span) = self.identifier()?;
+        let Some(function) = namespace.functions.iter().find(|f| f.name == member) else {
+            return self.fail(
+                "ferro.unknown-function",
+                format!("Função `{project}.{member}` não existe"),
+                member_span,
+            );
+        };
+        self.expect(
+            Kind::LParen,
+            &format!("Esperado `(` após `{project}.{member}`"),
+        )?;
+        let mut arguments = Vec::new();
+        if !matches!(self.current().kind, Kind::RParen) {
+            loop {
+                let expected = function.parameters.get(arguments.len()).copied();
+                arguments.push(self.expression_with_expected(0, expected)?);
+                if !self.eat(&Kind::Comma) {
+                    break;
+                }
+            }
+        }
+        let close = self.expect(
+            Kind::RParen,
+            &format!("Esperado `)` após argumentos de `{project}.{member}`"),
+        )?;
+        let whole = start.join(close.span);
+        if arguments.len() != function.parameters.len() {
+            return self.fail(
+                "ferro.stdlib-call-arity",
+                format!(
+                    "`{project}.{member}` espera {} argumento(s), recebeu {}",
+                    function.parameters.len(),
+                    arguments.len()
+                ),
+                whole,
+            );
+        }
+        for (index, (argument, expected)) in
+            arguments.iter().zip(function.parameters.iter()).enumerate()
+        {
+            if argument.ty != *expected {
+                return self.fail(
+                    "ferro.stdlib-call-type-mismatch",
+                    format!(
+                        "O argumento {} de `{project}.{member}` deve ter tipo `{}`, recebeu `{}`",
+                        index + 1,
+                        type_label(*expected),
+                        type_label(argument.ty)
+                    ),
+                    syntax_span(argument.span),
+                );
+            }
+        }
+        Ok(hir::Expr {
+            kind: hir::ExprKind::LibraryCall {
+                project: project.to_owned(),
+                name: member,
+                arguments,
+            },
+            ty: function.return_type.unwrap_or(hir::Type::Unit),
+            span: to_hir_span(whole),
+        })
+    }
+
     pub(super) fn expression(&mut self, min_precedence: u8) -> Result<hir::Expr, Vec<Diagnostic>> {
         self.expression_with_expected(min_precedence, None)
     }
@@ -234,6 +309,12 @@ impl Parser {
                     && self.lookup(&name).is_none()
                 {
                     return self.stdlib_member_or_call(&name, span);
+                }
+                if matches!(self.current().kind, Kind::Dot)
+                    && self.lookup(&name).is_none()
+                    && let Some(namespace) = self.project_namespace(&name).cloned()
+                {
+                    return self.library_call(&name, &namespace, span);
                 }
                 if matches!(self.current().kind, Kind::ColonColon) {
                     self.advance();

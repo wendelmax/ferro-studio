@@ -787,6 +787,12 @@ impl<'a> Compiler<'a> {
                     expr.span,
                 );
             }
+            E::LibraryCall { arguments, .. } => {
+                for arg in arguments {
+                    self.expr(arg)?;
+                }
+                return self.error("chamada de biblioteca não ligada", expr.span);
+            }
             E::Integer(value) => {
                 self.emit(Op::PushInt(*value), expr.span);
             }
@@ -919,6 +925,7 @@ impl<'a> Compiler<'a> {
                     | hir::ExprKind::EnumConstructor { .. }
                     | hir::ExprKind::Call { .. }
                     | hir::ExprKind::HostCall { .. }
+                    | hir::ExprKind::LibraryCall { .. }
                     | hir::ExprKind::VectorPop { .. }
                     | hir::ExprKind::VectorGet { .. }
                     | hir::ExprKind::Try { .. }

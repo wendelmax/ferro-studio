@@ -1,5 +1,5 @@
-use ferro_frontend::lower;
-use ferro_hir::{self as hir, ExprKind, Type};
+use ferro_frontend::{LowerOptions, lower, lower_with};
+use ferro_hir::{self as hir, ExprKind, Namespace, NamespaceFunction, Type};
 
 #[test]
 fn rejects_assignment_to_immutable_binding_at_its_span() {
@@ -525,4 +525,82 @@ fn still_requires_an_initializer_and_an_explicit_type_for_an_empty_vector() {
             .iter()
             .any(|d| d.code == "ferro.empty-vector-type-inference")
     );
+}
+
+#[test]
+fn resolves_qualified_library_function_and_checks_types() {
+    let options = LowerOptions {
+        namespaces: vec![Namespace {
+            name: "Regras".into(),
+            functions: vec![NamespaceFunction {
+                name: "calcular".into(),
+                parameters: vec![Type::Integer],
+                return_type: Some(Type::Integer),
+            }],
+        }],
+        ..LowerOptions::default()
+    };
+    let p = lower_with("funcao inicio() { escreva(Regras.calcular(2)); }", &options).unwrap();
+    assert!(format!("{:?}", p).contains("LibraryCall"));
+    let wrong = lower_with(
+        "funcao inicio() { escreva(Regras.calcular(\"x\")); }",
+        &options,
+    )
+    .unwrap_err();
+    assert!(
+        wrong
+            .iter()
+            .any(|d| d.code == "ferro.stdlib-call-type-mismatch")
+    );
+}
+
+#[test]
+fn builtin_namespace_wins_over_project_key() {
+    let options = LowerOptions {
+        namespaces: vec![Namespace {
+            name: "Texto".into(),
+            functions: vec![NamespaceFunction {
+                name: "inexistente".into(),
+                parameters: vec![],
+                return_type: None,
+            }],
+        }],
+        ..LowerOptions::default()
+    };
+    // Mesmo com `Texto` declarado como chave de projeto, a resolução usa a
+    // biblioteca padrão (`maiusculas` é alias de `Texto.caixa_alta`).
+    assert!(
+        lower_with(
+            "funcao inicio() { escreva(Texto.maiusculas(\"a\")); }",
+            &options
+        )
+        .is_ok()
+    );
+    assert!(
+        lower_with("funcao inicio() { Texto.inexistente(); }", &options)
+            .unwrap_err()
+            .iter()
+            .any(|d| d.code == "ferro.unknown-stdlib-function")
+    );
+}
+
+#[test]
+fn resolves_qualified_library_statement_call() {
+    let options = LowerOptions {
+        namespaces: vec![Namespace {
+            name: "Regras".into(),
+            functions: vec![NamespaceFunction {
+                name: "avisar".into(),
+                parameters: vec![],
+                return_type: None,
+            }],
+        }],
+        ..LowerOptions::default()
+    };
+    let program = lower_with("funcao inicio() { Regras.avisar(); }", &options).unwrap();
+    assert!(matches!(
+        &program.body[0].kind,
+        hir::StmtKind::HostCall { module, name, .. }
+            if module == "Regras" && name == "avisar"
+    ));
 }

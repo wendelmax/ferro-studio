@@ -316,6 +316,7 @@ fn find_host_call_in_expr<'a>(
             }
         }
         E::Call { arguments, .. }
+        | E::LibraryCall { arguments, .. }
         | E::VectorLiteral(arguments)
         | E::RecordLiteral {
             fields: arguments, ..

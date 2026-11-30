@@ -279,6 +279,43 @@ impl Parser {
                 .get(self.cursor + 1)
                 .is_some_and(|token| matches!(token.kind, Kind::Dot))
             {
+                // Chamada de biblioteca em posição de comando. Até o link, o
+                // par `(projeto, função)` viaja em `HostCall`; o link troca
+                // por `Call` quando o símbolo é resolvido.
+                if self.lookup(keyword).is_none()
+                    && self.project_namespace(keyword).is_some()
+                    && matches!(
+                        self.tokens.get(self.cursor + 2).map(|token| &token.kind),
+                        Some(Kind::Ident(_))
+                    )
+                    && matches!(
+                        self.tokens.get(self.cursor + 3).map(|token| &token.kind),
+                        Some(Kind::LParen)
+                    )
+                {
+                    let expression = self.expression(0)?;
+                    let end = self.expect(Kind::Semicolon, "Esperado `;` após chamada")?;
+                    let hir::ExprKind::LibraryCall {
+                        project,
+                        name,
+                        arguments,
+                    } = expression.kind
+                    else {
+                        return self.fail(
+                            "ferro.expected-statement",
+                            "Esperada chamada de biblioteca",
+                            syntax_span(expression.span),
+                        );
+                    };
+                    return Ok(hir::Stmt {
+                        kind: hir::StmtKind::HostCall {
+                            module: project,
+                            name,
+                            arguments,
+                        },
+                        span: to_hir_span(syntax_span(expression.span).join(end.span)),
+                    });
+                }
                 if matches!(
                     keyword.as_str(),
                     "Util"
@@ -669,7 +706,9 @@ impl Parser {
         if !matches!(self.current().kind, Kind::RParen) {
             loop {
                 let value = self.expression(0)?;
-                if value.ty == hir::Type::Unit {
+                if value.ty == hir::Type::Unit
+                    && !matches!(value.kind, hir::ExprKind::LibraryCall { .. })
+                {
                     return self.fail(
                         "ferro.void-value",
                         "Uma função sem retorno não pode ser usada como valor",
@@ -701,6 +740,30 @@ impl Parser {
             });
         }
         let end = self.expect(Kind::Semicolon, "Esperado `;` após escreva")?;
+        if values.len() == 1 && values[0].ty == hir::Type::Unit {
+            // `escreva(Regras.avisar())` é permitido como chamada de comando:
+            // a função não devolve valor e o link resolve o destino qualificado.
+            let hir::ExprKind::LibraryCall {
+                project,
+                name,
+                arguments,
+            } = std::mem::replace(&mut values[0].kind, hir::ExprKind::Integer(0))
+            else {
+                return self.fail(
+                    "ferro.void-value",
+                    "Uma função sem retorno não pode ser usada como valor",
+                    syntax_span(values[0].span),
+                );
+            };
+            return Ok(hir::Stmt {
+                kind: hir::StmtKind::HostCall {
+                    module: project,
+                    name,
+                    arguments,
+                },
+                span: to_hir_span(start.join(end.span)),
+            });
+        }
         Ok(hir::Stmt {
             kind: hir::StmtKind::Write(values),
             span: to_hir_span(start.join(end.span)),

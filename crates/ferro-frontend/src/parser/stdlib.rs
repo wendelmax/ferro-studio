@@ -138,7 +138,7 @@ impl Parser {
             ("Matematica", "menor_inteiro") => Some((&[I, I], Ret(I))),
 
             ("Texto", "numero_caracteres") => Some((&[S], Ret(I))),
-            ("Texto", "caixa_alta") => Some((&[S], Ret(S))),
+            ("Texto", "caixa_alta") | ("Texto", "maiusculas") => Some((&[S], Ret(S))),
             ("Texto", "caixa_baixa") => Some((&[S], Ret(S))),
             ("Texto", "aparar") => Some((&[S], Ret(S))),
             ("Texto", "contem") => Some((&[S, S], Ret(B))),

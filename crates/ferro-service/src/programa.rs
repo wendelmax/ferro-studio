@@ -10,8 +10,11 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use ferro_formatos::Kind;
-use ferro_frontend::module_uses;
-use ferro_hir::{Diagnostic, Severity, SourceId, Span};
+use ferro_frontend::{
+    LowerOptions, Namespace, NamespaceFunction, declared_functions, has_entry, lower_with,
+    module_uses,
+};
+use ferro_hir::{Diagnostic, Program, Severity, SourceId, Span};
 use ferro_tela::programa::{ProgramaManifest, analyze_programa_manifest};
 use ferro_tela::project::{
     Manifest, ProjectKind, Purpose, RESOURCES_DIR, ResourceDecl, analyze_manifest,
@@ -955,8 +958,154 @@ fn help_topic(code: &str) -> &'static str {
         "programa.invalid-resource-path" => "ferro:constante-recurso",
         "programa.library-reference" => "ferro:bibliotecas",
         code if code.contains("link-") => "ferro:bibliotecas",
+        "design.missing-permission" => "ferro:permissao",
         code if code.starts_with("projeto.") => "ferro:projeto",
         "programa.builtin-key" => "ferro:projeto",
         _ => "ferro:programa",
     }
+}
+
+/// Programa ligado e o texto de cada fonte, indexado pelo `SourceId` dos spans.
+#[derive(Debug, Clone)]
+pub struct AnalyzedPrograma {
+    pub program: Program,
+    /// `(arquivo relativo à raiz, texto)` de cada fonte.
+    pub sources: BTreeMap<SourceId, (String, String)>,
+}
+
+/// Analisa cada fonte alcançável uma única vez e liga as bibliotecas em um
+/// único `Program`. A ordem das bibliotecas é a ordem topológica do grafo.
+pub fn analyze_programa_sources(programa: &Programa) -> Result<AnalyzedPrograma, Vec<Diagnostic>> {
+    let reachable = reachable_projects(programa);
+    let sources: Vec<&SourceFile> = programa
+        .sources
+        .iter()
+        .filter(|source| reachable.contains(&source.project))
+        .collect();
+    let namespaces = project_namespaces(programa, &reachable, &sources);
+
+    let mut errors = Vec::new();
+    let mut libraries: Vec<(String, Program)> = Vec::new();
+    let mut main = None;
+    for source in &sources {
+        let options = LowerOptions {
+            source_id: source.id,
+            require_entry: false,
+            namespaces: namespaces.clone(),
+            ..LowerOptions::default()
+        };
+        match lower_with(&source.text, &options) {
+            Ok(program) => {
+                if source.project == programa.initial && has_entry(&source.text) {
+                    if main.is_some() {
+                        errors.push(Diagnostic::error(
+                            "ferro.link-duplicate-symbol",
+                            format!(
+                                "O projeto `{}` declara `inicio()` mais de uma vez",
+                                source.project
+                            ),
+                            program.span,
+                        ));
+                    } else {
+                        main = Some(program);
+                    }
+                } else {
+                    libraries.push((source.project.clone(), program));
+                }
+            }
+            Err(diagnostics) => errors.extend(diagnostics),
+        }
+    }
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    let main = main.unwrap_or_else(|| Program {
+        record_types: Vec::new(),
+        enum_types: Vec::new(),
+        bindings: Vec::new(),
+        body: Vec::new(),
+        functions: Vec::new(),
+        span: Span::default(),
+    });
+    let program = ferro_hir::link(&libraries, main)?;
+    let sources = sources
+        .into_iter()
+        .map(|source| {
+            (
+                source.id,
+                (
+                    relative_name(&programa.root, &source.path),
+                    source.text.clone(),
+                ),
+            )
+        })
+        .collect();
+    Ok(AnalyzedPrograma { program, sources })
+}
+
+/// Avisos de permissão do projeto inicial em qualquer fonte do programa.
+/// A correção rápida sempre mira o `.projeto` inicial; o `file` aponta para a
+/// fonte onde o serviço foi usado.
+pub fn inspect_programa_sources(
+    programa: &Programa,
+    analyzed: &AnalyzedPrograma,
+) -> Vec<DiagnosticInfo> {
+    let permissions = &programa.initial_project().manifest.permissions;
+    let mut diagnostics = Vec::new();
+    for (file, text) in analyzed.sources.values() {
+        let index = LineIndex::new(text);
+        for (module, diagnostic) in crate::missing_permissions(text, permissions) {
+            let mut info = describe_with(&index, &diagnostic, Some(file.as_str()));
+            info.help_topic = Some(help_topic(diagnostic.code).to_owned());
+            info.fix = Some(QuickFix::AddPermission { module });
+            diagnostics.push(info);
+        }
+    }
+    diagnostics
+}
+
+fn reachable_projects(programa: &Programa) -> BTreeSet<String> {
+    let mut seen = BTreeSet::new();
+    let mut stack = vec![programa.initial.clone()];
+    while let Some(key) = stack.pop() {
+        if !seen.insert(key.clone()) {
+            continue;
+        }
+        if let Some(project) = programa.projects.get(&key) {
+            for reference in &project.references {
+                if programa.projects.contains_key(reference) {
+                    stack.push(reference.clone());
+                }
+            }
+        }
+    }
+    seen
+}
+
+fn project_namespaces(
+    programa: &Programa,
+    reachable: &BTreeSet<String>,
+    sources: &[&SourceFile],
+) -> Vec<Namespace> {
+    reachable
+        .iter()
+        .filter(|key| {
+            programa
+                .projects
+                .get(*key)
+                .is_some_and(|project| project.manifest.kind == ProjectKind::Library)
+        })
+        .map(|key| {
+            let mut functions: Vec<NamespaceFunction> = sources
+                .iter()
+                .filter(|source| &source.project == key)
+                .flat_map(|source| declared_functions(&source.text))
+                .collect();
+            functions.sort_by(|a, b| a.name.cmp(&b.name));
+            Namespace {
+                name: key.clone(),
+                functions,
+            }
+        })
+        .collect()
 }
