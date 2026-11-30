@@ -16,6 +16,7 @@ registro Jogo {
     pontos: inteiro,
     inicio: inteiro,
     ultimo_segundo: inteiro,
+    proximo_som_motor: inteiro,
     acabou: logico
 }
 
@@ -43,8 +44,28 @@ funcao novo_jogo() -> Jogo {
         pontos: 0,
         inicio: Util.tempo_decorrido(),
         ultimo_segundo: 30,
+        proximo_som_motor: 0,
         acabou: falso
     };
+}
+
+// Três notas subindo: a partida vai começar.
+funcao som_de_inicio() {
+    Sons.tocar_tom(523, 90);
+    Util.aguarde(100);
+    Sons.tocar_tom(659, 90);
+    Util.aguarde(100);
+    Sons.tocar_tom(784, 160);
+}
+
+// Três notas descendo e um acorde: o tempo acabou.
+funcao som_de_fim() {
+    Sons.tocar_tom(784, 110);
+    Util.aguarde(120);
+    Sons.tocar_tom(659, 110);
+    Util.aguarde(120);
+    Sons.tocar_tom(523, 600);
+    Sons.tocar_tom(392, 600);
 }
 
 funcao segundos_restantes(jogo: Jogo) -> inteiro {
@@ -59,6 +80,7 @@ funcao atualizar(estado: Jogo) -> Jogo {
     seja mutavel jogo: Jogo = estado;
     se (jogo.acabou) {
         se (Teclado.tecla_pressionada(Teclado.TECLA_ENTER)) {
+            som_de_inicio();
             retorne novo_jogo();
         }
         retorne jogo;
@@ -71,12 +93,7 @@ funcao atualizar(estado: Jogo) -> Jogo {
         jogo.angulo = (jogo.angulo + 5) % 360;
     }
     // Acelerar para onde o bico aponta: com ângulo 0 o bico aponta para cima.
-    seja motor_antes: logico = jogo.motor;
     jogo.motor = Teclado.tecla_pressionada(Teclado.TECLA_SETA_ACIMA);
-    se (jogo.motor && !motor_antes) {
-        // Ronco grave quando o motor liga.
-        Sons.tocar_tom(110, 90);
-    }
     se (jogo.motor) {
         jogo.vx = jogo.vx + Matematica.seno(radianos(jogo.angulo)) * 0.35;
         jogo.vy = jogo.vy - Matematica.cosseno(radianos(jogo.angulo)) * 0.35;
@@ -91,6 +108,18 @@ funcao atualizar(estado: Jogo) -> Jogo {
     }
     jogo.x = jogo.x + jogo.vx;
     jogo.y = jogo.y + jogo.vy;
+    // Som do motor: um pulso a cada 100 ms, emendado no anterior. O motor
+    // ambiente fica mais agudo com a velocidade; com a seta para cima, a
+    // turbina soa por cima dele.
+    seja agora: inteiro = Util.tempo_decorrido();
+    se (agora >= jogo.proximo_som_motor) {
+        seja rapidez: inteiro = Tipos.real_para_inteiro(velocidade * 10.0);
+        Sons.tocar_tom(55 + rapidez, 120);
+        se (jogo.motor) {
+            Sons.tocar_tom(180 + rapidez * 3, 120);
+        }
+        jogo.proximo_som_motor = agora + 100;
+    }
     // Bater na borda para a nave, com um baque se ela vinha rápido.
     se (jogo.x < 20.0 || jogo.x > 620.0) {
         jogo.x = Matematica.maior_numero(20.0, Matematica.menor_numero(620.0, jogo.x));
@@ -128,10 +157,7 @@ funcao atualizar(estado: Jogo) -> Jogo {
     se (segundos == 0) {
         jogo.acabou = verdadeiro;
         jogo.motor = falso;
-        // Fim de jogo: um acorde maior, longo.
-        Sons.tocar_tom(523, 700);
-        Sons.tocar_tom(659, 700);
-        Sons.tocar_tom(784, 700);
+        som_de_fim();
     }
     retorne jogo;
 }
@@ -238,6 +264,7 @@ funcao inicio() {
     Graficos.iniciar_modo_grafico(verdadeiro);
     Graficos.definir_dimensoes_janela(640, 480);
     Graficos.definir_titulo_janela("Coletor de estrelas");
+    som_de_inicio();
     seja mutavel jogo: Jogo = novo_jogo();
     enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
         jogo = atualizar(jogo);
