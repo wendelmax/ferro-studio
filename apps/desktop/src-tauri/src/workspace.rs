@@ -303,9 +303,11 @@ mod tests {
         let folder =
             super::create_desktop_project_in(&temp.0, "Coletor", Some("coletor-de-estrelas"))
                 .unwrap();
-        assert!(folder.join("principal.fer").is_file());
-        assert!(folder.join("recursos/sons").is_dir());
-        let (_, window) = crate::game_project_of(&folder).expect("é um projeto de jogo");
+        // O Coletor de estrelas é um `.programa`: Jogo, Regras e Visual.
+        assert!(folder.join("coletor-de-estrelas.programa").is_file());
+        assert!(folder.join("Visual/visual.fer").is_file());
+        let (_, window) =
+            crate::game_project_of(&folder.join("Jogo")).expect("é um projeto de jogo");
         assert_eq!((window.width, window.height), (640, 480));
     }
 
@@ -321,25 +323,24 @@ mod tests {
     }
 
     #[test]
-    fn create_game_project_makes_manifest_entry_and_resources() {
+    fn create_game_project_makes_a_programa_with_game_rules_and_sprites() {
         let temp = TempDir::new();
         let folder = super::create_game_project_in(&temp.0, "Meu Jogo").unwrap();
-        assert!(
-            folder.join("Meu Jogo.projeto").is_file() || folder.join("meu-jogo.projeto").is_file()
-        );
-        assert!(folder.join("principal.fer").is_file());
-        for dir in ["recursos/sprites", "recursos/sons", "recursos/fontes"] {
-            assert!(folder.join(dir).is_dir(), "{dir}");
-        }
-        let (root, window) = crate::game_project_of(&folder).expect("é um projeto de jogo");
-        assert_eq!(root, folder);
+        assert!(folder.join("meu-jogo.programa").is_file());
+        assert!(folder.join("Jogo/principal.fer").is_file());
+        assert!(folder.join("Regras/regras.fer").is_file());
+        let png = fs::read(folder.join("Sprites/recursos/sprites/nave_azul.png")).unwrap();
+        assert_eq!(&png[1..4], b"PNG");
+        // O projeto Jogo continua sendo reconhecido como jogo, com a janela.
+        let (root, window) =
+            crate::game_project_of(&folder.join("Jogo")).expect("é um projeto de jogo");
+        assert_eq!(root, folder.join("Jogo"));
         assert_eq!((window.width, window.height), (800, 600));
-        // Um .fer numa subpasta também pertence ao jogo.
-        std::fs::create_dir_all(folder.join("cenas")).unwrap();
-        assert_eq!(
-            crate::game_project_of(&folder.join("cenas")).unwrap().0,
-            folder
-        );
+        // E o programa liga as bibliotecas.
+        let prepared = ferro_service::prepare_programa(&folder, None)
+            .unwrap()
+            .unwrap();
+        assert!(prepared.game_window().is_some());
         // Um aplicativo desktop não é jogo.
         let app = super::create_desktop_project_in(&temp.0, "App", None).unwrap();
         assert!(crate::game_project_of(&app).is_none());
@@ -3248,8 +3249,16 @@ pub async fn workspace_create_desktop_project(
             },
             open_path: if program {
                 PROGRAM_FILE.to_owned()
-            } else if game || example_is_game {
-                ferro_tela::project::DEFAULT_GAME_ENTRY.to_owned()
+            } else if game {
+                // O modelo de jogo é um `.programa`: o ciclo fica no projeto Jogo.
+                format!("Jogo/{}", ferro_tela::project::DEFAULT_GAME_ENTRY)
+            } else if let Some(path) = example.as_deref().and_then(|id| {
+                ferro_tela::project::EXAMPLE_PROJECTS
+                    .iter()
+                    .find(|e| e.id == id)
+                    .and_then(ferro_tela::project::example_open_path)
+            }) {
+                path.to_owned()
             } else {
                 let window = ferro_tela::project::DEFAULT_WINDOW;
                 format!(

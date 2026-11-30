@@ -4,18 +4,19 @@
     <h1>Jogos 2D</h1>
     <p>Um jogo no Ferro é um laço que se repete dezenas de vezes por segundo: lê o teclado e o mouse, atualiza o estado (posições, pontos, vidas), desenha tudo na janela e espera um pouco antes do próximo quadro. As bibliotecas <code>Graficos</code>, <code>Teclado</code>, <code>Mouse</code> e <code>Sons</code> fazem o trabalho.</p>
     <div class="codigo-ferro" data-type='sintaxe' data-title="O ciclo de um jogo" data-file="../../../recursos/exemplos-ferro/jogos/exemplo1.fer"></div>
-    <h2>O projeto de jogo</h2>
-    <p>Crie o jogo com <b>Novo projeto → Jogo 2D</b>. A pasta do projeto traz:</p>
+    <h2>O programa de jogo</h2>
+    <p>Jogos simples cabem num arquivo <code>.fer</code>. Um jogo maior é um <b>programa</b> com vários projetos, como num jogo de verdade. <b>Novo projeto → Jogo 2D</b> cria um <code>.programa</code> com três:</p>
     <ul>
-        <li>o manifesto <code>.ferproj</code>, com <code>Tipo="Jogo"</code>, o arquivo de <code>Entrada</code> e a <code>&lt;Janela&gt;</code> com título, largura, altura e quadros por segundo. A janela do jogo já abre com esse título e esse tamanho;</li>
-        <li><code>principal.fer</code>, com o ciclo pronto em três funções: <code>iniciar</code> cria o estado, <code>atualizar</code> recebe o estado e o tempo do quadro e devolve o estado novo, <code>desenhar</code> mostra o estado;</li>
-        <li><code>recursos/sprites</code>, <code>recursos/sons</code> e <code>recursos/fontes</code>, para as imagens, os sons e as fontes do jogo.</li>
+        <li><b>Jogo</b> (<code>Tipo="Jogo"</code>): o projeto de partida. O <code>jogo.projeto</code> tem a <code>Entrada</code> e a <code>&lt;Janela&gt;</code> (título, largura, altura e quadros por segundo); o <code>principal.fer</code> tem o ciclo em três funções: <code>iniciar</code> cria o estado, <code>atualizar</code> recebe o estado e o tempo do quadro e devolve o estado novo, <code>desenhar</code> mostra o estado;</li>
+        <li><b>Regras</b> (<code>Tipo="Biblioteca" Finalidade="Logica"</code>): as regras como funções, chamadas pelo nome do projeto (<code>Regras.colide(...)</code>). Uma biblioteca de lógica não usa <code>Graficos</code>, <code>Teclado</code>, <code>Mouse</code> nem <code>Sons</code>: é o que separa as regras do visual;</li>
+        <li><b>Sprites</b> (<code>Finalidade="Recursos"</code>): imagens e sons listados em <code>&lt;Recurso&gt;</code>, que chegam ao código como constantes (<code>Sprites.nave</code>), sem escrever caminho.</li>
     </ul>
-    <p>Os caminhos de arquivo no código são relativos à pasta do projeto: <code>Graficos.carregar_imagem("recursos/sprites/nave.png")</code>. Carregar pode falhar (o arquivo pode não estar lá), por isso devolve <code>Resultado</code>.</p>
+    <p>Componentes que desenham e leem a entrada (o desenho de uma nave, o placar, efeitos, sons) vão para uma <b>biblioteca de jogo</b> (<code>Finalidade="Jogo"</code>), que pode usar as regras e os recursos. As regras nunca dependem do visual: uma biblioteca de lógica não referencia uma de jogo. O exemplo <b>Coletor de estrelas</b>, em <b>Exemplos → Jogos</b>, é um programa com Jogo, Regras e Visual.</p>
+    <p>Fora de um programa, um projeto de jogo sozinho também funciona: os caminhos no código (<code>Graficos.carregar_imagem("recursos/sprites/nave.png")</code>) partem da pasta do projeto. Carregar pode falhar (o arquivo pode não estar lá), por isso devolve <code>Resultado</code>.</p>
     <h2>A biblioteca de sprites e sons</h2>
     <p>O botão <b>Biblioteca</b> do explorador mostra sprites (naves, asteroides, moedas, tijolos, personagens) e sons (pulo, moeda, explosão, laser) feitos para o Ferro Studio. Os itens escolhidos são copiados para <code>recursos/</code> do projeto aberto; um arquivo que já existe não é substituído. O exemplo <b>Quebra-tijolos</b>, em <b>Exemplos → Jogos</b>, usa só sprites e sons da biblioteca.</p>
     <div class="codigo-ferro" data-type='exemplo' data-title="Um sprite que anda com as setas" data-file="../../../recursos/exemplos-ferro/jogos/exemplo2.fer"></div>
     <h2>Gerar o jogo</h2>
-    <p><b>Gerar executável</b> transforma o projeto num programa que roda sem a IDE, levando junto a pasta <code>recursos/</code>.</p>
+    <p><b>Gerar executável</b> transforma o jogo num programa que roda sem a IDE: num <code>.programa</code>, todos os projetos e recursos vão junto.</p>
 </div>
 </body>

@@ -1,0 +1,5 @@
+<Programa Nome="Coletor de estrelas" Formato="1" ProjetoInicial="Jogo">
+    <Projeto Nome="Jogo" Caminho="Jogo/jogo.projeto" />
+    <Projeto Nome="Regras" Caminho="Regras/regras.projeto" />
+    <Projeto Nome="Visual" Caminho="Visual/visual.projeto" />
+</Programa>

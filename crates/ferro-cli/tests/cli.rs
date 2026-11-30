@@ -127,27 +127,31 @@ fn creates_a_game_project_that_validates() {
         .output()
         .unwrap();
     assert!(result.status.success(), "{result:?}");
-    assert!(target.join("meu-jogo.projeto").is_file());
-    assert!(target.join("principal.fer").is_file());
-    for folder in ["recursos/sprites", "recursos/sons", "recursos/fontes"] {
-        assert!(target.join(folder).is_dir(), "{folder}");
-    }
-    let manifest = fs::read_to_string(target.join("meu-jogo.projeto")).unwrap();
+    // Um `.programa` com o jogo, as regras e os recursos.
+    assert!(target.join("meu-jogo.programa").is_file());
+    let manifest = fs::read_to_string(target.join("Jogo/jogo.projeto")).unwrap();
     assert!(manifest.contains("Tipo=\"Jogo\""), "{manifest}");
+    assert!(target.join("Jogo/principal.fer").is_file());
+    assert!(target.join("Regras/regras.fer").is_file());
+    assert!(
+        target
+            .join("Sprites/recursos/sprites/nave_azul.png")
+            .is_file()
+    );
 
     let valid = cli().arg("valida").arg(&target).output().unwrap();
     assert!(valid.status.success(), "{valid:?}");
+    assert!(String::from_utf8_lossy(&valid.stdout).contains("(programa): ok"));
 
-    // Sem o arquivo de entrada, a validação aponta o problema.
-    fs::remove_file(target.join("principal.fer")).unwrap();
-    let invalid = cli()
-        .arg("valida")
-        .arg(target.join("meu-jogo.projeto"))
-        .output()
-        .unwrap();
+    // Desenho numa biblioteca de lógica: a validação aponta a separação.
+    let rules = target.join("Regras/regras.fer");
+    let mut source = fs::read_to_string(&rules).unwrap();
+    source.push_str("\nfuncao pintar() {\n    Graficos.limpar();\n}\n");
+    fs::write(&rules, source).unwrap();
+    let invalid = cli().arg("valida").arg(&target).output().unwrap();
     assert!(!invalid.status.success());
     assert!(
-        String::from_utf8_lossy(&invalid.stdout).contains("principal.fer"),
+        String::from_utf8_lossy(&invalid.stdout).contains("programa.logic-multimedia"),
         "{invalid:?}"
     );
 }

@@ -544,44 +544,83 @@ fn desktop_explicito_continua_valido() {
 }
 
 #[test]
-fn modelo_de_jogo_cria_manifesto_entrada_e_recursos() {
+fn modelo_de_jogo_cria_um_programa_com_jogo_regras_e_sprites() {
     let template = game_template("Meu Jogo").unwrap();
-    assert_eq!(
-        template.files[0].path,
-        format!("meu-jogo.{MANIFEST_EXTENSION}")
-    );
-    let manifest = analyze_manifest(&template.files[0].content);
+    let file = |path: &str| {
+        template
+            .files
+            .iter()
+            .find(|file| file.path == path)
+            .unwrap_or_else(|| panic!("{path} no modelo"))
+            .content
+            .clone()
+    };
+    // O `.programa` vem primeiro e começa pelo projeto Jogo.
+    assert_eq!(template.files[0].path, "meu-jogo.programa");
+    let programa = ferro_tela::programa::analyze_programa_manifest(&template.files[0].content);
     assert!(
-        manifest.diagnostics.is_empty(),
+        programa.diagnostics.is_empty(),
         "{:?}",
-        manifest.diagnostics
+        programa.diagnostics
     );
-    let manifest = manifest.manifest.unwrap();
-    assert_eq!(manifest.kind, ProjectKind::Game);
-    assert_eq!(manifest.game.as_ref().unwrap().window.title, "Meu Jogo");
-    let entry = &template.files[1];
-    assert_eq!(entry.path, "principal.fer");
-    assert!(check_entry(&manifest, &[entry.path.as_str()]).is_none());
-    for folder in [
-        "recursos",
-        "recursos/sprites",
-        "recursos/sons",
-        "recursos/fontes",
-    ] {
+    let programa = programa.manifest.unwrap();
+    assert_eq!(programa.initial, "Jogo");
+    assert_eq!(programa.projects.len(), 3);
+
+    let jogo = analyze_manifest(&file(&format!("Jogo/jogo.{MANIFEST_EXTENSION}")));
+    assert!(jogo.diagnostics.is_empty(), "{:?}", jogo.diagnostics);
+    let jogo = jogo.manifest.unwrap();
+    assert_eq!(jogo.kind, ProjectKind::Game);
+    assert_eq!(jogo.game.as_ref().unwrap().window.title, "Meu Jogo");
+    assert!(check_entry(&jogo, &["principal.fer"]).is_none());
+
+    let regras = analyze_manifest(&file(&format!("Regras/regras.{MANIFEST_EXTENSION}")));
+    assert!(regras.diagnostics.is_empty(), "{:?}", regras.diagnostics);
+    assert_eq!(
+        regras.manifest.unwrap().purpose,
+        Some(ferro_tela::project::Purpose::Logic)
+    );
+    // As regras não desenham: nada de Graficos fora dos comentários.
+    let rules = file("Regras/regras.fer");
+    assert!(
+        rules
+            .lines()
+            .filter(|line| !line.trim_start().starts_with("//"))
+            .all(|line| !line.contains("Graficos.")),
+        "{rules}"
+    );
+
+    let sprites = analyze_manifest(&file(&format!("Sprites/sprites.{MANIFEST_EXTENSION}")));
+    assert!(sprites.diagnostics.is_empty(), "{:?}", sprites.diagnostics);
+    let sprites = sprites.manifest.unwrap();
+    assert_eq!(
+        sprites.purpose,
+        Some(ferro_tela::project::Purpose::Resources)
+    );
+    // Cada recurso do inventário vem como arquivo da biblioteca do Ferro Studio.
+    for resource in &sprites.resources {
+        let path = format!("Sprites/{}", resource.path);
+        assert!(
+            template.assets.iter().any(|asset| asset.path == path),
+            "{path}"
+        );
+    }
+    assert_eq!(template.assets.len(), sprites.resources.len());
+    // As pastas de cima vêm antes das de dentro.
+    for asset in &template.assets {
+        let (folder, _) = asset.path.rsplit_once('/').unwrap();
         assert!(template.directories.iter().any(|d| d == folder), "{folder}");
     }
-    // O ciclo do modelo compila.
-    let program = ferro_frontend::lower(&entry.content).expect("principal.fer compila");
-    ferro_bytecode::compile_ferro(&program).expect("principal.fer gera bytecode");
 }
 
 #[test]
 fn jogos_de_exemplo_viram_projetos_de_jogo_validos() {
     let jogos: Vec<_> = project::EXAMPLE_PROJECTS
         .iter()
-        .filter(|example| example.kind == ProjectKind::Game)
+        .filter(|example| example.kind == ProjectKind::Game && !example.programa)
         .collect();
-    assert_eq!(jogos.len(), 4);
+    // O Coletor de estrelas é um `.programa`: conferido no ferro-service.
+    assert_eq!(jogos.len(), 3);
     for example in jogos {
         let template = project::example_template(example.id, example.name).unwrap();
         let analysis = analyze_manifest(&template.files[0].content);

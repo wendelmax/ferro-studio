@@ -1693,6 +1693,7 @@ dependencies = [
  "ferro-frontend",
  "ferro-hir",
  "ferro-rust",
+ "ferro-service",
  "ferro-tela",
  "ferro-vm",
 ]

@@ -108,7 +108,7 @@ fn validate_command(args: &[String]) -> ExitCode {
         paths.push(PathBuf::from("."));
     }
 
-    let mut files = Vec::new();
+    let mut files: Vec<PathBuf> = Vec::new();
     for path in paths {
         if !path.is_dir() && !is_ferro_file(&path) && !desktop::is_markup_file(&path) {
             return report_unsupported_extension(&path);
@@ -128,6 +128,67 @@ fn validate_command(args: &[String]) -> ExitCode {
     let mut failed = 0usize;
     let mut total_errors = 0usize;
     let mut total_warnings = 0usize;
+
+    // Os arquivos de um `.programa` são validados juntos: referências,
+    // bibliotecas ligadas e constantes de recurso.
+    let mut programas: Vec<PathBuf> = Vec::new();
+    files.retain(|file| {
+        let root = file.parent().and_then(|dir| {
+            ferro_service::programa_root_of(if dir.as_os_str().is_empty() {
+                Path::new(".")
+            } else {
+                dir
+            })
+        });
+        match root {
+            Some(root) => {
+                if !programas.contains(&root) {
+                    programas.push(root);
+                }
+                false
+            }
+            None => true,
+        }
+    });
+    for root in &programas {
+        total += 1;
+        let diagnostics = match ferro_service::prepare_programa(root, None) {
+            Ok(_) => Vec::new(),
+            Err(diagnostics) => diagnostics,
+        };
+        let errors = diagnostics
+            .iter()
+            .filter(|d| matches!(d.severity, ferro_service::Level::Error))
+            .count();
+        total_errors += errors;
+        total_warnings += diagnostics.len() - errors;
+        let shown = root.display();
+        if errors > 0 {
+            failed += 1;
+            println!("{shown} (programa): {errors} erro(s)");
+            for d in &diagnostics {
+                let file = d.file.as_deref().unwrap_or("");
+                println!(
+                    "  {}/{file}:{}:{}: {}[{}]: {}",
+                    shown,
+                    d.start.line,
+                    d.start.column,
+                    if matches!(d.severity, ferro_service::Level::Error) {
+                        "erro"
+                    } else {
+                        "aviso"
+                    },
+                    d.code,
+                    d.message
+                );
+                if let Some(help) = &d.help {
+                    println!("  ajuda: {help}");
+                }
+            }
+        } else if !quiet {
+            println!("{shown} (programa): ok");
+        }
+    }
 
     for file in files {
         total += 1;
