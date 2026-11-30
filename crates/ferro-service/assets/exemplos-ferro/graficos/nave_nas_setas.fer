@@ -1,0 +1,44 @@
+// Nave nas setas: mova uma nave com as setas do teclado.
+// Mostra Teclado.tecla_pressionada e a nave reaparecendo do outro lado da tela.
+
+funcao desenhar_nave(x: inteiro, y: inteiro) {
+    Graficos.definir_cor(Graficos.COR_BRANCO);
+    Graficos.desenhar_linha(x, y - 18, x - 14, y + 14);
+    Graficos.desenhar_linha(x, y - 18, x + 14, y + 14);
+    Graficos.desenhar_linha(x - 14, y + 14, x + 14, y + 14);
+    Graficos.definir_cor(Graficos.COR_AMARELO);
+    Graficos.desenhar_elipse(x - 4, y + 14, 8, 8, verdadeiro);
+}
+
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    Graficos.definir_dimensoes_janela(640, 480);
+    Graficos.definir_titulo_janela("Nave nas setas");
+    seja mutavel x: inteiro = 320;
+    seja mutavel y: inteiro = 240;
+    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+        se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ESQUERDA)) {
+            x -= 5;
+        }
+        se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_DIREITA)) {
+            x += 5;
+        }
+        se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ACIMA)) {
+            y -= 5;
+        }
+        se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ABAIXO)) {
+            y += 5;
+        }
+        x = (x + 640) % 640;
+        y = (y + 480) % 480;
+
+        Graficos.definir_cor(Graficos.COR_PRETO);
+        Graficos.limpar();
+        desenhar_nave(x, y);
+        Graficos.definir_cor(Graficos.COR_BRANCO);
+        Graficos.desenhar_texto(10, 20, "Setas: mover   ESC: sair");
+        Graficos.renderizar();
+        Util.aguarde(16);
+    }
+    Graficos.encerrar_modo_grafico();
+}

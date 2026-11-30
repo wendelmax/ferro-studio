@@ -1,0 +1,29 @@
+// Diário de bordo: anota mensagens num arquivo de texto e relê tudo.
+// Mostra Arquivos.acrescentar_texto e ler_linhas, sempre com Resultado.
+// O arquivo fica na pasta do programa.
+
+funcao inicio() {
+    seja arquivo: cadeia = "diario.txt";
+    escreval("Escreva uma anotação para o diário:");
+    seja anotacao: cadeia = leia();
+    escolha Arquivos.acrescentar_texto(arquivo, "{anotacao}\n") {
+        caso Resultado::Ok(_) => {
+            escreval("Anotação guardada.");
+        }
+        caso Resultado::Erro(erro) => {
+            escreval("Não foi possível guardar: ", erro);
+            retorne;
+        }
+    }
+    escolha Arquivos.ler_linhas(arquivo) {
+        caso Resultado::Ok(linhas) => {
+            escreval("O diário tem ", tamanho(linhas), " anotação(ões):");
+            para (seja mutavel i = 0; i < tamanho(linhas); i += 1) {
+                escreval(i + 1, ". ", linhas[i]);
+            }
+        }
+        caso Resultado::Erro(erro) => {
+            escreval("Não foi possível ler: ", erro);
+        }
+    }
+}

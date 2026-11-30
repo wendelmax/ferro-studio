@@ -1,0 +1,30 @@
+// Tocador de som: toca, pausa e ajusta o volume de um arquivo de áudio.
+// Mostra Sons com Resultado: sem o arquivo, o programa explica o que fazer.
+// Coloque um arquivo "musica.wav" (ou .mp3) na mesma pasta deste programa.
+
+funcao inicio() {
+    seja arquivo: cadeia = "musica.wav";
+    escolha Sons.carregar_som(arquivo) {
+        caso Resultado::Ok(som) => {
+            escreval("Tocando ", arquivo, " (", Sons.obter_tamanho_musica(som) / 1000, " s)");
+            escolha Sons.reproduzir_som(som, falso) {
+                caso Resultado::Ok(reproducao) => {
+                    para (seja mutavel volume = 100; volume >= 20; volume -= 20) {
+                        Sons.definir_volume_reproducao(reproducao, volume);
+                        escreval("volume ", volume, "% em ", Sons.obter_posicao_atual_musica(reproducao), " ms");
+                        Util.aguarde(1000);
+                    }
+                    Sons.interromper_som(reproducao);
+                }
+                caso Resultado::Erro(erro) => {
+                    escreval("Não foi possível tocar: ", erro);
+                }
+            }
+            Sons.liberar_som(som);
+        }
+        caso Resultado::Erro(erro) => {
+            escreval("Não encontrei ", arquivo, ": ", erro);
+            escreval("Grave um som curto (WAV ou MP3) com esse nome na pasta do programa e rode de novo.");
+        }
+    }
+}

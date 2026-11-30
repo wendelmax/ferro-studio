@@ -1,0 +1,133 @@
+// Minhoca: coma as frutas e cresça sem bater em você mesma nem nas bordas.
+// Setas mudam a direção; ENTER recomeça; ESC sai.
+// Mostra uma grade, vetores que crescem e um enum para a direção.
+
+enum Direcao {
+    Cima,
+    Baixo,
+    Esquerda,
+    Direita
+}
+
+funcao sortear(minimo: inteiro, maximo: inteiro) -> inteiro {
+    escolha Util.sorteia(minimo, maximo) {
+        caso Resultado::Ok(n) => {
+            retorne n;
+        }
+        caso Resultado::Erro(_) => {
+            retorne minimo;
+        }
+    }
+}
+
+funcao ocupa(xs: vetor<inteiro>, ys: vetor<inteiro>, x: inteiro, y: inteiro) -> logico {
+    para (seja mutavel i = 0; i < tamanho(xs); i += 1) {
+        se (xs[i] == x && ys[i] == y) {
+            retorne verdadeiro;
+        }
+    }
+    retorne falso;
+}
+
+funcao inicio() {
+    seja celula: inteiro = 20;
+    seja colunas: inteiro = 30;
+    seja linhas: inteiro = 22;
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    Graficos.definir_dimensoes_janela(colunas * celula, linhas * celula + 30);
+    Graficos.definir_titulo_janela("Minhoca");
+
+    seja mutavel xs: vetor<inteiro> = [5, 4, 3];
+    seja mutavel ys: vetor<inteiro> = [10, 10, 10];
+    seja mutavel direcao: Direcao = Direcao::Direita;
+    seja mutavel fruta_x: inteiro = 15;
+    seja mutavel fruta_y: inteiro = 10;
+    seja mutavel viva: logico = verdadeiro;
+    seja mutavel passo = 0;
+
+    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+        // Não deixa virar para trás, em cima do próprio corpo.
+        seja indo_vertical: logico = ys[0] != ys[1];
+        se (!indo_vertical && Teclado.tecla_pressionada(Teclado.TECLA_SETA_ACIMA)) {
+            direcao = Direcao::Cima;
+        }
+        se (!indo_vertical && Teclado.tecla_pressionada(Teclado.TECLA_SETA_ABAIXO)) {
+            direcao = Direcao::Baixo;
+        }
+        se (indo_vertical && Teclado.tecla_pressionada(Teclado.TECLA_SETA_ESQUERDA)) {
+            direcao = Direcao::Esquerda;
+        }
+        se (indo_vertical && Teclado.tecla_pressionada(Teclado.TECLA_SETA_DIREITA)) {
+            direcao = Direcao::Direita;
+        }
+
+        passo += 1;
+        // A minhoca anda uma célula a cada 6 quadros.
+        se (viva && passo % 6 == 0) {
+            seja mutavel x: inteiro = xs[0];
+            seja mutavel y: inteiro = ys[0];
+            escolha direcao {
+                caso Direcao::Cima => {
+                    y -= 1;
+                }
+                caso Direcao::Baixo => {
+                    y += 1;
+                }
+                caso Direcao::Esquerda => {
+                    x -= 1;
+                }
+                caso Direcao::Direita => {
+                    x += 1;
+                }
+            }
+            se (x < 0 || y < 0 || x >= colunas || y >= linhas || ocupa(xs, ys, x, y)) {
+                viva = falso;
+            } senao {
+                // A cabeça entra na frente: cada parte do corpo vai para o lugar da anterior.
+                adicionar(xs, 0);
+                adicionar(ys, 0);
+                para (seja mutavel i = tamanho(xs) - 1; i > 0; i -= 1) {
+                    xs[i] = xs[i - 1];
+                    ys[i] = ys[i - 1];
+                }
+                xs[0] = x;
+                ys[0] = y;
+                se (x == fruta_x && y == fruta_y) {
+                    fruta_x = sortear(0, colunas - 1);
+                    fruta_y = sortear(0, linhas - 1);
+                } senao {
+                    remover(xs);
+                    remover(ys);
+                }
+            }
+        }
+        se (!viva && Teclado.tecla_pressionada(Teclado.TECLA_ENTER)) {
+            xs = [5, 4, 3];
+            ys = [10, 10, 10];
+            direcao = Direcao::Direita;
+            viva = verdadeiro;
+        }
+
+        Graficos.definir_cor(Graficos.COR_PRETO);
+        Graficos.limpar();
+        Graficos.definir_cor(Graficos.COR_VERMELHO);
+        Graficos.desenhar_elipse(fruta_x * celula + 2, fruta_y * celula + 32, celula - 4, celula - 4, verdadeiro);
+        para (seja mutavel i = 0; i < tamanho(xs); i += 1) {
+            se (i == 0) {
+                Graficos.definir_cor(Graficos.COR_AMARELO);
+            } senao {
+                Graficos.definir_cor(Graficos.COR_VERDE);
+            }
+            Graficos.desenhar_retangulo(xs[i] * celula + 1, ys[i] * celula + 31, celula - 2, celula - 2, verdadeiro, verdadeiro);
+        }
+        Graficos.definir_cor(Graficos.COR_BRANCO);
+        Graficos.desenhar_linha(0, 30, colunas * celula, 30);
+        Graficos.desenhar_texto(10, 20, "Tamanho: " + Tipos.inteiro_para_cadeia(tamanho(xs)));
+        se (!viva) {
+            Graficos.desenhar_texto(200, 20, "Bateu! ENTER para recomeçar");
+        }
+        Graficos.renderizar();
+        Util.aguarde(16);
+    }
+    Graficos.encerrar_modo_grafico();
+}

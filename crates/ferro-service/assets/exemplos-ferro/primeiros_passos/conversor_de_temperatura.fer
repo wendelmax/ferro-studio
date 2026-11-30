@@ -1,0 +1,18 @@
+// Conversor de temperatura: Celsius para Fahrenheit e Kelvin.
+// Mostra números reais, operações aritméticas e arredondamento.
+
+funcao para_fahrenheit(celsius: real) -> real {
+    retorne celsius * 9.0 / 5.0 + 32.0;
+}
+
+funcao para_kelvin(celsius: real) -> real {
+    retorne celsius + 273.15;
+}
+
+funcao inicio() {
+    escreval("Temperatura em graus Celsius:");
+    seja celsius: real = leia();
+    seja fahrenheit: real = Matematica.arredondar(para_fahrenheit(celsius), 1);
+    seja kelvin: real = Matematica.arredondar(para_kelvin(celsius), 2);
+    escreval(celsius, " °C = ", fahrenheit, " °F = ", kelvin, " K");
+}

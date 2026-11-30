@@ -1,0 +1,36 @@
+// Estoque em JSON: atualiza um item e calcula o valor total.
+// Mostra Json.obter_*, Json.definir_inteiro e propagação de erros com ?.
+
+funcao valor_total(estoque: cadeia) -> Resultado<real, cadeia> {
+    seja quantidade: inteiro = Json.obter_inteiro(estoque, "quantidade")?;
+    seja preco: real = Json.obter_real(estoque, "preco")?;
+    retorne Resultado::Ok(Tipos.inteiro_para_real(quantidade) * preco);
+}
+
+funcao vender(estoque: cadeia, unidades: inteiro) -> Resultado<cadeia, cadeia> {
+    seja quantidade: inteiro = Json.obter_inteiro(estoque, "quantidade")?;
+    se (unidades > quantidade) {
+        retorne Resultado::Erro("estoque insuficiente");
+    }
+    retorne Json.definir_inteiro(estoque, "quantidade", quantidade - unidades);
+}
+
+funcao inicio() {
+    seja estoque: cadeia = "{\"produto\": \"caderno\", \"quantidade\": 40, \"preco\": 12.5}";
+    escolha vender(estoque, 15) {
+        caso Resultado::Ok(atualizado) => {
+            escolha valor_total(atualizado) {
+                caso Resultado::Ok(total) => {
+                    escreval("Depois da venda: ", atualizado);
+                    escreval("Valor em estoque: R$ ", total);
+                }
+                caso Resultado::Erro(erro) => {
+                    escreval("Erro: ", erro);
+                }
+            }
+        }
+        caso Resultado::Erro(erro) => {
+            escreval("Venda recusada: ", erro);
+        }
+    }
+}

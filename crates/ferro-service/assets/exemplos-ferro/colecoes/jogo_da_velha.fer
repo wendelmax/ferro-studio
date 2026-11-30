@@ -1,0 +1,49 @@
+// Jogo da velha para dois jogadores no console.
+// Mostra uma matriz guardada num vetor linear (linha * 3 + coluna).
+
+funcao mostrar(tabuleiro: vetor<cadeia>) {
+    para (seja mutavel linha = 0; linha < 3; linha += 1) {
+        escreval(" ", tabuleiro[linha * 3], " | ", tabuleiro[linha * 3 + 1], " | ", tabuleiro[linha * 3 + 2]);
+        se (linha < 2) {
+            escreval("---+---+---");
+        }
+    }
+}
+
+funcao venceu(t: vetor<cadeia>, marca: cadeia) -> logico {
+    seja linhas: vetor<inteiro> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 3, 6, 1, 4, 7, 2, 5, 8, 0, 4, 8, 2, 4, 6];
+    para (seja mutavel i = 0; i < tamanho(linhas); i += 3) {
+        se (t[linhas[i]] == marca && t[linhas[i + 1]] == marca && t[linhas[i + 2]] == marca) {
+            retorne verdadeiro;
+        }
+    }
+    retorne falso;
+}
+
+funcao inicio() {
+    seja mutavel tabuleiro: vetor<cadeia> = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+    seja mutavel marca: cadeia = "X";
+    para (seja mutavel jogada = 0; jogada < 9; jogada += 1) {
+        mostrar(tabuleiro);
+        escreval("Vez de {marca}: escolha uma casa de 1 a 9");
+        seja casa: inteiro = leia();
+        se (casa < 1 || casa > 9 || tabuleiro[casa - 1] == "X" || tabuleiro[casa - 1] == "O") {
+            escreval("Casa inválida, tente outra.");
+            jogada -= 1;
+            continue;
+        }
+        tabuleiro[casa - 1] = marca;
+        se (venceu(tabuleiro, marca)) {
+            mostrar(tabuleiro);
+            escreval("{marca} venceu!");
+            retorne;
+        }
+        se (marca == "X") {
+            marca = "O";
+        } senao {
+            marca = "X";
+        }
+    }
+    mostrar(tabuleiro);
+    escreval("Deu velha!");
+}

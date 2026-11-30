@@ -1,0 +1,16 @@
+// Geometria plana: área e perímetro do círculo e hipotenusa do triângulo.
+// Mostra Matematica.PI, potencia, raiz_quadrada e arredondar.
+
+funcao inicio() {
+    escreval("Raio do círculo:");
+    seja raio: real = leia();
+    seja area: real = Matematica.PI * Matematica.potencia(raio, 2.0);
+    seja perimetro: real = 2.0 * Matematica.PI * raio;
+    escreval("Área: ", Matematica.arredondar(area, 2), " | perímetro: ", Matematica.arredondar(perimetro, 2));
+
+    escreval("Catetos do triângulo retângulo (um por linha):");
+    seja a: real = leia();
+    seja b: real = leia();
+    seja hipotenusa: real = Matematica.raiz_quadrada(a * a + b * b);
+    escreval("Hipotenusa: ", Matematica.arredondar(hipotenusa, 3));
+}

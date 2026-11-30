@@ -1,0 +1,38 @@
+// Relógio analógico: ponteiros calculados com seno e cosseno.
+// Mostra Calendario (hora, minuto, segundo) e Matematica (seno, cosseno, PI).
+
+funcao ponteiro(angulo_em_voltas: real, comprimento: real) {
+    seja angulo: real = angulo_em_voltas * 2.0 * Matematica.PI - Matematica.PI / 2.0;
+    seja x: inteiro = 200 + Tipos.real_para_inteiro(Matematica.cosseno(angulo) * comprimento);
+    seja y: inteiro = 200 + Tipos.real_para_inteiro(Matematica.seno(angulo) * comprimento);
+    Graficos.desenhar_linha(200, 200, x, y);
+}
+
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    Graficos.definir_dimensoes_janela(400, 400);
+    Graficos.definir_titulo_janela("Relógio");
+    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+        seja hora: real = Tipos.inteiro_para_real(Calendario.hora_atual(falso) % 12);
+        seja minuto: real = Tipos.inteiro_para_real(Calendario.minuto_atual());
+        seja segundo: real = Tipos.inteiro_para_real(Calendario.segundo_atual());
+
+        Graficos.definir_cor(Graficos.COR_PRETO);
+        Graficos.limpar();
+        Graficos.definir_cor(Graficos.COR_BRANCO);
+        Graficos.desenhar_elipse(40, 40, 320, 320, falso);
+        para (seja mutavel marca = 0; marca < 12; marca += 1) {
+            seja angulo: real = Tipos.inteiro_para_real(marca) / 12.0 * 2.0 * Matematica.PI;
+            seja x: inteiro = 200 + Tipos.real_para_inteiro(Matematica.cosseno(angulo) * 145.0);
+            seja y: inteiro = 200 + Tipos.real_para_inteiro(Matematica.seno(angulo) * 145.0);
+            Graficos.desenhar_elipse(x - 4, y - 4, 8, 8, verdadeiro);
+        }
+        ponteiro((hora + minuto / 60.0) / 12.0, 80.0);
+        ponteiro((minuto + segundo / 60.0) / 60.0, 120.0);
+        Graficos.definir_cor(Graficos.COR_VERMELHO);
+        ponteiro(segundo / 60.0, 135.0);
+        Graficos.renderizar();
+        Util.aguarde(200);
+    }
+    Graficos.encerrar_modo_grafico();
+}

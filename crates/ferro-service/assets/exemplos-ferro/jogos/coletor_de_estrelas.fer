@@ -1,0 +1,116 @@
+// Coletor de estrelas: pegue o máximo de estrelas em 30 segundos.
+// Setas movem o coletor; ENTER recomeça; ESC sai.
+// Mostra registros com o estado do jogo, colisão entre caixas e cronômetro.
+
+registro Jogo {
+    x: inteiro,
+    y: inteiro,
+    estrela_x: inteiro,
+    estrela_y: inteiro,
+    pontos: inteiro,
+    inicio: inteiro,
+    acabou: logico
+}
+
+funcao sortear(minimo: inteiro, maximo: inteiro) -> inteiro {
+    escolha Util.sorteia(minimo, maximo) {
+        caso Resultado::Ok(n) => {
+            retorne n;
+        }
+        caso Resultado::Erro(_) => {
+            retorne minimo;
+        }
+    }
+}
+
+funcao novo_jogo() -> Jogo {
+    retorne Jogo {
+        x: 300,
+        y: 220,
+        estrela_x: sortear(20, 600),
+        estrela_y: sortear(60, 440),
+        pontos: 0,
+        inicio: Util.tempo_decorrido(),
+        acabou: falso
+    };
+}
+
+funcao segundos_restantes(jogo: Jogo) -> inteiro {
+    retorne Matematica.maior_inteiro(0, 30 - (Util.tempo_decorrido() - jogo.inicio) / 1000);
+}
+
+funcao atualizar(estado: Jogo) -> Jogo {
+    seja mutavel jogo: Jogo = estado;
+    se (jogo.acabou) {
+        se (Teclado.tecla_pressionada(Teclado.TECLA_ENTER)) {
+            retorne novo_jogo();
+        }
+        retorne jogo;
+    }
+    seja velocidade: inteiro = 6;
+    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ESQUERDA)) {
+        jogo.x -= velocidade;
+    }
+    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_DIREITA)) {
+        jogo.x += velocidade;
+    }
+    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ACIMA)) {
+        jogo.y -= velocidade;
+    }
+    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ABAIXO)) {
+        jogo.y += velocidade;
+    }
+    jogo.x = Matematica.maior_inteiro(0, Matematica.menor_inteiro(600, jogo.x));
+    jogo.y = Matematica.maior_inteiro(40, Matematica.menor_inteiro(440, jogo.y));
+    // Colisão entre a caixa do coletor (40x40) e a da estrela (24x24).
+    se (jogo.x < jogo.estrela_x + 24 && jogo.x + 40 > jogo.estrela_x && jogo.y < jogo.estrela_y + 24 && jogo.y + 40 > jogo.estrela_y) {
+        jogo.pontos += 1;
+        jogo.estrela_x = sortear(20, 600);
+        jogo.estrela_y = sortear(60, 440);
+    }
+    se (segundos_restantes(jogo) == 0) {
+        jogo.acabou = verdadeiro;
+    }
+    retorne jogo;
+}
+
+funcao desenhar_estrela(x: inteiro, y: inteiro) {
+    Graficos.definir_cor(Graficos.COR_AMARELO);
+    Graficos.desenhar_linha(x + 12, y, x + 12, y + 24);
+    Graficos.desenhar_linha(x, y + 12, x + 24, y + 12);
+    Graficos.desenhar_linha(x + 3, y + 3, x + 21, y + 21);
+    Graficos.desenhar_linha(x + 21, y + 3, x + 3, y + 21);
+    Graficos.desenhar_elipse(x + 7, y + 7, 10, 10, verdadeiro);
+}
+
+funcao desenhar(jogo: Jogo) {
+    Graficos.definir_cor(Graficos.COR_PRETO);
+    Graficos.limpar();
+    desenhar_estrela(jogo.estrela_x, jogo.estrela_y);
+    Graficos.definir_cor(Graficos.COR_AZUL);
+    Graficos.desenhar_retangulo(jogo.x, jogo.y, 40, 40, verdadeiro, verdadeiro);
+    Graficos.definir_cor(Graficos.COR_BRANCO);
+    Graficos.definir_tamanho_texto(18.0);
+    Graficos.desenhar_texto(10, 24, "Estrelas: " + Tipos.inteiro_para_cadeia(jogo.pontos));
+    Graficos.desenhar_texto(500, 24, "Tempo: " + Tipos.inteiro_para_cadeia(segundos_restantes(jogo)));
+    se (jogo.acabou) {
+        Graficos.definir_tamanho_texto(32.0);
+        Graficos.desenhar_texto(170, 230, "Fim! " + Tipos.inteiro_para_cadeia(jogo.pontos) + " estrelas");
+        Graficos.definir_tamanho_texto(18.0);
+        Graficos.desenhar_texto(200, 270, "ENTER para jogar de novo");
+    }
+    Graficos.renderizar();
+}
+
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    Graficos.definir_dimensoes_janela(640, 480);
+    Graficos.definir_titulo_janela("Coletor de estrelas");
+    seja mutavel jogo: Jogo = novo_jogo();
+    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+        jogo = atualizar(jogo);
+        desenhar(jogo);
+        Util.aguarde(16);
+    }
+    Graficos.encerrar_modo_grafico();
+}

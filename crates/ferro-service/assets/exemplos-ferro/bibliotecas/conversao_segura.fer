@@ -1,0 +1,27 @@
+// Conversão segura: transforma texto em número sem deixar o programa quebrar.
+// Mostra Tipos.para_inteiro com Resultado, o operador ? e funções que podem falhar.
+
+funcao ler_numero(texto: cadeia) -> Resultado<inteiro, cadeia> {
+    seja numero: inteiro = Tipos.para_inteiro(Texto.aparar(texto))?;
+    se (numero < 0) {
+        retorne Resultado::Erro("o número não pode ser negativo");
+    }
+    retorne Resultado::Ok(numero);
+}
+
+funcao inicio() {
+    seja entradas: vetor<cadeia> = ["42", " 7 ", "três", "-5", "1000"];
+    seja mutavel soma = 0;
+    para (seja mutavel i = 0; i < tamanho(entradas); i += 1) {
+        escolha ler_numero(entradas[i]) {
+            caso Resultado::Ok(n) => {
+                soma += n;
+                escreval("\"", entradas[i], "\" -> ", n);
+            }
+            caso Resultado::Erro(motivo) => {
+                escreval("\"", entradas[i], "\" ignorado: ", motivo);
+            }
+        }
+    }
+    escreval("Soma dos válidos: ", soma);
+}

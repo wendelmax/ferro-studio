@@ -1,0 +1,43 @@
+// Agenda de contatos: registros guardados num vetor, com busca.
+// Mostra registro, vetor de registros e Opcao.
+
+registro Contato {
+    nome: cadeia,
+    telefone: cadeia
+}
+
+funcao buscar(agenda: vetor<Contato>, nome: cadeia) -> Opcao<Contato> {
+    para (seja mutavel i = 0; i < tamanho(agenda); i += 1) {
+        se (Texto.caixa_baixa(agenda[i].nome) == Texto.caixa_baixa(nome)) {
+            retorne Opcao::Algum(agenda[i]);
+        }
+    }
+    retorne Opcao::Nenhum;
+}
+
+funcao inicio() {
+    seja mutavel agenda: vetor<Contato> = [];
+    adicionar(agenda, Contato {
+        nome: "Bia", telefone: "1111-2222"
+    }
+    );
+    adicionar(agenda, Contato {
+        nome: "Caio", telefone: "3333-4444"
+    }
+    );
+    adicionar(agenda, Contato {
+        nome: "Duda", telefone: "5555-6666"
+    }
+    );
+
+    escreval("Buscar quem?");
+    seja procurado: cadeia = leia();
+    escolha buscar(agenda, procurado) {
+        caso Opcao::Algum(contato) => {
+            escreval(contato.nome, ": ", contato.telefone);
+        }
+        caso Opcao::Nenhum => {
+            escreval("{procurado} não está na agenda.");
+        }
+    }
+}

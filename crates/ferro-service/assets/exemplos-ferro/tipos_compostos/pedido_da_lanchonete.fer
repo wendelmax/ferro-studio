@@ -1,0 +1,39 @@
+// Pedido da lanchonete: um enum com dados acompanha cada etapa do pedido.
+// Mostra enum com payload e escolha exaustiva.
+
+enum Etapa {
+    Recebido,
+    Preparando(inteiro),
+    Pronto,
+    Entregue(cadeia)
+}
+
+funcao descrever(etapa: Etapa) -> cadeia {
+    escolha etapa {
+        caso Etapa::Recebido => {
+            retorne "pedido recebido";
+        }
+        caso Etapa::Preparando(minutos) => {
+            retorne "preparando, faltam " + Tipos.inteiro_para_cadeia(minutos) + " min";
+        }
+        caso Etapa::Pronto => {
+            retorne "pronto para retirar";
+        }
+        caso Etapa::Entregue(quem) => {
+            retorne "entregue para " + quem;
+        }
+    }
+}
+
+funcao inicio() {
+    seja etapas: vetor<Etapa> = [
+    Etapa::Recebido,
+    Etapa::Preparando(8),
+    Etapa::Preparando(3),
+    Etapa::Pronto,
+    Etapa::Entregue("Rafa")
+    ];
+    para (seja mutavel i = 0; i < tamanho(etapas); i += 1) {
+        escreval(i + 1, ". ", descrever(etapas[i]));
+    }
+}

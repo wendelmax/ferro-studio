@@ -855,7 +855,7 @@ fn validate_standalone_file_path<'a>(
     Ok(path)
 }
 
-/// Os exemplos clássicos estão em ISO-8859-1; aceitamos
+/// Arquivos antigos podem estar em ISO-8859-1: aceitamos
 /// UTF-8 (com ou sem BOM) e caímos para Latin-1 quando necessário.
 #[tauri::command]
 fn read_file(path: String) -> Result<String, String> {

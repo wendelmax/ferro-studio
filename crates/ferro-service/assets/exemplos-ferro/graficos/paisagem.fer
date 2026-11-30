@@ -1,0 +1,59 @@
+// Paisagem: desenha uma cena com gradiente, formas e texto.
+// Mostra Graficos: cores, gradiente, retângulos, elipses, linhas e texto.
+// Feche a janela ou aperte ESC para sair.
+
+funcao cor(r: inteiro, g: inteiro, b: inteiro) -> inteiro {
+    escolha Graficos.criar_cor(r, g, b) {
+        caso Resultado::Ok(c) => {
+            retorne c;
+        }
+        caso Resultado::Erro(_) => {
+            retorne Graficos.COR_PRETO;
+        }
+    }
+}
+
+funcao desenhar_cena() {
+    // Céu: gradiente de cima para baixo.
+    Graficos.definir_gradiente(Graficos.GRADIENTE_ABAIXO, cor(40, 110, 200), cor(250, 200, 150));
+    Graficos.desenhar_retangulo(0, 0, 640, 300, falso, verdadeiro);
+    // Sol.
+    Graficos.definir_cor(cor(255, 220, 80));
+    Graficos.desenhar_elipse(470, 60, 90, 90, verdadeiro);
+    // Chão.
+    Graficos.definir_cor(cor(70, 160, 80));
+    Graficos.desenhar_retangulo(0, 300, 640, 180, falso, verdadeiro);
+    // Casa.
+    Graficos.definir_cor(cor(200, 90, 60));
+    Graficos.desenhar_retangulo(120, 220, 160, 120, falso, verdadeiro);
+    Graficos.definir_cor(cor(120, 50, 40));
+    para (seja mutavel i = 0; i <= 90; i += 2) {
+        Graficos.desenhar_linha(110 + i, 220 - i, 290 - i, 220 - i);
+    }
+    Graficos.definir_cor(cor(90, 60, 30));
+    Graficos.desenhar_retangulo(180, 280, 40, 60, falso, verdadeiro);
+    Graficos.definir_cor(cor(180, 220, 255));
+    Graficos.desenhar_retangulo(135, 240, 30, 30, verdadeiro, verdadeiro);
+    Graficos.desenhar_retangulo(235, 240, 30, 30, verdadeiro, verdadeiro);
+    // Árvore.
+    Graficos.definir_cor(cor(110, 70, 40));
+    Graficos.desenhar_retangulo(420, 250, 24, 90, falso, verdadeiro);
+    Graficos.definir_cor(cor(40, 120, 50));
+    Graficos.desenhar_elipse(385, 170, 95, 100, verdadeiro);
+    // Texto.
+    Graficos.definir_cor(Graficos.COR_BRANCO);
+    Graficos.definir_tamanho_texto(22.0);
+    Graficos.desenhar_texto(20, 450, "Minha primeira paisagem em Ferro");
+}
+
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    Graficos.definir_dimensoes_janela(640, 480);
+    Graficos.definir_titulo_janela("Paisagem");
+    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+        desenhar_cena();
+        Graficos.renderizar();
+        Util.aguarde(50);
+    }
+    Graficos.encerrar_modo_grafico();
+}

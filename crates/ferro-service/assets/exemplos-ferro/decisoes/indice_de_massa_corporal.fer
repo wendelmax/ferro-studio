@@ -1,0 +1,27 @@
+// Índice de massa corporal (IMC): calcula e classifica.
+// Mostra se / senao se / senao e comparação de reais.
+
+funcao classificacao(imc: real) -> cadeia {
+    se (imc < 18.5) {
+        retorne "abaixo do peso";
+    } senao se (imc < 25.0) {
+        retorne "peso adequado";
+    } senao se (imc < 30.0) {
+        retorne "sobrepeso";
+    }
+    retorne "obesidade";
+}
+
+funcao inicio() {
+    escreval("Peso em kg:");
+    seja peso: real = leia();
+    escreval("Altura em metros:");
+    seja altura: real = leia();
+    se (altura <= 0.0) {
+        escreval("A altura precisa ser maior que zero.");
+        retorne;
+    }
+    seja imc: real = Matematica.arredondar(peso / (altura * altura), 1);
+    seja texto: cadeia = classificacao(imc);
+    escreval("IMC ", imc, ": {texto}");
+}

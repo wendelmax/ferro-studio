@@ -1,0 +1,26 @@
+// Cartão de visita: lê alguns dados e monta um cartão no console.
+// Mostra leia() tipado, escreval e interpolação de cadeias.
+
+funcao linha(largura: inteiro) {
+    seja mutavel traco: cadeia = "";
+    para (seja mutavel i = 0; i < largura; i += 1) {
+        traco = traco + "-";
+    }
+    escreval("+", traco, "+");
+}
+
+funcao inicio() {
+    escreval("Qual é o seu nome?");
+    seja nome: cadeia = leia();
+    escreval("Qual é a sua profissão?");
+    seja profissao: cadeia = leia();
+    escreval("Em que cidade você mora?");
+    seja cidade: cadeia = leia();
+
+    escreval();
+    linha(30);
+    escreval("  {nome}");
+    escreval("  {profissao}");
+    escreval("  {cidade}");
+    linha(30);
+}

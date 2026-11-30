@@ -1,0 +1,19 @@
+// Torre de Hanói: mostra cada movimento para levar os discos de A para C.
+// Mostra recursão com vários parâmetros.
+
+funcao mover(discos: inteiro, origem: cadeia, destino: cadeia, auxiliar: cadeia) -> inteiro {
+    se (discos == 0) {
+        retorne 0;
+    }
+    seja antes: inteiro = mover(discos - 1, origem, auxiliar, destino);
+    escreval("Disco ", discos, ": {origem} -> {destino}");
+    seja depois: inteiro = mover(discos - 1, auxiliar, destino, origem);
+    retorne antes + 1 + depois;
+}
+
+funcao inicio() {
+    escreval("Quantos discos?");
+    seja discos: inteiro = leia();
+    seja movimentos: inteiro = mover(discos, "A", "C", "B");
+    escreval("Total: ", movimentos, " movimento(s).");
+}

@@ -1,0 +1,9 @@
+// Tabuada: mostra a tabuada de um número com o laço para.
+
+funcao inicio() {
+    escreval("Tabuada de qual número?");
+    seja numero: inteiro = leia();
+    para (seja mutavel i = 1; i <= 10; i += 1) {
+        escreval(numero, " x ", i, " = ", numero * i);
+    }
+}
