@@ -82,6 +82,7 @@ export function createWorkspaceFilesShell(dependencies: WorkspaceFilesShellDepen
     contextualGuidance: dependencies.workspace.contextualGuidance,
     recentWorkspaces: {
       remember: (path, kind) => recentWorkspaces.remember(path, kind),
+      forget: (path) => recentWorkspaces.forget(path),
     },
   });
   openRecentWorkspace = workspaceExplorer.openRecent;
