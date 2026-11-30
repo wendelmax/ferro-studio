@@ -454,6 +454,18 @@ impl<'a> Vm<'a> {
         self
     }
 
+    /// Janela de um projeto de jogo (`<Janela>` do `.ferproj`): o modo gráfico
+    /// abre com este título e tamanho, e o programa ainda pode mudá-los.
+    #[cfg(feature = "stdlib")]
+    pub fn with_game_window(mut self, title: impl Into<String>, width: i32, height: i32) -> Self {
+        if width > 0 && height > 0 {
+            self.ctx.graphics.width = width;
+            self.ctx.graphics.height = height;
+        }
+        self.ctx.graphics.title = Some(title.into());
+        self
+    }
+
     /// Diretório raiz confinado para `Arquivos.*` em FERRO (compatível com `--no-default-features`).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn with_ferro_workspace_dir(mut self, dir: impl Into<std::path::PathBuf>) -> Self {
