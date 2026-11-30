@@ -167,3 +167,66 @@ pub fn start_prepared_programa(
         make_host,
     )
 }
+
+/// O jogo de um `.programa` exportado para Rust com Macroquad: o projeto de
+/// partida e as bibliotecas ligados, e os recursos das bibliotecas com os
+/// caminhos que o código usa. `Ok(None)`: o projeto de partida não é jogo.
+pub fn export_programa_game(
+    root: &Path,
+) -> Result<Option<ferro_rust::ExportedCargoProject>, Vec<DiagnosticInfo>> {
+    let Some(prepared) = prepare_programa(root, None)? else {
+        return Ok(None);
+    };
+    let Some((title, width, height)) = prepared.game_window() else {
+        return Ok(None);
+    };
+    let mut resources = Vec::new();
+    for project in prepared.programa.projects.values() {
+        for resource in &project.manifest.resources {
+            let path = project.dir.join(&resource.path);
+            let relative = path
+                .strip_prefix(&prepared.programa.root)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            let bytes = std::fs::read(&path).map_err(|error| {
+                vec![describe_with(
+                    &LineIndex::new(""),
+                    &ferro_hir::Diagnostic::error(
+                        "programa.resource-read",
+                        format!("Não foi possível ler `{relative}`: {error}"),
+                        ferro_hir::Span::default(),
+                    ),
+                    None,
+                )]
+            })?;
+            resources.push((relative, bytes));
+        }
+    }
+    let window = ferro_rust::GameWindow {
+        title,
+        width,
+        height,
+    };
+    ferro_rust::export_game_cargo_project(
+        &prepared.analyzed.program,
+        &window,
+        &prepared.programa.name,
+        resources,
+    )
+    .map(Some)
+    .map_err(|diagnostics| {
+        diagnostics
+            .iter()
+            .map(|diagnostic| {
+                let (file, text) = prepared
+                    .analyzed
+                    .sources
+                    .get(&diagnostic.span.source)
+                    .map(|(file, text)| (Some(file.as_str()), text.as_str()))
+                    .unwrap_or((None, ""));
+                describe_with(&LineIndex::new(text), diagnostic, file)
+            })
+            .collect()
+    })
+}

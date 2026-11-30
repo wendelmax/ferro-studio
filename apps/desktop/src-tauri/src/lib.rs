@@ -1088,6 +1088,7 @@ pub fn run_app() {
             workspace::workspace_delete_file,
             workspace::workspace_export,
             workspace::export_cargo_project,
+            workspace::export_game_cargo,
             executables::executable_targets,
             executables::build_executable,
             executables::release_program,

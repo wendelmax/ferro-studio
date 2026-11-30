@@ -555,3 +555,42 @@ fn formats_screen_code_behind_using_the_design() {
         .unwrap();
     assert!(checked.status.success(), "{checked:?}");
 }
+
+#[test]
+fn exports_a_game_programa_as_a_macroquad_project() {
+    let dir = TempDir::new();
+    let game = dir.0.join("jogo");
+    let created = cli()
+        .args(["novo", "--jogo"])
+        .arg(&game)
+        .args(["--nome", "Pega Moedas"])
+        .output()
+        .unwrap();
+    assert!(created.status.success(), "{created:?}");
+    let target = dir.0.join("rust");
+    let exported = cli()
+        .arg("exportar-cargo")
+        .arg(&game)
+        .arg(&target)
+        .output()
+        .unwrap();
+    assert!(exported.status.success(), "{exported:?}");
+    let manifest = fs::read_to_string(target.join("Cargo.toml")).unwrap();
+    assert!(manifest.contains("macroquad"), "{manifest}");
+    let main = fs::read_to_string(target.join("src/main.rs")).unwrap();
+    assert!(
+        main.contains("#[macroquad::main"),
+        "pega o laço do Macroquad"
+    );
+    // As regras da biblioteca entram no mesmo programa, e os recursos vão junto.
+    assert!(
+        main.contains("fn pt_colide("),
+        "funções da biblioteca Regras"
+    );
+    assert!(
+        target
+            .join("Sprites/recursos/sprites/nave_azul.png")
+            .is_file()
+    );
+    assert!(target.join("fontes/LiberationSans-Regular.ttf").is_file());
+}

@@ -3659,6 +3659,156 @@ pub async fn export_cargo_project(
     .map_err(|error| format!("Não foi possível exportar o projeto Cargo: {error}"))?
 }
 
+/// O que aconteceu ao exportar um jogo para Rust.
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum GameExport {
+    /// Não é jogo: a exportação segue o caminho comum.
+    NaoJogo,
+    Cancelado,
+    #[serde(rename_all = "camelCase")]
+    Exportado {
+        package_name: String,
+        project_dir: String,
+    },
+}
+
+/// O jogo da aba como projeto Rust com Macroquad: o `.programa` inteiro (jogo
+/// de partida, bibliotecas e recursos) quando o arquivo é de um programa de
+/// jogo, ou o próprio `.fer` quando ele usa Graficos, Teclado, Mouse ou Sons.
+fn game_cargo_project(
+    path: Option<&Path>,
+    source: &str,
+    fallback_name: &str,
+) -> Result<Option<ferro_rust::ExportedCargoProject>, String> {
+    let join = |diagnostics: Vec<ferro_service::DiagnosticInfo>| {
+        diagnostics
+            .iter()
+            .map(|d| match &d.file {
+                Some(file) => format!("{file}:{}: {}", d.start.line, d.message),
+                None => d.message.clone(),
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    if let Some(root) = path
+        .and_then(Path::parent)
+        .and_then(ferro_service::programa_root_of)
+        && let Some(project) = ferro_service::export_programa_game(&root).map_err(join)?
+    {
+        return Ok(Some(project));
+    }
+    if !ferro_rust::is_game_source(source) {
+        return Ok(None);
+    }
+    ferro_rust::export_ferro_rs_cargo_project(source, fallback_name)
+        .map(Some)
+        .map_err(|diagnostics| {
+            diagnostics
+                .iter()
+                .map(|d| d.message.clone())
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+}
+
+fn write_game_project(
+    destination_parent: &Path,
+    project: &ferro_rust::ExportedCargoProject,
+) -> Result<PathBuf, String> {
+    let parent = fs::canonicalize(destination_parent)
+        .map_err(|_| "A pasta de destino não está disponível.".to_string())?;
+    let project_dir = parent.join(&project.package_name);
+    if project_dir.exists() {
+        return Err(format!(
+            "Já existe uma pasta \"{}\" no destino selecionado.",
+            project.package_name
+        ));
+    }
+    ferro_rust::write_cargo_project(project, &project_dir)
+        .map_err(|error| format!("Não foi possível gravar o projeto Rust: {error}"))?;
+    Ok(project_dir)
+}
+
+#[tauri::command]
+pub async fn export_game_cargo(
+    app: AppHandle,
+    path: Option<String>,
+    source: String,
+    package_name: String,
+) -> Result<GameExport, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(project) =
+            game_cargo_project(path.as_deref().map(Path::new), &source, &package_name)?
+        else {
+            return Ok(GameExport::NaoJogo);
+        };
+        let Some(selected) = app
+            .dialog()
+            .file()
+            .set_title("Exportar o jogo para Rust (Macroquad)")
+            .blocking_pick_folder()
+        else {
+            return Ok(GameExport::Cancelado);
+        };
+        let destination = selected
+            .into_path()
+            .map_err(|error| format!("Não foi possível acessar a pasta selecionada: {error}"))?;
+        let project_dir = write_game_project(&destination, &project)?;
+        Ok(GameExport::Exportado {
+            package_name: project.package_name.clone(),
+            project_dir: project_dir.to_string_lossy().into_owned(),
+        })
+    })
+    .await
+    .map_err(|error| format!("Não foi possível exportar o jogo: {error}"))?
+}
+
+#[cfg(test)]
+mod game_export_tests {
+    use super::{game_cargo_project, write_game_project};
+    use std::fs;
+
+    #[test]
+    fn exports_a_programa_game_with_its_resources() {
+        let base = std::env::temp_dir().join(format!("ferro-exporta-jogo-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let root = base.join("jogo");
+        let template = ferro_tela::project::game_template("Pega Moedas").unwrap();
+        for folder in &template.directories {
+            fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        for file in &template.files {
+            fs::write(root.join(&file.path), &file.content).unwrap();
+        }
+        for asset in &template.assets {
+            fs::write(root.join(&asset.path), asset.content).unwrap();
+        }
+        let entry = root.join("Jogo/principal.fer");
+        let project = game_cargo_project(Some(&entry), "", "x").unwrap().unwrap();
+        assert!(
+            project.cargo_toml.contains("macroquad"),
+            "{}",
+            project.cargo_toml
+        );
+        assert!(project.main_rs.contains("#[macroquad::main"));
+        let out = base.join("saida");
+        fs::create_dir_all(&out).unwrap();
+        let dir = write_game_project(&out, &project).unwrap();
+        assert!(dir.join("Sprites/recursos/sprites/nave_azul.png").is_file());
+        assert!(dir.join("fontes/LiberationSans-Regular.ttf").is_file());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn a_console_program_is_not_a_game() {
+        let source = "funcao inicio() {\n    escreva(1);\n}\n";
+        assert!(game_cargo_project(None, source, "ola").unwrap().is_none());
+        let game = "funcao inicio() {\n    Graficos.iniciar_modo_grafico(verdadeiro);\n    Graficos.renderizar();\n}\n";
+        assert!(game_cargo_project(None, game, "jogo").unwrap().is_some());
+    }
+}
+
 #[cfg(test)]
 mod open_project_tests {
     use super::project_root_for_manifest;

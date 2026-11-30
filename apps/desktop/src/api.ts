@@ -466,6 +466,15 @@ export const exportScreenCargo = (designSource: string, codeSource: string, work
 export const exportCargoProject = (packageName: string, rustCode: string) =>
   invoke<CargoScaffoldExportResult | null>("export_cargo_project", { packageName, rustCode });
 
+/** Exportação de um jogo para Rust com Macroquad: o `.programa` de jogo ou um `.fer` com Graficos. */
+export type GameExport =
+  | { kind: "naoJogo" }
+  | { kind: "cancelado" }
+  | { kind: "exportado"; packageName: string; projectDir: string };
+
+export const exportGameCargo = (path: string | null, source: string, packageName: string) =>
+  invoke<GameExport>("export_game_cargo", { path, source, packageName });
+
 export type CatalogEntry =
   | { kind: "folder"; name: string; entries: CatalogEntry[] }
   | { kind: "file"; name: string; file: string; description: string; preview: string | null };
