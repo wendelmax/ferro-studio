@@ -227,6 +227,7 @@ pub(super) fn type_label(ty: hir::Type) -> &'static str {
         hir::Type::Real => "real",
         hir::Type::Boolean => "logico",
         hir::Type::String => "cadeia",
+        hir::Type::Resource(kind) => kind.type_label(),
         hir::Type::Character => "caracter",
         hir::Type::VectorInteger => "vetor<inteiro>",
         hir::Type::VectorReal => "vetor<real>",

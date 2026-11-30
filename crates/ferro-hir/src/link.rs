@@ -284,6 +284,7 @@ fn rewrite_types_in_expr(expr: Option<&mut Expr>, offset: u32) {
         | ExprKind::Real(_)
         | ExprKind::Boolean(_)
         | ExprKind::String(_)
+        | ExprKind::Resource(_)
         | ExprKind::Character(_) => {}
     }
 }
@@ -452,6 +453,7 @@ fn rewrite_expr(
         | ExprKind::Real(_)
         | ExprKind::Boolean(_)
         | ExprKind::String(_)
+        | ExprKind::Resource(_)
         | ExprKind::Read { .. }
         | ExprKind::Character(_) => {}
     }

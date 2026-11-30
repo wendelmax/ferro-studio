@@ -341,14 +341,27 @@ impl Parser {
                 whole_span,
             );
         }
+        let resource_kind = match (module, member.as_str()) {
+            ("Graficos", "carregar_imagem") => Some(hir::ResourceKind::Image),
+            ("Sons", "carregar_som") => Some(hir::ResourceKind::Sound),
+            _ => None,
+        };
         for (index, (argument, expected_ty)) in arguments.iter().zip(param_types).enumerate() {
-            if argument.ty != *expected_ty {
+            let resource_kind = if index == 0 { resource_kind } else { None };
+            if argument.ty != *expected_ty
+                && resource_kind.map(hir::Type::Resource) != Some(argument.ty)
+            {
+                let expected = match resource_kind {
+                    Some(kind) => {
+                        format!("`{}` ou `{}`", type_label(*expected_ty), kind.type_label())
+                    }
+                    None => format!("`{}`", type_label(*expected_ty)),
+                };
                 return self.fail(
                     "ferro.stdlib-call-type-mismatch",
                     format!(
-                        "O argumento {} de `{module}.{member}` deve ter tipo `{}`, recebeu `{}`",
+                        "O argumento {} de `{module}.{member}` deve ter tipo {expected}, recebeu `{}`",
                         index + 1,
-                        type_label(*expected_ty),
                         type_label(argument.ty)
                     ),
                     syntax_span(argument.span),

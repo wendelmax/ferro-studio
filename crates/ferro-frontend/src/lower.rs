@@ -33,7 +33,7 @@ pub struct ExternalRecord {
     pub fields: Vec<ExternalField>,
 }
 
-pub use ferro_hir::{Namespace, NamespaceFunction};
+pub use ferro_hir::{Namespace, NamespaceConstant, NamespaceFunction};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LowerOptions {

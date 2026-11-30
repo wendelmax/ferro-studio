@@ -350,6 +350,7 @@ fn find_host_call_in_expr<'a>(
         | E::Real(_)
         | E::Boolean(_)
         | E::String(_)
+        | E::Resource(_)
         | E::Character(_) => None,
     }
 }

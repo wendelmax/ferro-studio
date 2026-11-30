@@ -89,6 +89,9 @@ pub(crate) fn call_multimedia(
     };
     if let Some((index, allow_missing)) = path_arg_index
         && let Some(raw_value) = args.get(index)
+        // O carregador nativo valida o tipo e confina o recurso à própria raiz.
+        && !(matches!(raw_value, Value::Resource(_))
+            && matches!((library, name), ("FerroGraficos", "carregar_imagem") | ("FerroSons", "carregar_som")))
     {
         let raw_path = match expect_str(raw_value) {
             Ok(path) => path,

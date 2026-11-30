@@ -7,9 +7,9 @@ use crate::lexer::{Kind, lex_in};
 use crate::lower::Namespace;
 
 impl Parser {
-    /// `Chave.funcao(...)`: o namespace de projeto é o último na ordem de
+    /// `Chave.membro`: o namespace de projeto é o último na ordem de
     /// resolução, depois de bindings locais e namespaces embutidos.
-    fn library_call(
+    fn project_member_or_call(
         &mut self,
         project: &str,
         namespace: &Namespace,
@@ -17,6 +17,22 @@ impl Parser {
     ) -> Result<hir::Expr, Vec<Diagnostic>> {
         self.advance(); // '.'
         let (member, member_span) = self.identifier()?;
+        if !matches!(self.current().kind, Kind::LParen)
+            && let Some(constant) = namespace.constants.iter().find(|c| c.name == member)
+        {
+            let Some(resource) = &constant.resource else {
+                return self.fail(
+                    "ferro.unconfigured-resource",
+                    format!("Recurso `{project}.{member}` não configurado"),
+                    member_span,
+                );
+            };
+            return Ok(hir::Expr {
+                kind: hir::ExprKind::Resource(resource.clone()),
+                ty: constant.ty,
+                span: to_hir_span(start.join(member_span)),
+            });
+        }
         let Some(function) = namespace.functions.iter().find(|f| f.name == member) else {
             return self.fail(
                 "ferro.unknown-function",
@@ -314,7 +330,7 @@ impl Parser {
                     && self.lookup(&name).is_none()
                     && let Some(namespace) = self.project_namespace(&name).cloned()
                 {
-                    return self.library_call(&name, &namespace, span);
+                    return self.project_member_or_call(&name, &namespace, span);
                 }
                 if matches!(self.current().kind, Kind::ColonColon) {
                     self.advance();

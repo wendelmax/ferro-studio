@@ -1,8 +1,44 @@
-use ferro_frontend::{LowerOptions, lower, lower_with};
-use ferro_hir::{AssignOp, ExprKind, Mutability, SourceId, StmtKind, StringPart, Type};
+use ferro_frontend::{LowerOptions, Namespace, NamespaceConstant, lower, lower_with};
+use ferro_hir::{
+    AssignOp, ExprKind, Mutability, ResourceKind, ResourceRef, SourceId, StmtKind, StringPart, Type,
+};
 
 const SOURCE: &str =
     "funcao inicio() { seja mutavel idade: inteiro = 16; idade += 1; escreva(idade); }";
+
+#[test]
+fn lowers_a_namespace_sound_constant_to_a_typed_expression() {
+    let sound = ResourceRef {
+        path: "SonsDoJogo/recursos/toque.wav".into(),
+        kind: ResourceKind::Sound,
+    };
+    let options = LowerOptions {
+        namespaces: vec![Namespace {
+            name: "SonsDoJogo".into(),
+            functions: vec![],
+            constants: vec![NamespaceConstant {
+                name: "toque".into(),
+                ty: Type::Resource(sound.kind),
+                resource: Some(sound.clone()),
+            }],
+        }],
+        ..LowerOptions::default()
+    };
+    let program = lower_with(
+        "funcao inicio() { seja toque = SonsDoJogo.toque; seja _ = Sons.carregar_som(toque); }",
+        &options,
+    )
+    .unwrap();
+    let StmtKind::Declare {
+        initializer: Some(initializer),
+        ..
+    } = &program.body[0].kind
+    else {
+        panic!("esperava declaração de toque");
+    };
+    assert_eq!(initializer.ty, Type::Resource(ResourceKind::Sound));
+    assert_eq!(initializer.kind, ExprKind::Resource(sound));
+}
 
 #[test]
 fn parses_the_initial_ferro_rs_program_into_typed_hir() {

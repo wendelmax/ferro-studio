@@ -246,6 +246,7 @@ pub(super) fn render_statements(
                     Type::Unit => unreachable!("variável não pode ter tipo unit"),
                     Type::Record(_) => unreachable!("leitura de registro ainda não suportada"),
                     Type::Enum(_) => unreachable!("leitura de enum ainda não suportada"),
+                    Type::Resource(_) => unreachable!("leitura de recurso não é suportada"),
                 };
                 output.push_str(&format!(
                     "{indent}let {input} = __ferro_read_line(\"{label}\");\n"

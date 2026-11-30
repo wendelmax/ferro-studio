@@ -374,6 +374,7 @@ fn ferro_type_name(ty: ferro_hir::Type) -> &'static str {
         ferro_hir::Type::Real => "real",
         ferro_hir::Type::Boolean => "logico",
         ferro_hir::Type::String => "cadeia",
+        ferro_hir::Type::Resource(kind) => kind.type_label(),
         ferro_hir::Type::Character => "caracter",
         ferro_hir::Type::Unit => "vazio",
         ferro_hir::Type::VectorInteger => "vetor<inteiro>",

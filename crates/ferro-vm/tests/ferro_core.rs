@@ -96,6 +96,110 @@ funcao inicio() {
     assert!(error.message.contains("interrompido"));
 }
 
+#[cfg(feature = "stdlib")]
+#[test]
+fn loads_a_typed_resource_constant_and_keeps_string_paths() {
+    use ferro_frontend::{LowerOptions, lower_with};
+    use ferro_hir::{Namespace, NamespaceConstant, ResourceKind, ResourceRef, Type};
+
+    let options = LowerOptions {
+        namespaces: vec![Namespace {
+            name: "Sprites".into(),
+            functions: vec![],
+            constants: ["jogador", "fora", "vazio"]
+                .into_iter()
+                .zip(["recursos/jogador.png", "../fora.png", ""])
+                .map(|(name, path)| NamespaceConstant {
+                    name: name.into(),
+                    ty: Type::Resource(ResourceKind::Image),
+                    resource: Some(ResourceRef {
+                        path: path.into(),
+                        kind: ResourceKind::Image,
+                    }),
+                })
+                .collect(),
+        }],
+        ..LowerOptions::default()
+    };
+    let hir = lower_with(
+        r#"funcao inicio() {
+            seja img = Sprites.jogador;
+            escreva(img == Sprites.jogador, "|", img != Sprites.fora, "|");
+            escolha Graficos.carregar_imagem(img) {
+                caso Resultado::Ok(_) => { escreva("tipado|"); }
+                caso Resultado::Erro(e) => { escreva(e, "|"); }
+            }
+            escolha Graficos.carregar_imagem("recursos/jogador.png") {
+                caso Resultado::Ok(_) => { escreva("texto|"); }
+                caso Resultado::Erro(e) => { escreva(e, "|"); }
+            }
+            escolha Graficos.carregar_imagem(Sprites.fora) {
+                caso Resultado::Ok(_) => { escreva("escape|"); }
+                caso Resultado::Erro(e) => { escreva(e, "|"); }
+            }
+            escolha Graficos.carregar_imagem(Sprites.vazio) {
+                caso Resultado::Ok(_) => { escreva("vazio"); }
+                caso Resultado::Erro(e) => { escreva(e); }
+            }
+        }"#,
+        &options,
+    )
+    .unwrap();
+    let module = ferro_bytecode::compile_ferro(&hir).unwrap();
+    assert_eq!(module.resources.len(), 3);
+
+    let tmp = std::env::temp_dir().join(format!("ferro_typed_resources_{}", std::process::id()));
+    let root = tmp.join("programa");
+    std::fs::create_dir_all(root.join("recursos")).unwrap();
+    let png = image::RgbImage::new(2, 2);
+    png.save(root.join("recursos/jogador.png")).unwrap();
+    png.save(tmp.join("fora.png")).unwrap();
+
+    let mut io = BufferIo::default();
+    let result = Vm::new(&module, &mut io).with_working_dir(&root).run();
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(tmp.join("fora.png"), root.join("atalho.png")).unwrap();
+        let mut module = module;
+        let escaped = module
+            .resources
+            .iter_mut()
+            .find(|resource| resource.path == "../fora.png")
+            .unwrap();
+        escaped.path = "atalho.png".into();
+        let mut io = BufferIo::default();
+        Vm::new(&module, &mut io)
+            .with_working_dir(&root)
+            .run()
+            .unwrap();
+        assert!(io.output.contains("fora da raiz"), "{}", io.output);
+    }
+    std::fs::remove_dir_all(&tmp).unwrap();
+    result.unwrap();
+    assert!(
+        io.output.starts_with("verdadeiro|verdadeiro|tipado|texto|"),
+        "{}",
+        io.output
+    );
+    assert!(io.output.contains("fora da raiz"), "{}", io.output);
+    assert!(!io.output.contains("escape|"), "{}", io.output);
+    assert!(io.output.contains("não configurado"), "{}", io.output);
+
+    assert!(
+        ferro_frontend::lower(
+            r#"funcao inicio() { seja _ = Graficos.carregar_imagem("recursos/outro.png"); }"#
+        )
+        .is_ok()
+    );
+    assert!(
+        lower_with(
+            "funcao inicio() { seja _ = Sons.carregar_som(Sprites.jogador); }",
+            &options,
+        )
+        .is_err()
+    );
+}
+
 #[cfg(not(feature = "stdlib"))]
 #[test]
 fn reports_unavailable_native_libraries_when_stdlib_feature_is_disabled() {
@@ -122,6 +226,7 @@ fn reports_unavailable_native_libraries_when_stdlib_feature_is_disabled() {
         entry: 0,
         globals: vec![],
         strings: vec![],
+        resources: vec![],
         natives: vec![NativeRef {
             library: "Util".into(),
             name: "tempo_decorrido".into(),
@@ -788,6 +893,8 @@ fn executes_ferro_multimedia_bridge_with_mock_host_and_workspace_confinement() {
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
+    use ferro_frontend::{LowerOptions, Namespace, NamespaceConstant, lower_with};
+    use ferro_hir::{ResourceKind, ResourceRef, Type};
     use ferro_vm::graphics::{InputState, WindowCommand};
     use ferro_vm::{Host, Sound};
 
@@ -917,6 +1024,10 @@ funcao inicio() {
         }
         caso Resultado::Erro(e) => { escreva("som:", e, "|"); }
     }
+    escolha Sons.carregar_som(Efeitos.beep) {
+        caso Resultado::Ok(id) => { escreva("tipado:ok|"); Sons.liberar_som(id); }
+        caso Resultado::Erro(e) => { escreva(e, "|"); }
+    }
 
     escolha Sons.carregar_som("../fora.wav") {
         caso Resultado::Ok(_) => { escreva("esc:ok"); }
@@ -926,7 +1037,22 @@ funcao inicio() {
 }
 "#;
 
-    let module = compile_ferro_source(source);
+    let options = LowerOptions {
+        namespaces: vec![Namespace {
+            name: "Efeitos".into(),
+            functions: vec![],
+            constants: vec![NamespaceConstant {
+                name: "beep".into(),
+                ty: Type::Resource(ResourceKind::Sound),
+                resource: Some(ResourceRef {
+                    path: "beep.wav".into(),
+                    kind: ResourceKind::Sound,
+                }),
+            }],
+        }],
+        ..LowerOptions::default()
+    };
+    let module = ferro_bytecode::compile_ferro(&lower_with(source, &options).unwrap()).unwrap();
     let mut io = BufferIo::default();
     Vm::new(&module, &mut io)
         .with_working_dir(&tmp_dir)
@@ -939,13 +1065,14 @@ funcao inicio() {
 
     assert_eq!(
         io.output,
-        "rgb:12,34,56|poly:ok|win:400x300|key:verdadeiro,A|mouse:verdadeiro,123,45|som:ok|vol:75|esc:bloqueado"
+        "rgb:12,34,56|poly:ok|win:400x300|key:verdadeiro,A|mouse:verdadeiro,123,45|som:ok|vol:75|tipado:ok|esc:bloqueado"
     );
     let recorded = log.lock().unwrap();
     assert_eq!(recorded.opened, vec![(640, 480)]);
     assert_eq!(recorded.frames.len(), 1);
     assert_eq!(recorded.closed, 1);
-    assert_eq!(recorded.sounds_loaded.len(), 1);
+    let sound = tmp_dir.join("beep.wav").canonicalize().unwrap();
+    assert_eq!(recorded.sounds_loaded, [sound.to_str().unwrap(); 2]);
     assert_eq!(recorded.sounds_played, 1);
 
     let _ = std::fs::remove_dir_all(&tmp_dir);

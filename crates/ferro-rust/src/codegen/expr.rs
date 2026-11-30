@@ -339,6 +339,7 @@ pub(super) fn render_expr(expr: &Expr, program: &Program, ferro: bool) -> Mapped
         ExprKind::Integer(value) => vec![ExpressionPart::Text(format!("{value}_i32"))],
         ExprKind::Real(value) => vec![ExpressionPart::Text(format_real(*value))],
         ExprKind::Boolean(value) => vec![ExpressionPart::Text(value.to_string())],
+        ExprKind::Resource(resource) => vec![ExpressionPart::Text(format!("{:?}", resource.path))],
         ExprKind::String(value) => vec![ExpressionPart::Text(if ferro {
             format!("__ferro_string({value:?})")
         } else {

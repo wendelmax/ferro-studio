@@ -115,6 +115,7 @@ pub struct Vm<'a> {
     tracks_local_visibility: bool,
     globals: Vec<Value>,
     strings: Vec<Rc<str>>,
+    resources: Vec<Rc<ferro_hir::ResourceRef>>,
     #[cfg(feature = "stdlib")]
     natives: Vec<Option<NativeFn>>,
     #[cfg(feature = "stdlib")]
@@ -403,6 +404,7 @@ impl<'a> Vm<'a> {
             tracks_local_visibility,
             globals,
             strings,
+            resources: module.resources.iter().cloned().map(Rc::new).collect(),
             #[cfg(feature = "stdlib")]
             natives,
             #[cfg(feature = "stdlib")]
@@ -450,7 +452,7 @@ impl<'a> Vm<'a> {
     pub fn with_working_dir(mut self, dir: impl Into<std::path::PathBuf>) -> Self {
         let dir = dir.into();
         self.ferro_runtime.set_workspace_dir(dir.clone());
-        self.ctx.work_dir = dir;
+        self.ctx.set_root(dir);
         self
     }
 
@@ -871,6 +873,9 @@ impl<'a> Vm<'a> {
                 // outra referência ao mesmo texto, não uma nova cadeia.
                 let value = Value::Str(Rc::clone(&self.strings[index as usize]));
                 self.push(value);
+            }
+            Op::LoadResource(index) => {
+                self.push(Value::Resource(Rc::clone(&self.resources[index as usize])));
             }
             Op::PushVoid => self.push(Value::Void),
             Op::PushDefault(ty) => self.push(Value::default_for(ty)),
@@ -1531,6 +1536,7 @@ fn binary(op: Op, left: &Value, right: &Value) -> Exec<Value> {
         Op::Eq | Op::Ne => {
             let equal = match (left, right) {
                 (Str(a), Str(b)) => a == b,
+                (Resource(a), Resource(b)) => a == b,
                 (Bool(a), Bool(b)) => a == b,
                 (Char(a), Char(b)) => a == b,
                 _ => match (num(left), num(right)) {
@@ -1667,7 +1673,7 @@ fn parse_input(ty: ValueType, line: Option<String>) -> Exec<Value> {
             _ => Err(invalid()),
         },
         ValueType::Cadeia => Ok(Value::str(line)),
-        ValueType::Vazio => Err(invalid()),
+        ValueType::Vazio | ValueType::Recurso => Err(invalid()),
     }
 }
 

@@ -20,6 +20,65 @@ fn fixture(files: &[(&str, &str)]) -> TempDir {
 }
 
 #[test]
+fn resource_without_reference_reports_missing_reference() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            r#"<Programa Nome="A" Formato="1" ProjetoInicial="App"><Projeto Nome="App" Caminho="App/app.projeto" /><Projeto Nome="Sprites" Caminho="Sprites/sprites.projeto" /></Programa>"#,
+        ),
+        (
+            "App/app.projeto",
+            r#"<Projeto Nome="App" JanelaInicial="J" />"#,
+        ),
+        (
+            "App/app.fer",
+            "funcao inicio() { seja img = Sprites.jogador; }",
+        ),
+        (
+            "Sprites/sprites.projeto",
+            r#"<Projeto Nome="Sprites" Tipo="Biblioteca" Finalidade="Recursos"><Recurso Nome="jogador" Arquivo="recursos/jogador.png" Tipo="Imagem" /></Projeto>"#,
+        ),
+        ("Sprites/recursos/jogador.png", "png"),
+    ]);
+    let diagnostics = diagnose_programa(root.path());
+    let missing = diagnostics
+        .iter()
+        .find(|d| d.code == "programa.missing-reference")
+        .unwrap();
+    assert_eq!(missing.file.as_deref(), Some("App/app.projeto"));
+    assert!(
+        matches!(&missing.fix, Some(QuickFix::AddReference { project }) if project == "Sprites")
+    );
+}
+
+#[test]
+fn game_initial_can_use_resource_constants() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            r#"<Programa Nome="A" Formato="1" ProjetoInicial="Jogo"><Projeto Nome="Jogo" Caminho="Jogo/jogo.projeto" /><Projeto Nome="Sprites" Caminho="Sprites/sprites.projeto" /></Programa>"#,
+        ),
+        (
+            "Jogo/jogo.projeto",
+            r#"<Projeto Nome="Jogo" Tipo="Jogo" Entrada="principal.fer"><Referencia Projeto="Sprites" /><Janela Titulo="Jogo" Largura="800" Altura="600" Fps="60" /></Projeto>"#,
+        ),
+        (
+            "Jogo/principal.fer",
+            "funcao inicio() { seja img = Sprites.jogador; seja _ = Graficos.carregar_imagem(img); }",
+        ),
+        (
+            "Sprites/sprites.projeto",
+            r#"<Projeto Nome="Sprites" Tipo="Biblioteca" Finalidade="Recursos"><Recurso Nome="jogador" Arquivo="recursos/jogador.png" Tipo="Imagem" /></Projeto>"#,
+        ),
+        ("Sprites/recursos/jogador.png", "png"),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    let analyzed = analyze_programa_sources(&programa).unwrap();
+    let module = ferro_bytecode::compile_ferro(&analyzed.program).unwrap();
+    assert_eq!(module.resources[0].path, "Sprites/recursos/jogador.png");
+}
+
+#[test]
 fn resolves_transitive_references_in_topological_order() {
     let root = fixture(&[
         (

@@ -11,13 +11,14 @@ use std::path::{Component, Path, PathBuf};
 
 use ferro_formatos::Kind;
 use ferro_frontend::{
-    LowerOptions, Namespace, NamespaceFunction, declared_functions, has_entry, lower_with,
-    module_uses,
+    LowerOptions, Namespace, NamespaceConstant, NamespaceFunction, declared_functions, has_entry,
+    lower_with, module_uses,
 };
-use ferro_hir::{Diagnostic, Program, Severity, SourceId, Span};
+use ferro_hir::{Diagnostic, Program, ResourceKind, ResourceRef, Severity, SourceId, Span, Type};
 use ferro_tela::programa::{ProgramaManifest, analyze_programa_manifest};
 use ferro_tela::project::{
-    Manifest, ProjectKind, Purpose, RESOURCES_DIR, ResourceDecl, analyze_manifest,
+    Manifest, ProjectKind, Purpose, RESOURCES_DIR, ResourceDecl,
+    ResourceKind as ManifestResourceKind, analyze_manifest,
 };
 
 use crate::{DiagnosticInfo, LineIndex, QuickFix, describe_with};
@@ -1102,9 +1103,34 @@ fn project_namespaces(
                 .flat_map(|source| declared_functions(&source.text))
                 .collect();
             functions.sort_by(|a, b| a.name.cmp(&b.name));
+            let project = &programa.projects[key];
+            let constants = if project.manifest.purpose == Some(Purpose::Resources) {
+                programa
+                    .resources_for(key)
+                    .iter()
+                    .map(|decl| {
+                        let kind = match decl.kind {
+                            ManifestResourceKind::Image => ResourceKind::Image,
+                            ManifestResourceKind::Sound => ResourceKind::Sound,
+                        };
+                        let path = project.dir.join(decl.path.replace('\\', "/"));
+                        NamespaceConstant {
+                            name: decl.name.clone(),
+                            ty: Type::Resource(kind),
+                            resource: Some(ResourceRef {
+                                path: relative_name(&programa.root, &path),
+                                kind,
+                            }),
+                        }
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
             Namespace {
                 name: key.clone(),
                 functions,
+                constants,
             }
         })
         .collect()

@@ -39,6 +39,7 @@ pub enum Value {
     Bool(bool),
     Char(char),
     Str(Rc<str>),
+    Resource(Rc<ferro_hir::ResourceRef>),
     Array(ArrayRef),
     Matrix(MatrixRef),
     Ref(Rc<Reference>),
@@ -54,6 +55,10 @@ impl Value {
             // No Java um `String` não inicializado é `null`; o original trata
             // esses casos como cadeia vazia.
             ValueType::Cadeia => Value::Str(Rc::from("")),
+            ValueType::Recurso => Value::Resource(Rc::new(ferro_hir::ResourceRef {
+                path: String::new(),
+                kind: ferro_hir::ResourceKind::Image,
+            })),
             ValueType::Vazio => Value::Void,
         }
     }
@@ -70,6 +75,7 @@ impl Value {
             Value::Bool(_) => "logico",
             Value::Char(_) => "caracter",
             Value::Str(_) => "cadeia",
+            Value::Resource(_) => "recurso",
             Value::Array(_) => "vetor",
             Value::Matrix(_) => "matriz",
             Value::Ref(_) => "referência",
@@ -96,6 +102,7 @@ impl Value {
             Value::Bool(value) => value.to_string(),
             Value::Char(value) => value.to_string(),
             Value::Str(value) => value.to_string(),
+            Value::Resource(value) => value.path.clone(),
             Value::Array(_) => "[vetor]".to_string(),
             Value::Matrix(_) => "[matriz]".to_string(),
             Value::Ref(_) => "[referência]".to_string(),

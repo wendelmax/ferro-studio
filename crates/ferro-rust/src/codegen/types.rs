@@ -107,6 +107,7 @@ pub(super) fn rust_type(ty: Type, program: &Program) -> String {
         Type::Real => "f64".into(),
         Type::Boolean => "bool".into(),
         Type::String => "String".into(),
+        Type::Resource(_) => "&'static str".into(),
         Type::Character => "char".into(),
         Type::Unit => "()".into(),
         Type::VectorInteger => "Vec<i32>".into(),
@@ -190,6 +191,7 @@ pub(super) fn map_type(ty: Type) -> crate::Ty {
         Type::String => crate::Ty::Cadeia,
         Type::Character => crate::Ty::Caracter,
         Type::Unit => unreachable!("tipo unit não possui valor Ferro"),
+        Type::Resource(_) => unreachable!("recurso não possui tipo escalar"),
         Type::VectorInteger
         | Type::VectorReal
         | Type::VectorBoolean
@@ -343,6 +345,7 @@ fn expr_uses_host_module(expr: &Expr, target: &str) -> bool {
         | ExprKind::Real(_)
         | ExprKind::Boolean(_)
         | ExprKind::String(_)
+        | ExprKind::Resource(_)
         | ExprKind::Read { .. }
         | ExprKind::Character(_) => false,
     }

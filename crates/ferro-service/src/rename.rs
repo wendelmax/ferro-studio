@@ -305,7 +305,8 @@ fn collect_ferro_function_calls_in_expr(
         | ExprKind::Real(_)
         | ExprKind::Boolean(_)
         | ExprKind::String(_)
-        | ExprKind::Character(_) => {}
+        | ExprKind::Character(_)
+        | ExprKind::Resource(_) => {}
     }
 }
 
@@ -742,7 +743,8 @@ fn collect_ferro_rs_expression(
         | ExprKind::Real(_)
         | ExprKind::Boolean(_)
         | ExprKind::String(_)
-        | ExprKind::Character(_) => {}
+        | ExprKind::Character(_)
+        | ExprKind::Resource(_) => {}
     }
 }
 

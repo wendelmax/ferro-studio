@@ -92,6 +92,7 @@ pub enum Type {
     Real,
     Boolean,
     String,
+    Resource(ResourceKind),
     Character,
     VectorInteger,
     VectorReal,
@@ -102,6 +103,27 @@ pub enum Type {
     VectorRecord(TypeId),
     Enum(TypeId),
     VectorEnum(TypeId),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ResourceKind {
+    Image,
+    Sound,
+}
+
+impl ResourceKind {
+    pub const fn type_label(self) -> &'static str {
+        match self {
+            Self::Image => "recurso<imagem>",
+            Self::Sound => "recurso<som>",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResourceRef {
+    pub path: String,
+    pub kind: ResourceKind,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -391,12 +413,19 @@ pub struct NamespaceFunction {
     pub return_type: Option<Type>,
 }
 
-/// Namespace de projeto (`Regras.calcular`), usado no lowering e depois
-/// resolvido pelo linkage para uma função do HIR.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamespaceConstant {
+    pub name: String,
+    pub ty: Type,
+    pub resource: Option<ResourceRef>,
+}
+
+/// Namespace de projeto com funções ligadas pelo linker e constantes de recurso.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Namespace {
     pub name: String,
     pub functions: Vec<NamespaceFunction>,
+    pub constants: Vec<NamespaceConstant>,
 }
 
 /// Uma parte literal ou expressiva de uma cadeia interpolada. O `Span` da
@@ -409,6 +438,7 @@ pub enum StringPart {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum ExprKind {
+    Resource(ResourceRef),
     Binding(BindingId),
     Call {
         function: FunctionId,
@@ -496,6 +526,7 @@ pub fn type_shape(ty: Type, records: &[RecordDef], enums: &[EnumDef]) -> String 
             Type::Real => out.push_str("real"),
             Type::Boolean => out.push_str("logico"),
             Type::String => out.push_str("cadeia"),
+            Type::Resource(kind) => out.push_str(kind.type_label()),
             Type::Character => out.push_str("caracter"),
             Type::VectorInteger => out.push_str("vetor<inteiro>"),
             Type::VectorReal => out.push_str("vetor<real>"),
