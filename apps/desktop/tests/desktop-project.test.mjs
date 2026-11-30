@@ -96,3 +96,18 @@ test("renomear tela: botão em cada nó de tela, salva antes e recarrega as abas
   assert.match(submit, /applyWorkspaceRenameToTabs\(tabs, move\.from, move\.to\)/);
   assert.match(submit, /host\.reloadTab\(tab, file\.source\);/);
 });
+
+test("biblioteca de recursos: botão no Explorador, diálogo e comandos do Tauri", () => {
+  assert.match(html, /id="workspace-library" title="Biblioteca de recursos/);
+  const dialog = html.match(/<dialog id="library-dialog"[\s\S]*?<\/dialog>/)?.[0] ?? "";
+  assert.match(dialog, /id="library-sprites"/);
+  assert.match(dialog, /id="library-sounds"/);
+  assert.match(dialog, /recursos\/sprites\//);
+  assert.match(api, /invoke<LibraryItem\[\]>\("library_items"\)/);
+  assert.match(api, /invoke<string\[\]>\("library_add", \{ workspaceId, paths \}\)/);
+  assert.match(tauri, /biblioteca::library_items,/);
+  assert.match(tauri, /biblioteca::library_add,/);
+  const source = ideSource();
+  assert.match(source, /\$\("workspace-library"\)\.onclick = \(\) => void openLibraryDialog\(\);/);
+  assert.match(source, /await api\.addLibraryItems\(workspace\.id, paths\);/);
+});

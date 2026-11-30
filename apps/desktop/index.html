@@ -60,6 +60,7 @@
             <button id="workspace-export" title="Copiar arquivos do projeto para outra pasta" aria-label="Copiar arquivos do projeto" disabled>⧉</button>
             <button id="workspace-new-file" title="Novo arquivo .fer ou .rs" aria-label="Novo arquivo" disabled>＋</button>
             <button id="workspace-new-screen" title="Nova tela: uma janela com desenho e código" aria-label="Nova tela" disabled><span data-icon="layout"></span></button>
+            <button id="workspace-library" title="Biblioteca de recursos: sprites e sons para o projeto" aria-label="Biblioteca de recursos" disabled><span data-icon="library"></span></button>
             <button id="workspace-new-project" title="Novo projeto (Ctrl+Shift+N)" aria-label="Novo projeto"><span data-icon="folder-plus"></span></button>
             <button id="workspace-open-folder" title="Abrir outra pasta" aria-label="Abrir outra pasta"><span data-icon="folder"></span></button>
           </div>
@@ -550,6 +551,23 @@
         <div class="dialog-actions">
           <button id="screen-create-submit" type="submit">Criar e abrir</button>
           <button id="screen-create-cancel" type="button">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="library-dialog" aria-labelledby="library-title" aria-describedby="library-description">
+      <h2 id="library-title">Biblioteca de recursos</h2>
+      <p id="library-description">Sprites e sons feitos para o Ferro Studio. Marque os que quiser: eles são copiados para <code>recursos/</code> do projeto.</p>
+      <form id="library-form">
+        <h3>Sprites</h3>
+        <div id="library-sprites" class="library-grid"></div>
+        <h3>Sons</h3>
+        <div id="library-sounds" class="library-sounds"></div>
+        <p class="library-hint">No código: <code>Graficos.carregar_imagem("recursos/sprites/nave_azul.png")</code> e <code>Sons.carregar_som("recursos/sons/moeda.wav")</code>.</p>
+        <p id="library-error" role="status" aria-live="polite" hidden></p>
+        <div class="dialog-actions">
+          <button id="library-submit" type="submit">Adicionar ao projeto</button>
+          <button id="library-cancel" type="button">Cancelar</button>
         </div>
       </form>
     </dialog>

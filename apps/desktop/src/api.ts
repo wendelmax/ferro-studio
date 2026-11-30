@@ -573,3 +573,17 @@ export const revealFolder = (path: string) => invoke<void>("reveal_folder", { pa
 /** Um instalador por sistema (Linux .deb/.tar.gz, macOS .app), com conferência de requisitos. */
 export const createInstallers = (source: string, name: string, version: string, targets: string[], location: ProgramLocation) =>
   invoke<{ folder: string; files: string[]; skipped: string[] } | null>("create_installers", { source, name, version, targets, location });
+
+/** Sprite ou som da biblioteca de recursos, com a prévia em `data:`. */
+export type LibraryItem = {
+  path: string;
+  kind: "sprite" | "som";
+  name: string;
+  description: string;
+  projectPath: string;
+  dataUrl: string;
+};
+export const listLibrary = () => invoke<LibraryItem[]>("library_items");
+/** Copia itens da biblioteca para `recursos/` do projeto; devolve os caminhos copiados. */
+export const addLibraryItems = (workspaceId: string, paths: string[]) =>
+  invoke<string[]>("library_add", { workspaceId, paths });

@@ -727,3 +727,80 @@ dialog h2 {
 .build-result-files[hidden] {
   display: none;
 }
+
+/* Biblioteca de recursos (sprites e sons) */
+#library-dialog {
+  width: min(640px, calc(100% - 24px));
+}
+
+#library-form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+#library-form h3 {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-md);
+}
+
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--space-2);
+  max-height: 260px;
+  overflow: auto;
+}
+
+.library-sprite {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer;
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
+
+.library-sprite:has(input:checked),
+.library-sound:has(input:checked) {
+  border-color: var(--accent);
+}
+
+.library-sprite img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+.library-sounds {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 200px;
+  overflow: auto;
+}
+
+.library-sound {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: var(--font-size-sm);
+}
+
+.library-sound small {
+  color: var(--muted);
+}
+
+.library-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+}

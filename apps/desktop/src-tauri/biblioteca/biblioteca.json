@@ -1,0 +1,156 @@
+{
+  "sprites": [
+    {
+      "arquivo": "nave_azul.png",
+      "nome": "Nave azul",
+      "descricao": "Nave vista de cima, apontando para cima (64x64)."
+    },
+    {
+      "arquivo": "nave_vermelha.png",
+      "nome": "Nave vermelha",
+      "descricao": "Nave vista de cima, apontando para cima (64x64)."
+    },
+    {
+      "arquivo": "asteroide_grande.png",
+      "nome": "Asteroide grande",
+      "descricao": "Rocha espacial com crateras (64x64)."
+    },
+    {
+      "arquivo": "asteroide_pequeno.png",
+      "nome": "Asteroide pequeno",
+      "descricao": "Rocha espacial com crateras (32x32)."
+    },
+    {
+      "arquivo": "estrela.png",
+      "nome": "Estrela",
+      "descricao": "Estrela dourada de cinco pontas (32x32)."
+    },
+    {
+      "arquivo": "moeda.png",
+      "nome": "Moeda",
+      "descricao": "Moeda de ouro com brilho (32x32)."
+    },
+    {
+      "arquivo": "coracao.png",
+      "nome": "Coração",
+      "descricao": "Coração vermelho, bom para vidas (32x32)."
+    },
+    {
+      "arquivo": "alien.png",
+      "nome": "Alien",
+      "descricao": "Criatura verde de três olhos (48x48)."
+    },
+    {
+      "arquivo": "bola.png",
+      "nome": "Bola",
+      "descricao": "Bola branca com sombra suave (24x24)."
+    },
+    {
+      "arquivo": "raquete.png",
+      "nome": "Raquete",
+      "descricao": "Barra para jogos de bola (96x16)."
+    },
+    {
+      "arquivo": "tijolo.png",
+      "nome": "Tijolo",
+      "descricao": "Bloco para quebrar (48x20)."
+    },
+    {
+      "arquivo": "personagem.png",
+      "nome": "Personagem",
+      "descricao": "Herói simples de frente (32x48)."
+    },
+    {
+      "arquivo": "arvore.png",
+      "nome": "Árvore",
+      "descricao": "Árvore para cenários (48x64)."
+    },
+    {
+      "arquivo": "nuvem.png",
+      "nome": "Nuvem",
+      "descricao": "Nuvem branca para o céu (64x32)."
+    },
+    {
+      "arquivo": "chao.png",
+      "nome": "Chão",
+      "descricao": "Bloco de grama e terra, encaixa lado a lado (32x32)."
+    },
+    {
+      "arquivo": "chave.png",
+      "nome": "Chave",
+      "descricao": "Chave dourada (32x32)."
+    },
+    {
+      "arquivo": "bau.png",
+      "nome": "Baú",
+      "descricao": "Baú de tesouro fechado (48x40)."
+    },
+    {
+      "arquivo": "bandeira.png",
+      "nome": "Bandeira",
+      "descricao": "Bandeira de chegada (32x48)."
+    }
+  ],
+  "sons": [
+    {
+      "arquivo": "moeda.wav",
+      "nome": "Moeda",
+      "descricao": "Duas notas agudas, ao pegar um item."
+    },
+    {
+      "arquivo": "pulo.wav",
+      "nome": "Pulo",
+      "descricao": "Subida rápida de tom."
+    },
+    {
+      "arquivo": "laser.wav",
+      "nome": "Laser",
+      "descricao": "Tiro que desce de tom."
+    },
+    {
+      "arquivo": "explosao.wav",
+      "nome": "Explosão",
+      "descricao": "Estrondo de ruído grave."
+    },
+    {
+      "arquivo": "dano.wav",
+      "nome": "Dano",
+      "descricao": "Batida descendente, ao perder vida."
+    },
+    {
+      "arquivo": "power_up.wav",
+      "nome": "Power-up",
+      "descricao": "Arpejo subindo, ao ganhar um poder."
+    },
+    {
+      "arquivo": "fim_de_jogo.wav",
+      "nome": "Fim de jogo",
+      "descricao": "Notas descendo devagar."
+    },
+    {
+      "arquivo": "vitoria.wav",
+      "nome": "Vitória",
+      "descricao": "Fanfarra curta."
+    },
+    {
+      "arquivo": "clique.wav",
+      "nome": "Clique",
+      "descricao": "Toque curto para botões e menus."
+    },
+    {
+      "arquivo": "passo.wav",
+      "nome": "Passo",
+      "descricao": "Passo abafado."
+    },
+    {
+      "arquivo": "bipe.wav",
+      "nome": "Bipe",
+      "descricao": "Bipe de aviso."
+    },
+    {
+      "arquivo": "motor.wav",
+      "nome": "Motor",
+      "descricao": "Chiado contínuo de motor; toque em repetição."
+    }
+  ]
+}

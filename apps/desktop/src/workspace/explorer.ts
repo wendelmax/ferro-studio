@@ -107,6 +107,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     $<HTMLButtonElement>("workspace-export").disabled = !workspaceState || workspaceLoading || workspaceExportPending;
     $<HTMLButtonElement>("workspace-new-file").disabled = !workspaceState || workspaceLoading;
     $<HTMLButtonElement>("workspace-new-screen").disabled = !workspaceState || workspaceLoading;
+    $<HTMLButtonElement>("workspace-library").disabled = !workspaceState || workspaceLoading;
     name.hidden = !workspaceState;
     name.textContent = workspaceState?.name ?? "";
     const titlebarWorkspaceName = document.querySelector<HTMLElement>("#titlebar-workspace-name");
@@ -901,6 +902,109 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     $("screen-create-name").setAttribute("aria-invalid", String(Boolean(message)));
   }
 
+  /** Itens da biblioteca de recursos, carregados uma vez. */
+  let libraryItems: api.LibraryItem[] | null = null;
+  let libraryAudio: HTMLAudioElement | null = null;
+
+  /** Diálogo *Biblioteca de recursos*: sprites e sons para copiar em `recursos/`. */
+  async function openLibraryDialog() {
+    if (!workspaceState) {
+      setStatus("Abra ou crie um projeto para usar a biblioteca de recursos.", "error");
+      return;
+    }
+    showLibraryError(null);
+    if (!libraryItems) {
+      try {
+        libraryItems = await api.listLibrary();
+      } catch (error) {
+        setStatus(`Não foi possível carregar a biblioteca: ${error}`, "error");
+        return;
+      }
+    }
+    const sprites = $("library-sprites");
+    const sounds = $("library-sounds");
+    sprites.replaceChildren();
+    sounds.replaceChildren();
+    for (const item of libraryItems) {
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.value = item.path;
+      check.setAttribute("aria-label", item.name);
+      if (item.kind === "sprite") {
+        const card = document.createElement("label");
+        card.className = "library-sprite";
+        card.title = `${item.description}\n${item.projectPath}`;
+        const image = document.createElement("img");
+        image.src = item.dataUrl;
+        image.alt = "";
+        const name = document.createElement("span");
+        name.textContent = item.name;
+        card.append(image, name, check);
+        sprites.append(card);
+      } else {
+        const row = document.createElement("label");
+        row.className = "library-sound";
+        row.title = item.projectPath;
+        const play = document.createElement("button");
+        play.type = "button";
+        play.textContent = "▶";
+        play.setAttribute("aria-label", `Ouvir ${item.name}`);
+        play.onclick = (event) => {
+          event.preventDefault();
+          libraryAudio?.pause();
+          libraryAudio = new Audio(item.dataUrl);
+          void libraryAudio.play().catch(() => undefined);
+        };
+        const text = document.createElement("span");
+        const name = document.createElement("b");
+        name.textContent = item.name;
+        const description = document.createElement("small");
+        description.textContent = ` ${item.description}`;
+        text.append(name, description);
+        row.append(check, play, text);
+        sounds.append(row);
+      }
+    }
+    $<HTMLDialogElement>("library-dialog").showModal();
+  }
+
+  function showLibraryError(message: string | null) {
+    const error = $("library-error");
+    error.textContent = message ?? "";
+    error.hidden = !message;
+  }
+
+  async function submitLibraryDialog(event: SubmitEvent) {
+    event.preventDefault();
+    const workspace = workspaceState;
+    if (!workspace) return;
+    const paths = [...document.querySelectorAll<HTMLInputElement>("#library-form input[type=checkbox]:checked")]
+      .map((check) => check.value);
+    if (paths.length === 0) {
+      showLibraryError("Marque ao menos um sprite ou som.");
+      return;
+    }
+    const submit = $<HTMLButtonElement>("library-submit");
+    submit.disabled = true;
+    try {
+      const added = await api.addLibraryItems(workspace.id, paths);
+      libraryAudio?.pause();
+      $<HTMLDialogElement>("library-dialog").close();
+      await refreshWorkspace();
+      const skipped = paths.length - added.length;
+      setStatus(
+        added.length
+          ? `${added.length} arquivo(s) em recursos/${skipped ? `; ${skipped} já existia(m)` : ""}.`
+          : "Esses arquivos já estavam em recursos/.",
+        "ok",
+      );
+    } catch (error) {
+      showLibraryError(typeof error === "string" ? error : String(error));
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
   function openScreenCreateDialog() {
     if (!workspaceState) {
       setStatus("Abra ou crie um projeto para adicionar telas.", "error");
@@ -1276,6 +1380,12 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   });
   $("workspace-new-file").onclick = openWorkspaceCreateDialog;
   $("workspace-new-screen").onclick = openScreenCreateDialog;
+  $("workspace-library").onclick = () => void openLibraryDialog();
+  $<HTMLFormElement>("library-form").addEventListener("submit", (event) => void submitLibraryDialog(event));
+  $("library-cancel").onclick = () => {
+    libraryAudio?.pause();
+    $<HTMLDialogElement>("library-dialog").close();
+  };
   $("screen-rename-form").addEventListener("submit", (event) => void submitScreenRenameDialog(event as SubmitEvent));
   $<HTMLButtonElement>("screen-rename-cancel").onclick = () => $<HTMLDialogElement>("screen-rename-dialog").close();
   $("screen-create-form").addEventListener("submit", (event) => void submitScreenCreateDialog(event as SubmitEvent));

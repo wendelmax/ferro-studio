@@ -22,6 +22,7 @@ mod installers;
 mod learning_store;
 
 mod alerts;
+mod biblioteca;
 mod open_files;
 mod screen_app;
 mod screen_window;
@@ -1031,6 +1032,8 @@ pub fn run_app() {
             debug_step_into,
             debug_step_out,
             debug_set_breakpoints,
+            biblioteca::library_items,
+            biblioteca::library_add,
             screen_window::screen_run_start,
             screen_window::screen_export_cargo,
             read_file,
