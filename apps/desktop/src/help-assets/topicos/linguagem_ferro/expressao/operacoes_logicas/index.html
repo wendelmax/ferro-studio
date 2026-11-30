@@ -1,78 +1,22 @@
 <title>Operações Lógicas</title>
 <body>
 <div>
-            <h1>Operações Lógicas</h1>
-            <p>Operadores lógicos atuam exclusivamente sobre valores do tipo <code>logico</code> (<code>verdadeiro</code> ou <code>falso</code>), permitindo combinar ou inverter resultados de comparações relacionais.</p>
-            <p>Em Ferro, os operadores lógicos usam a mesma notação simbólica de Rust: <code>&&</code> (E lógico), <code>||</code> (OU lógico) e <code>!</code> (NÃO lógico), com avaliação em curto-circuito.</p>
-                <table>
-                    <tr>
-                        <th>Expressão</th>
-                        <th>Resultado</th>
-                    </tr>
-                    <tr>
-                        <td><code>5 > 3 && 2 &lt; 1</code></td>
-                        <td>falso</td>
-                    </tr>
-                    <tr>
-                        <td><code>!(8 &lt; 4)</code></td>
-                        <td>verdadeiro</td>
-                    </tr>
-                    <tr>
-                        <td><code>1 > 3 || 1 &lt;= 1</code></td>
-                        <td>verdadeiro</td>
-                    </tr>
-                </table>
-            <p>Assim como nas operações aritméticas, há ordem de precedência (do menor para o maior):</p>
-                <table>
-                    <tr>
-                        <th>Operador</th>
-                        <th>Significado</th>
-                        <th>Prioridade</th>
-                    </tr>
-                    <tr>
-                        <td><code>||</code></td>
-                        <td>OU lógico</td>
-                        <td>1 (menor)</td>
-                    </tr>
-                    <tr>
-                        <td><code>&&</code></td>
-                        <td>E lógico</td>
-                        <td>2</td>
-                    </tr>
-                    <tr>
-                        <td><code>!</code></td>
-                        <td>NÃO lógico</td>
-                        <td>3 (maior)</td>
-                    </tr>
-                </table>
-            <p>Veja o passo a passo da avaliação:</p>
-                <table>
-                    <tr>
-                        <th>Passo</th>
-                        <th>Exemplo 1</th>
-                        <th>Exemplo 2</th>
-                    </tr>
-                    <tr>
-                        <td>Passo 1</td>
-                        <td><code>!verdadeiro || falso</code></td>
-                        <td><code>verdadeiro && falso || verdadeiro</code></td>
-                    </tr>
-                    <tr>
-                        <td>Passo 2</td>
-                        <td><code>falso || falso</code></td>
-                        <td><code>falso || verdadeiro</code></td>
-                    </tr>
-                    <tr>
-                        <td>Passo 3</td>
-                        <td><code>falso</code></td>
-                        <td><code>verdadeiro</code></td>
-                    </tr>
-                </table>
-            <p>Nesta seção, serão abordados os seguintes tópicos:</p>
-            <ul>
-                <li><a href="topicos/linguagem_ferro/expressao/operacoes_logicas/e.html">E lógico (&amp;&amp;)</a></li>
-                <li><a href="topicos/linguagem_ferro/expressao/operacoes_logicas/ou.html">OU lógico (||)</a></li>
-                <li><a href="topicos/linguagem_ferro/expressao/operacoes_logicas/nao.html">NÃO lógico (!)</a></li>
-            </ul>
-        </div>
+    <h1>Operações Lógicas</h1>
+    <p>Operadores lógicos combinam valores <code>logico</code> para formar condições mais completas: “tem ingresso <b>e</b> tem idade”, “é sábado <b>ou</b> domingo”, “<b>não</b> está chovendo”.</p>
+    <table>
+        <thead><tr><th>a</th><th>b</th><th>a &amp;&amp; b</th><th>a || b</th><th>!a</th></tr></thead>
+        <tbody>
+            <tr><td>verdadeiro</td><td>verdadeiro</td><td>verdadeiro</td><td>verdadeiro</td><td>falso</td></tr>
+            <tr><td>verdadeiro</td><td>falso</td><td>falso</td><td>verdadeiro</td><td>falso</td></tr>
+            <tr><td>falso</td><td>verdadeiro</td><td>falso</td><td>verdadeiro</td><td>verdadeiro</td></tr>
+            <tr><td>falso</td><td>falso</td><td>falso</td><td>falso</td><td>verdadeiro</td></tr>
+        </tbody>
+    </table>
+    <p>Nesta seção:</p>
+    <ul>
+        <li><a href="topicos/linguagem_ferro/expressao/operacoes_logicas/e.html">E (&amp;&amp;)</a></li>
+        <li><a href="topicos/linguagem_ferro/expressao/operacoes_logicas/ou.html">Ou (||)</a></li>
+        <li><a href="topicos/linguagem_ferro/expressao/operacoes_logicas/nao.html">Não (!)</a></li>
+    </ul>
+</div>
 </body>

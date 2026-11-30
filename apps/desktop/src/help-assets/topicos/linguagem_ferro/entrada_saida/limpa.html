@@ -1,11 +1,10 @@
-<title>Limpeza de Console e Tela</title>
+<title>Organizando a saída</title>
 <body>
 <div>
-            <h1>Limpeza de Console e Tela</h1>
-            <p>No console de texto do Ferro, não existe uma instrução de limpeza destrutiva — a saída preserva o histórico da execução para facilitar testes automatizados e depuração, podendo ser separada visualmente com quebras de linha (<code>\n</code>) ou limpa manualmente pelo menu do painel Console.</p>
-            <p>Quando você estiver desenvolvendo aplicações gráficas com a biblioteca <code>Graficos</code>, use <code>Graficos.limpar();</code> antes de desenhar o próximo quadro.</p>
-            <div class="codigo-ferro" data-type='sintaxe' data-title="Nota sobre limpeza em Ferro" data-file="../../../recursos/exemplos-ferro/entrada_saida/limpa/exemplo1.fer"></div>
-            <p>Confira um exemplo de organização de saída no console abaixo.</p>
-            <div class="codigo-ferro" data-type='exemplo' data-title="Exemplo" data-file="../../../recursos/exemplos-ferro/entrada_saida/limpa/exemplo2.fer"></div>
-        </div>
+    <h1>Organizando a saída</h1>
+    <p>O Console guarda toda a saída da execução, o que ajuda a conferir o que o programa fez e a encontrar erros. Para deixar a saída mais legível, separe as partes com linhas em branco (<code>escreval();</code>) e títulos.</p>
+    <p>Para começar do zero, use o botão de limpar do próprio painel Console. Nos programas gráficos, <code>Graficos.limpar();</code> apaga o quadro antes de desenhar o próximo.</p>
+    <div class="codigo-ferro" data-type='sintaxe' data-title="Separando a saída" data-file="../../../recursos/exemplos-ferro/entrada_saida/limpa/exemplo1.fer"></div>
+    <div class="codigo-ferro" data-type='exemplo' data-title="Receita em seções" data-file="../../../recursos/exemplos-ferro/entrada_saida/limpa/exemplo2.fer"></div>
+</div>
 </body>

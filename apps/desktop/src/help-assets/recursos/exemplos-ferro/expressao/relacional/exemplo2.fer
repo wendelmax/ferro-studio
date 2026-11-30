@@ -1,21 +1,7 @@
 funcao inicio() {
-    seja a: inteiro = 5;
-    seja b: inteiro = 3;
-
-    // Comparacao entre a e b utilizando o operador maior que
-    se (a > b) {
-        escreval("A é maior que B");
-    }
-
-    // Comparacao entre a e b utilizando o operador igual a
-    se (a == b) {
-        escreval("A é igual a B");
-    }
-
-    // Comparacao entre a e b utilizando o operador maior ou igual a
-    se (a >= b) {
-        escreval("A é maior ou igual a B");
-    }
-
-    // Como 5 > 3, o primeiro e o terceiro testes sao verdadeiros
+    seja minha_altura = 172;
+    seja altura_minima = 140;
+    escreval("Posso ir na montanha-russa? ", minha_altura >= altura_minima);
+    escreval("Somos da mesma altura? ", minha_altura == 165);
+    escreval("Mesma senha? ", "ferro123" == "ferro123");
 }

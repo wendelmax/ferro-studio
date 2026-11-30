@@ -1,19 +1,11 @@
-<title>Declaração de Função</title>
+<title>Funções</title>
 <body>
 <div>
-            <h1>Declaração de Função</h1>
-            <p>Funções permitem organizar um programa em blocos reutilizáveis que resolvem tarefas bem definidas, reduzindo repetição e facilitando testes e manutenção.</p>
-            <p>Algumas vantagens do uso de funções:</p>
-            <ul>
-                <li>Redução de código duplicado;</li>
-                <li>Decomposição de problemas grandes em partes simples;</li>
-                <li>Contratos explícitos de entrada e saída verificados pelo compilador;</li>
-                <li>Possibilidade de recursão e reaproveitamento em múltiplos pontos do programa.</li>
-            </ul>
-            <p>Em Ferro, uma função começa com a palavra reservada <span class="palavra-reservada">funcao</span>, seguida do nome, dos parâmetros tipados entre parênteses no formato <code>nome: Tipo</code> (separados por vírgula) e, quando houver retorno, da seta <code>-> TipoRetorno</code>. Quando a função não retorna valor, basta omitir <code>-> TipoRetorno</code>.</p>
-            <div class="codigo-ferro" data-type='sintaxe' data-title="Exemplo de Sintaxe" data-file="../../../recursos/exemplos-ferro/declaracoes/funcao/exemplo1.fer"></div>
-            <p>Quando a função declara <code>-> TipoRetorno</code>, todos os caminhos de execução precisam devolver um valor compatível com <span class="palavra-reservada">retorne</span>. Os parâmetros são passados por valor (cópia) e são imutáveis por padrão — use <code>mutavel nome: Tipo</code> caso precise alterar a cópia local dentro da função.</p>
-            <p>Para melhor compreensão deste conceito, confira o exemplo abaixo.</p>
-            <div class="codigo-ferro" data-type='exemplo' data-title="Exemplo" data-file="../../../recursos/exemplos-ferro/declaracoes/funcao/exemplo2.fer"></div>
-        </div>
+    <h1>Funções</h1>
+    <p>Uma função dá nome a um trecho de código que resolve uma parte do problema. Em vez de repetir as mesmas instruções, você chama a função quantas vezes precisar, com valores diferentes.</p>
+    <p>A declaração começa com <span class="palavra-reservada">funcao</span>, seguida do nome, dos parâmetros com seus tipos e, se a função devolve um valor, de <code>-&gt; Tipo</code>. O valor é devolvido com <span class="palavra-reservada">retorne</span>. Uma função sem <code>-&gt;</code> só executa ações e não devolve nada.</p>
+    <div class="codigo-ferro" data-type='sintaxe' data-title="Declarando uma função" data-file="../../../recursos/exemplos-ferro/declaracoes/funcao/exemplo1.fer"></div>
+    <p>Os parâmetros recebem cópias dos valores passados: alterar um parâmetro dentro da função não muda a variável de quem chamou. Uma função também pode chamar a si mesma (recursão).</p>
+    <div class="codigo-ferro" data-type='exemplo' data-title="Calculando áreas com funções" data-file="../../../recursos/exemplos-ferro/declaracoes/funcao/exemplo2.fer"></div>
+</div>
 </body>

@@ -1,7 +1,7 @@
 funcao inicio() {
-    escreval(20 / 10);
-
-    seja valor: inteiro = 20 / 10;
-
-    escreval(valor);
+    seja pizza = 8;
+    seja pessoas = 3;
+    escreval("Fatias para cada um: ", pizza / pessoas);
+    seja conta: real = 95.0;
+    escreval("Conta dividida: R$ ", Matematica.arredondar(conta / 3.0, 2));
 }

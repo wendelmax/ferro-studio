@@ -1,19 +1,7 @@
 funcao inicio() {
-    // Variavel inteira mutavel inicializada com 0
-    seja mutavel variavel = 0;
-
-    // Outra variavel local do tipo inteiro
-    seja mutavel outra_variavel: inteiro = 10;
-
-    // Variavel local do tipo real ja inicializada (imutavel por padrao)
-    seja altura: real = 1.79;
-
-    seja frase: cadeia = "Isso é uma variável do tipo cadeia";
-
-    seja inicial: caracter = 'P';
-
-    seja exemplo: logico = verdadeiro;
-
-    // Imprime 1.79, valor armazenado na variavel altura
-    escreval(altura);
+    seja produto = "caneta";
+    seja preco: real = 2.5;
+    seja mutavel quantidade = 3;
+    quantidade = quantidade + 2;
+    escreval(quantidade, " x ", produto, " = R$ ", preco * Tipos.inteiro_para_real(quantidade));
 }

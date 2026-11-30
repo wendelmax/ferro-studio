@@ -1,14 +1,12 @@
+funcao secao(titulo: cadeia) {
+    escreval();
+    escreval("== ", titulo, " ==");
+}
+
 funcao inicio() {
-    // Imprime a pergunta no console
-    escreval("Qual é o seu nome?");
-
-    // Le o texto digitado pelo usuario
-    seja nome = leia();
-
-    // Em Ferro nao ha limpa() no console de texto;
-    // usamos quebras de linha para separar a saida anterior
-    escreval("\n------------------------------");
-
-    // Escreve a resposta
-    escreval("Olá, ", nome);
+    secao("Ingredientes");
+    escreval("2 ovos");
+    escreval("1 xícara de farinha");
+    secao("Preparo");
+    escreval("Misture tudo e asse por 30 minutos.");
 }

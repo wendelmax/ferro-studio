@@ -1,12 +1,10 @@
-<title>Declaração de Constante (Imutável)</title>
+<title>Constantes</title>
 <body>
 <div>
-            <h1>Declaração de Constante (Imutável)</h1>
-            <p>Em muitas situações precisamos garantir que um valor não seja alterado durante a execução do programa. Em Ferro, toda variável declarada com <span class="palavra-reservada">seja</span> (sem a palavra <span class="palavra-reservada">mutavel</span>) já é imutável por padrão, assim como <code>let</code> em Rust.</p>
-            <p>Para declarar um valor imutável, utilize <span class="palavra-reservada">seja</span> seguido do nome, dois-pontos, o tipo explícito e o valor inicial obrigatório.</p>
-            <div class="codigo-ferro" data-type='sintaxe' data-title="Exemplo de Sintaxe" data-file="../../../recursos/exemplos-ferro/declaracoes/constante/exemplo1.fer"></div>
-            <p>Por convenção, nomes de constantes conceituais costumam ser escritos em caixa alta (por exemplo, <code>PRECO_UNITARIO</code> ou <code>LIMITE_MAXIMO</code>) para destacar que representam valores fixos.</p>
-            <p>Para melhor compreensão deste conceito, confira o exemplo abaixo.</p>
-        </div>
-        <div class="codigo-ferro" data-type='exemplo' data-title="Exemplo" data-file="../../../recursos/exemplos-ferro/declaracoes/constante/exemplo2.fer"></div>
+    <h1>Constantes</h1>
+    <p>Uma constante é um valor que não muda durante o programa: uma taxa, um limite, uma quantidade máxima. Como todo vínculo criado com <span class="palavra-reservada">seja</span> já é imutável, uma constante no Ferro é simplesmente um <code>seja</code> sem <code>mutavel</code>.</p>
+    <p>Por costume, constantes são escritas em LETRAS_MAIÚSCULAS. Assim quem lê o código percebe na hora que aquele valor é uma regra do programa, e mudar a regra exige mudar uma linha só.</p>
+    <div class="codigo-ferro" data-type='sintaxe' data-title="Declarando uma constante" data-file="../../../recursos/exemplos-ferro/declaracoes/constante/exemplo1.fer"></div>
+    <div class="codigo-ferro" data-type='exemplo' data-title="Regras de entrega como constantes" data-file="../../../recursos/exemplos-ferro/declaracoes/constante/exemplo2.fer"></div>
+</div>
 </body>

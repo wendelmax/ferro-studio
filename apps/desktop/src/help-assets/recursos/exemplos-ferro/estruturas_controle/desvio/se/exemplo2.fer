@@ -1,8 +1,8 @@
 funcao inicio() {
-    escreva("Digite um número: ");
-    seja num: inteiro = leia();
-
-    se (num == 0) {
-        escreval("O número digitado é 0");
+    escreval("Quantos livros você leu este ano?");
+    seja livros: inteiro = leia();
+    se (livros >= 12) {
+        escreval("Um livro por mês, parabéns!");
     }
+    escreval("Boa leitura!");
 }

@@ -1,15 +1,9 @@
 funcao inicio() {
-    // Teste usando o operador logico "||" (OU): basta que a ou b seja igual a 2
-    seja a: inteiro = 2;
-    seja b: inteiro = 2;
-    se (a == 2 || b == 2) {
-        escreval("Teste 1 positivo");
-    }
-
-    // Neste caso c e igual a 2 e d e 3; como uma condicao e verdadeira, o resultado e verdadeiro
-    seja c: inteiro = 2;
-    seja d: inteiro = 3;
-    se (c == 2 || d == 2) {
-        escreval("Teste 2 positivo");
+    seja dia = 7;
+    seja feriado = falso;
+    se (dia == 6 || dia == 7 || feriado) {
+        escreval("Hoje não tem aula.");
+    } senao {
+        escreval("Dia de aula.");
     }
 }

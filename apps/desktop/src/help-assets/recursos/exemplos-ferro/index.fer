@@ -1,20 +1,9 @@
-/*
- * Estrutura basica de um arquivo Ferro (.fer):
- * - Nao ha bloco envolvente nem importacao explicita de bibliotecas nativas.
- * - No nivel superior declaramos funcoes, registros e enums.
- * - Bibliotecas nativas (Matematica, Texto, Tipos, etc.) ficam disponiveis diretamente.
- */
-
-funcao saudacao(nome: cadeia) {
-    escreval("Olá, ", nome, "!");
+// Todo programa Ferro começa pela função inicio.
+funcao saudacao(nome: cadeia) -> cadeia {
+    retorne "Olá, " + nome + "!";
 }
 
-// Ponto de entrada obrigatorio do programa
 funcao inicio() {
-    /*
-     * Dentro das funcoes declaramos variaveis locais,
-     * estruturas de controle e expressoes.
-     */
-    seja linguagem: cadeia = "Ferro";
-    saudacao(linguagem);
+    seja nome = "turma";
+    escreval(saudacao(nome));
 }

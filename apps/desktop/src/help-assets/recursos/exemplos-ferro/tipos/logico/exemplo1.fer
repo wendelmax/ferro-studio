@@ -1,1 +1,2 @@
-seja nome_da_variavel: logico = verdadeiro;
+seja aprovado: logico = verdadeiro;
+seja chovendo = falso;

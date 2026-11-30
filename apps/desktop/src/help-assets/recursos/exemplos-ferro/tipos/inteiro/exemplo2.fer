@@ -1,5 +1,7 @@
 funcao inicio() {
-    seja num1: inteiro = 5;
-    seja num2: inteiro = 3;
-    escreval(num1 + num2);
+    seja passos_por_dia = 7500;
+    seja dias = 30;
+    seja total = passos_por_dia * dias;
+    escreval("Passos no mês: ", total);
+    escreval("Média por semana: ", total / 4);
 }

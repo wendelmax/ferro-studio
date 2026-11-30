@@ -1,6 +1,5 @@
-seja condicao: logico = falso;
 se (condicao) {
-    // Instrucoes executadas se a condicao for verdadeira
+    // condição verdadeira
 } senao {
-    // Instrucoes executadas se a condicao for falsa
+    // condição falsa
 }

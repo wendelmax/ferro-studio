@@ -1,9 +1,9 @@
-<title>Funções sem Retorno</title>
+<title>Tipo Vazio</title>
 <body>
 <div>
-            <h1>Funções sem Retorno</h1>
-            <p>Algumas funções existem para executar uma ação — como exibir mensagens com <code>escreva</code> ou desenhar na janela gráfica — sem devolver nenhum valor para quem as chamou.</p>
-            <p>Em Ferro, não é necessário escrever nenhuma palavra reservada especial para isso: basta omitir <code>-&gt; Tipo</code> na declaração da função (assim como em Rust quando se omite o retorno unitário <code>()</code>). A função encerra ao chegar no fim do bloco ou ao executar <code>retorne;</code> sem expressão.</p>
-            <div class="codigo-ferro" data-type='exemplo' data-title="Exemplo" data-file="../../../recursos/exemplos-ferro/tipos/vazio/exemplo1.fer"></div>
-        </div>
+    <h1>Tipo Vazio</h1>
+    <p><span class="palavra-reservada">vazio</span> representa a ausência de valor. É o “tipo de retorno” das funções que só executam ações, como mostrar uma mensagem, e por isso não precisam devolver nada.</p>
+    <p>No Ferro, basta omitir o <code>-&gt; Tipo</code> na declaração da função: ela passa a não devolver valor, como a função <code>inicio</code>.</p>
+    <div class="codigo-ferro" data-type='exemplo' data-title="Função que só avisa" data-file="../../../recursos/exemplos-ferro/tipos/vazio/exemplo1.fer"></div>
+</div>
 </body>

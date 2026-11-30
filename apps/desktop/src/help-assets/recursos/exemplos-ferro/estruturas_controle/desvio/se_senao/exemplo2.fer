@@ -1,10 +1,9 @@
 funcao inicio() {
-    escreva("Digite a hora: ");
-    seja hora: inteiro = leia();
-
-    se (hora >= 6 && hora <= 18) {
-        escreval("É dia");
+    escreval("Digite um número inteiro:");
+    seja numero: inteiro = leia();
+    se (numero % 2 == 0) {
+        escreval(numero, " é par.");
     } senao {
-        escreval("É noite");
+        escreval(numero, " é ímpar.");
     }
 }

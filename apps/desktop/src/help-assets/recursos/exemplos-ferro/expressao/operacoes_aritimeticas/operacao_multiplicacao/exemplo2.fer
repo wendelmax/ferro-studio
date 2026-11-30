@@ -1,7 +1,5 @@
 funcao inicio() {
-    escreval(3 * 4);
-
-    seja valor: inteiro = 3 * 4;
-
-    escreval(valor);
+    seja ingressos = 4;
+    seja preco: real = 18.5;
+    escreval("Total: R$ ", Tipos.inteiro_para_real(ingressos) * preco);
 }

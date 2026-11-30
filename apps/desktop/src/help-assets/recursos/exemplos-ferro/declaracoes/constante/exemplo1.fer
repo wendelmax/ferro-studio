@@ -1,3 +1,2 @@
-// Em Ferro, "seja" sem "mutavel" declara um valor imutavel (constante)
-seja NOME_DA_CONSTANTE: inteiro = 3;
-seja NOME_DA_CONSTANTE2: real = 45.0;
+// Vínculo imutável: o valor não muda depois de criado
+seja NOME_DA_CONSTANTE: Tipo = valor;

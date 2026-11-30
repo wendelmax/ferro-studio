@@ -1,3 +1,5 @@
 funcao inicio() {
-    escreval(~7);
+    seja valor = 12;
+    escreval("~", valor, " = ", ~valor);
+    escreval("~~", valor, " = ", ~~valor);
 }

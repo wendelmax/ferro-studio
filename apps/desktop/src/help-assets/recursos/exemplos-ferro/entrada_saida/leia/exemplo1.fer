@@ -1,5 +1,3 @@
-// Em Ferro, leia() e uma expressao: converte a entrada ao tipo esperado
-seja mutavel x: inteiro = leia();
-seja mutavel y = leia();
-seja mutavel z: real = leia();
-// Ao final, as variaveis terao os valores digitados pelo usuario.
+seja nome = leia();               // lê uma cadeia
+seja idade: inteiro = leia();     // lê e converte para inteiro
+seja altura: real = leia();       // lê e converte para real

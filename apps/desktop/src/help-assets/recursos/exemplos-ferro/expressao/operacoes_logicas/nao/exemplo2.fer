@@ -1,14 +1,7 @@
 funcao inicio() {
-    // A variavel teste e falsa; o operador "!" inverte o valor para verdadeiro
-    seja teste: logico = falso;
-    se (!teste) {
-        escreval("Teste 1 positivo");
-    }
-
-    // A soma a + b resulta em 5, que nao e maior que 7; logo !(a + b > 7) e verdadeiro
-    seja a: inteiro = 2;
-    seja b: inteiro = 3;
-    se (!(a + b > 7)) {
-        escreval("Teste 2 positivo");
+    seja mutavel modo_noturno = falso;
+    para (seja mutavel i = 0; i < 3; i += 1) {
+        modo_noturno = !modo_noturno;
+        escreval("Modo noturno ligado? ", modo_noturno);
     }
 }

@@ -1,5 +1,6 @@
 funcao inicio() {
-    seja div: real = 8.0 / 3.0;
-
-    escreval(div);
+    seja distancia: real = 42.195;
+    seja horas: real = 3.5;
+    seja velocidade = distancia / horas;
+    escreval("Velocidade média: ", Matematica.arredondar(velocidade, 2), " km/h");
 }

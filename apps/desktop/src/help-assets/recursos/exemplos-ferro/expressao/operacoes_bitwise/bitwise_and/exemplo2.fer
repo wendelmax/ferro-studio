@@ -1,3 +1,8 @@
 funcao inicio() {
-    escreval(5 & 3);
+    seja LEITURA = 4;
+    seja ESCRITA = 2;
+    seja permissoes = 6;
+    escreval("Pode ler? ", (permissoes & LEITURA) != 0);
+    escreval("Pode escrever? ", (permissoes & ESCRITA) != 0);
+    escreval("Pode executar? ", (permissoes & 1) != 0);
 }

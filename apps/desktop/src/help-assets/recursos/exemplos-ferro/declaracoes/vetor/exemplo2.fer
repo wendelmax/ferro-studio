@@ -1,23 +1,9 @@
 funcao inicio() {
-    // Declaracao de um vetor de inteiros com cinco posicoes ja inicializado
-    seja numeros: vetor < inteiro > = [15, 22, 8, 10, 11];
-
-    // Imprime o valor 15 correspondente ao primeiro elemento do vetor
-    escreval(numeros[0]);
-
-    // Imprime o segundo elemento do vetor
-    escreval(numeros[1]);
-
-    // Imprime o valor 11 correspondente ao ultimo elemento do vetor
-    escreval(numeros[4]);
-
-    // Declaracao de um vetor de reais preenchido dinamicamente com 10 posicoes
-    seja mutavel outro_vetor: vetor < real > = [];
-    para (seja mutavel i = 0; i < 10; i += 1) {
-        adicionar(outro_vetor, 0.0);
+    seja temperaturas: vetor<real> = [21.5, 24.0, 19.8, 26.3, 23.1];
+    seja mutavel soma: real = 0.0;
+    para (seja mutavel i = 0; i < tamanho(temperaturas); i += 1) {
+        soma = soma + temperaturas[i];
     }
-
-    // Declaracao de um vetor de caracteres inicializado diretamente
-    seja nome: vetor < caracter > = ['P', 'o', 'r', 't', 'u', 'g', 'o', 'l'];
-    escreval("Tamanho do vetor nome: ", tamanho(nome));
+    seja media = soma / Tipos.inteiro_para_real(tamanho(temperaturas));
+    escreval("Média da semana: ", Matematica.arredondar(media, 1), " °C");
 }

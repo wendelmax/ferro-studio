@@ -1,9 +1,1 @@
-/*
-Para fazer a operacao Bitwise 5 AND 3:
-0101 (decimal 5)
-AND
-0011 (decimal 3)
-----
-0001 (decimal 1)
-*/
-seja resultado: inteiro = 5 & 3;
+seja comum = a & b;   // bit 1 só onde os dois têm 1

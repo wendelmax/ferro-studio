@@ -1,6 +1,8 @@
 funcao inicio() {
-    // Em Ferro, bibliotecas nativas ficam disponiveis diretamente
-    seja resultado: real = Matematica.arredondar(Matematica.PI, 5);
-    escreval(resultado);
-    escreval(Texto.caixa_alta("texto"));
+    seja lado: real = 3.0;
+    seja diagonal = Matematica.raiz_quadrada(2.0) * lado;
+    escreval("Diagonal do quadrado: ", Matematica.arredondar(diagonal, 2));
+    seja tarefas = Texto.dividir("ler escrever testar", " ");
+    escreval("Tarefas: ", tamanho(tarefas));
+    escreval("Ano bissexto? ", Calendario.eh_bissexto(2028));
 }

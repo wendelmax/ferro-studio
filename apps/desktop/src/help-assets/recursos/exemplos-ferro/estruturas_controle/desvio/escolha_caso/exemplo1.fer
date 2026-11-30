@@ -1,23 +1,8 @@
-// Em Ferro, "escolha" realiza casamento exaustivo sobre valores de um "enum"
-enum OpcaoMenu {
-    Um,
-    Dois,
-    Cinquenta,
-    Outra,
-}
-
-seja opcao: OpcaoMenu = OpcaoMenu::Um;
-escolha opcao {
-    caso OpcaoMenu::Um => {
-        // Instrucoes caso a opcao seja Um
+escolha valor_do_enum {
+    caso Tipo::VarianteA => {
+        // instruções
     }
-    caso OpcaoMenu::Dois => {
-        // Instrucoes caso a opcao seja Dois
-    }
-    caso OpcaoMenu::Cinquenta => {
-        // Instrucoes caso a opcao seja Cinquenta
-    }
-    caso _ => {
-        // Instrucoes caso nenhum dos casos anteriores corresponda
+    caso Tipo::VarianteB(dado) => {
+        // instruções que usam dado
     }
 }

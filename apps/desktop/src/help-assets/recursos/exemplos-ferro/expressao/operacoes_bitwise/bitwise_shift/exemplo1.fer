@@ -1,8 +1,1 @@
-/*
-Para fazer a operacao Bitwise 23 << 1:
-00010111 (decimal +23)
-LEFT-SHIFT uma vez
---------
-00101110 (decimal +46)
-*/
-seja resultado: inteiro = 23 << 1;
+seja vezes_quatro = valor << 2;   // desloca 2 bits para a esquerda

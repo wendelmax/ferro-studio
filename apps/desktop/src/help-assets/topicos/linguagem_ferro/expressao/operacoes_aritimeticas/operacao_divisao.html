@@ -1,64 +1,10 @@
-<title>Operação de Divisão</title>
+<title>Divisão</title>
 <body>
 <div>
-            <h1>Operação de Divisão</h1>
-            <p>Divisão é a operação matemática inversa da multiplicação. É utilizada para, como o próprio nome sugere, dividir, repartir, separar algum valor em partes iguais. Seus elementos estão demonstrados na figura a seguir:</p>
-            <img src="../../../../recursos/imagens/${tema}/operacao_de_divisao.png" alt='Imagem explicando como funciona uma divisão'>
-            <div class="codigo-ferro" data-type='sintaxe' data-title="Exemplo de Sintaxe" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_aritimeticas/operacao_divisao/exemplo1.fer"></div>
-            <p>Note que você poderá atribuir o resultado desta operação a uma variável, ou mesmo executar diretamente através do comando escreva.</p>
-            <h2>Propriedades importantes</h2>
-            <ul>
-                <li><b>Reintegradora</b></li>
-                <p>Multiplicando o quociente pelo divisor se obtém o dividendo. Assim, 2 * 10 = 20.</p>
-
-                <li><b>Associatividade</b></li>
-                <p>Quando o divisor for 1, o dividendo e o quociente são iguais. Assim, 20 / 1 = 20.</p>
-            </ul>
-            <h2>Tabela de compatibilidade de tipos da operação de divisão</h2>
-
-                <table>
-                    <thead>
-                        <tr>
-                            <td>Operando Esquerdo</td>
-                            <td>Operando Direito</td>
-                            <td>Tipo Resultado</td>
-                            <td>Exemplo</td>
-                            <td>Resultado</td>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><span class="tipo">inteiro</span></td>
-                            <td><span class="tipo">inteiro</span></td>
-                            <td><span class="tipo">inteiro</span></td>
-                            <td><span class="inteiro">5</span> <span class="operador">/</span> <span class="inteiro">2</span></td>
-                            <td><span class="inteiro">2</span></td>
-                        </tr>
-                        <tr>
-                            <td><span class="tipo">inteiro</span></td>
-                            <td><span class="tipo">real</span></td>
-                            <td><span class="tipo">real</span></td>
-                            <td><span class="inteiro">125</span> <span class="operador">/</span> <span class="real">4.5</span></td>
-                            <td><span class="real">27.777777</span></td>
-                        </tr>
-                        <tr>
-                            <td><span class="tipo">real</span></td>
-                            <td><span class="tipo">inteiro</span></td>
-                            <td><span class="tipo">real</span></td>
-                            <td><span class="real">785.4</span> <span class="operador">/</span> <span class="inteiro">3</span></td>
-                            <td><span class="real">261.8</span></td>
-                        </tr>
-                        <tr>
-                            <td><span class="tipo">real</span></td>
-                            <td><span class="tipo">real</span></td>
-                            <td><span class="tipo">real</span></td>
-                            <td><span class="real">40.351</span> <span class="operador">/</span> <span class="real">3.12</span></td>
-                            <td><span class="real">12.9333333</span></td>
-                        </tr>
-                    </tbody>
-                </table>
-
-            <p>Para melhor compreensão deste conceito, confira o exemplo abaixo.</p>
-            <div class="codigo-ferro" data-type='exemplo' data-title="Exemplo" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_aritimeticas/operacao_divisao/exemplo2.fer"></div>
-        </div>
+    <h1>Divisão</h1>
+    <p>O operador <code>/</code> divide o primeiro valor pelo segundo. Entre inteiros, o resultado é inteiro e a parte fracionária é descartada; entre reais, o resultado é exato.</p>
+    <p>Dividir um inteiro por zero interrompe o programa com uma mensagem de erro. Confira o divisor antes, ou use <code>Resultado</code> para tratar o caso.</p>
+    <div class="codigo-ferro" data-type='sintaxe' data-title="Divisão inteira e real" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_aritimeticas/operacao_divisao/exemplo1.fer"></div>
+    <div class="codigo-ferro" data-type='exemplo' data-title="Dividindo a pizza e a conta" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_aritimeticas/operacao_divisao/exemplo2.fer"></div>
+</div>
 </body>

@@ -1,16 +1,11 @@
 <title>Leia</title>
 <body>
 <div>
-            <h1>Leia</h1>
-            <p>Em alguns problemas, precisamos que o usuário digite um valor a ser armazenado. Por exemplo, se quisermos elaborar um algoritmo para calcular a média de nota dos alunos, precisaremos que o usuário informe ao algoritmo quais as suas notas. Em Ferro, a instrução de entrada de dados via teclado é chamada de "leia", pois segue a ideia de que o algoritmo está lendo dados do ambiente externo (usuário) para poder utilizá-los.</p>
-            <p>O Comando leia é utilizado quando se deseja obter informações do teclado do computador, ou seja, é um comando de entrada de dados. Esse comando aguarda um valor a ser digitado e o converte ao tipo esperado. A forma preferida é <code>leia()</code> como expressão: <code>seja n: inteiro = leia();</code> ou <code>n = leia();</code>. A forma <code>leia(variavel)</code> continua válida por compatibilidade, sobretudo em laços com leitura repetida.</p>
-            <p>Em Ferro, <code>leia()</code> sem argumentos funciona como expressão: converte a linha digitada ao tipo esperado pelo contexto — <code>inteiro</code>, <code>real</code>, <code>caracter</code> ou <code>logico</code>. Para ler números, recomenda-se <code>seja n: inteiro = leia();</code>. Sem tipo esperado, <code>leia()</code> devolve uma <code>cadeia</code> (<code>seja nome = leia();</code>), pronta para ser usada em uma interpolação ou passada a uma função. O comando <code>leia(variavel)</code> segue válido para laços com leitura repetida.</p>
-            <p>Para utilizar <code>leia()</code>, atribua o valor lido a uma variável: <code>seja nome = leia();</code> para texto ou <code>seja n: inteiro = leia();</code> para números. Em laços de leitura repetida, <code>leia(variavel)</code> continua válido e aceita mais de uma variável separada por vírgula. A sintaxe está exemplificada a seguir:</p>
-            <div class="codigo-ferro" data-type='sintaxe' data-title="Exemplo de Sintaxe" data-file="../../../recursos/exemplos-ferro/entrada_saida/leia/exemplo1.fer"></div>
-            <p>Cada <code>leia()</code> lê uma linha. Para armazenar o valor, use uma declaração (<code>seja n: inteiro = leia();</code>) ou uma atribuição (<code>n = leia();</code>). Em laços com leitura repetida, a forma <code>leia(variavel)</code> continua válida e aceita mais de uma variável separada por vírgula.</p>
-            <p>O fluxograma abaixo ilustra um algoritmo que lê as variáveis: idade, salario, nome, sobrenome, nota1, nota2 e nota3.</p>
-            <img src="../../../recursos/imagens/${tema}/Leia.png" alt='Fluxograma ilustrando um algoritmo que lê variaveis.'>
-            <p>O exemplo a seguir mostra em Ferro o mesmo algoritmo do fluxograma acima.</p>
-            <div class="codigo-ferro" data-type='exemplo' data-title="Exemplo" data-file="../../../recursos/exemplos-ferro/entrada_saida/leia/exemplo2.fer"></div>
-        </div>
+    <h1>Leia</h1>
+    <p><span class="palavra-reservada">leia()</span> espera a pessoa digitar uma linha no Console e devolve o que foi digitado. O programa fica parado até a linha ser enviada com Enter.</p>
+    <p>O tipo da variável decide a conversão: com <code>seja idade: inteiro = leia();</code> o texto é convertido para inteiro. Se a pessoa digitar algo que não é um número, o Ferro avisa com uma mensagem clara.</p>
+    <div class="codigo-ferro" data-type='sintaxe' data-title="Lendo valores" data-file="../../../recursos/exemplos-ferro/entrada_saida/leia/exemplo1.fer"></div>
+    <img src="../../../recursos/imagens/${tema}/Leia.png" alt="Fluxograma: o programa espera um valor digitado e segue com ele">
+    <div class="codigo-ferro" data-type='exemplo' data-title="Calculando a idade" data-file="../../../recursos/exemplos-ferro/entrada_saida/leia/exemplo2.fer"></div>
+</div>
 </body>

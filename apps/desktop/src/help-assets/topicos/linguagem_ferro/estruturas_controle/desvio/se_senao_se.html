@@ -1,14 +1,11 @@
 <title>Se-senao se</title>
 <body>
 <div>
-            <h1>Se-senao se</h1>
-            <p>Agora imagine que você precise verificar a nota da prova de um aluno e falar se ele foi muito bem, bem, razoável ou mau em uma prova como fazer isto ?</p>
-            <p>Quando você precisa verificar se uma condição é verdadeira, e se não for, precise verificar se outra condição é verdadeira uma das formas de se fazer esta verificação é utilizando do <span class="palavra-reservada">se</span> ... <span class="palavra-reservada">senao se</span>;</p>
-            <p>A sua sintaxe é parecida com a do <span class="palavra-reservada">senao</span>, mas usando o comando <span class="palavra-reservada">se</span> imediatamente após escrever o comando <span class="palavra-reservada">senao</span>.</p>
-            <div class="codigo-ferro" data-type='sintaxe' data-title="Exemplo de Sintaxe" data-file="../../../../recursos/exemplos-ferro/estruturas_controle/desvio/se_senao_se/exemplo1.fer"></div>
-            <p>Também pode-se colocar o comando <span class="palavra-reservada">senao</span> no final do ultimo <span class="palavra-reservada">senao se</span>, assim quando todos os testes falharem, ele irá executar as instruções dentro do <span class="palavra-reservada">senao</span>
-            <div class="codigo-ferro" data-type='sintaxe' data-title="Exemplo de Sintaxe" data-file="../../../../recursos/exemplos-ferro/estruturas_controle/desvio/se_senao_se/exemplo2.fer"></div>
-            <p>O exemplo a seguir mostra como usar Ferro para indicar se o aluno foi muito bem, bem, razoável ou mal em uma prova.</p>
-            <div class="codigo-ferro" data-type='exemplo' data-title="Exemplo" data-file="../../../../recursos/exemplos-ferro/estruturas_controle/desvio/se_senao_se/exemplo3.fer"></div>
-        </div>
+    <h1>Se-senao se</h1>
+    <p>Quando há mais de duas possibilidades, encadeie condições com <span class="palavra-reservada">senao se</span>. Elas são testadas de cima para baixo e só o bloco da primeira condição verdadeira é executado; o <code>senao</code> final, opcional, cobre o que sobrou.</p>
+    <div class="codigo-ferro" data-type='sintaxe' data-title="Sintaxe do encadeamento" data-file="../../../../recursos/exemplos-ferro/estruturas_controle/desvio/se_senao_se/exemplo1.fer"></div>
+    <p>A ordem importa: ponha primeiro as condições mais restritas. No exemplo abaixo, testar <code>velocidade &gt; 90</code> antes de <code>velocidade &gt; 110</code> daria a multa errada.</p>
+    <div class="codigo-ferro" data-type='sintaxe' data-title="Faixas de multa" data-file="../../../../recursos/exemplos-ferro/estruturas_controle/desvio/se_senao_se/exemplo2.fer"></div>
+    <div class="codigo-ferro" data-type='exemplo' data-title="Faixa etária" data-file="../../../../recursos/exemplos-ferro/estruturas_controle/desvio/se_senao_se/exemplo3.fer"></div>
+</div>
 </body>

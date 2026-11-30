@@ -1,17 +1,27 @@
-<title>Tipos de Dados</title>
+<title>Tipos</title>
 <body>
 <div>
-            <h1>Tipos de Dados</h1>
-            <p>Todo valor manipulado por um programa em Ferro tem um tipo estático conhecido em tempo de compilação. Não há coerções implícitas entre tipos: se precisar converter um <code>inteiro</code> para <code>real</code> ou <code>cadeia</code>, utilize as funções explícitas do módulo <code>Tipos</code>.</p>
-            <p>Além dos tipos escalares abaixo, o Ferro também oferece coleções dinâmicas (<code>vetor&lt;T&gt;</code>), tipos opcionais e falíveis (<code>Opcao&lt;T&gt;</code>, <code>Resultado&lt;T, E&gt;</code>) e tipos compostos nominais (<code>registro</code> e <code>enum</code>).</p>
-            <p>Nesta seção, serão abordados os seguintes tópicos:</p>
-            <ul>
-                <li><a href="topicos/linguagem_ferro/tipos/cadeia.html">Tipo Cadeia</a></li>
-                <li><a href="topicos/linguagem_ferro/tipos/caracter.html">Tipo Caracter</a></li>
-                <li><a href="topicos/linguagem_ferro/tipos/inteiro.html">Tipo Inteiro</a></li>
-                <li><a href="topicos/linguagem_ferro/tipos/logico.html">Tipo Lógico</a></li>
-                <li><a href="topicos/linguagem_ferro/tipos/real.html">Tipo Real</a></li>
-                <li><a href="topicos/linguagem_ferro/tipos/vazio.html">Funções sem Retorno</a></li>
-            </ul>
-        </div>
+    <h1>Tipos</h1>
+    <p>Todo valor no Ferro tem um tipo, e o tipo diz o que dá para fazer com ele: somar números, juntar cadeias, testar condições. O Ferro confere os tipos antes de executar e não converte um tipo em outro sem você pedir.</p>
+    <table>
+        <thead><tr><th>Tipo</th><th>Guarda</th><th>Exemplos</th><th>Em Rust</th></tr></thead>
+        <tbody>
+            <tr><td>inteiro</td><td>números sem parte fracionária</td><td>42, -7</td><td>i32</td></tr>
+            <tr><td>real</td><td>números com parte fracionária</td><td>3.14, -0.5</td><td>f64</td></tr>
+            <tr><td>logico</td><td>verdadeiro ou falso</td><td>verdadeiro</td><td>bool</td></tr>
+            <tr><td>caracter</td><td>um único símbolo</td><td>'a', '7'</td><td>char</td></tr>
+            <tr><td>cadeia</td><td>um texto</td><td>"Olá"</td><td>String</td></tr>
+            <tr><td>vazio</td><td>nenhum valor (funções sem retorno)</td><td></td><td>()</td></tr>
+        </tbody>
+    </table>
+    <p>Nesta seção:</p>
+    <ul>
+        <li><a href="topicos/linguagem_ferro/tipos/inteiro.html">Inteiro</a></li>
+        <li><a href="topicos/linguagem_ferro/tipos/real.html">Real</a></li>
+        <li><a href="topicos/linguagem_ferro/tipos/logico.html">Lógico</a></li>
+        <li><a href="topicos/linguagem_ferro/tipos/caracter.html">Caracter</a></li>
+        <li><a href="topicos/linguagem_ferro/tipos/cadeia.html">Cadeia</a></li>
+        <li><a href="topicos/linguagem_ferro/tipos/vazio.html">Vazio</a></li>
+    </ul>
+</div>
 </body>

@@ -1,69 +1,9 @@
-<title>Operação de Bitwise XOR</title>
+<title>Ou Exclusivo Bit a Bit</title>
 <body>
 <div>
-            <h1>Operação de Bitwise XOR</h1>
-            <p>O operador binário XOR, ou disjunção binária exclusiva devolve um bit '1' sempre que o número de operandos iguais a 1 é ímpar, conforme podemos confirmar pela tabela de verdade, onde A e B são bits de entrada e S é o bit-resposta, ou bit de saída: </p>
-
-
-                <table>
-                    <thead>
-                        <tr>
-                            <th>B</th>
-                            <th>A</th>
-                            <th>S</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>0</td>
-                            <td>0</td>
-                            <td>0</td>
-                        </tr>
-                        <tr>
-                            <td>0</td>
-                            <td>1</td>
-                            <td>1</td>
-                        </tr>
-                        <tr>
-                            <td>1</td>
-                            <td>0</td>
-                            <td>1</td>
-                        </tr>
-                        <tr>
-                            <td>1</td>
-                            <td>1</td>
-                            <td>0</td>
-                        </tr>
-                    </tbody>
-                </table>
-
-            <p>Sua sintaxe é o operador '^' entre os dois inteiros</p>
-            <div class="codigo-ferro" data-type='sintaxe' data-title="Exemplo de Sintaxe" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_bitwise/bitwise_xor/exemplo1.fer"></div>
-            <h2>Tabela de compatibilidade de tipos da operação de Bitwise XOR</h2>
-
-
-                <table>
-                    <thead>
-                        <tr>
-                            <td>Operando Esquerdo</td>
-                            <td>Operando Direito</td>
-                            <td>Tipo Resultado</td>
-                            <td>Exemplo</td>
-                            <td>Resultado</td>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><span class="tipo">inteiro</span></td>
-                            <td><span class="tipo">inteiro</span></td>
-                            <td><span class="tipo">inteiro</span></td>
-                            <td><span class="inteiro">2</span> <span class="operador">^</span> <span class="inteiro">10</span></td>
-                            <td><span class="inteiro">8</span></td>
-                        </tr>
-                    </tbody>
-                </table>
-
-            <p>Os operadores bitwise trabalham apenas com valores do tipo inteiro. O exemplo a seguir mostra em Ferro o mesmo caso usado anteriormente.</p>
-            <div class="codigo-ferro" data-type='exemplo' data-title="Exemplo" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_bitwise/bitwise_xor/exemplo2.fer"></div>
-        </div>
+    <h1>Ou Exclusivo Bit a Bit</h1>
+    <p><code>a ^ b</code> liga os bits em que os números são diferentes. Aplicar o mesmo <code>^</code> duas vezes desfaz a operação, o que o torna bom para alternar estados.</p>
+    <div class="codigo-ferro" data-type='sintaxe' data-title="Ou exclusivo" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_bitwise/bitwise_xor/exemplo1.fer"></div>
+    <div class="codigo-ferro" data-type='exemplo' data-title="Interruptor de lâmpada" data-file="../../../../recursos/exemplos-ferro/expressao/operacoes_bitwise/bitwise_xor/exemplo2.fer"></div>
+</div>
 </body>
