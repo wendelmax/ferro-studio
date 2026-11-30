@@ -52,6 +52,14 @@ impl AudioOutput {
         Ok(())
     }
 
+    /// Toca um chiado (ruído filtrado) sem esperar terminar.
+    pub fn noise(&self, duration: Duration, brightness: f32, gain: f32) -> Result<(), String> {
+        let player = self.player()?;
+        player.append(noise_samples(duration, brightness, gain));
+        player.detach();
+        Ok(())
+    }
+
     fn player(&self) -> Result<Player, String> {
         let mut device = self.0.borrow_mut();
         if device.is_none() {
@@ -192,6 +200,42 @@ fn tone_samples(frequency: f32, duration: Duration, gain: f32) -> SamplesBuffer 
     )
 }
 
+/// Ruído branco passado por dois filtros passa-baixa: com `brightness` 1 o
+/// corte fica alto ("shhh"); perto de 0, baixo e abafado ("uuu"). Entrada e
+/// saída longas (até 30% da duração cada) deixam os pedaços se emendarem sem
+/// pulsar.
+fn noise_samples(duration: Duration, brightness: f32, gain: f32) -> SamplesBuffer {
+    let total = ((duration.as_secs_f32() * TONE_RATE as f32) as usize).max(1);
+    let fade = ((total as f32 * 0.3) as usize).max(1);
+    // Corte entre ~150 Hz e ~9 kHz, em escala exponencial.
+    let cutoff = 150.0 * (60.0f32).powf(brightness.clamp(0.0, 1.0));
+    let alpha = 1.0 - (-std::f32::consts::TAU * cutoff / TONE_RATE as f32).exp();
+    // Ruído abafado perde energia no filtro: compensa para soar parecido.
+    let level = NOISE_LEVEL * (1.0 + 2.5 * (1.0 - brightness.clamp(0.0, 1.0)));
+    let mut seed: u32 = 0x9E37_79B9 ^ (total as u32).wrapping_mul(2_654_435_761);
+    let (mut low1, mut low2) = (0.0f32, 0.0f32);
+    let samples: Vec<f32> = (0..total)
+        .map(|i| {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            let white = (seed as f32 / u32::MAX as f32) * 2.0 - 1.0;
+            low1 += alpha * (white - low1);
+            low2 += alpha * (low1 - low2);
+            let envelope = (i.min(total - 1 - i) as f32 / fade as f32).min(1.0);
+            (low2 * level * envelope * gain).clamp(-1.0, 1.0)
+        })
+        .collect();
+    SamplesBuffer::new(
+        std::num::NonZero::new(1).expect("um canal"),
+        std::num::NonZero::new(TONE_RATE).expect("taxa positiva"),
+        samples,
+    )
+}
+
+/// Volume de um chiado no volume máximo.
+const NOISE_LEVEL: f32 = 0.35;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -232,6 +276,20 @@ mod tests {
         assert!(samples.last().unwrap().abs() < 0.02);
         let peak = samples.iter().fold(0.0f32, |m, s| m.max(s.abs()));
         assert!(peak > 0.2 && peak <= TONE_LEVEL, "{peak}");
+    }
+
+    #[test]
+    fn chiado_tem_a_duracao_pedida_e_abafado_tem_menos_agudos() {
+        let duracao = Duration::from_millis(300);
+        let agudo: Vec<f32> = noise_samples(duracao, 1.0, 1.0).collect();
+        let abafado: Vec<f32> = noise_samples(duracao, 0.0, 1.0).collect();
+        assert_eq!(agudo.len(), (0.3 * TONE_RATE as f32) as usize);
+        assert_eq!(agudo[0], 0.0, "começa em silêncio");
+        // Mudança média de uma amostra para a próxima: o abafado varia devagar.
+        let variacao =
+            |s: &[f32]| s.windows(2).map(|w| (w[1] - w[0]).abs()).sum::<f32>() / s.len() as f32;
+        assert!(variacao(&agudo) > variacao(&abafado) * 3.0);
+        assert!(agudo.iter().chain(&abafado).all(|s| s.abs() <= 1.0));
     }
 
     #[test]

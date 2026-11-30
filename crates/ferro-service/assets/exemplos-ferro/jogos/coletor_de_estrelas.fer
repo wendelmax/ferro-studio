@@ -3,7 +3,7 @@
 // Setas para os lados giram a nave; seta para cima acelera para a frente;
 // ENTER recomeça; ESC sai. Quem sai por uma borda volta pela do lado oposto.
 // Mostra registros com o estado do jogo, vetores paralelos para os asteroides,
-// seno e cosseno para girar e mover, inércia, colisões e sons com Sons.tocar_tom.
+// seno e cosseno para girar e mover, inércia, colisões e sons com Sons.tocar_tom e Sons.tocar_chiado.
 
 registro Jogo {
     x: real,
@@ -90,9 +90,10 @@ funcao som_de_inicio() {
     Sons.tocar_tom(784, 160);
 }
 
-// Explosão: um estalo agudo curto e vários tons graves juntos, levemente
+// Explosão: uma rajada de chiado grave, um estalo agudo curto e vários tons graves juntos, levemente
 // desafinados entre si, que juntos soam como um estrondo.
 funcao som_de_explosao() {
+    Sons.tocar_chiado(900, 25, 100);
     Sons.tocar_tom(420, 60);
     Sons.tocar_tom(180, 220);
     Sons.tocar_tom(97, 500);
@@ -256,17 +257,18 @@ funcao atualizar(estado: Jogo) -> Jogo {
     }
     jogo.x = jogo.x + jogo.vx;
     jogo.y = jogo.y + jogo.vy;
-    // Som do motor: um pulso a cada 100 ms, emendado no anterior. O motor
-    // ambiente fica mais agudo com a velocidade; com a seta para cima, a
-    // turbina soa por cima dele.
+    // Som do motor: chiados de 260 ms a cada 150 ms. Cada um entra e sai
+    // devagar, e um se sobrepõe ao outro: o som fica contínuo, sem pulsar.
+    // O motor ambiente é um "uuu" abafado e baixo; com a seta para cima, a
+    // turbina sopra um "shhh" por cima, mais agudo quanto mais rápido.
     seja agora: inteiro = Util.tempo_decorrido();
     se (agora >= jogo.proximo_som_motor) {
         seja rapidez: inteiro = Tipos.real_para_inteiro(velocidade * 10.0);
-        Sons.tocar_tom(55 + rapidez, 120);
+        Sons.tocar_chiado(260, 5 + rapidez / 3, 45);
         se (jogo.motor) {
-            Sons.tocar_tom(180 + rapidez * 3, 120);
+            Sons.tocar_chiado(260, 55 + rapidez / 2, 85);
         }
-        jogo.proximo_som_motor = agora + 100;
+        jogo.proximo_som_motor = agora + 150;
     }
     // Saiu por uma borda, volta pela do lado oposto.
     jogo.x = dar_a_volta(jogo.x, 640.0);

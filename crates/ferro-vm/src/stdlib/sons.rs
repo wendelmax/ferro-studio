@@ -45,6 +45,7 @@ pub fn function(name: &str) -> Option<NativeFn> {
         "obter_volume" => volume,
         "obter_volume_reproducao" => clip_volume,
         "tocar_tom" => tone,
+        "tocar_chiado" => hiss,
         _ => return None,
     })
 }
@@ -215,6 +216,39 @@ fn tone(ctx: &mut NativeContext, args: &[Value]) -> Result<Value, String> {
     Ok(Value::Void)
 }
 
+/// `Sons.tocar_chiado(duracao, brilho, volume)`: ruído filtrado, como vento,
+/// vapor ou um jato. `brilho` (0 a 100) vai do abafado ("uuu") ao agudo
+/// ("shhh"); `volume` (0 a 100) é deste som, junto com o volume geral. Como o
+/// tom, não espera terminar e é ignorado sem saída de áudio.
+fn hiss(ctx: &mut NativeContext, args: &[Value]) -> Result<Value, String> {
+    arity(args, 3, "tocar_chiado")?;
+    let duration = int(&args[0])?;
+    let brightness = int(&args[1])?;
+    let volume = int(&args[2])?;
+    if !(1..=10_000).contains(&duration) {
+        return Err(format!(
+            "A duração precisa estar entre 1 e 10000 ms (recebeu {duration})."
+        ));
+    }
+    if !(0..=100).contains(&brightness) {
+        return Err(format!(
+            "O brilho precisa estar entre 0 e 100 (recebeu {brightness})."
+        ));
+    }
+    if !(0..=100).contains(&volume) {
+        return Err(format!(
+            "O volume precisa estar entre 0 e 100 (recebeu {volume})."
+        ));
+    }
+    let gain = gain(ctx.sounds.volume, volume);
+    let _ = ctx.host.play_noise(
+        Duration::from_millis(duration as u64),
+        brightness as f32 / 100.0,
+        gain,
+    );
+    Ok(Value::Void)
+}
+
 #[cfg(test)]
 mod tests {
     use crate::{BufferIo, Vm};
@@ -232,6 +266,18 @@ mod tests {
         let saida =
             run("funcao inicio() {\n    Sons.tocar_tom(440, 100);\n    escreva(\"seguiu\");\n}\n");
         assert_eq!(saida, Ok("seguiu".to_string()));
+    }
+
+    #[test]
+    fn tocar_chiado_sem_audio_segue_e_confere_os_limites() {
+        let saida = run(
+            "funcao inicio() {\n    Sons.tocar_chiado(200, 80, 50);\n    escreva(\"seguiu\");\n}\n",
+        );
+        assert_eq!(saida, Ok("seguiu".to_string()));
+        let erro = run("funcao inicio() {\n    Sons.tocar_chiado(200, 101, 50);\n}\n").unwrap_err();
+        assert!(erro.contains("brilho"), "{erro}");
+        let erro = run("funcao inicio() {\n    Sons.tocar_chiado(200, 50, -1);\n}\n").unwrap_err();
+        assert!(erro.contains("volume"), "{erro}");
     }
 
     #[test]
