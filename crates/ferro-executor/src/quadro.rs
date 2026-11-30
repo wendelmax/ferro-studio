@@ -112,6 +112,9 @@ pub struct Renderer {
     color: Color,
     gradient: Option<(u8, Color, Color)>,
     font: TextFont,
+    /// Escala da tela (HiDPI): o programa desenha em pixels lógicos e o
+    /// quadro sai na resolução física, nítido.
+    base: Transform,
 }
 
 impl Default for Renderer {
@@ -126,17 +129,33 @@ impl Default for Renderer {
                 size: 12.0,
                 style: 0,
             },
+            base: Transform::identity(),
         }
     }
 }
 
 impl Renderer {
-    /// Um quadro da janela: fundo preto e as operações por cima.
-    pub fn present(&mut self, frame: &[u8], width: i32, height: i32) -> Result<Pixmap, String> {
-        let mut pixmap = new_pixmap(width, height)?;
+    /// Um quadro da janela de `width` x `height` pixels lógicos: fundo preto
+    /// e as operações por cima, desenhadas na escala da tela.
+    pub fn present(
+        &mut self,
+        frame: &[u8],
+        width: i32,
+        height: i32,
+        scale: f32,
+    ) -> Result<Pixmap, String> {
+        let scale = if scale.is_finite() && scale > 0.0 {
+            scale
+        } else {
+            1.0
+        };
+        let physical = |n: i32| (n as f32 * scale).round() as i32;
+        let mut pixmap = new_pixmap(physical(width), physical(height))?;
         pixmap.fill(Color::BLACK);
-        self.draw(&mut pixmap, frame)?;
-        Ok(pixmap)
+        self.base = Transform::from_scale(scale, scale);
+        let result = self.draw(&mut pixmap, frame);
+        self.base = Transform::identity();
+        result.map(|()| pixmap)
     }
 
     /// `renderizar_imagem`: as operações num quadro transparente, em RGBA.
@@ -293,7 +312,7 @@ impl Renderer {
             None
         };
         let opacity = f32::from(frame.u8()?) / 255.0;
-        let transform = frame.rotation()?;
+        let transform = self.base.pre_concat(frame.rotation()?);
         let image = self
             .images
             .get(&id)
@@ -352,7 +371,7 @@ impl Renderer {
                     let (width, height) = (frame.i32()?, frame.i32()?);
                     if let Some(rect) = Rect::from_xywh(0.0, 0.0, width as f32, height as f32) {
                         let paint = self.paint(0.0, 0.0, width as f32, height as f32);
-                        pixmap.fill_rect(rect, &paint, Transform::identity(), None);
+                        pixmap.fill_rect(rect, &paint, self.base, None);
                     }
                 }
                 op::COLOR => {
@@ -375,7 +394,7 @@ impl Renderer {
                     let (x, y, w, h) = (frame.i32()?, frame.i32()?, frame.i32()?, frame.i32()?);
                     let rounded = code == op::RECT && frame.u8()? != 0;
                     let fill = frame.u8()? != 0;
-                    let transform = frame.rotation()?;
+                    let transform = self.base.pre_concat(frame.rotation()?);
                     if w < 0 || h < 0 {
                         continue;
                     }
@@ -394,7 +413,7 @@ impl Renderer {
                 op::LINE => {
                     let (x, y) = (frame.i32()? as f32, frame.i32()? as f32);
                     let (ex, ey) = (frame.i32()? as f32, frame.i32()? as f32);
-                    let transform = frame.rotation()?;
+                    let transform = self.base.pre_concat(frame.rotation()?);
                     let mut builder = PathBuilder::new();
                     builder.move_to(x, y);
                     builder.line_to(ex, ey);
@@ -410,7 +429,7 @@ impl Renderer {
                     let (x, y) = (frame.i32()? as f32, frame.i32()? as f32);
                     if let Some(rect) = Rect::from_xywh(x, y, 1.0, 1.0) {
                         let paint = self.paint(x, y, 1.0, 1.0);
-                        pixmap.fill_rect(rect, &paint, Transform::identity(), None);
+                        pixmap.fill_rect(rect, &paint, self.base, None);
                     }
                 }
                 op::POLYGON => {
@@ -420,7 +439,7 @@ impl Renderer {
                         points.push((frame.i32()? as f32, frame.i32()? as f32));
                     }
                     let fill = frame.u8()? != 0;
-                    let transform = frame.rotation()?;
+                    let transform = self.base.pre_concat(frame.rotation()?);
                     let Some(&(first_x, first_y)) = points.first() else {
                         continue;
                     };
@@ -442,7 +461,7 @@ impl Renderer {
                 op::TEXT => {
                     let (x, y) = (frame.i32()?, frame.i32()?);
                     let text = frame.text()?;
-                    let transform = frame.rotation()?;
+                    let transform = self.base.pre_concat(frame.rotation()?);
                     self.text(pixmap, x, y, &text, transform);
                 }
                 op::IMAGE | op::IMAGE_PART => {
@@ -548,7 +567,7 @@ mod tests {
             .u8(0)
             .u8(1)
             .no_rotation();
-        let pixmap = Renderer::default().present(&frame.0, 64, 48).unwrap();
+        let pixmap = Renderer::default().present(&frame.0, 64, 48, 1.0).unwrap();
         assert_eq!(pixel(&pixmap, 15, 15), [255, 0, 0, 255]);
         assert_eq!(pixel(&pixmap, 5, 5), [0, 0, 0, 255], "fundo preto");
         assert_eq!(pixel(&pixmap, 31, 31), [0, 0, 0, 255]);
@@ -558,9 +577,9 @@ mod tests {
     fn a_cor_continua_valendo_no_quadro_seguinte() {
         let mut renderer = Renderer::default();
         let color = Frame::new().u8(op::COLOR).u32(0xFF00_FF00);
-        renderer.present(&color.0, 8, 8).unwrap();
+        renderer.present(&color.0, 8, 8, 1.0).unwrap();
         let clear = Frame::new().u8(op::CLEAR).i32(8).i32(8);
-        let pixmap = renderer.present(&clear.0, 8, 8).unwrap();
+        let pixmap = renderer.present(&clear.0, 8, 8, 1.0).unwrap();
         assert_eq!(pixel(&pixmap, 4, 4), [0, 255, 0, 255]);
     }
 
@@ -586,11 +605,35 @@ mod tests {
             .i32(1)
             .u8(255)
             .no_rotation();
-        let pixmap = Renderer::default().present(&frame.0, 8, 8).unwrap();
+        let pixmap = Renderer::default().present(&frame.0, 8, 8, 1.0).unwrap();
         assert_eq!(pixel(&pixmap, 1, 1), [255, 0, 0, 255]);
         assert_eq!(pixel(&pixmap, 2, 1), [0, 0, 255, 255]);
         assert_eq!(pixel(&pixmap, 5, 5), [0, 0, 255, 255], "só a parte azul");
         assert_eq!(pixel(&pixmap, 6, 5), [0, 0, 0, 255]);
+    }
+
+    #[test]
+    fn quadro_sai_na_escala_da_tela() {
+        let frame = Frame::new()
+            .u8(op::COLOR)
+            .u32(0xFFFF_0000)
+            .u8(op::RECT)
+            .i32(2)
+            .i32(2)
+            .i32(4)
+            .i32(4)
+            .u8(0)
+            .u8(1)
+            .no_rotation();
+        let pixmap = Renderer::default().present(&frame.0, 10, 8, 2.0).unwrap();
+        assert_eq!((pixmap.width(), pixmap.height()), (20, 16));
+        assert_eq!(
+            pixel(&pixmap, 4, 4),
+            [255, 0, 0, 255],
+            "canto do retângulo dobrado"
+        );
+        assert_eq!(pixel(&pixmap, 11, 11), [255, 0, 0, 255]);
+        assert_eq!(pixel(&pixmap, 12, 12), [0, 0, 0, 255]);
     }
 
     #[test]
@@ -602,7 +645,9 @@ mod tests {
             .i32(0)
             .u8(255)
             .no_rotation();
-        let error = Renderer::default().present(&frame.0, 4, 4).unwrap_err();
+        let error = Renderer::default()
+            .present(&frame.0, 4, 4, 1.0)
+            .unwrap_err();
         assert!(error.contains("imagem indisponível"), "{error}");
     }
 
@@ -629,7 +674,7 @@ mod tests {
             .str("I")
             .no_rotation();
         frame.0.shrink_to_fit();
-        let pixmap = Renderer::default().present(&frame.0, 40, 40).unwrap();
+        let pixmap = Renderer::default().present(&frame.0, 40, 40, 1.0).unwrap();
         let lit = (0..40)
             .flat_map(|y| (0..40).map(move |x| (x, y)))
             .filter(|&(x, y)| pixel(&pixmap, x, y)[0] > 200)
@@ -655,6 +700,6 @@ mod tests {
     #[test]
     fn quadro_cortado_e_erro_sem_panico() {
         let frame = Frame::new().u8(op::RECT).i32(1);
-        assert!(Renderer::default().present(&frame.0, 4, 4).is_err());
+        assert!(Renderer::default().present(&frame.0, 4, 4, 1.0).is_err());
     }
 }
