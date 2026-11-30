@@ -35,6 +35,158 @@ mod tests {
     }
 
     #[test]
+    fn rejects_unsafe_project_paths() {
+        let root = TempDir::new();
+        let manifest = root.0.join("demo.programa");
+        fs::write(
+            &manifest,
+            r#"<Programa Nome="Demo" Formato="1" ProjetoInicial="App">
+                <Projeto Nome="App" Caminho="../App/app.projeto" />
+            </Programa>"#,
+        )
+        .unwrap();
+        assert!(super::load_workspace_programa(&root.0).is_err());
+        #[cfg(unix)]
+        {
+            let outside = TempDir::new();
+            fs::write(
+                outside.0.join("app.projeto"),
+                r#"<Projeto Nome="App" JanelaInicial="Principal" />"#,
+            )
+            .unwrap();
+            std::os::unix::fs::symlink(&outside.0, root.0.join("App")).unwrap();
+            let text = fs::read_to_string(&manifest)
+                .unwrap()
+                .replace("../App", "App");
+            fs::write(&manifest, text).unwrap();
+            assert!(super::load_workspace_programa(&root.0).is_err());
+        }
+    }
+
+    #[test]
+    fn workspace_programa_edits_references_but_keeps_selection_and_closing_in_session() {
+        let parent = TempDir::new();
+        let options = super::ProgramaTemplateOptions {
+            game: true,
+            logic: true,
+            resources: true,
+        };
+        let (root, entry) = super::create_multi_project_in(&parent.0, "Demo", &options).unwrap();
+        assert_eq!(entry, "App/principal.fer");
+        let manifest = root.join("Demo.programa");
+        super::create_desktop_project_in(&root, "Outra", None).unwrap();
+        let with_second_project = fs::read_to_string(&manifest).unwrap().replace(
+            "</Programa>",
+            "<Projeto Nome=\"Outra\" Caminho=\"Outra/outra.projeto\" />\n</Programa>",
+        );
+        fs::write(&manifest, with_second_project).unwrap();
+        let original = fs::read_to_string(&manifest).unwrap();
+        let session = WorkspaceSession::default();
+        let id = session.register(root.clone()).unwrap();
+        let error = session
+            .programa_for_cargo(&id, "Demo.programa")
+            .unwrap_err();
+        assert!(error.contains("Fase 2 do ADR 0022"), "{error}");
+        assert!(session.set_programa_initial(&id, "Regras").is_err());
+        assert_eq!(
+            session.set_programa_initial(&id, "Outra").unwrap().initial,
+            "Outra"
+        );
+        assert_eq!(
+            session
+                .programa_for_run(&id, "Demo.programa")
+                .unwrap()
+                .1
+                .initial,
+            "Outra"
+        );
+        assert_eq!(
+            session
+                .programa_for_cargo(&id, "Demo.programa")
+                .unwrap()
+                .initial,
+            "Outra"
+        );
+        assert!(
+            session
+                .set_programa_closed(&id, "Regras", true)
+                .unwrap()
+                .projects
+                .iter()
+                .find(|p| p.key == "Regras")
+                .unwrap()
+                .closed
+        );
+        assert_eq!(fs::read_to_string(&manifest).unwrap(), original);
+        assert!(root.join("Regras/Regras.fer").is_file());
+        let updated = session
+            .edit_programa_reference(&id, "App", "Regras", false)
+            .unwrap();
+        assert!(
+            !updated
+                .projects
+                .iter()
+                .find(|p| p.key == "App")
+                .unwrap()
+                .references
+                .contains(&"Regras".into())
+        );
+        session
+            .edit_programa_reference(&id, "App", "Regras", true)
+            .unwrap();
+        let project = root.join("App/app.projeto");
+        let before = fs::read_to_string(&project).unwrap();
+        assert!(
+            session
+                .edit_programa_reference(&id, "App", "App", true)
+                .is_err()
+        );
+        assert_eq!(fs::read_to_string(project).unwrap(), before);
+    }
+
+    #[test]
+    fn workspace_programa_diagnostics_identify_the_library_or_the_design() {
+        let parent = TempDir::new();
+        let options = super::ProgramaTemplateOptions {
+            game: false,
+            logic: true,
+            resources: false,
+        };
+        let (root, entry) = super::create_multi_project_in(&parent.0, "Demo", &options).unwrap();
+        let design = fs::read_to_string(root.join(&entry)).unwrap();
+        fs::write(
+            root.join("Regras/Regras.fer"),
+            "funcao calc() -> inteiro { retorne \"abc\"; }\n",
+        )
+        .unwrap();
+        let inspection = super::programa::inspect_programa_file(&root, &entry, &design)
+            .unwrap()
+            .unwrap();
+        assert!(
+            inspection
+                .diagnostics
+                .iter()
+                .any(|item| item.file.as_deref() == Some("Regras/Regras.fer"))
+        );
+        fs::write(
+            root.join("Regras/Regras.fer"),
+            "funcao calc() -> inteiro { retorne 1; }\n",
+        )
+        .unwrap();
+        let edited = r#"<Janela Nome="Principal" Titulo="Demo" Largura="200" Altura="100" AoAbrir="inexistente" />"#;
+        let inspection = super::programa::inspect_programa_file(&root, &entry, edited)
+            .unwrap()
+            .unwrap();
+        assert!(
+            inspection
+                .diagnostics
+                .iter()
+                .any(|item| item.file.as_deref() == Some(entry.as_str())
+                    && item.message.contains("inexistente"))
+        );
+    }
+
+    #[test]
     fn workspace_preference_key_is_stable_and_unique_per_canonical_root() {
         let first = TempDir::new();
         let second = TempDir::new();
@@ -1293,12 +1445,18 @@ use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
+pub(crate) mod programa;
+use programa::{
+    ProgramaSession, ProgramaTemplateOptions, create_multi_project_in, load_workspace_programa,
+};
+
 #[derive(Default)]
 struct WorkspaceState {
     next_id: u64,
     roots: HashMap<String, PathBuf>,
     directories: HashMap<String, cap_std::fs::Dir>,
     ids: HashMap<PathBuf, String>,
+    programas: HashMap<String, ProgramaSession>,
 }
 
 #[derive(Default, Clone)]
@@ -1397,6 +1555,7 @@ impl WorkspaceSession {
             "Esta pasta não está mais aberta. Abra-a novamente para continuar.".to_string()
         })?;
         state.directories.remove(id);
+        state.programas.remove(id);
         if state
             .ids
             .get(&root)
@@ -3047,21 +3206,58 @@ pub async fn workspace_open_project(
     app: AppHandle,
     session: State<'_, WorkspaceSession>,
 ) -> Result<Option<OpenedProject>, String> {
-    let session = session.inner().clone();
+    choose_workspace_manifest(app, session.inner().clone(), false).await
+}
+
+#[tauri::command]
+pub async fn workspace_open_programa(
+    app: AppHandle,
+    session: State<'_, WorkspaceSession>,
+) -> Result<Option<OpenedProject>, String> {
+    choose_workspace_manifest(app, session.inner().clone(), true).await
+}
+
+async fn choose_workspace_manifest(
+    app: AppHandle,
+    session: WorkspaceSession,
+    only_programa: bool,
+) -> Result<Option<OpenedProject>, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let Some(selected) = app
-            .dialog()
-            .file()
-            .set_title("Abrir projeto")
-            .add_filter("Projeto Ferro (.projeto)", &["projeto"])
-            .blocking_pick_file()
-        else {
+        let dialog = app.dialog().file().set_title(if only_programa {
+            "Abrir programa"
+        } else {
+            "Abrir programa/projeto"
+        });
+        let dialog = if only_programa {
+            dialog.add_filter("Programa Ferro (.programa)", &["programa"])
+        } else {
+            dialog.add_filter(
+                "Programa/projeto Ferro (.programa, .projeto)",
+                &["programa", "projeto"],
+            )
+        };
+        let Some(selected) = dialog.blocking_pick_file() else {
             return Ok(None);
         };
         let manifest = selected
             .into_path()
             .map_err(|error| format!("Não foi possível abrir o projeto selecionado: {error}"))?;
-        let (root, manifest_name) = project_root_for_manifest(&manifest)?;
+        let (root, manifest_name) =
+            if only_programa || ferro_formatos::kind_of(&manifest, &[Kind::Programa]).is_some() {
+                programa::manifest_selection(&manifest)?
+            } else {
+                let (root, name) = project_root_for_manifest(&manifest)?;
+                match load_workspace_programa(&root)? {
+                    Some((path, _)) => (
+                        root,
+                        path.file_name()
+                            .and_then(|name| name.to_str())
+                            .ok_or("Nome de programa inválido.")?
+                            .into(),
+                    ),
+                    None => (root, name),
+                }
+            };
         let workspace = open_workspace_root(&app, &session, root)?;
         Ok(Some(OpenedProject {
             workspace,
@@ -3119,7 +3315,11 @@ pub async fn workspace_open_recent(
                     message: "A pasta do projeto não está mais disponível.".into(),
                 });
             }
-            let Some(manifest) = project_manifest(&root)? else {
+            let manifest = match load_workspace_programa(&root)? {
+                Some((path, _)) => Some(path),
+                None => project_manifest(&root)?,
+            };
+            let Some(manifest) = manifest else {
                 let renomeada = fs::read_dir(&root)
                     .map(|entries| {
                         entries.flatten().any(|entry| {
@@ -3266,11 +3466,13 @@ pub async fn workspace_create_desktop_project(
     name: String,
     example: Option<String>,
     kind: Option<String>,
+    programa: Option<ProgramaTemplateOptions>,
 ) -> Result<Option<DesktopProjectCreated>, String> {
     let (program, game) = match kind.as_deref() {
         None | Some("janelas") => (false, false),
         Some("programa") => (true, false),
         Some("jogo") => (false, true),
+        Some("programa-com-projetos") => (false, false),
         Some(other) => return Err(format!("Tipo de projeto desconhecido: `{other}`.")),
     };
     // Um exemplo de jogo é criado pelo próprio exemplo (manifesto de jogo).
@@ -3294,6 +3496,12 @@ pub async fn workspace_create_desktop_project(
         let parent = selected
             .into_path()
             .map_err(|error| format!("Não foi possível usar a pasta selecionada: {error}"))?;
+        if kind.as_deref() == Some("programa-com-projetos") {
+            let (root, open_path) =
+                create_multi_project_in(&parent, &name, &programa.unwrap_or_default())?;
+            let listing = open_workspace_root(&app, &session, root)?;
+            return Ok(Some(DesktopProjectCreated { listing, open_path }));
+        }
         let root = if program {
             create_program_project_in(&parent, &name)?
         } else if game {
@@ -3831,14 +4039,43 @@ fn write_game_project(
 #[tauri::command]
 pub async fn export_game_cargo(
     app: AppHandle,
+    session: State<'_, WorkspaceSession>,
     path: Option<String>,
     source: String,
     package_name: String,
+    workspace_id: Option<String>,
+    programa_path: Option<String>,
 ) -> Result<GameExport, String> {
+    let session = session.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let Some(project) =
-            game_cargo_project(path.as_deref().map(Path::new), &source, &package_name)?
-        else {
+        let project = match (workspace_id, programa_path) {
+            (None, None) => {
+                game_cargo_project(path.as_deref().map(Path::new), &source, &package_name)?
+            }
+            (Some(id), Some(path)) => {
+                let (_, programa) = session.programa_for_run(&id, &path)?;
+                let summary = |errors: Vec<ferro_service::DiagnosticInfo>| {
+                    errors
+                        .into_iter()
+                        .map(|error| {
+                            error.file.map_or_else(
+                                || error.message.clone(),
+                                |file| format!("{file}:{}: {}", error.start.line, error.message),
+                            )
+                        })
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                };
+                ferro_service::programa_run::prepare_loaded_programa(programa, None)
+                    .map_err(summary)?
+                    .map(|prepared| ferro_service::programa_run::export_prepared_game(&prepared))
+                    .transpose()
+                    .map_err(summary)?
+                    .flatten()
+            }
+            _ => return Err("Informe a raiz aberta e o manifesto do programa.".into()),
+        };
+        let Some(project) = project else {
             return Ok(GameExport::NaoJogo);
         };
         let Some(selected) = app

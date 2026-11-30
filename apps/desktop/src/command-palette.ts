@@ -93,7 +93,10 @@ export interface PaletteContext {
   /** A aba ativa é uma tela: executa e exporta, mas não depura. */
   screen?: boolean;
   /** Tipo da única raiz de trabalho aberta, se houver. */
-  workspaceKind?: "folder" | "project" | null;
+  workspaceKind?: "folder" | "project" | "programa" | null;
+  programa?: boolean;
+  programaVm?: boolean;
+  canCloseNestedProject?: boolean;
 }
 
 export type PaletteLanguage = Exclude<SourceLanguage, null>;
@@ -106,7 +109,10 @@ export interface PaletteContextDependencies {
   paused: boolean;
   ferroRunPending: boolean;
   screen?: boolean;
-  workspaceKind?: "folder" | "project" | null;
+  workspaceKind?: PaletteContext["workspaceKind"];
+  programa?: boolean;
+  programaVm?: boolean;
+  canCloseNestedProject?: boolean;
   canRunAsRust: (language: PaletteLanguage, rustcAvailable: boolean | null) => boolean;
 }
 
@@ -123,6 +129,9 @@ export function createPaletteContext(dependencies: PaletteContextDependencies): 
     ferroRunPending: dependencies.ferroRunPending,
     screen: dependencies.screen === true,
     workspaceKind: dependencies.workspaceKind ?? null,
+    ...(dependencies.programa ? { programa: true } : {}),
+    ...(dependencies.programaVm ? { programaVm: true } : {}),
+    ...(dependencies.canCloseNestedProject ? { canCloseNestedProject: true } : {}),
   };
 }
 
@@ -130,11 +139,18 @@ export function isPaletteCommandAvailable(command: string, context: PaletteConte
   if (command === "Paleta de comandos") return false;
   if (command === "Sobre (fora do editor); ir à declaração (no editor)") return false;
   if (command === "Fechar pasta") return context.workspaceKind === "folder";
-  if (command === "Fechar projeto") return context.workspaceKind === "project";
-  if (command === "Fechar workspace" || command === "Fechar solução") return context.workspaceKind !== null && context.workspaceKind !== undefined;
+  if (command === "Fechar projeto") return context.workspaceKind === "project" || context.canCloseNestedProject === true;
+  if (command === "Fechar programa") return context.workspaceKind === "programa";
+  if (command === "Fechar workspace") return context.workspaceKind != null;
   const hasTab = context.language !== null;
   if (TAB_COMMANDS.has(command) && !hasTab) return false;
   const idle = !context.runActive && !context.ferroRunPending;
+  if (context.programa) {
+    if (command === "Executar" || command === "Exportar para Rust (Cargo)") return idle;
+    if (command === "Executar como Rust") return idle && context.canRunAsRust;
+    if (command === "Gerar executável" || command === "Lançar release" || command === "Criar instalador") return idle && context.programaVm === true;
+    if (!context.programaVm && DEBUG_COMMANDS.has(command)) return command === "Interromper" && context.runActive;
+  }
   if (context.screen) {
     if (command === "Executar" || command === "Exportar para Rust (Cargo)") return idle;
     // Uma tela vira o app do projeto: Gerar executável e Lançar release valem.

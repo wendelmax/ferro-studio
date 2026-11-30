@@ -1,4 +1,4 @@
-import type { DiagnosticInfo, FerroRustCompileDiagnostic, FerroRustRunResult } from "../api";
+import type { DiagnosticInfo, FerroRustCompileDiagnostic, FerroRustRunResult, ProgramaVmContext } from "../api";
 import type { Tab } from "../state/tab";
 import type { PendingRunEvent } from "../run-event-router";
 
@@ -18,7 +18,8 @@ export interface FerroRustExecutionDependencies {
   clearConsole: () => void;
   hideInput: () => void;
   runListeners: () => Promise<unknown>;
-  startVm: (source: string, lines: number[], pauseOnStart: boolean, path: string | null) => Promise<number>;
+  startVm: (source: string, lines: number[], pauseOnStart: boolean, path: string | null, programa?: ProgramaVmContext) => Promise<number>;
+  editorProgramaVm?: (tab: Tab) => ProgramaVmContext | undefined;
   registerRun: () => Promise<number>;
   runGeneratedRust: (id: number, source: string, workspaceId?: string, relativeSource?: string) => Promise<FerroRustRunResult>;
   setStatus: (message: string, kind?: "error" | "ok") => void;
@@ -56,7 +57,11 @@ export function createFerroRustExecutionController(dependencies: FerroRustExecut
       dependencies.setRunning(true);
       try {
         await dependencies.runListeners();
-        const id = await dependencies.startVm(source, breakpointLines, pauseOnStart, tab.path ?? tab.examplePath ?? null);
+        const path = tab.path ?? tab.examplePath ?? null;
+        const programa = dependencies.editorProgramaVm?.(tab);
+        const id = programa
+          ? await dependencies.startVm(source, breakpointLines, pauseOnStart, path, programa)
+          : await dependencies.startVm(source, breakpointLines, pauseOnStart, path);
         dependencies.setRunId(id);
         dependencies.setRunning(true);
         dependencies.setStatus(pauseOnStart ? "Depurando Ferro na VM." : "Executando Ferro na VM…");

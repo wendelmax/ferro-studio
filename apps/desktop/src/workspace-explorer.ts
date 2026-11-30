@@ -1,5 +1,43 @@
 import { classifyFile, describeExtensions, fileExtension, isMarkupKind, stripFileExtension } from "./file-formats.ts";
 
+export interface ProgramaInfoProject {
+  key: string;
+  displayName: string;
+  kind: "desktop" | "game" | "library";
+  purpose: "logic" | "resources" | "game" | null;
+  references: string[];
+  isInitial: boolean;
+  closed: boolean;
+  folder: string;
+  manifestPath: string;
+  startPath: string | null;
+}
+
+export interface ProgramaInfo {
+  name: string;
+  manifestPath: string;
+  initial: string;
+  projects: ProgramaInfoProject[];
+}
+
+export function programaProjectForPath(programa: ProgramaInfo | null, path: string) {
+  if (!programa || path === programa.manifestPath) return undefined;
+  return programa.projects.find((project) => project.manifestPath === path)
+    ?? programa.projects.filter((project) => !project.folder || path.startsWith(`${project.folder}/`))
+      .sort((a, b) => b.folder.length - a.folder.length)[0];
+}
+
+export function workspaceCloseScope(programa: boolean, projectKey?: string, project = false) {
+  if (projectKey !== undefined || (!programa && project)) return "Fechar projeto";
+  return programa ? "Fechar programa" : "Fechar pasta";
+}
+
+export function workspaceTabsToClose<T extends { workspaceId?: string; projectKey?: string }>(
+  tabs: readonly T[], workspaceId: string, projectKey?: string,
+): T[] {
+  return tabs.filter((tab) => tab.workspaceId === workspaceId && (projectKey === undefined || tab.projectKey === projectKey));
+}
+
 export type WorkspaceEntry =
   | { kind: "folder"; name: string; path: string; entries: WorkspaceEntry[] }
   | { kind: "file"; name: string; path: string };
@@ -74,11 +112,21 @@ function screenFolder(folder: Extract<WorkspaceEntry, { kind: "folder" }>): Scre
  */
 export type ExplorerEntry =
   | { kind: "folder"; name: string; path: string; entries: ExplorerEntry[]; project?: WorkspaceFileEntry }
+  | { kind: "programa"; name: string; path: string; entries: ExplorerEntry[]; manifest: WorkspaceFileEntry }
+  | { kind: "project"; name: string; path: string; entries: ExplorerEntry[]; project: WorkspaceFileEntry; info: ProgramaInfoProject }
+  | { kind: "references"; name: string; path: string; entries: ExplorerEntry[]; projectKey: string }
+  | { kind: "reference"; name: string; path: string; projectKey: string }
   | WorkspaceFileEntry
   | ScreenEntry;
 
 /** Caminho do nó do projeto quando a pasta aberta é o próprio projeto. */
 export const PROJECT_ROOT_PATH = "#projeto";
+export const PROGRAMA_ROOT_PATH = "#programa";
+export const programaProjectPath = (key: string) => `${PROGRAMA_ROOT_PATH}/${key}`;
+
+export function isExplorerBranch(entry: ExplorerEntry): entry is Extract<ExplorerEntry, { entries: unknown }> {
+  return "entries" in entry;
+}
 
 function isManifest(entry: WorkspaceEntry): entry is WorkspaceFileEntry {
   return entry.kind === "file" && classifyFile(entry.name)?.kind === "manifest";
@@ -94,7 +142,45 @@ function manifestOf(entries: readonly WorkspaceEntry[]): WorkspaceFileEntry | un
  * projeto. Quando a pasta aberta é um projeto, tudo fica dentro de um nó com
  * o nome dela ({@link PROJECT_ROOT_PATH}).
  */
-export function explorerTree(name: string, entries: readonly WorkspaceEntry[]): ExplorerEntry[] {
+export function explorerTree(name: string, entries: readonly WorkspaceEntry[], programa?: ProgramaInfo | null): ExplorerEntry[] {
+  if (programa) {
+    const file = (path: string): WorkspaceFileEntry => ({ kind: "file", path, name: path.split("/").pop()! });
+    const folders = new Map<string, readonly WorkspaceEntry[]>([["", entries]]);
+    const index = (children: readonly WorkspaceEntry[]) => {
+      for (const child of children) {
+        if (child.kind !== "folder") continue;
+        folders.set(child.path, child.entries);
+        index(child.entries);
+      }
+    };
+    index(entries);
+    const projectFolders = new Set(programa.projects.map((project) => project.folder));
+    const manifests = new Set([programa.manifestPath, ...programa.projects.map((project) => project.manifestPath)]);
+    const withoutProjects = (children: readonly WorkspaceEntry[]): WorkspaceEntry[] => children.flatMap((child): WorkspaceEntry[] => {
+      if (child.kind === "file") return manifests.has(child.path) ? [] : [child];
+      if (projectFolders.has(child.path)) return [];
+      const entries = withoutProjects(child.entries);
+      return entries.length || !child.entries.length ? [{ ...child, entries }] : [];
+    });
+    return [{
+      kind: "programa", name: programa.name, path: PROGRAMA_ROOT_PATH, manifest: file(programa.manifestPath),
+      entries: [
+        ...programa.projects.filter((project) => !project.closed).map((info): ExplorerEntry => {
+          const path = programaProjectPath(info.key);
+          const references = `${path}/referencias`;
+          return {
+            kind: "project", name: info.key, path, info, project: file(info.manifestPath),
+            entries: [
+              { kind: "references", name: "Referências", path: references, projectKey: info.key, entries:
+                info.references.map((key) => ({ kind: "reference", name: key, path: `${references}/${key}`, projectKey: info.key })) },
+              ...groupScreens(withoutProjects(folders.get(info.folder) ?? [])),
+            ],
+          };
+        }),
+        ...(!projectFolders.has("") ? groupScreens(withoutProjects(entries)) : []),
+      ],
+    }];
+  }
   const grouped = groupScreens(entries);
   const manifest = manifestOf(entries);
   if (!manifest) return grouped;
@@ -159,8 +245,8 @@ export function groupScreens(entries: readonly WorkspaceEntry[]): ExplorerEntry[
 export function screensContaining(entries: readonly ExplorerEntry[], path: string): string[] {
   const found: string[] = [];
   for (const entry of entries) {
-    if (entry.kind === "folder") found.push(...screensContaining(entry.entries, path));
-    else if (entry.kind === "screen" && entry.entries.some((file) => file.path === path)) found.push(entry.path);
+    if (entry.kind === "screen" && entry.entries.some((file) => file.path === path)) found.push(entry.path);
+    else if (isExplorerBranch(entry)) found.push(...screensContaining(entry.entries, path));
   }
   return found;
 }
@@ -173,7 +259,7 @@ export function flattenWorkspaceEntries(
   const visit = (children: ExplorerEntry[], depth: number) => {
     children.forEach((entry, index) => {
       rows.push({ entry, depth, position: index + 1, setSize: children.length });
-      if (entry.kind !== "file" && expanded.has(entry.path)) visit(entry.entries, depth + 1);
+      if (isExplorerBranch(entry) && expanded.has(entry.path)) visit(entry.entries, depth + 1);
     });
   };
   visit(entries, 0);

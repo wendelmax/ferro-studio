@@ -12,7 +12,7 @@ use ferro_tela::project::ProjectKind;
 use ferro_vm::Host;
 
 use crate::programa::{AnalyzedPrograma, Programa, analyze_programa_sources, load_programa};
-use crate::run::{RunHandle, RunObserver, RunOptions, Sources, start_programa_with_host};
+use crate::run::{RunHandle, RunObserver, RunOptions, Sources};
 use crate::{DiagnosticInfo, LineIndex, describe_with};
 
 /// Quantas pastas acima do arquivo procurar o `.programa`.
@@ -84,10 +84,18 @@ pub fn prepare_programa(
     root: &Path,
     edited: Option<(&Path, &str)>,
 ) -> Result<Option<PreparedPrograma>, Vec<DiagnosticInfo>> {
-    let mut programa = match load_programa(root) {
+    let programa = match load_programa(root) {
         Ok(programa) => programa,
         Err(_) => return Err(crate::programa::diagnose_programa(root)),
     };
+    prepare_loaded_programa(programa, edited)
+}
+
+/// Prepara o grafo já validado, inclusive com a escolha de partida da sessão.
+pub fn prepare_loaded_programa(
+    mut programa: Programa,
+    edited: Option<(&Path, &str)>,
+) -> Result<Option<PreparedPrograma>, Vec<DiagnosticInfo>> {
     let mut edited_id = None;
     if let Some((path, text)) = edited {
         let wanted = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
@@ -158,13 +166,21 @@ pub fn start_prepared_programa(
         Some(id) => breakpoints.iter().map(|&line| (id, line)).collect(),
         None => Vec::new(),
     };
-    start_programa_with_host(
+    let arquivos = prepared
+        .programa
+        .initial_project()
+        .manifest
+        .permissions
+        .iter()
+        .any(|p| p == "Arquivos");
+    crate::run::start_confined_programa_with_host(
         &prepared.analyzed.sources,
         &prepared.analyzed.program,
         &points,
         options,
         observer,
         make_host,
+        arquivos,
     )
 }
 
@@ -177,6 +193,12 @@ pub fn export_programa_game(
     let Some(prepared) = prepare_programa(root, None)? else {
         return Ok(None);
     };
+    export_prepared_game(&prepared)
+}
+
+pub fn export_prepared_game(
+    prepared: &PreparedPrograma,
+) -> Result<Option<ferro_rust::ExportedCargoProject>, Vec<DiagnosticInfo>> {
     let Some((title, width, height)) = prepared.game_window() else {
         return Ok(None);
     };

@@ -107,6 +107,7 @@ export function createFileIO(dependencies: FileIODependencies) {
     tab.path = path;
     if (!workspaceFile) {
       tab.workspaceId = undefined;
+      tab.projectKey = undefined;
       tab.workspacePath = undefined;
       tab.workspaceExercisePath = undefined;
     }

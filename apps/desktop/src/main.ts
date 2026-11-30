@@ -19,7 +19,8 @@ import { openSearchPanel } from "@codemirror/search";
 import { rust } from "@codemirror/lang-rust";
 import { open as openDialog, save as saveDialog, ask } from "@tauri-apps/plugin-dialog";
 
-import { renderDiagnostics } from "./diagnostics";
+import { jumpToDiagnostic, renderDiagnostics } from "./diagnostics";
+import { GAME_CARGO_RUN_HINT } from "./workspace/explorer";
 import { mountExamples } from "./examples";
 import { mountHomeNewFileMenu } from "./home-new-file-menu";
 import { readExercise, type ExerciseDocument } from "./exercises";
@@ -156,8 +157,8 @@ const {
     syncBreakpoints: (state) => syncBreakpoints(state),
     bugIcon: () => icon("bug"),
     activeTab,
-    inspectFerroRust: (source, tab) => inspectSource(screenFiles, api, source, tab),
-    inspectMarkup: (source, _path, tab) => inspectMarkupFile(screenFiles, api, source, tab),
+    inspectFerroRust: async (source, tab) => await workspaceExplorer.inspectPrograma(tab, source) ?? inspectSource(screenFiles, api, source, tab),
+    inspectMarkup: async (source, _path, tab) => await workspaceExplorer.inspectPrograma(tab, source) ?? inspectMarkupFile(screenFiles, api, source, tab),
     renderMessages,
     showOutline: (symbols) => outline.show(symbols),
     updateLibraryButtons,
@@ -365,11 +366,21 @@ const languageControlsView = createLanguageControlsView({
     paused: runState.paused,
     busy: isExecutionBusy(runState),
   }),
-  isScreen: (tab) => isScreenFile(screenFiles, tab),
+  isScreen: (tab) => isScreenFile(screenFiles, tab) || (workspaceExplorer.handlesPrograma(tab) && !editorProgramaVm(tab)),
 });
 
 function syncLanguageControls(tab: Tab) {
   languageControlsView.sync(tab);
+  if (workspaceExplorer.handlesPrograma(tab)) {
+    const gameSource = Boolean(editorProgramaVm(tab));
+    $<HTMLButtonElement>("btn-run").title = "Executar programa Ferro (Shift+F6)";
+    if (!gameSource) {
+      $<HTMLButtonElement>("btn-export").title = workspaceExplorer.currentPrograma()?.initial.kind === "game"
+        ? "Exportar jogo para Rust (Macroquad)" : "Exportar programa como workspace Cargo";
+      $<HTMLButtonElement>("btn-export-menu").disabled = true;
+    }
+  }
+  workspaceExplorer.renderProgramaControls();
 }
 
 // ---------------------------------------------------------------------------
@@ -408,6 +419,14 @@ const workspaceFilesShell = createWorkspaceFilesShell({
       tab.saved = text;
       if (activeTab() === tab) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
       else tab.state = EditorState.create({ doc: text, extensions: extensions(tab.language) });
+    },
+    runPrograma: (asRust) => runWorkspacePrograma(asRust),
+    exportPrograma: () => exportWorkspacePrograma(),
+    programaRunAvailability: () => ({ busy: isExecutionBusy(runState), cargo: toolchainState.cargoAvailable() === true }),
+    programaChanged: () => {
+      const tab = activeTab();
+      if (tab) syncLanguageControls(tab);
+      forceLinting(view);
     },
     openWorkspaceSource: (source, path, workspaceFile) =>
       newTab(source, path, undefined, undefined, undefined, undefined, workspaceFile),
@@ -571,6 +590,117 @@ const screenExecution = createScreenExecution({
   appendConsole,
   showConsole: () => showPanel("console"),
 });
+function editorProgramaVm(tab: Tab, debug = true): api.ProgramaVmContext | undefined {
+  const current = workspaceExplorer.currentPrograma();
+  if (!current || current.workspaceId !== tab.workspaceId || current.initial.kind !== "game"
+    || !tab.workspacePath || tab.language !== "ferro-rust"
+    || !current.programa.projects.some((project) => project.key === tab.projectKey && (debug || project.kind !== "library"))) return;
+  return { workspaceId: current.workspaceId, manifestPath: current.programa.manifestPath, relativeSource: tab.workspacePath };
+}
+
+const programaExecution = {
+  handles: workspaceExplorer.handlesPrograma,
+  editorVm: editorProgramaVm,
+  async run(tab: Tab, asRust: boolean, debug: boolean) {
+    const current = workspaceExplorer.currentPrograma();
+    if (!current || current.workspaceId !== tab.workspaceId) {
+      setStatus("Reabra o programa no Explorador para executá-lo.", "error");
+      return;
+    }
+    if (debug) {
+      setStatus("A execução multi-projeto ainda não usa o depurador da IDE.", "error");
+      return;
+    }
+    if (current.programa.projects.some((project) => project.key === tab.projectKey && project.kind === "library")) {
+      if (await ask("Bibliotecas não são pontos de entrada. Abrir o projeto de partida?", {
+        title: "Executar programa", okLabel: "Abrir projeto de partida", cancelLabel: "Cancelar",
+      })) await workspaceExplorer.showInitial();
+      return;
+    }
+    await runWorkspacePrograma(asRust);
+  },
+};
+
+async function saveProgramaTabs(workspaceId: string) {
+  const modified = () => tabCollection.tabs().filter((tab) => tab.workspaceId === workspaceId && isDirty(tab));
+  const dirty = modified();
+  if (dirty.length && !await ask("Salve as alterações do programa antes de continuar. Deseja salvar agora?", {
+    title: "Salvar programa", okLabel: "Salvar", cancelLabel: "Cancelar",
+  })) return false;
+  for (const tab of dirty) {
+    if (!(await (autoSave?.flush(tab.id) ?? Promise.resolve(true)))) return false;
+    if (isDirty(tab) && !await fileIO.saveTab(tab.id)) return false;
+  }
+  return !modified().length && workspaceExplorer.currentPrograma()?.workspaceId === workspaceId;
+}
+
+async function runWorkspacePrograma(asRust: boolean) {
+  const current = workspaceExplorer.currentPrograma();
+  if (!current || isExecutionBusy(runState)) return;
+  const { workspaceId, programa, initial } = current;
+  if (asRust && (initial.kind === "game" || toolchainState.cargoAvailable() !== true)) {
+    setStatus(initial.kind === "game" ? GAME_CARGO_RUN_HINT : "Instale Cargo para executar como Rust.", "error");
+    return;
+  }
+  runState.ferroRunPending = true;
+  const sync = () => {
+    const tab = activeTab();
+    if (tab) syncLanguageControls(tab);
+    else workspaceExplorer.renderProgramaControls();
+    $<HTMLButtonElement>("btn-stop").disabled = runState.runId === null;
+  };
+  sync();
+  try {
+    if (!await saveProgramaTabs(workspaceId)) return;
+    if (asRust && !await ask(
+      "Cargo compila o workspace gerado e pode acessar a rede e executar scripts de build, macros e dependências na sua conta. Não há sandbox. Continue apenas se confiar no programa.",
+      { title: "Executar workspace Cargo sem sandbox", kind: "warning", okLabel: "Executar como Rust", cancelLabel: "Cancelar" },
+    )) return;
+    if (workspaceExplorer.currentPrograma()?.workspaceId !== workspaceId) return;
+    showPanel("console");
+    clearConsole();
+    if (asRust) {
+      const id = await api.registerRustSourceRun();
+      runState.runId = id;
+      runState.runTabId = activeTab()?.id ?? null;
+      sync();
+      setStatus(`Compilando workspace Cargo: ${initial.key}…`);
+      const result = await api.runProgramaCargo(id, workspaceId, programa.manifestPath, true);
+      appendProcessOutput(result);
+      const success = result.status === "executed" && result.exitCode === 0;
+      setStatus(success ? "Workspace Cargo executado." : result.status === "cancelled" ? "Execução interrompida." : "Não foi possível executar o workspace Cargo. Consulte o console.", success || result.status === "cancelled" ? "ok" : "error");
+    } else {
+      await api.startProgramaRun(workspaceId, programa.manifestPath);
+      setStatus(`Programa executado: ${initial.key}`, "ok");
+    }
+  } catch (error) {
+    appendConsole(String(error), "error");
+    setStatus(String(error), "error");
+  } finally {
+    runState.runId = null;
+    runState.runTabId = null;
+    runState.ferroRunPending = false;
+    sync();
+  }
+}
+
+async function exportWorkspacePrograma(nativeGame = false) {
+  const current = workspaceExplorer.currentPrograma();
+  if (!current || isExecutionBusy(runState)) return;
+  try {
+    if (!await saveProgramaTabs(current.workspaceId)) return;
+    if (nativeGame && current.initial.kind === "game") {
+      const game = await api.exportGameCargo(null, "", current.programa.name, current.workspaceId, current.programa.manifestPath);
+      if (game.kind === "exportado") {
+        setStatus(`Jogo "${game.packageName}" exportado para Rust (Macroquad) em ${game.projectDir}.`, "ok");
+      }
+    } else if (await api.exportProgramaCargo(current.workspaceId, current.programa.manifestPath)) {
+      setStatus("Workspace Cargo exportado.", "ok");
+    }
+  } catch (error) {
+    setStatus(String(error), "error");
+  }
+}
 const runShell = createRunShell({
   activeTab,
   tabs: tabCollection.tabs,
@@ -605,13 +735,17 @@ const runShell = createRunShell({
   renderExerciseTests,
   renderDebugGuidance: renderDebugEmptyGuidance,
   screenExecution,
+  programaExecution,
 });
 renderDebugEmptyGuidance(false);
 void api.listenScreenOutput((output) => appendConsole(output.text, output.error ? "error" : undefined));
 const exportActive = createExportAction({
   activeTab,
   currentSource: () => view.state.doc.toString(),
-  screen: screenExecution,
+  screen: {
+    handles: (tab) => programaExecution.handles(tab) || screenExecution.handles(tab),
+    exportCargo: (tab) => programaExecution.handles(tab) ? exportWorkspacePrograma(true) : screenExecution.exportCargo(tab),
+  },
   exportFerroRust: api.exportFerroRust,
   exportCargoProject: api.exportCargoProject,
   exportGame: api.exportGameCargo,
@@ -624,7 +758,7 @@ const buildActions = createBuildActions({
   // Num projeto, uma tela vira o app do projeto inteiro; solta, só exporta para Rust.
   kind: (tab) => (!tab
     ? "none"
-    : screenExecution.handles(tab)
+    : programaExecution.handles(tab) && !editorProgramaVm(tab) ? "none" : screenExecution.handles(tab)
       ? (tab.workspaceId ? "program" : "screen")
       : tab.language === "ferro-rust" ? "program" : "none"),
   unsavedInProject: (tab) => Boolean(tab.workspaceId)
@@ -653,7 +787,8 @@ const buildActions = createBuildActions({
 // projeto com telas); numa tela solta, abre o menu com a exportação para Rust.
 $("btn-export").onclick = (event) => {
   const tab = activeTab();
-  if (tab && screenExecution.handles(tab) && !tab.workspaceId) buildActions.showMenu(event.currentTarget as HTMLElement);
+  if (tab && programaExecution.handles(tab) && !editorProgramaVm(tab)) void exportWorkspacePrograma(true);
+  else if (tab && screenExecution.handles(tab) && !tab.workspaceId) buildActions.showMenu(event.currentTarget as HTMLElement);
   else void buildActions.build();
 };
 $("btn-export-menu").onclick = (event) => buildActions.showMenu(event.currentTarget as HTMLElement);
@@ -727,7 +862,12 @@ function renderMessages() {
   renderDiagnostics(
     [...(tab?.diagnostics ?? []), ...(tab?.runtimeCompileDiagnostics ?? [])],
     view.state.doc.lines,
-    goTo,
+    (file, offset) => {
+      void jumpToDiagnostic(file, offset, async (path) => {
+        if (path === tab?.path || path === tab?.workspacePath) return activeTab() === tab;
+        return workspaceExplorer.openFile(tab?.workspaceId, path);
+      }, goTo).catch((error) => setStatus(String(error), "error"));
+    },
     contextualGuidance.level(),
   );
   renderStatusBar();
@@ -1117,8 +1257,9 @@ function cycleTab(step: number) {
 }
 
 function paletteContext() {
+  const tab = activeTab();
   return createPaletteContext({
-    activeTab: activeTab(),
+    activeTab: tab,
     workspaceKind: workspaceExplorer.kind(),
     cargoAvailable: toolchainState.cargoAvailable(),
     rustcAvailable: toolchainState.rustcAvailable(),
@@ -1126,7 +1267,15 @@ function paletteContext() {
     paused: runState.paused !== null,
     ferroRunPending: runState.ferroRunPending,
     screen: isScreenFile(screenFiles, activeTab()),
-    canRunAsRust,
+    programa: !!tab && workspaceExplorer.handlesPrograma(tab),
+    programaVm: !!tab && Boolean(editorProgramaVm(tab)),
+    canCloseNestedProject: Boolean(workspaceExplorer.activeProjectKey()),
+    canRunAsRust: (language, available) => {
+      const tab = activeTab();
+      if (!tab || !workspaceExplorer.handlesPrograma(tab)) return canRunAsRust(language, available);
+      const current = workspaceExplorer.currentPrograma();
+      return current?.workspaceId === tab.workspaceId && current?.initial.kind === "desktop" && toolchainState.cargoAvailable() === true;
+    },
   });
 }
 
@@ -1191,16 +1340,19 @@ mountIdeCommandShell({
     resetLayout,
     openOwnershipLab: openOwnershipLabView,
     exportActive: () => exportActive(),
-    buildExecutable: () => buildActions.build(),
+    buildExecutable: () => {
+      const tab = activeTab();
+      return tab && programaExecution.handles(tab) && !editorProgramaVm(tab)
+        ? exportWorkspacePrograma(true) : buildActions.build();
+    },
     releaseProgram: () => buildActions.openRelease(),
     createInstallers: () => buildActions.openInstallers(),
     toggleRustPreview: () => $<HTMLButtonElement>("btn-rust").click(),
     toggleUiPreview: () => $<HTMLButtonElement>("btn-ui-preview").click(),
     openFolder: () => $<HTMLButtonElement>("home-open-folder").click(),
     closeFolder: () => workspaceExplorer.close(),
-    closeProject: () => workspaceExplorer.close(),
+    closeProject: () => workspaceExplorer.close(workspaceExplorer.activeProjectKey()),
     closeWorkspace: () => workspaceExplorer.close(),
-    closeSolution: () => workspaceExplorer.close(),
     openProject: () => $<HTMLButtonElement>("home-open-project").click(),
     newProject: () => $<HTMLButtonElement>("home-new-project").click(),
     newScreen: () => workspaceExplorer.newScreen(),
@@ -1333,6 +1485,7 @@ mountToolchainStatusShell({
   restoreLearningMode: () => {
     learningView.refresh();
     renderStatusBar();
+    workspaceExplorer.renderProgramaControls();
   },
   activeTab,
   syncLanguageControls,

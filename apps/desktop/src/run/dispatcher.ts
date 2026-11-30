@@ -16,6 +16,11 @@ export interface RunDispatcherDependencies {
   debugContinue: () => Promise<void>;
   debugStepOver: () => Promise<void>;
   stop: () => Promise<void>;
+  programaExecution?: {
+    handles: (tab: Tab) => boolean;
+    editorVm?: (tab: Tab, debug?: boolean) => import("../api").ProgramaVmContext | undefined;
+    run: (tab: Tab, asRust: boolean, debug: boolean) => Promise<void>;
+  };
   /** Telas desktop (ADR 0018): o `.design` ou o code-behind dele rodam numa janela própria. */
   screenExecution?: { handles: (tab: Tab) => boolean; run: (tab: Tab) => Promise<void> };
 }
@@ -26,6 +31,15 @@ export function createRunDispatcher(dependencies: RunDispatcherDependencies) {
     if (dependencies.isBusy()) return;
     const tab = dependencies.activeTab();
     if (!tab) return;
+    if (dependencies.programaExecution?.handles(tab)) {
+      if (!asRust && dependencies.programaExecution.editorVm?.(tab, pauseOnStart)) {
+        await dependencies.ferroRustExecution.run(tab, dependencies.currentDocument(),
+          dependencies.breakpointLines(dependencies.editorState()), pauseOnStart, false);
+        return;
+      }
+      await dependencies.programaExecution.run(tab, asRust, pauseOnStart);
+      return;
+    }
     // Uma tela roda numa janela própria, a partir do .design ou do código dela.
     if (dependencies.screenExecution?.handles(tab)) {
       await dependencies.screenExecution.run(tab);
