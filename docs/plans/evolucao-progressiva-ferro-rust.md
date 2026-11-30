@@ -8,8 +8,7 @@
 > estado descritivo não é mais o inventário vigente. A implementação avançou
 > para runtime `.fer`, modos por workspace, Rust standalone/Cargo, source maps,
 > exercícios validados e debugger FERRO. Consulte
-> [`docs/research/REPOSITORY_DISCOVERY_CURRENT.md`](../research/REPOSITORY_DISCOVERY_CURRENT.md),
-> [`docs/PARIDADE.md`](../PARIDADE.md) e
+> [`docs/research/REPOSITORY_DISCOVERY_CURRENT.md`](../research/REPOSITORY_DISCOVERY_CURRENT.md) e
 > [`docs/plans/repriorizacao-produto-progressivo-2026-11-22.md`](repriorizacao-produto-progressivo-2026-11-22.md)
 > antes de escolher uma etapa. A sequência antiga abaixo é histórica e foi
 > substituída pelo plano de repriorização.

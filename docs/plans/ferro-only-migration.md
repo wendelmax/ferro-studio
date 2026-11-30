@@ -39,10 +39,6 @@ design e serão conciliadas/removidas conforme a solicitação existente.
 | IDE | Muitos fluxos FERRO e Rust já existem | FERRO como idioma padrão em novo arquivo, detecção estrita, formatador, completions, snippets, explorer, importação/exportação e mensagens sem fallback para `.por` |
 | CLI e distribuição | CLI clássico; Tauri reconhece `.por`/`.pex`/`.fer`/`.rs` | CLI FERRO/Rust, associação e filtros só FERRO/Rust, instaladores e documentação atualizados |
 
-Inventário de recursos originais: [`PARIDADE.md`](../PARIDADE.md). A matriz é
-histórica e não é prova de paridade FERRO; cada linha precisa ganhar status
-próprio na próxima revisão da documentação.
-
 ## Ordem e gates
 
 ### Fase 0 — Inventário verificável
@@ -137,7 +133,7 @@ progresso nasce de abrir conteúdo, executar sem aprovação ou conteúdo editor
   exercícios `.pex`, assets/corpus clássicos (`tests/corpus/`) e associações `.por`/`.pex`.
 - ✅ Spans e diagnósticos extraídos para `ferro-hir` sem dependências externas,
   mantendo `ferro-vm --no-default-features` e `ferro-wasm` (`wasm32-unknown-unknown`).
-- ✅ Documentação (`README.md`, `docs/ARQUITETURA.md`, `docs/PARIDADE.md`,
+- ✅ Documentação (`README.md`, `docs/ARQUITETURA.md`,
   `docs/UX.md`) atualizada informando que `.por`/`.pex` não são abertos e
   orientando usuários legados ao Ferro Studio original.
 

@@ -13,6 +13,5 @@ abaixo foram concluídos e permanecem arquivados como registro técnico:
 | [`hir-compartilhada-ferro.md`](hir-compartilhada-ferro.md) | HIR tipada compartilhada (`ferro-hir`) | ✅ Concluído |
 | [`go-to-declaration.md`](go-to-declaration.md) | Ir à declaração (`F12`) com resolução por escopo | ✅ Concluído |
 | [`ownership-visual-lab.md`](ownership-visual-lab.md) | Laboratório didático de ownership (`String`, `&T`, `&mut T`, escopo) | ✅ Concluído |
-| [`auditoria-capturas-paridade.md`](auditoria-capturas-paridade.md) | Auditoria de capturas históricas de paridade visual | ✅ Concluído (histórico) |
 | [`repriorizacao-produto-progressivo-2026-11-22.md`](repriorizacao-produto-progressivo-2026-11-22.md) | Repriorização para produto progressivo FERRO → Rust | ✅ Concluído |
 | [`evolucao-progressiva-ferro-rust.md`](evolucao-progressiva-ferro-rust.md) | Proposta inicial de evolução progressiva Ferro → Rust | ✅ Concluído (superado pelo ADR 0016) |

@@ -24,8 +24,6 @@ e [plano de migração](ferro-only-migration.md).
   compilador clássico.
 - Ownership continua uma simulação editorial verificada; não é análise do
   buffer do aluno nem trace de execução Rust.
-- O inventário histórico do Ferro Java permanece em `docs/PARIDADE.md`; não
-  é gate visual nem afirma paridade de linguagem FERRO.
 
 ## Ordem de trabalho
 
@@ -66,8 +64,8 @@ e [plano de migração](ferro-only-migration.md).
 
 ## Próxima fatia
 
-Completar e revisar `docs/research/ferro_MIGRATION_MATRIX.md` contra o inventário
-de `docs/PARIDADE.md` e os contratos existentes em `docs/ferro-studio-next/`.
+Completar e revisar `docs/research/ferro_MIGRATION_MATRIX.md` contra os contratos
+existentes em `docs/ferro-studio-next/`.
 O primeiro incremento de linguagem será escolhido a partir das lacunas com
 maior valor pedagógico e dependências mais claras; nenhuma feature FERRO deve
 ser tratada como equivalente só por compilar no Rust gerado.
