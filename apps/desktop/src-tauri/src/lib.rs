@@ -713,6 +713,29 @@ async fn open_project_page(page: ProjectPage) -> Result<(), String> {
     }
 }
 
+/// O projeto de jogo que contém a pasta `folder`: sobe até 6 pastas procurando
+/// um `.ferproj`; o primeiro encontrado decide. Devolve a pasta do projeto e a
+/// janela do manifesto, ou `None` se não for um jogo.
+fn game_project_of(
+    folder: &std::path::Path,
+) -> Option<(std::path::PathBuf, ferro_tela::project::GameWindow)> {
+    for dir in folder.ancestors().take(6) {
+        let manifest = std::fs::read_dir(dir).ok()?.flatten().find(|entry| {
+            entry.path().extension().is_some_and(|ext| {
+                ext.eq_ignore_ascii_case(ferro_tela::project::MANIFEST_EXTENSION)
+            })
+        });
+        if let Some(manifest) = manifest {
+            let source = std::fs::read_to_string(manifest.path()).ok()?;
+            let game = ferro_tela::project::analyze_manifest(&source)
+                .manifest?
+                .game?;
+            return Some((dir.to_path_buf(), game.window));
+        }
+    }
+    None
+}
+
 /// Executa ou depura Ferro na VM educacional, sem depender de `rustc`.
 /// Com `pause_on_start` falso é a execução normal: para apenas nos pontos de
 /// parada.
@@ -735,15 +758,24 @@ fn debug_ferro_rs(
         id,
     });
     let host_observer = Arc::clone(&observer);
-    // `Arquivos.*` e ativos multimídia ficam confinados à pasta do programa.
-    let working_dir = path
+    // `Arquivos.*` e ativos multimídia ficam confinados à pasta do programa;
+    // num projeto de jogo, à pasta do projeto (onde fica `recursos/`), com a
+    // janela do `<Janela>` do manifesto.
+    let mut working_dir = path
         .as_deref()
         .and_then(|p| std::path::Path::new(p).parent())
         .map(std::path::Path::to_path_buf);
+    let game = working_dir.as_deref().and_then(game_project_of);
+    let mut game_window = None;
+    if let Some((root, window)) = game {
+        working_dir = Some(root);
+        game_window = Some((window.title, window.width, window.height));
+    }
     let options = RunOptions {
         breakpoints,
         pause_on_start: pause_on_start.unwrap_or(true),
         working_dir,
+        game_window,
         ..RunOptions::default()
     };
     let handle =

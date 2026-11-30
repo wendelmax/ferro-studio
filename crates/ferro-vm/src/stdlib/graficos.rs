@@ -51,9 +51,11 @@ struct Picture {
 }
 
 pub struct Graphics {
+    /// Título da janela ao abrir (o `<Janela>` de um projeto de jogo).
+    pub(crate) title: Option<String>,
     initialized: bool,
-    width: i32,
-    height: i32,
+    pub(crate) width: i32,
+    pub(crate) height: i32,
     windowed_size: Option<(i32, i32)>,
     ops: FrameWriter,
     op_count: usize,
@@ -79,6 +81,7 @@ impl Default for Graphics {
             initialized: false,
             width: DEFAULT_WIDTH,
             height: DEFAULT_HEIGHT,
+            title: None,
             windowed_size: None,
             ops: FrameWriter::default(),
             op_count: 0,
@@ -209,6 +212,9 @@ fn iniciar_modo_grafico(ctx: &mut NativeContext, args: &[Value]) -> Result<Value
     arity(args, 1, "iniciar_modo_grafico")?;
     let (width, height) = (ctx.graphics.width, ctx.graphics.height);
     ctx.host.graphics_open(width, height)?;
+    if let Some(title) = ctx.graphics.title.clone() {
+        ctx.host.graphics_window(WindowCommand::Title(title))?;
+    }
     ctx.graphics.initialized = true;
     Ok(Value::Void)
 }

@@ -413,7 +413,7 @@ export interface DesktopProjectCreated {
   openPath: string;
 }
 /** `programa`: console, com `principal.fer`; `janelas`: projeto desktop com designer. */
-export type ProjectKind = "programa" | "janelas";
+export type ProjectKind = "programa" | "janelas" | "jogo";
 /**
  * Pede o local ao usuário e cria o projeto; `null` se a escolha for cancelada.
  * Com `example`, cria a partir de um projeto de exemplo (sempre com janelas).

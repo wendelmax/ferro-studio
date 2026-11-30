@@ -95,6 +95,8 @@ pub struct RunOptions {
     pub breakpoints: Vec<u32>,
     /// Solicita uma pausa antes da primeira instrução.
     pub pause_on_start: bool,
+    /// Num projeto de jogo, o título, a largura e a altura da `<Janela>`.
+    pub game_window: Option<(String, i32, i32)>,
 }
 
 struct ServiceHost {
@@ -357,6 +359,10 @@ fn start_module(
                     vm = vm.with_runtime_limit(runtime);
                 }
                 vm = vm.with_string_memory_limit(limits.string_bytes);
+            }
+            #[cfg(feature = "stdlib")]
+            if let Some((title, width, height)) = options.game_window {
+                vm = vm.with_game_window(title, width, height);
             }
             #[cfg(feature = "stdlib")]
             if let Some(dir) = options.working_dir {

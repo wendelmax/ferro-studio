@@ -298,6 +298,31 @@ mod tests {
     }
 
     #[test]
+    fn create_game_project_makes_manifest_entry_and_resources() {
+        let temp = TempDir::new();
+        let folder = super::create_game_project_in(&temp.0, "Meu Jogo").unwrap();
+        assert!(
+            folder.join("Meu Jogo.ferproj").is_file() || folder.join("meu-jogo.ferproj").is_file()
+        );
+        assert!(folder.join("principal.fer").is_file());
+        for dir in ["recursos/sprites", "recursos/sons", "recursos/fontes"] {
+            assert!(folder.join(dir).is_dir(), "{dir}");
+        }
+        let (root, window) = crate::game_project_of(&folder).expect("é um projeto de jogo");
+        assert_eq!(root, folder);
+        assert_eq!((window.width, window.height), (800, 600));
+        // Um .fer numa subpasta também pertence ao jogo.
+        std::fs::create_dir_all(folder.join("cenas")).unwrap();
+        assert_eq!(
+            crate::game_project_of(&folder.join("cenas")).unwrap().0,
+            folder
+        );
+        // Um aplicativo desktop não é jogo.
+        let app = super::create_desktop_project_in(&temp.0, "App", None).unwrap();
+        assert!(crate::game_project_of(&app).is_none());
+    }
+
+    #[test]
     fn creates_a_desktop_project_folder_without_overwriting() {
         let temp = TempDir::new();
         let folder = super::create_desktop_project_in(&temp.0, "  Meu App  ", None).unwrap();
@@ -1384,6 +1409,14 @@ fn create_desktop_project_in(
         Some(id) => ferro_tela::project::example_template(id, &folder_name)?,
         None => ferro_tela::project::desktop_template(&folder_name)?,
     };
+    create_project_in(parent, &folder_name, &template)
+}
+
+/// Cria a pasta `parent/name` com o modelo *Jogo 2D* (ADR 0022): o manifesto
+/// com `<Janela>`, o `principal.fer` com o ciclo do jogo e `recursos/`.
+fn create_game_project_in(parent: &Path, name: &str) -> Result<PathBuf, String> {
+    let folder_name = desktop_project_folder_name(name)?;
+    let template = ferro_tela::project::game_template(&folder_name)?;
     create_project_in(parent, &folder_name, &template)
 }
 
@@ -3101,9 +3134,10 @@ pub async fn workspace_create_desktop_project(
     example: Option<String>,
     kind: Option<String>,
 ) -> Result<Option<DesktopProjectCreated>, String> {
-    let program = match kind.as_deref() {
-        None | Some("janelas") => false,
-        Some("programa") => true,
+    let (program, game) = match kind.as_deref() {
+        None | Some("janelas") => (false, false),
+        Some("programa") => (true, false),
+        Some("jogo") => (false, true),
         Some(other) => return Err(format!("Tipo de projeto desconhecido: `{other}`.")),
     };
     desktop_project_folder_name(&name)?;
@@ -3122,6 +3156,8 @@ pub async fn workspace_create_desktop_project(
             .map_err(|error| format!("Não foi possível usar a pasta selecionada: {error}"))?;
         let root = if program {
             create_program_project_in(&parent, &name)?
+        } else if game {
+            create_game_project_in(&parent, &name)?
         } else {
             create_desktop_project_in(&parent, &name, example.as_deref())?
         };
@@ -3149,6 +3185,8 @@ pub async fn workspace_create_desktop_project(
             },
             open_path: if program {
                 PROGRAM_FILE.to_owned()
+            } else if game {
+                ferro_tela::project::DEFAULT_GAME_ENTRY.to_owned()
             } else {
                 let window = ferro_tela::project::DEFAULT_WINDOW;
                 format!(

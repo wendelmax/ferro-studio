@@ -506,9 +506,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     submit.disabled = true;
     showDesktopProjectError(null);
     try {
-      const kind = document.querySelector<HTMLInputElement>('input[name="project-kind"]:checked')?.value === "programa"
-        ? "programa"
-        : "janelas";
+      const chosen = document.querySelector<HTMLInputElement>('input[name="project-kind"]:checked')?.value;
+      const kind: api.ProjectKind = chosen === "programa" || chosen === "jogo" ? chosen : "janelas";
       const created = await api.createDesktopProject(name, desktopProjectExample, kind);
       if (request !== workspaceRequest || !created) return;
       $<HTMLDialogElement>("desktop-project-dialog").close();
