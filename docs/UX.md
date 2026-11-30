@@ -82,6 +82,8 @@ primeira vez.
 Ajuda FERRO, Dicas de interface, Atalhos, Alertas e Sobre ficam no rodapé da
 página inicial.
 
+`F3` abre uma dica aleatória, com abas `Sintaxe | IDE`, botão “Sortear outra” e botão “Abrir ajuda” nas dicas de sintaxe.
+
 ### Espaço de trabalho
 
 - **Barra superior (`TitleBar`):** monograma `Fe` da marca (ADR 0023), seletor do projeto aberto, ações primárias (`Executar`, `Depurar`, `Parar`, `Compilar ▾`, `Rust`, `Tela`) e controles da janela. Cada ação existe num lugar só e segue o arquivo aberto: num programa, Executar roda na VM e Compilar (`Ctrl+Shift+B`) gera o executável em `dist/`; o menu ▾ tem ainda *Lançar release…* (um executável e um `.zip` por sistema: Windows, Linux e macOS, em x64 e ARM64) e *Exportar para Rust (Cargo)*. Numa tela (o `.design` ou o código dela), Executar abre a janela da tela e Compilar abre o menu, em que vale a exportação para Rust com a interface em Slint (telas ainda não viram executável). Depurar vale só para programas.
