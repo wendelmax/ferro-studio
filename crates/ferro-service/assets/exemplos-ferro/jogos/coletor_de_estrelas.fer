@@ -1,5 +1,6 @@
 // Coletor de estrelas: pilote a nave, pegue o máximo de estrelas em 45 segundos
-// e desvie dos asteroides. Você tem 3 vidas.
+// e desvie dos asteroides. Você tem 3 vidas. De vez em quando aparece, por
+// pouco tempo, uma estrela famosa (Sol, Betelgeuse, Arcturo...) que vale mais.
 // Setas para os lados giram a nave; seta para cima acelera para a frente;
 // ENTER recomeça; ESC sai. Quem sai por uma borda volta pela do lado oposto.
 // Mostra registros com o estado do jogo, vetores paralelos para os asteroides,
@@ -35,7 +36,52 @@ registro Jogo {
     poeira_x: inteiro,
     poeira_y: inteiro,
     poeira_inicio: inteiro,
+    // Estrela famosa na tela (-1: nenhuma), onde está, até quando fica e
+    // quando aparece a próxima.
+    famosa_indice: inteiro,
+    famosa_x: inteiro,
+    famosa_y: inteiro,
+    famosa_ate: inteiro,
+    proxima_famosa: inteiro,
+    // Aviso que sobe e some depois de pegar uma famosa ("+10 Betelgeuse").
+    aviso: cadeia,
+    aviso_x: inteiro,
+    aviso_y: inteiro,
+    aviso_inicio: inteiro,
     acabou: logico
+}
+
+// Uma estrela famosa: nome, pontos, cor e raio no desenho. A cor e o tamanho
+// seguem o tipo da estrela de verdade (vermelhas são frias, azuis são quentes;
+// supergigantes são enormes).
+registro Famosa {
+    nome: cadeia,
+    pontos: inteiro,
+    r: inteiro,
+    g: inteiro,
+    b: inteiro,
+    raio: inteiro
+}
+
+funcao quantidade_de_famosas() -> inteiro {
+    retorne 8;
+}
+
+funcao famosa(indice: inteiro) -> Famosa {
+    seja nomes: vetor<cadeia> = ["Sol", "Vega", "Arcturo", "Aldebarã", "Sírius", "Antares", "Betelgeuse", "Rigel"];
+    seja pontos: vetor<inteiro> = [5, 6, 7, 7, 8, 9, 10, 10];
+    seja rs: vetor<inteiro> = [255, 200, 255, 255, 215, 255, 255, 150];
+    seja gs: vetor<inteiro> = [220, 220, 150, 140, 235, 80, 70, 190];
+    seja bs: vetor<inteiro> = [90, 255, 60, 70, 255, 50, 40, 255];
+    seja raios: vetor<inteiro> = [13, 11, 15, 14, 12, 18, 20, 17];
+    retorne Famosa {
+        nome: nomes[indice],
+        pontos: pontos[indice],
+        r: rs[indice],
+        g: gs[indice],
+        b: bs[indice],
+        raio: raios[indice]
+    };
 }
 
 funcao sortear(minimo: inteiro, maximo: inteiro) -> inteiro {
@@ -77,6 +123,15 @@ funcao novo_jogo() -> Jogo {
         poeira_x: 0,
         poeira_y: 0,
         poeira_inicio: -1,
+        famosa_indice: -1,
+        famosa_x: 0,
+        famosa_y: 0,
+        famosa_ate: 0,
+        proxima_famosa: Util.tempo_decorrido() + sortear(6000, 10000),
+        aviso: "",
+        aviso_x: 0,
+        aviso_y: 0,
+        aviso_inicio: -1,
         acabou: falso
     };
 }
@@ -88,6 +143,18 @@ funcao som_de_inicio() {
     Sons.tocar_tom(659, 90);
     Util.aguarde(100);
     Sons.tocar_tom(784, 160);
+}
+
+// Estrela famosa pega: quatro notas subindo bem rápido.
+funcao som_de_famosa() {
+    Sons.tocar_tom(784, 70);
+    Util.aguarde(60);
+    Sons.tocar_tom(988, 70);
+    Util.aguarde(60);
+    Sons.tocar_tom(1175, 70);
+    Util.aguarde(60);
+    Sons.tocar_tom(1568, 220);
+    Sons.tocar_tom(1047, 220);
 }
 
 // Explosão: uma rajada de chiado grave, um estalo agudo curto e vários tons graves juntos, levemente
@@ -118,6 +185,44 @@ funcao segundos_restantes(jogo: Jogo) -> inteiro {
 
 funcao radianos(graus: inteiro) -> real {
     retorne Tipos.inteiro_para_real(graus) * Matematica.PI / 180.0;
+}
+
+// Estrela famosa: aparece de 8 em 8 segundos, mais ou menos, fica 5 segundos
+// e vale os pontos dela se a nave encostar.
+funcao atualizar_famosa(estado: Jogo) -> Jogo {
+    seja mutavel jogo: Jogo = estado;
+    seja agora: inteiro = Util.tempo_decorrido();
+    se (jogo.famosa_indice < 0 && agora >= jogo.proxima_famosa) {
+        jogo.famosa_indice = sortear(0, quantidade_de_famosas() - 1);
+        jogo.famosa_x = sortear(60, 580);
+        jogo.famosa_y = sortear(90, 420);
+        jogo.famosa_ate = agora + 5000;
+        // Um "tlim" baixinho avisa que ela chegou.
+        Sons.tocar_tom(1319, 120);
+    }
+    se (jogo.famosa_indice >= 0) {
+        seja estrela: Famosa = famosa(jogo.famosa_indice);
+        seja dx: real = Tipos.inteiro_para_real(jogo.famosa_x) - jogo.x;
+        seja dy: real = Tipos.inteiro_para_real(jogo.famosa_y) - jogo.y;
+        seja alcance: real = Tipos.inteiro_para_real(estrela.raio) + 16.0;
+        se (dx * dx + dy * dy < alcance * alcance) {
+            jogo.pontos += estrela.pontos;
+            jogo.aviso = "+" + Tipos.inteiro_para_cadeia(estrela.pontos) + " " + estrela.nome;
+            jogo.aviso_x = jogo.famosa_x;
+            jogo.aviso_y = jogo.famosa_y;
+            jogo.aviso_inicio = agora;
+            jogo.poeira_x = jogo.famosa_x;
+            jogo.poeira_y = jogo.famosa_y;
+            jogo.poeira_inicio = agora;
+            jogo.famosa_indice = -1;
+            jogo.proxima_famosa = agora + sortear(6000, 10000);
+            som_de_famosa();
+        } senao se (agora >= jogo.famosa_ate) {
+            jogo.famosa_indice = -1;
+            jogo.proxima_famosa = agora + sortear(6000, 10000);
+        }
+    }
+    retorne jogo;
 }
 
 // Uma coordenada que passou da borda (com 20 de folga) reaparece do outro lado.
@@ -296,6 +401,7 @@ funcao atualizar(estado: Jogo) -> Jogo {
             Sons.tocar_tom(880, 40);
         }
     }
+    jogo = atualizar_famosa(jogo);
     jogo = atualizar_asteroides(jogo);
     se (segundos == 0 || jogo.vidas == 0) {
         jogo.acabou = verdadeiro;
@@ -595,13 +701,67 @@ funcao desenhar_poeira(jogo: Jogo) {
     Graficos.definir_opacidade(255);
 }
 
+// A estrela famosa: uma esfera com brilho em degradê na cor dela, o nome em
+// cima e os pontos embaixo. Pisca no último segundo e meio antes de sumir.
+funcao desenhar_famosa(jogo: Jogo) {
+    se (jogo.famosa_indice < 0) {
+        retorne;
+    }
+    seja agora: inteiro = Util.tempo_decorrido();
+    se (jogo.famosa_ate - agora < 1500 && (agora / 150) % 2 == 0) {
+        retorne;
+    }
+    seja estrela: Famosa = famosa(jogo.famosa_indice);
+    seja x: inteiro = jogo.famosa_x;
+    seja y: inteiro = jogo.famosa_y;
+    seja pulso: real = 1.0 + 0.08 * Matematica.seno(Tipos.inteiro_para_real(agora) / 200.0);
+    seja raio: inteiro = Tipos.real_para_inteiro(Tipos.inteiro_para_real(estrela.raio) * pulso);
+    // Brilho em volta: círculos transparentes somados.
+    Graficos.definir_cor(cor(estrela.r, estrela.g, estrela.b));
+    Graficos.definir_opacidade(16);
+    para (seja mutavel r = raio * 2 + 8; r > raio; r -= 3) {
+        Graficos.desenhar_elipse(x - r, y - r, 2 * r, 2 * r, verdadeiro);
+    }
+    Graficos.definir_opacidade(255);
+    // Esfera: a cor da estrela e um miolo quase branco, deslocado para a luz.
+    Graficos.desenhar_elipse(x - raio, y - raio, 2 * raio, 2 * raio, verdadeiro);
+    Graficos.definir_cor(cor((estrela.r + 255 * 2) / 3, (estrela.g + 255 * 2) / 3, (estrela.b + 255 * 2) / 3));
+    Graficos.desenhar_elipse(x - raio * 2 / 3, y - raio * 2 / 3, raio, raio, verdadeiro);
+    // Nome e pontos.
+    Graficos.definir_tamanho_texto(15.0);
+    seja texto: cadeia = estrela.nome;
+    Graficos.definir_cor(Graficos.COR_BRANCO);
+    Graficos.desenhar_texto(x - Graficos.largura_texto(texto) / 2, y - raio * 2 - 10, texto);
+    seja valor: cadeia = Tipos.inteiro_para_cadeia(estrela.pontos) + " pontos";
+    Graficos.definir_cor(cor(estrela.r, estrela.g, estrela.b));
+    Graficos.desenhar_texto(x - Graficos.largura_texto(valor) / 2, y + raio * 2 + 22, valor);
+}
+
+// "+10 Betelgeuse": sobe e some em 1,2 segundo.
+funcao desenhar_aviso(jogo: Jogo) {
+    se (jogo.aviso_inicio < 0) {
+        retorne;
+    }
+    seja t: inteiro = Util.tempo_decorrido() - jogo.aviso_inicio;
+    se (t >= 1200) {
+        retorne;
+    }
+    Graficos.definir_tamanho_texto(20.0);
+    Graficos.definir_cor(cor(255, 230, 120));
+    Graficos.definir_opacidade(255 - t * 255 / 1200);
+    Graficos.desenhar_texto(jogo.aviso_x - Graficos.largura_texto(jogo.aviso) / 2, jogo.aviso_y - 20 - t / 25, jogo.aviso);
+    Graficos.definir_opacidade(255);
+}
+
 funcao desenhar(jogo: Jogo) {
     Graficos.definir_cor(Graficos.COR_PRETO);
     Graficos.limpar();
     desenhar_estrela(jogo.estrela_x, jogo.estrela_y);
     desenhar_asteroides(jogo);
+    desenhar_famosa(jogo);
     desenhar_explosao(jogo);
     desenhar_poeira(jogo);
+    desenhar_aviso(jogo);
     // Invencível depois de uma batida: a nave pisca.
     seja agora: inteiro = Util.tempo_decorrido();
     se (agora >= jogo.invencivel_ate || (agora / 120) % 2 == 0) {
@@ -609,12 +769,12 @@ funcao desenhar(jogo: Jogo) {
     }
     Graficos.definir_cor(Graficos.COR_BRANCO);
     Graficos.definir_tamanho_texto(18.0);
-    Graficos.desenhar_texto(10, 24, "Estrelas: " + Tipos.inteiro_para_cadeia(jogo.pontos));
+    Graficos.desenhar_texto(10, 24, "Pontos: " + Tipos.inteiro_para_cadeia(jogo.pontos));
     Graficos.desenhar_texto(270, 24, "Vidas: " + Tipos.inteiro_para_cadeia(jogo.vidas));
     Graficos.desenhar_texto(500, 24, "Tempo: " + Tipos.inteiro_para_cadeia(segundos_restantes(jogo)));
     se (jogo.acabou) {
         Graficos.definir_tamanho_texto(32.0);
-        Graficos.desenhar_texto(170, 230, "Fim! " + Tipos.inteiro_para_cadeia(jogo.pontos) + " estrelas");
+        Graficos.desenhar_texto(170, 230, "Fim! " + Tipos.inteiro_para_cadeia(jogo.pontos) + " pontos");
         Graficos.definir_tamanho_texto(18.0);
         Graficos.desenhar_texto(200, 270, "ENTER para jogar de novo");
     }
