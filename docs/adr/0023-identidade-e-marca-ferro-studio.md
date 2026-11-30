@@ -239,7 +239,7 @@ numa versão lançada.
   identificadores técnicos não expostos na interface.
 - Especificações, planos e relatórios anteriores preservam os nomes usados
   quando foram escritos; para comportamento atual, prevalecem esta emenda,
-  `README.md`, `docs/UX.md`, `docs/ARQUITETURA.md` e `docs/PARIDADE.md`.
+  `README.md`, `docs/UX.md` e `docs/ARQUITETURA.md`.
 
 ## Alternativas consideradas
 

@@ -49,7 +49,7 @@ não apenas suporte ao pseudocódigo clássico.
 
 ## Bibliotecas do inventário clássico
 
-Para cada grupo, revisar a API completa em `docs/PARIDADE.md`, escolher a API
+Para cada grupo, revisar a API completa, escolher a API
 FERRO idiomática, seu backend (VM e/ou Rust), efeitos, consentimentos e limites.
 Não considerar uma biblioteca portada por implementar apenas o nome do módulo.
 

@@ -72,9 +72,8 @@ conteúdo e fluxos antes de apagar os componentes clássicos.
   terão formato e avaliador próprios.
 - Progresso, testes e recursos de aprendizagem devem usar resultados
   verificáveis do código FERRO/Rust.
-- A matriz clássica em `docs/PARIDADE.md` vira referência histórica para o
-  inventário; `docs/plans/ferro-only-migration.md` passa a ser a fonte de estado
-  e aceite da migração.
+- `docs/plans/ferro-only-migration.md` passa a ser a fonte de estado e aceite
+  da migração.
 - A linha de versão permanece `v0.x` conforme decisão anterior. A retirada de
   `.por` exigirá notas de release claras sobre a incompatibilidade.
 
