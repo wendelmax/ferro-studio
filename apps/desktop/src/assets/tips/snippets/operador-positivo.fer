@@ -1,0 +1,4 @@
+funcao inicio() {
+    seja n = 5;
+    escreva(+n);
+}

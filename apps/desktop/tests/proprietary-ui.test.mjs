@@ -10,8 +10,8 @@ const tipsJson = JSON.parse(readFileSync(new URL("../src/assets/tips/index.json"
 test("interface proprietária não mantém ícones PNG nem capturas da IDE Java antiga", () => {
   assert.equal(existsSync(new URL("../src/ui-assets", import.meta.url)), false);
 
-  const tipFiles = readdirSync(new URL("../src/assets/tips", import.meta.url));
-  assert.deepEqual(tipFiles, ["index.json"]);
+  const tipFiles = readdirSync(new URL("../src/assets/tips", import.meta.url)).sort();
+  assert.deepEqual(tipFiles, ["index.json", "snippets", "syntax.json"]);
 });
 
 test("todos os data-icon do HTML resolvem para ícones vetoriais SVG próprios", () => {

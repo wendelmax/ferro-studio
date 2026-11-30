@@ -1,0 +1,780 @@
+[
+  {
+    "id": "literal-inteiro",
+    "badge": "Fundamentos",
+    "title": "Literal inteiro",
+    "visual": "ferro",
+    "description": "Um número inteiro escrito diretamente no código, como `42`. Tem tipo `inteiro`.",
+    "snippet": "literal-inteiro.fer",
+    "helpTopic": "topicos/linguagem_ferro/tipos/inteiro.html",
+    "covers": [
+      "literal.inteiro"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "literal-real",
+    "badge": "Fundamentos",
+    "title": "Literal real",
+    "visual": "ferro",
+    "description": "Um número com parte decimal, como `3.14`. Tem tipo `real`.",
+    "snippet": "literal-real.fer",
+    "helpTopic": "topicos/linguagem_ferro/tipos/real.html",
+    "covers": [
+      "literal.real"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "literal-cadeia",
+    "badge": "Fundamentos",
+    "title": "Literal cadeia",
+    "visual": "ferro",
+    "description": "Texto entre aspas duplas, como `\"Olá, Ferro!\"`. Tem tipo `cadeia`.",
+    "snippet": "literal-cadeia.fer",
+    "helpTopic": "topicos/linguagem_ferro/tipos/cadeia.html",
+    "covers": [
+      "literal.cadeia"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "literal-caracter",
+    "badge": "Fundamentos",
+    "title": "Literal caracter",
+    "visual": "ferro",
+    "description": "Um único caractere Unicode entre aspas simples, como `'F'`. Tem tipo `caracter`.",
+    "snippet": "literal-caracter.fer",
+    "helpTopic": "topicos/linguagem_ferro/tipos/caracter.html",
+    "covers": [
+      "literal.caracter"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "literal-logico",
+    "badge": "Fundamentos",
+    "title": "Literal lógico",
+    "visual": "ferro",
+    "description": "Os valores booleanos `verdadeiro` e `falso`. Têm tipo `logico`.",
+    "snippet": "literal-logico.fer",
+    "helpTopic": "topicos/linguagem_ferro/tipos/logico.html",
+    "covers": [
+      "literal.logico"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "comentario-linha",
+    "badge": "Fundamentos",
+    "title": "Comentário de linha",
+    "visual": "ferro",
+    "description": "Tudo depois de `//` até o fim da linha é ignorado pelo compilador.",
+    "snippet": "comentario-linha.fer",
+    "covers": [
+      "comentario.linha"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "comentario-bloco",
+    "badge": "Fundamentos",
+    "title": "Comentário de bloco",
+    "visual": "ferro",
+    "description": "Tudo entre `/*` e `*/` é ignorado, podendo ocupar várias linhas.",
+    "snippet": "comentario-bloco.fer",
+    "covers": [
+      "comentario.bloco"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "vinculo-imutavel",
+    "badge": "Fundamentos",
+    "title": "Vínculo imutável",
+    "visual": "ferro",
+    "description": "`seja nome = valor;` cria uma variável que não pode ser reatribuída. O tipo pode ser inferido ou anotado com `: tipo`.",
+    "snippet": "vinculo-imutavel.fer",
+    "helpTopic": "topicos/linguagem_ferro/declaracoes/variavel.html",
+    "covers": [
+      "vinculo.imutavel"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "vinculo-mutavel",
+    "badge": "Fundamentos",
+    "title": "Vínculo mutável",
+    "visual": "ferro",
+    "description": "`seja mutavel nome = valor;` cria uma variável que pode ser reatribuída depois.",
+    "snippet": "vinculo-mutavel.fer",
+    "helpTopic": "topicos/linguagem_ferro/declaracoes/variavel.html",
+    "covers": [
+      "vinculo.mutavel"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "tipo-inteiro",
+    "badge": "Tipos",
+    "title": "Tipo inteiro",
+    "visual": "ferro",
+    "description": "O tipo `inteiro` guarda números inteiros. Anote com `nome: inteiro`.",
+    "snippet": "tipo-inteiro.fer",
+    "helpTopic": "topicos/linguagem_ferro/tipos/inteiro.html",
+    "covers": [
+      "tipo.inteiro"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "tipo-real",
+    "badge": "Tipos",
+    "title": "Tipo real",
+    "visual": "ferro",
+    "description": "O tipo `real` guarda números com ponto decimal. Anote com `nome: real`.",
+    "snippet": "tipo-real.fer",
+    "helpTopic": "topicos/linguagem_ferro/tipos/real.html",
+    "covers": [
+      "tipo.real"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "tipo-logico",
+    "badge": "Tipos",
+    "title": "Tipo lógico",
+    "visual": "ferro",
+    "description": "O tipo `logico` guarda `verdadeiro` ou `falso`. Anote com `nome: logico`.",
+    "snippet": "tipo-logico.fer",
+    "helpTopic": "topicos/linguagem_ferro/tipos/logico.html",
+    "covers": [
+      "tipo.logico"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "tipo-cadeia",
+    "badge": "Tipos",
+    "title": "Tipo cadeia",
+    "visual": "ferro",
+    "description": "O tipo `cadeia` guarda texto UTF-8. Anote com `nome: cadeia`.",
+    "snippet": "tipo-cadeia.fer",
+    "helpTopic": "topicos/linguagem_ferro/tipos/cadeia.html",
+    "covers": [
+      "tipo.cadeia"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "tipo-caracter",
+    "badge": "Tipos",
+    "title": "Tipo caracter",
+    "visual": "ferro",
+    "description": "O tipo `caracter` guarda um único caractere Unicode. Anote com `nome: caracter`.",
+    "snippet": "tipo-caracter.fer",
+    "helpTopic": "topicos/linguagem_ferro/tipos/caracter.html",
+    "covers": [
+      "tipo.caracter"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "tipo-vazio",
+    "badge": "Tipos",
+    "title": "Tipo vazio",
+    "visual": "ferro",
+    "description": "Função que não devolve valor omite `-> Tipo`. Termina no fim do bloco ou com `retorne;`.",
+    "snippet": "tipo-vazio.fer",
+    "helpTopic": "topicos/linguagem_ferro/tipos/vazio.html",
+    "covers": [
+      "tipo.vazio"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "tipo-vetor",
+    "badge": "Tipos",
+    "title": "Tipo vetor",
+    "visual": "ferro",
+    "description": "O tipo `vetor<T>` guarda uma lista dinâmica de `T`. Anote com `nome: vetor<inteiro>`.",
+    "snippet": "tipo-vetor.fer",
+    "helpTopic": "topicos/linguagem_ferro/declaracoes/vetor.html",
+    "covers": [
+      "tipo.vetor"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "tipo-registro",
+    "badge": "Tipos",
+    "title": "Tipo registro",
+    "visual": "ferro",
+    "description": "`registro Nome { campo: Tipo }` cria um tipo com campos nomeados. Construa com `Nome { campo: valor }`.",
+    "snippet": "tipo-registro.fer",
+    "helpTopic": "ferro:colecoes-tipos-compostos",
+    "covers": [
+      "tipo.registro"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "tipo-enum",
+    "badge": "Tipos",
+    "title": "Tipo enum",
+    "visual": "ferro",
+    "description": "`enum Nome { A, B, C }` cria um tipo com variantes. Use `Nome::Variante` e `escolha`.",
+    "snippet": "tipo-enum.fer",
+    "helpTopic": "ferro:colecoes-tipos-compostos",
+    "covers": [
+      "tipo.enum"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "tipo-opcao",
+    "badge": "Tipos",
+    "title": "Tipo Opcao",
+    "visual": "ferro",
+    "description": "`Opcao<T>` representa um valor presente (`Opcao::Algum`) ou ausente (`Opcao::Nenhum`).",
+    "snippet": "tipo-opcao.fer",
+    "helpTopic": "ferro:opcao-resultado",
+    "covers": [
+      "tipo.opcao"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "tipo-resultado",
+    "badge": "Tipos",
+    "title": "Tipo Resultado",
+    "visual": "ferro",
+    "description": "`Resultado<T, E>` representa sucesso (`Resultado::Ok`) ou erro (`Resultado::Erro`).",
+    "snippet": "tipo-resultado.fer",
+    "helpTopic": "ferro:opcao-resultado",
+    "covers": [
+      "tipo.resultado"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "io-escreva",
+    "badge": "Entrada e saída",
+    "title": "escreva",
+    "visual": "ferro",
+    "description": "`escreva(...)` escreve valores sem quebra de linha no fim. Aceita vários argumentos.",
+    "snippet": "io-escreva.fer",
+    "helpTopic": "topicos/linguagem_ferro/entrada_saida/escreva.html",
+    "covers": [
+      "io.escreva"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "io-escreval",
+    "badge": "Entrada e saída",
+    "title": "escreval",
+    "visual": "ferro",
+    "description": "`escreval(...)` escreve valores e acrescenta uma quebra de linha no fim.",
+    "snippet": "io-escreval.fer",
+    "helpTopic": "topicos/linguagem_ferro/entrada_saida/escreva.html",
+    "covers": [
+      "io.escreval"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "io-leia",
+    "badge": "Entrada e saída",
+    "title": "leia",
+    "visual": "ferro",
+    "description": "`leia(variavel);` lê uma linha de entrada para uma variável `mutavel`. `leia()` como expressão devolve `cadeia`.",
+    "snippet": "io-leia.fer",
+    "helpTopic": "topicos/linguagem_ferro/entrada_saida/leia.html",
+    "covers": [
+      "io.leia"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-adicao",
+    "badge": "Expressões",
+    "title": "Operador +",
+    "visual": "ferro",
+    "description": "`a + b` soma dois números, ou concatena `cadeia + cadeia`.",
+    "snippet": "operador-adicao.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_aritimeticas/operacao_adicao.html",
+    "covers": [
+      "operador.adicao"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-subtracao",
+    "badge": "Expressões",
+    "title": "Operador -",
+    "visual": "ferro",
+    "description": "`a - b` subtrai `b` de `a`.",
+    "snippet": "operador-subtracao.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_aritimeticas/operacao_subtracao.html",
+    "covers": [
+      "operador.subtracao"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-multiplicacao",
+    "badge": "Expressões",
+    "title": "Operador *",
+    "visual": "ferro",
+    "description": "`a * b` multiplica dois números.",
+    "snippet": "operador-multiplicacao.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_aritimeticas/operacao_multiplicacao.html",
+    "covers": [
+      "operador.multiplicacao"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-divisao",
+    "badge": "Expressões",
+    "title": "Operador /",
+    "visual": "ferro",
+    "description": "`a / b` divide `a` por `b`. Divisão inteira com `inteiro`, real com `real`.",
+    "snippet": "operador-divisao.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_aritimeticas/operacao_divisao.html",
+    "covers": [
+      "operador.divisao"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-modulo",
+    "badge": "Expressões",
+    "title": "Operador %",
+    "visual": "ferro",
+    "description": "`a % b` devolve o resto da divisão inteira de `a` por `b`.",
+    "snippet": "operador-modulo.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_aritimeticas/operacao_modulo.html",
+    "covers": [
+      "operador.modulo"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-negacao",
+    "badge": "Expressões",
+    "title": "Negação numérica",
+    "visual": "ferro",
+    "description": "`-x` inverte o sinal de um `inteiro` ou `real`.",
+    "snippet": "operador-negacao.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_aritimeticas/index.html",
+    "covers": [
+      "operador.negacao"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-positivo",
+    "badge": "Expressões",
+    "title": "Sinal positivo",
+    "visual": "ferro",
+    "description": "`+x` mantém o sinal de um `inteiro` ou `real`.",
+    "snippet": "operador-positivo.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_aritimeticas/index.html",
+    "covers": [
+      "operador.positivo"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-logico-e",
+    "badge": "Expressões",
+    "title": "Operador lógico &&",
+    "visual": "ferro",
+    "description": "`a && b` é verdadeiro só quando `a` e `b` são verdadeiros.",
+    "snippet": "operador-logico-e.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_logicas/e.html",
+    "covers": [
+      "operador.logico.e"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-logico-ou",
+    "badge": "Expressões",
+    "title": "Operador lógico ||",
+    "visual": "ferro",
+    "description": "`a || b` é verdadeiro quando `a` ou `b` é verdadeiro.",
+    "snippet": "operador-logico-ou.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_logicas/ou.html",
+    "covers": [
+      "operador.logico.ou"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-logico-nao",
+    "badge": "Expressões",
+    "title": "Operador lógico !",
+    "visual": "ferro",
+    "description": "`!a` inverte um valor `logico`.",
+    "snippet": "operador-logico-nao.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_logicas/nao.html",
+    "covers": [
+      "operador.logico.nao"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-bitwise-and",
+    "badge": "Expressões",
+    "title": "Bitwise AND &",
+    "visual": "ferro",
+    "description": "`a & b` faz AND bit a bit entre dois `inteiro`.",
+    "snippet": "operador-bitwise-and.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_bitwise/bitwise_and.html",
+    "covers": [
+      "operador.bitwise.and"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-bitwise-or",
+    "badge": "Expressões",
+    "title": "Bitwise OR |",
+    "visual": "ferro",
+    "description": "`a | b` faz OR bit a bit entre dois `inteiro`.",
+    "snippet": "operador-bitwise-or.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_bitwise/bitwise_or.html",
+    "covers": [
+      "operador.bitwise.or"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-bitwise-xor",
+    "badge": "Expressões",
+    "title": "Bitwise XOR ^",
+    "visual": "ferro",
+    "description": "`a ^ b` faz XOR bit a bit entre dois `inteiro`.",
+    "snippet": "operador-bitwise-xor.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_bitwise/bitwise_xor.html",
+    "covers": [
+      "operador.bitwise.xor"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-bitwise-not",
+    "badge": "Expressões",
+    "title": "Bitwise NOT ~",
+    "visual": "ferro",
+    "description": "`~a` inverte todos os bits de um `inteiro`.",
+    "snippet": "operador-bitwise-not.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_bitwise/bitwise_not.html",
+    "covers": [
+      "operador.bitwise.not"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-bitwise-shift",
+    "badge": "Expressões",
+    "title": "Shifts << e >>",
+    "visual": "ferro",
+    "description": "`a << b` desloca bits à esquerda e `a >> b` à direita, com `inteiro`.",
+    "snippet": "operador-bitwise-shift.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/operacoes_bitwise/bitwise_shift.html",
+    "covers": [
+      "operador.bitwise.shift"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-relacional-igualdade",
+    "badge": "Expressões",
+    "title": "Igualdade ==",
+    "visual": "ferro",
+    "description": "`a == b` é verdadeiro quando `a` e `b` têm o mesmo valor.",
+    "snippet": "operador-relacional-igualdade.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/relacional.html",
+    "covers": [
+      "operador.relacional.igualdade"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-relacional-desigualdade",
+    "badge": "Expressões",
+    "title": "Desigualdade !=",
+    "visual": "ferro",
+    "description": "`a != b` é verdadeiro quando `a` e `b` têm valores diferentes.",
+    "snippet": "operador-relacional-desigualdade.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/relacional.html",
+    "covers": [
+      "operador.relacional.desigualdade"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-relacional-ordem",
+    "badge": "Expressões",
+    "title": "Ordem < <= > >=",
+    "visual": "ferro",
+    "description": "`<`, `<=`, `>`, `>=` comparam `inteiro`, `real` ou `caracter`.",
+    "snippet": "operador-relacional-ordem.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/relacional.html",
+    "covers": [
+      "operador.relacional.ordem"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "atribuicao-simples",
+    "badge": "Expressões",
+    "title": "Atribuição simples",
+    "visual": "ferro",
+    "description": "`x = valor;` reatribui uma variável `mutavel`.",
+    "snippet": "atribuicao-simples.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/atribuicao.html",
+    "covers": [
+      "atribuicao.simples"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "atribuicao-composta",
+    "badge": "Expressões",
+    "title": "Atribuição composta",
+    "visual": "ferro",
+    "description": "`x += v`, `x -= v`, `x *= v`, `x /= v`, `x %= v` combinam operação e atribuição.",
+    "snippet": "atribuicao-composta.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/atribuicao.html",
+    "covers": [
+      "atribuicao.composta"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "precedencia",
+    "badge": "Expressões",
+    "title": "Precedência de operadores",
+    "visual": "ferro",
+    "description": "Operadores aritméticos seguem a precedência usual; use parênteses para forçar a ordem.",
+    "snippet": "precedencia.fer",
+    "helpTopic": "topicos/linguagem_ferro/expressao/index.html",
+    "covers": [
+      "precedencia"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "interpolacao",
+    "badge": "Expressões",
+    "title": "Interpolação de cadeia",
+    "visual": "ferro",
+    "description": "Dentro de `\"...\"`, `{ expressao }` insere uma `cadeia` ou `caracter` no texto.",
+    "snippet": "interpolacao.fer",
+    "helpTopic": "topicos/linguagem_ferro/entrada_saida/escreva.html",
+    "covers": [
+      "interpolacao"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "operador-tentativa",
+    "badge": "Expressões",
+    "title": "Operador ?",
+    "visual": "ferro",
+    "description": "`expr?` propaga `Opcao::Nenhum` ou `Resultado::Erro` ao chamador, que deve retornar `Opcao`/`Resultado` compatível.",
+    "snippet": "operador-tentativa.fer",
+    "helpTopic": "ferro:opcao-resultado",
+    "covers": [
+      "operador.tentativa"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "acesso-campo",
+    "badge": "Expressões",
+    "title": "Acesso a campo",
+    "visual": "ferro",
+    "description": "`valor.campo` lê o campo de um registro.",
+    "snippet": "acesso-campo.fer",
+    "helpTopic": "ferro:colecoes-tipos-compostos",
+    "covers": [
+      "acesso.campo"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "acesso-indice",
+    "badge": "Expressões",
+    "title": "Acesso por índice",
+    "visual": "ferro",
+    "description": "`vetor[i]` lê o elemento na posição `i`, com índice base zero.",
+    "snippet": "acesso-indice.fer",
+    "helpTopic": "topicos/linguagem_ferro/declaracoes/vetor.html",
+    "covers": [
+      "acesso.indice"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "condicional-se",
+    "badge": "Controle",
+    "title": "Condicional se",
+    "visual": "ferro",
+    "description": "`se (condicao) { ... }` executa o bloco quando a condição `logico` é verdadeira.",
+    "snippet": "condicional-se.fer",
+    "helpTopic": "topicos/linguagem_ferro/estruturas_controle/desvio/se.html",
+    "covers": [
+      "condicional.se"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "condicional-senao",
+    "badge": "Controle",
+    "title": "Condicional senao",
+    "visual": "ferro",
+    "description": "`se (cond) { ... } senao { ... }` executa o bloco `senao` quando a condição é falsa.",
+    "snippet": "condicional-senao.fer",
+    "helpTopic": "topicos/linguagem_ferro/estruturas_controle/desvio/se_senao.html",
+    "covers": [
+      "condicional.senao"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "condicional-senao-se",
+    "badge": "Controle",
+    "title": "Condicional senao se",
+    "visual": "ferro",
+    "description": "`senao se (cond) { ... }` testa uma nova condição quando as anteriores são falsas.",
+    "snippet": "condicional-senao-se.fer",
+    "helpTopic": "topicos/linguagem_ferro/estruturas_controle/desvio/se_senao_se.html",
+    "covers": [
+      "condicional.senao_se"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "escolha-caso",
+    "badge": "Controle",
+    "title": "escolha com caso",
+    "visual": "ferro",
+    "description": "`escolha valor { caso Enum::Variante => { ... } }` faz casamento exaustivo sobre um `enum`.",
+    "snippet": "escolha-caso.fer",
+    "helpTopic": "topicos/linguagem_ferro/estruturas_controle/desvio/escolha_caso.html",
+    "covers": [
+      "escolha.caso"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "escolha-coringa",
+    "badge": "Controle",
+    "title": "Coringa caso _",
+    "visual": "ferro",
+    "description": "`caso _ => { ... }` cobre todas as variantes não listadas em um `escolha`.",
+    "snippet": "escolha-coringa.fer",
+    "helpTopic": "topicos/linguagem_ferro/estruturas_controle/desvio/escolha_caso.html",
+    "covers": [
+      "escolha.coringa"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "laco-enquanto",
+    "badge": "Controle",
+    "title": "Laço enquanto",
+    "visual": "ferro",
+    "description": "`enquanto (cond) { ... }` repete enquanto a condição `logico` for verdadeira.",
+    "snippet": "laco-enquanto.fer",
+    "helpTopic": "topicos/linguagem_ferro/estruturas_controle/repeticao/enquanto.html",
+    "covers": [
+      "laco.enquanto"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "laco-faca-enquanto",
+    "badge": "Controle",
+    "title": "Laço faca enquanto",
+    "visual": "ferro",
+    "description": "`faca { ... } enquanto (cond);` executa o bloco ao menos uma vez antes de testar.",
+    "snippet": "laco-faca-enquanto.fer",
+    "helpTopic": "topicos/linguagem_ferro/estruturas_controle/repeticao/faca_enquanto.html",
+    "covers": [
+      "laco.faca_enquanto"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "laco-para",
+    "badge": "Controle",
+    "title": "Laço para",
+    "visual": "ferro",
+    "description": "`para (init; cond; passo) { ... }` combina inicialização, condição e passo.",
+    "snippet": "laco-para.fer",
+    "helpTopic": "topicos/linguagem_ferro/estruturas_controle/repeticao/para.html",
+    "covers": [
+      "laco.para"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "laco-pare",
+    "badge": "Controle",
+    "title": "pare",
+    "visual": "ferro",
+    "description": "`pare;` sai imediatamente do laço mais interno.",
+    "snippet": "laco-pare.fer",
+    "helpTopic": "topicos/linguagem_ferro/estruturas_controle/repeticao/index.html",
+    "covers": [
+      "laco.pare"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "laco-continue",
+    "badge": "Controle",
+    "title": "continue",
+    "visual": "ferro",
+    "description": "`continue;` pula para a próxima iteração do laço.",
+    "snippet": "laco-continue.fer",
+    "helpTopic": "topicos/linguagem_ferro/estruturas_controle/repeticao/index.html",
+    "covers": [
+      "laco.continue"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "retorno",
+    "badge": "Controle",
+    "title": "retorno",
+    "visual": "ferro",
+    "description": "`retorne valor;` devolve um valor de uma função; `retorne;` sai de função sem retorno.",
+    "snippet": "retorno.fer",
+    "helpTopic": "topicos/linguagem_ferro/declaracoes/funcao.html",
+    "covers": [
+      "retorno"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "expressao-final",
+    "badge": "Controle",
+    "title": "Expressão final",
+    "visual": "ferro",
+    "description": "A última expressão do bloco, sem `;`, é o valor do bloco e retorno implícito da função com tipo declarado.",
+    "snippet": "expressao-final.fer",
+    "helpTopic": "ferro:funcoes",
+    "covers": [
+      "expressao_final"
+    ],
+    "category": "syntax"
+  }
+]

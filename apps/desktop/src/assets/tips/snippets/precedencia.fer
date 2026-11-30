@@ -1,0 +1,4 @@
+funcao inicio() {
+    escreva(2 + 3 * 4); // 14: * antes de +
+    escreva((2 + 3) * 4); // 20: parênteses mudam
+}

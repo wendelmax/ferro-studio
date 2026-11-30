@@ -1,0 +1,10 @@
+registro Ponto {
+    x: inteiro,
+    y: inteiro,
+}
+
+funcao inicio() {
+    seja p = Ponto { x: 1, y: 2 };
+    escreva(p.x); // acesso ao campo x
+    escreva(p.y);
+}

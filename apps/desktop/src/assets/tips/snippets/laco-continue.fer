@@ -1,0 +1,8 @@
+funcao inicio() {
+    para (seja mutavel i = 0; i < 5; i += 1) {
+        se (i == 2) {
+            continue; // pula para a próxima iteração
+        }
+        escreva(i);
+    }
+}

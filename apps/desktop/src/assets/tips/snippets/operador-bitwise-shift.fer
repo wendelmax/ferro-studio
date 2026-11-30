@@ -1,0 +1,4 @@
+funcao inicio() {
+    escreva(1 << 4);
+    escreva(16 >> 2);
+}

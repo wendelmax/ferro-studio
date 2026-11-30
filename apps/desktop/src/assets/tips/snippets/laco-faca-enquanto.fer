@@ -1,0 +1,7 @@
+funcao inicio() {
+    seja mutavel i = 0;
+    faca {
+        escreva(i); // executa ao menos uma vez
+        i += 1;
+    } enquanto (i < 3);
+}

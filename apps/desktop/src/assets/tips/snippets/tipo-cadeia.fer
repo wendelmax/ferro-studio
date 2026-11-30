@@ -1,0 +1,4 @@
+funcao inicio() {
+    seja texto: cadeia = "texto";
+    escreva(texto);
+}

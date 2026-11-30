@@ -1,0 +1,6 @@
+funcao inicio() {
+    seja mutavel nome = "";
+    escreva("Qual seu nome? ");
+    leia(nome);
+    escreva("Olá, ", nome);
+}

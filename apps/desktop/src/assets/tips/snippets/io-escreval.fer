@@ -1,0 +1,3 @@
+funcao inicio() {
+    escreval("com quebra de linha");
+}

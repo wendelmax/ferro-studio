@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import { SYNTAX_CONSTRUCT_IDS } from "../src/tips-catalog.ts";
 
 const EXPECTED = [
@@ -116,4 +117,124 @@ test("SYNTAX_CONSTRUCT_IDS has no extra ids beyond EXPECTED", () => {
 		true,
 		"Extra ids found in SYNTAX_CONSTRUCT_IDS"
 	);
+});
+
+// --- Task 2: syntax.json e snippets .fer ---
+
+// 60 ids canônicos dos quatro primeiros grupos do spec (Fundamentos e tipos,
+// Entrada e saída, Expressões e operadores, Controle de fluxo).
+const FUNDAMENTAL_CONSTRUCT_IDS = [
+	// Fundamentos e tipos
+	"literal.inteiro",
+	"literal.real",
+	"literal.cadeia",
+	"literal.caracter",
+	"literal.logico",
+	"comentario.linha",
+	"comentario.bloco",
+	"vinculo.imutavel",
+	"vinculo.mutavel",
+	"tipo.inteiro",
+	"tipo.real",
+	"tipo.logico",
+	"tipo.cadeia",
+	"tipo.caracter",
+	"tipo.vazio",
+	"tipo.vetor",
+	"tipo.registro",
+	"tipo.enum",
+	"tipo.opcao",
+	"tipo.resultado",
+	// Entrada e saída
+	"io.escreva",
+	"io.escreval",
+	"io.leia",
+	// Expressões e operadores
+	"operador.adicao",
+	"operador.subtracao",
+	"operador.multiplicacao",
+	"operador.divisao",
+	"operador.modulo",
+	"operador.negacao",
+	"operador.positivo",
+	"operador.logico.e",
+	"operador.logico.ou",
+	"operador.logico.nao",
+	"operador.bitwise.and",
+	"operador.bitwise.or",
+	"operador.bitwise.xor",
+	"operador.bitwise.not",
+	"operador.bitwise.shift",
+	"operador.relacional.igualdade",
+	"operador.relacional.desigualdade",
+	"operador.relacional.ordem",
+	"atribuicao.simples",
+	"atribuicao.composta",
+	"precedencia",
+	"interpolacao",
+	"operador.tentativa",
+	"acesso.campo",
+	"acesso.indice",
+	// Controle de fluxo
+	"condicional.se",
+	"condicional.senao",
+	"condicional.senao_se",
+	"escolha.caso",
+	"escolha.coringa",
+	"laco.enquanto",
+	"laco.faca_enquanto",
+	"laco.para",
+	"laco.pare",
+	"laco.continue",
+	"retorno",
+	"expressao_final",
+];
+
+const SYNTAX_JSON_URL = new URL("../src/assets/tips/syntax.json", import.meta.url);
+const SNIPPETS_DIR_URL = new URL("../src/assets/tips/snippets/", import.meta.url);
+
+function loadSyntaxTips() {
+	return JSON.parse(readFileSync(SYNTAX_JSON_URL, "utf8"));
+}
+
+test("FUNDAMENTAL_CONSTRUCT_IDS lista exatamente os 60 ids dos quatro grupos", () => {
+	assert.strictEqual(FUNDAMENTAL_CONSTRUCT_IDS.length, 60);
+	assert.deepStrictEqual([...FUNDAMENTAL_CONSTRUCT_IDS].sort(), [...SYNTAX_CONSTRUCT_IDS.slice(0, 60)].sort());
+});
+
+test("syntax.json tem um item por construto com campos válidos", () => {
+	const tips = loadSyntaxTips();
+	assert.ok(Array.isArray(tips), "syntax.json deve ser um array");
+	assert.strictEqual(tips.length, 60, `esperava 60 dicas, encontrado ${tips.length}`);
+	for (const tip of tips) {
+		assert.ok(typeof tip.id === "string" && tip.id.length > 0, `id inválido: ${JSON.stringify(tip)}`);
+		assert.ok(typeof tip.badge === "string" && tip.badge.length > 0, `badge inválido em ${tip.id}`);
+		assert.ok(typeof tip.title === "string" && tip.title.length > 0, `title inválido em ${tip.id}`);
+		assert.ok(typeof tip.description === "string" && tip.description.length > 0, `description inválida em ${tip.id}`);
+		assert.ok(typeof tip.snippet === "string" && tip.snippet.length > 0, `snippet inválido em ${tip.id}`);
+		assert.ok(Array.isArray(tip.covers) && tip.covers.length > 0, `covers inválido em ${tip.id}`);
+		assert.strictEqual(tip.category, "syntax", `category inválida em ${tip.id}`);
+		assert.ok(tip.snippet.endsWith(".fer"), `snippet deve terminar em .fer em ${tip.id}`);
+		assert.ok(
+			existsSync(new URL(tip.snippet, SNIPPETS_DIR_URL)),
+			`snippet ausente: snippets/${tip.snippet} (tip ${tip.id})`
+		);
+		for (const covered of tip.covers) {
+			assert.ok(SYNTAX_CONSTRUCT_IDS.includes(covered), `id canônico desconhecido em ${tip.id}: ${covered}`);
+		}
+	}
+});
+
+test("ids de dica são únicos", () => {
+	const tips = loadSyntaxTips();
+	const ids = tips.map((tip) => tip.id);
+	assert.strictEqual(new Set(ids).size, ids.length, "ids de dica duplicados");
+});
+
+test("união de covers contém os 60 ids dos quatro grupos fundamentais", () => {
+	const tips = loadSyntaxTips();
+	const covered = new Set(tips.flatMap((tip) => tip.covers));
+	for (const id of FUNDAMENTAL_CONSTRUCT_IDS) {
+		assert.ok(covered.has(id), `construto sem dica: ${id}`);
+	}
 });

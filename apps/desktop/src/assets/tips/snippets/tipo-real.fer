@@ -1,0 +1,4 @@
+funcao inicio() {
+    seja n: real = 1.5;
+    escreva(n);
+}

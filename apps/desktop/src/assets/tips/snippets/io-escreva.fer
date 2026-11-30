@@ -1,0 +1,4 @@
+funcao inicio() {
+    escreva("sem quebra de linha");
+    escreva("a", "b");
+}

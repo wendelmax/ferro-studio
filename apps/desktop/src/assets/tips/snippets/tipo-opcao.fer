@@ -1,0 +1,4 @@
+funcao inicio() {
+    seja talvez: Opcao<inteiro> = Opcao::Algum(42);
+    seja nada: Opcao<inteiro> = Opcao::Nenhum;
+}

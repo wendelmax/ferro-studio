@@ -1,0 +1,9 @@
+enum Cor {
+    Vermelho,
+    Verde,
+    Azul,
+}
+
+funcao inicio() {
+    seja cor: Cor = Cor::Verde; // variável do tipo enum Cor
+}

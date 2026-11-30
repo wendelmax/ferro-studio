@@ -1,0 +1,4 @@
+funcao inicio() {
+    // Comentário de linha: tudo depois de // é ignorado.
+    escreva("oi"); // comentário no fim da linha
+}

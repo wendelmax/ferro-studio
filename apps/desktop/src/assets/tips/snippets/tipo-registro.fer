@@ -1,0 +1,9 @@
+registro Ponto {
+    x: inteiro,
+    y: inteiro,
+}
+
+funcao inicio() {
+    seja origem = Ponto { x: 0, y: 0 }; // valor do tipo registro Ponto
+    escreva(origem.x, ", ", origem.y);
+}

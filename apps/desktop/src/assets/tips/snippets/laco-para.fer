@@ -1,0 +1,5 @@
+funcao inicio() {
+    para (seja mutavel i = 0; i < 5; i += 1) {
+        escreva(i);
+    }
+}

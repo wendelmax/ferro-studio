@@ -1,0 +1,7 @@
+funcao saudacao() { // sem "-> Tipo": retorna vazio
+    escreva("oi");
+}
+
+funcao inicio() {
+    saudacao();
+}
