@@ -32,6 +32,8 @@ pub struct Project {
     pub icon: Option<String>,
     start: String,
     permissions: Vec<String>,
+    /// Entrada e janela, num projeto de jogo (`Tipo="Jogo"`).
+    pub game: Option<ferro_tela::project::GameProject>,
 }
 
 /// Lê o `.ferproj` da pasta.
@@ -61,6 +63,7 @@ pub fn load_project(dir: &Path) -> Result<Project, String> {
         icon: manifest.icon,
         start: manifest.start_window,
         permissions: manifest.permissions,
+        game: manifest.game,
     })
 }
 
@@ -116,6 +119,17 @@ fn compile_screen(
 /// (que roda o `AoAbrir`) e a interface de todas as telas do projeto.
 pub fn check_project(dir: &Path) -> Result<(), String> {
     let project = load_project(dir)?;
+    // Num jogo, basta a entrada compilar e não usar bibliotecas de tela.
+    if let Some(game) = &project.game {
+        let source = std::fs::read_to_string(dir.join(&game.entry)).map_err(|_| {
+            format!(
+                "O arquivo de entrada `{}` não existe na pasta do projeto.",
+                game.entry
+            )
+        })?;
+        crate::check_packageable(&game.entry, &source)?;
+        return Ok(());
+    }
     let (_, design, code) = read_screen(dir, &project.start)?;
     ScreenRun::start(&design, &code).map_err(|error| error.to_string())?;
     for design_path in designs_in(dir) {
@@ -1035,6 +1049,43 @@ mod tests {
                 "JanelaPrincipal.fer"
             ]
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn projeto_de_jogo_confere_a_entrada_e_empacota_os_recursos() {
+        let dir = std::env::temp_dir().join(format!("ferro-pacote-jogo-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let template = ferro_tela::project::game_template("Meu Jogo").unwrap();
+        for folder in &template.directories {
+            std::fs::create_dir_all(dir.join(folder)).unwrap();
+        }
+        for file in &template.files {
+            std::fs::write(dir.join(&file.path), &file.content).unwrap();
+        }
+        std::fs::write(dir.join("recursos/sons/bip.wav"), b"RIFF").unwrap();
+
+        let project = load_project(&dir).unwrap();
+        let game = project.game.as_ref().expect("é um jogo");
+        assert_eq!(game.entry, "principal.fer");
+        check_project(&dir).unwrap();
+
+        let package = project_package(&dir).unwrap();
+        assert!(package.is_window_app());
+        let paths: Vec<&str> = package.files.iter().map(|(p, _)| p.as_str()).collect();
+        assert_eq!(paths[0], "meu-jogo.ferproj");
+        assert!(paths.contains(&"principal.fer"));
+        assert!(paths.contains(&"recursos/sons/bip.wav"), "{paths:?}");
+
+        // Uma entrada com biblioteca de tela não vira executável de jogo.
+        std::fs::write(
+            dir.join("principal.fer"),
+            "funcao inicio() {\n    Dialogo.mensagem(\"oi\");\n}\n",
+        )
+        .unwrap();
+        assert!(check_project(&dir).unwrap_err().contains("Dialogo"));
+        std::fs::remove_file(dir.join("principal.fer")).unwrap();
+        assert!(check_project(&dir).unwrap_err().contains("principal.fer"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

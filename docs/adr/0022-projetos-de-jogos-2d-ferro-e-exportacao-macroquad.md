@@ -1,6 +1,6 @@
 # ADR 0022: Projetos de jogos 2D FERRO com ciclo estruturado e exportação Macroquad
 
-- **Status:** Aceita; Fase 1 em andamento (manifesto, modelo e `ferro novo --jogo` implementados)
+- **Status:** Aceita; Fase 1 implementada (manifesto, modelo, IDE, execução e executável)
 - **Data:** 2026-11-27
 - **Responsável:** mantenedor do produto
 - **Emendas:** Emenda 1 (2026-11-27)
