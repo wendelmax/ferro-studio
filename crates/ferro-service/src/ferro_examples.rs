@@ -148,7 +148,9 @@ const EXAMPLES: &[FerroExample] = &[
         file_name: "conversor_de_temperatura.fer",
         description: "Converte Celsius em Fahrenheit e Kelvin com funções, números reais e arredondamento.",
         license: "LGPL-3.0-only",
-        source: include_str!("../assets/exemplos-ferro/primeiros_passos/conversor_de_temperatura.fer"),
+        source: include_str!(
+            "../assets/exemplos-ferro/primeiros_passos/conversor_de_temperatura.fer"
+        ),
     },
     FerroExample {
         id: "primeiros-passos-troco-em-moedas",
@@ -444,7 +446,9 @@ mod tests {
         // 13 destaques e 32 exemplos por tema (o contador é um projeto desktop de exemplo).
         assert_eq!(examples.len(), 13 + 32);
         assert!(
-            examples.iter().all(|example| !example.source.contains("UNIVALI")),
+            examples
+                .iter()
+                .all(|example| !example.source.contains("UNIVALI")),
             "os exemplos são escritos para o Ferro"
         );
         assert!(
@@ -512,38 +516,96 @@ mod tests {
 
         // Exemplos por tema: entrada de teste e um trecho que a saída precisa ter.
         let themed: &[(&str, &str, &str)] = &[
-            ("primeiros-passos-cartao-de-visita", "Ana\nProgramadora\nRecife\n", "  Recife"),
-            ("primeiros-passos-conversor-de-temperatura", "36.5\n", "97.7 °F = 309.65 K"),
-            ("primeiros-passos-troco-em-moedas", "287\n", "2 x 1 centavo(s)"),
-            ("decisoes-indice-de-massa-corporal", "70\n1.75\n", "IMC 22.9: peso adequado"),
-            ("decisoes-semana-de-aulas", "2\n", "Aula do dia: Programação"),
+            (
+                "primeiros-passos-cartao-de-visita",
+                "Ana\nProgramadora\nRecife\n",
+                "  Recife",
+            ),
+            (
+                "primeiros-passos-conversor-de-temperatura",
+                "36.5\n",
+                "97.7 °F = 309.65 K",
+            ),
+            (
+                "primeiros-passos-troco-em-moedas",
+                "287\n",
+                "2 x 1 centavo(s)",
+            ),
+            (
+                "decisoes-indice-de-massa-corporal",
+                "70\n1.75\n",
+                "IMC 22.9: peso adequado",
+            ),
+            (
+                "decisoes-semana-de-aulas",
+                "2\n",
+                "Aula do dia: Programação",
+            ),
             ("decisoes-ano-bissexto", "2024\n", "2024 é bissexto"),
             ("repeticoes-tabuada", "7\n", "7 x 10 = 70"),
-            ("repeticoes-numeros-primos", "30\n", "10 primo(s) encontrados."),
-            ("colecoes-boletim", "3\n8\n6.5\n9\n", "Média: 7.83 | maior: 9.0 | menor: 6.5"),
-            ("colecoes-frase-ao-contrario", "o ferro é forte\n", "forte é ferro o"),
+            (
+                "repeticoes-numeros-primos",
+                "30\n",
+                "10 primo(s) encontrados.",
+            ),
+            (
+                "colecoes-boletim",
+                "3\n8\n6.5\n9\n",
+                "Média: 7.83 | maior: 9.0 | menor: 6.5",
+            ),
+            (
+                "colecoes-frase-ao-contrario",
+                "o ferro é forte\n",
+                "forte é ferro o",
+            ),
             ("colecoes-jogo-da-velha", "1\n4\n2\n5\n3\n", "X venceu!"),
-            ("funcoes-maximo-divisor-comum", "84\n36\n", "MDC(84, 36) = 12"),
+            (
+                "funcoes-maximo-divisor-comum",
+                "84\n36\n",
+                "MDC(84, 36) = 12",
+            ),
             ("funcoes-torre-de-hanoi", "3\n", "Total: 7 movimento(s)."),
-            ("tipos-compostos-agenda-de-contatos", "caio\n", "Caio: 3333-4444"),
-            ("tipos-compostos-pedido-da-lanchonete", "", "5. entregue para Rafa"),
+            (
+                "tipos-compostos-agenda-de-contatos",
+                "caio\n",
+                "Caio: 3333-4444",
+            ),
+            (
+                "tipos-compostos-pedido-da-lanchonete",
+                "",
+                "5. entregue para Rafa",
+            ),
             (
                 "bibliotecas-palindromo",
                 "Socorram-me, subi no onibus em Marrocos\n",
                 "É um palíndromo!",
             ),
-            ("bibliotecas-geometria-plana", "2\n3\n4\n", "Hipotenusa: 5.0"),
+            (
+                "bibliotecas-geometria-plana",
+                "2\n3\n4\n",
+                "Hipotenusa: 5.0",
+            ),
             ("bibliotecas-conversao-segura", "", "Soma dos válidos: 1049"),
-            ("bibliotecas-calendario-do-mes", "2024\n", "Total do ano: 366 dias"),
-            ("bibliotecas-diario-de-bordo", "Primeiro dia\n", "1. Primeiro dia"),
-            ("bibliotecas-estoque-em-json", "", "Valor em estoque: R$ 312.5"),
+            (
+                "bibliotecas-calendario-do-mes",
+                "2024\n",
+                "Total do ano: 366 dias",
+            ),
+            (
+                "bibliotecas-diario-de-bordo",
+                "Primeiro dia\n",
+                "1. Primeiro dia",
+            ),
+            (
+                "bibliotecas-estoque-em-json",
+                "",
+                "Valor em estoque: R$ 312.5",
+            ),
             ("bibliotecas-lancamento-de-dados", "", " 7 | "),
         ];
 
-        let workspace = std::env::temp_dir().join(format!(
-            "ferro-examples-ws-{}",
-            std::process::id()
-        ));
+        let workspace =
+            std::env::temp_dir().join(format!("ferro-examples-ws-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&workspace);
         std::fs::create_dir_all(&workspace).unwrap();
 
