@@ -57,5 +57,6 @@ export function createRecentWorkspaces(
   return {
     list: (): readonly RecentWorkspaceEntry[] => list,
     remember: (path: string, kind: RecentWorkspaceKind) => update(withRecentWorkspace(list, path, kind)),
+    forget: (path: string) => update(list.filter((entry) => entry.path !== path)),
   };
 }

@@ -398,8 +398,11 @@ export interface CargoScaffoldExportResult {
 export const openWorkspace = () => invoke<WorkspaceListing | null>("workspace_open");
 export const workspaceRootPath = (workspaceId: string) =>
   invoke<string>("workspace_root_path", { workspaceId });
+export type OpenRecentWorkspaceResult =
+  | { status: "opened"; workspace: WorkspaceListing; manifestPath: string | null }
+  | { status: "unavailable"; message: string };
 export const openRecentWorkspace = (path: string, project: boolean) =>
-  invoke<{ workspace: WorkspaceListing; manifestPath: string | null }>("workspace_open_recent", { path, project });
+  invoke<OpenRecentWorkspaceResult>("workspace_open_recent", { path, project });
 /** Abre o projeto pelo `.ferproj`: a pasta dele vira o workspace. */
 export const openProject = () =>
   invoke<{ workspace: WorkspaceListing; manifestPath: string } | null>("workspace_open_project");

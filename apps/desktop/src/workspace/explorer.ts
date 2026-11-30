@@ -63,6 +63,7 @@ export interface WorkspaceExplorerHost {
   cargoProjectDetected(tab: Tab, checked: boolean): void;
   recentWorkspaces: {
     remember(path: string, kind: RecentWorkspaceKind): void;
+    forget(path: string): void;
   };
 }
 
@@ -428,6 +429,11 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     try {
       const opened = await api.openRecentWorkspace(entry.path, entry.kind === "project");
       if (request !== workspaceRequest) return;
+      if (opened.status === "unavailable") {
+        host.recentWorkspaces.forget(entry.path);
+        setStatus(`${opened.message} Removido dos recentes.`, "error");
+        return;
+      }
       workspaceState = opened.workspace;
       selectedWorkspaceFolder = null;
       expandedWorkspaceFolders.clear();

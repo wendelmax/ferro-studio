@@ -2938,10 +2938,15 @@ pub struct OpenedProject {
 }
 
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OpenedRecentWorkspace {
-    workspace: WorkspaceListing,
-    manifest_path: Option<String>,
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum RecentWorkspaceOpenResult {
+    Opened {
+        workspace: WorkspaceListing,
+        manifest_path: Option<String>,
+    },
+    Unavailable {
+        message: String,
+    },
 }
 
 /// Reabre uma pasta ou projeto selecionado na lista de recentes.
@@ -2951,18 +2956,32 @@ pub async fn workspace_open_recent(
     path: String,
     project: bool,
     session: State<'_, WorkspaceSession>,
-) -> Result<OpenedRecentWorkspace, String> {
+) -> Result<RecentWorkspaceOpenResult, String> {
     let session = session.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
         let selected = PathBuf::from(path);
         if project {
-            let root = fs::canonicalize(&selected)
-                .map_err(|error| format!("Não foi possível acessar o projeto: {error}"))?;
+            let root = match fs::canonicalize(&selected) {
+                Ok(root) => root,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                    return Ok(RecentWorkspaceOpenResult::Unavailable {
+                        message: "O projeto não está mais disponível.".into(),
+                    });
+                }
+                Err(error) => {
+                    return Err(format!("Não foi possível acessar o projeto: {error}"));
+                }
+            };
             if !root.is_dir() {
-                return Err("A pasta do projeto não está mais disponível.".into());
+                return Ok(RecentWorkspaceOpenResult::Unavailable {
+                    message: "A pasta do projeto não está mais disponível.".into(),
+                });
             }
-            let manifest = project_manifest(&root)?
-                .ok_or_else(|| "Esta pasta não contém um manifesto .ferproj.".to_string())?;
+            let Some(manifest) = project_manifest(&root)? else {
+                return Ok(RecentWorkspaceOpenResult::Unavailable {
+                    message: "O arquivo .ferproj deste projeto não foi encontrado.".into(),
+                });
+            };
             let manifest_path = manifest
                 .file_name()
                 .and_then(|name| name.to_str())
@@ -2971,13 +2990,29 @@ pub async fn workspace_open_recent(
                 })?
                 .to_string();
             let workspace = open_workspace_root(&app, &session, root)?;
-            Ok(OpenedRecentWorkspace {
+            Ok(RecentWorkspaceOpenResult::Opened {
                 workspace,
                 manifest_path: Some(manifest_path),
             })
         } else {
-            let workspace = open_workspace_root(&app, &session, selected)?;
-            Ok(OpenedRecentWorkspace {
+            let root = match fs::canonicalize(&selected) {
+                Ok(root) => root,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                    return Ok(RecentWorkspaceOpenResult::Unavailable {
+                        message: "A pasta de trabalho não está mais disponível.".into(),
+                    });
+                }
+                Err(error) => {
+                    return Err(format!("Não foi possível acessar a pasta: {error}"));
+                }
+            };
+            if !root.is_dir() {
+                return Ok(RecentWorkspaceOpenResult::Unavailable {
+                    message: "A pasta de trabalho não está mais disponível.".into(),
+                });
+            }
+            let workspace = open_workspace_root(&app, &session, root)?;
+            Ok(RecentWorkspaceOpenResult::Opened {
                 workspace,
                 manifest_path: None,
             })
@@ -2986,7 +3021,6 @@ pub async fn workspace_open_recent(
     .await
     .map_err(|error| format!("Não foi possível reabrir o trabalho: {error}"))?
 }
-
 #[tauri::command]
 pub fn workspace_root_path(
     workspace_id: String,
