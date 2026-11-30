@@ -341,6 +341,25 @@ funcao elipse(nave: Nave, dx: real, dy: real, largura: inteiro, altura: inteiro)
     Graficos.desenhar_elipse(peca_x(nave, dx, dy) - largura / 2, peca_y(nave, dx, dy) - altura / 2, largura, altura, verdadeiro);
 }
 
+// Polígono de uma peça da nave: os vértices (dx, dy) são girados aqui, então
+// o desenho do polígono não usa a rotação do Graficos.
+funcao poligono(nave: Nave, dxs: vetor<real>, dys: vetor<real>) {
+    seja mutavel xs: vetor<inteiro> = [];
+    seja mutavel ys: vetor<inteiro> = [];
+    para (seja mutavel i = 0; i < tamanho(dxs); i += 1) {
+        adicionar(xs, peca_x(nave, dxs[i], dys[i]));
+        adicionar(ys, peca_y(nave, dxs[i], dys[i]));
+    }
+    Graficos.definir_rotacao(0);
+    escolha Graficos.desenhar_poligono(xs, ys, verdadeiro) {
+        caso Resultado::Ok(_) => {}
+        caso Resultado::Erro(_) => {}
+    }
+}
+
+// A nave com volume: asas com espessura, casco com degradê de cilindro e
+// filete de luz, cabine de vidro com reflexo, bocal do motor e luzes nas
+// pontas. A luz vem sempre do lado esquerdo da nave.
 funcao desenhar_nave(jogo: Jogo) {
     seja angulo: real = radianos(jogo.angulo);
     seja nave: Nave = Nave {
@@ -349,28 +368,57 @@ funcao desenhar_nave(jogo: Jogo) {
         seno: Matematica.seno(angulo),
         cosseno: Matematica.cosseno(angulo)
     };
-    Graficos.definir_rotacao(jogo.angulo);
     // Chama do motor, tremulando, atrás da nave.
     se (jogo.motor) {
+        Graficos.definir_rotacao(jogo.angulo);
         seja tremor: inteiro = (Util.tempo_decorrido() / 60) % 3;
-        Graficos.definir_cor(cor(255, 140, 30));
-        elipse(nave, 0.0, 18.0 + Tipos.inteiro_para_real(tremor), 12, 14 + tremor * 3);
-        Graficos.definir_cor(Graficos.COR_AMARELO);
-        elipse(nave, 0.0, 17.0 + Tipos.inteiro_para_real(tremor), 6, 8 + tremor * 2);
+        Graficos.definir_cor(cor(255, 120, 20));
+        elipse(nave, 0.0, 20.0 + Tipos.inteiro_para_real(tremor), 10, 14 + tremor * 3);
+        Graficos.definir_cor(cor(255, 210, 80));
+        elipse(nave, 0.0, 19.0 + Tipos.inteiro_para_real(tremor), 5, 9 + tremor * 2);
     }
-    // Asas: faixas que se sobrepõem formando um triângulo.
-    Graficos.definir_cor(cor(90, 120, 200));
-    para (seja mutavel k = 0; k <= 18; k += 1) {
-        retangulo(nave, 0.0, Tipos.inteiro_para_real(k) - 5.0, 2 * k + 1, 2);
-    }
-    // Casco, cabine e pontas das asas.
-    Graficos.definir_cor(cor(225, 230, 240));
+
+    // Asas: primeiro a borda de baixo, escura e um pouco deslocada (é a
+    // espessura da asa); depois a face de cima, clara.
+    Graficos.definir_cor(cor(40, 55, 120));
+    poligono(nave, [0.0, 20.0, 15.0, 0.0, -15.0, -20.0], [-4.0, 16.0, 19.0, 15.0, 19.0, 16.0]);
+    Graficos.definir_cor(cor(95, 130, 220));
+    poligono(nave, [0.0, 19.0, 14.0, 0.0, -14.0, -19.0], [-6.0, 13.0, 16.0, 12.0, 16.0, 13.0]);
+    // Metade esquerda da asa, de frente para a luz, mais clara.
+    Graficos.definir_cor(cor(140, 170, 245));
+    poligono(nave, [0.0, 0.0, -14.0, -19.0], [-6.0, 12.0, 16.0, 13.0]);
+
+    // Bocal do motor.
+    Graficos.definir_rotacao(jogo.angulo);
+    Graficos.definir_gradiente(Graficos.GRADIENTE_DIREITA, cor(150, 150, 160), cor(50, 50, 60));
+    retangulo(nave, 0.0, 16.0, 9, 5);
+
+    // Casco: degradê de claro (lado da luz) a escuro, como um cilindro.
+    Graficos.definir_gradiente(Graficos.GRADIENTE_DIREITA, cor(250, 252, 255), cor(130, 140, 165));
     elipse(nave, 0.0, -2.0, 16, 36);
-    Graficos.definir_cor(cor(80, 200, 255));
-    elipse(nave, 0.0, -7.5, 10, 11);
-    Graficos.definir_cor(Graficos.COR_VERMELHO);
-    retangulo(nave, -17.0, 12.0, 4, 4);
-    retangulo(nave, 17.0, 12.0, 4, 4);
+    // Filete de luz ao longo do casco.
+    Graficos.definir_cor(Graficos.COR_BRANCO);
+    Graficos.definir_opacidade(170);
+    elipse(nave, -3.5, -1.0, 3, 22);
+    Graficos.definir_opacidade(255);
+
+    // Cabine: vidro escuro embaixo e claro em cima, com um reflexo.
+    Graficos.definir_gradiente(Graficos.GRADIENTE_ABAIXO, cor(150, 230, 255), cor(20, 70, 140));
+    elipse(nave, 0.0, -8.0, 10, 12);
+    Graficos.definir_cor(Graficos.COR_BRANCO);
+    Graficos.definir_opacidade(210);
+    elipse(nave, -2.0, -10.5, 3, 4);
+    Graficos.definir_opacidade(255);
+
+    // Luzes nas pontas das asas, com um brilho em volta.
+    para (seja mutavel lado = -1; lado <= 1; lado += 2) {
+        seja dx: real = 18.0 * Tipos.inteiro_para_real(lado);
+        Graficos.definir_cor(cor(255, 60, 60));
+        Graficos.definir_opacidade(70);
+        elipse(nave, dx, 14.0, 9, 9);
+        Graficos.definir_opacidade(255);
+        elipse(nave, dx, 14.0, 4, 4);
+    }
     Graficos.definir_rotacao(0);
 }
 
