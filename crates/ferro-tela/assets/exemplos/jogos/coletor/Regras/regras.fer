@@ -5,40 +5,36 @@
 // --- Estrelas famosas -------------------------------------------------------
 // Nome, pontos, cor e raio no desenho. A cor e o tamanho seguem o tipo da
 // estrela de verdade (vermelhas são frias, azuis são quentes; supergigantes
-// são enormes).
+// são enormes). O Jogo e o Visual usam o registro como `Regras.Famosa`.
+
+registro Famosa {
+    nome: cadeia,
+    pontos: inteiro,
+    r: inteiro,
+    g: inteiro,
+    b: inteiro,
+    raio: inteiro
+}
 
 funcao quantidade_de_famosas() -> inteiro {
     retorne 8;
 }
 
-funcao nome_da_famosa(indice: inteiro) -> cadeia {
+funcao famosa(indice: inteiro) -> Famosa {
     seja nomes: vetor<cadeia> = ["Sol", "Vega", "Arcturo", "Aldebarã", "Sírius", "Antares", "Betelgeuse", "Rigel"];
-    retorne nomes[indice];
-}
-
-funcao pontos_da_famosa(indice: inteiro) -> inteiro {
     seja pontos: vetor<inteiro> = [5, 6, 7, 7, 8, 9, 10, 10];
-    retorne pontos[indice];
-}
-
-funcao vermelho_da_famosa(indice: inteiro) -> inteiro {
     seja rs: vetor<inteiro> = [255, 200, 255, 255, 215, 255, 255, 150];
-    retorne rs[indice];
-}
-
-funcao verde_da_famosa(indice: inteiro) -> inteiro {
     seja gs: vetor<inteiro> = [220, 220, 150, 140, 235, 80, 70, 190];
-    retorne gs[indice];
-}
-
-funcao azul_da_famosa(indice: inteiro) -> inteiro {
     seja bs: vetor<inteiro> = [90, 255, 60, 70, 255, 50, 40, 255];
-    retorne bs[indice];
-}
-
-funcao raio_da_famosa(indice: inteiro) -> inteiro {
     seja raios: vetor<inteiro> = [13, 11, 15, 14, 12, 18, 20, 17];
-    retorne raios[indice];
+    retorne Famosa {
+        nome: nomes[indice],
+        pontos: pontos[indice],
+        r: rs[indice],
+        g: gs[indice],
+        b: bs[indice],
+        raio: raios[indice]
+    };
 }
 
 // --- Tempo ------------------------------------------------------------------

@@ -12,6 +12,7 @@ impl Parser {
         self.cursor = 0;
         let mut next_id = 0;
         let mut diagnostics = Vec::new();
+        self.register_namespace_types();
         let deferred = self.register_external_records();
         while !matches!(self.current().kind, Kind::Eof) {
             let item_start = self.cursor;
@@ -69,6 +70,121 @@ impl Parser {
         }
         self.cursor = 0;
         diagnostics
+    }
+
+    /// Registra os tipos (`registro`, `enum`) dos projetos referenciados com o
+    /// nome qualificado (`Regras.Famosa`), antes de ler o código. Um mesmo
+    /// tipo visto por dois namespaces (a biblioteca e quem a reexpõe) é
+    /// registrado uma vez.
+    fn register_namespace_types(&mut self) {
+        if self.namespace_types_registered {
+            return;
+        }
+        self.namespace_types_registered = true;
+        let namespaces = self.namespaces.clone();
+        // 1. Um id para cada registro e enum, pelo nome qualificado.
+        let mut pending_records = Vec::new();
+        let mut pending_enums = Vec::new();
+        for namespace in &namespaces {
+            for ty in &namespace.types {
+                let key = (namespace.name.clone(), ty.id.0);
+                match &ty.kind {
+                    hir::NamespaceTypeKind::Record(fields) => {
+                        if let Some(&id) = self.record_ids.get(&ty.name) {
+                            self.namespace_type_ids.insert(key, id);
+                            continue;
+                        }
+                        let id = hir::TypeId(self.next_type_id);
+                        self.next_type_id += 1;
+                        self.record_ids.insert(ty.name.clone(), id);
+                        self.declared_types.insert(ty.name.clone(), id);
+                        self.namespace_type_ids.insert(key, id);
+                        pending_records.push((
+                            namespace.name.clone(),
+                            id,
+                            ty.name.clone(),
+                            fields.clone(),
+                        ));
+                    }
+                    hir::NamespaceTypeKind::Enum(variants) => {
+                        if let Some(&id) = self.enum_ids.get(&ty.name) {
+                            self.namespace_type_ids.insert(key, id);
+                            continue;
+                        }
+                        let id = hir::TypeId(self.next_type_id);
+                        self.next_type_id += 1;
+                        self.enum_ids.insert(ty.name.clone(), id);
+                        self.declared_types.insert(ty.name.clone(), id);
+                        self.namespace_type_ids.insert(key, id);
+                        pending_enums.push((
+                            namespace.name.clone(),
+                            id,
+                            ty.name.clone(),
+                            variants.clone(),
+                        ));
+                    }
+                    hir::NamespaceTypeKind::Builtin(_) => {}
+                }
+            }
+        }
+        // 2. `Resultado` e `Opcao` das assinaturas, já com os tipos traduzidos.
+        for namespace in &namespaces {
+            for ty in &namespace.types {
+                if let hir::NamespaceTypeKind::Builtin(builtin) = ty.kind {
+                    let builtin = match builtin {
+                        hir::BuiltinEnum::Option(inner) => {
+                            hir::BuiltinEnum::Option(self.namespace_type(&namespace.name, inner))
+                        }
+                        hir::BuiltinEnum::Result { ok, err } => hir::BuiltinEnum::Result {
+                            ok: self.namespace_type(&namespace.name, ok),
+                            err: self.namespace_type(&namespace.name, err),
+                        },
+                    };
+                    let interned = self.intern_builtin_enum(builtin, Span::default());
+                    if let hir::Type::Enum(id) = interned {
+                        self.namespace_type_ids
+                            .insert((namespace.name.clone(), ty.id.0), id);
+                    }
+                }
+            }
+        }
+        // 3. Campos e variantes, com os tipos traduzidos.
+        for (project, id, name, fields) in pending_records {
+            let fields = fields
+                .into_iter()
+                .map(|(field, ty)| hir::RecordField {
+                    name: field,
+                    ty: self.namespace_type(&project, ty),
+                    span: hir::Span::default(),
+                })
+                .collect();
+            self.record_types.push(hir::RecordDef {
+                id,
+                name,
+                fields,
+                span: hir::Span::default(),
+            });
+        }
+        for (project, id, name, variants) in pending_enums {
+            let variants = variants
+                .into_iter()
+                .map(|(variant, payload)| hir::EnumVariant {
+                    name: variant,
+                    payload_types: payload
+                        .into_iter()
+                        .map(|ty| self.namespace_type(&project, ty))
+                        .collect(),
+                    span: hir::Span::default(),
+                })
+                .collect();
+            self.enum_types.push(hir::EnumDef {
+                id,
+                name,
+                variants,
+                builtin: None,
+                span: hir::Span::default(),
+            });
+        }
     }
 
     /// Registra os registros externos antes de ler o código, para que as

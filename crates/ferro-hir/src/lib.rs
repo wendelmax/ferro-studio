@@ -420,12 +420,35 @@ pub struct NamespaceConstant {
     pub resource: Option<ResourceRef>,
 }
 
-/// Namespace de projeto com funções ligadas pelo linker e constantes de recurso.
+/// Definição de um tipo nominal de um namespace de projeto.
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NamespaceTypeKind {
+    /// Campos (nome e tipo) de um `registro`.
+    Record(Vec<(String, Type)>),
+    /// Variantes (nome e payload) de um `enum`.
+    Enum(Vec<(String, Vec<Type>)>),
+    /// `Resultado` ou `Opcao` usados nas assinaturas.
+    Builtin(BuiltinEnum),
+}
+
+/// Um tipo que o namespace expõe. `id` é o da biblioteca (os `Type` das
+/// funções e dos campos do namespace usam esses ids); `name` é qualificado
+/// pelo projeto (`Regras.Famosa`), exceto para os embutidos.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamespaceType {
+    pub id: TypeId,
+    pub name: String,
+    pub kind: NamespaceTypeKind,
+}
+
+/// Namespace de projeto com funções ligadas pelo linker, constantes de
+/// recurso e os tipos (`registro`, `enum`) da biblioteca.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Namespace {
     pub name: String,
     pub functions: Vec<NamespaceFunction>,
     pub constants: Vec<NamespaceConstant>,
+    pub types: Vec<NamespaceType>,
 }
 
 /// Uma parte literal ou expressiva de uma cadeia interpolada. O `Span` da
