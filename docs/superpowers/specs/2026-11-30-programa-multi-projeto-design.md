@@ -5,10 +5,12 @@
 Permitir que um **programa** seja composto por vários **projetos**, com referências
 entre eles, como uma solução do Visual Studio. Um projeto de tela pode consumir
 projetos biblioteca: uns separam regras e tipos, outros agrupam sprites, sons e
-fontes. Jogos e CLI elaborados seguirão o mesmo modelo quando virarem tipos de
-projeto; por enquanto continuam sendo arquivos `.fer` avulsos. O objetivo
-didático é ensinar organização e reutilização sem exigir registro de pacotes,
-rede ou ferramentas externas.
+fontes. Jogos 2D já têm tipo de projeto próprio (`Tipo="Jogo"`, ADR 0022, Fase 1
+implementada na `main` atual), mas ainda não participam de um `.programa`;
+jogos simples e scripts de console continuam como `.fer` avulsos. CLI elaborada
+e o modelo multi-projeto para jogos ficam para a issue #387. O objetivo didático
+é ensinar organização e reutilização sem exigir registro de pacotes, rede ou
+ferramentas externas.
 
 Este documento registra o desenho arquitetural. Nenhuma implementação é feita
 antes da aprovação.
@@ -21,9 +23,11 @@ antes da aprovação.
   `apps/desktop/src/workspace/explorer.ts:71` mantém um único `workspaceState`.
 - Leitura/escrita passam por `checked_file`, que impede sair da raiz e seguir
   symlinks (`workspace.rs:2473-2479`).
-- O manifesto atual é `.ferproj`, com raiz `<Projeto>` e **nenhum filho** aceito
-  (`crates/ferro-tela/src/project.rs:31-42`, `:99-112`). Tipos hoje são Desktop
-  (padrão) e Jogo (proposto no ADR 0022, ainda sem validador completo).
+- O manifesto atual é `.ferproj`, com raiz `<Projeto>`; aceita `Tipo="Desktop"`
+  (padrão, com `JanelaInicial`) e `Tipo="Jogo"` (com `Entrada` e `<Janela>`),
+  conforme ADR 0022 Fase 1, já implementada na `main` atual
+  (`crates/ferro-tela/src/project.rs`, PRs #384 e #386). Esta entrega renomeia a
+  extensão para `.projeto` e acrescenta bibliotecas, sem remover o tipo Jogo.
 - Já existe um tipo de projeto chamado “programa” na interface: a opção cria uma
   pasta só com `principal.fer`, sem manifesto (`workspace.rs:3093-3164`,
   `explorer.ts:496-529`).
@@ -63,10 +67,10 @@ antes da aprovação.
 - Nova sintaxe de importação (`use`) na primeira versão: o código usa nome
   qualificado, como já faz com `Matematica` e `Texto`.
 - Suporte multi-projeto no playground web nesta entrega.
-- Tipos de projeto `Jogo` e `CLI elaborado` nesta entrega: o ADR 0022 continua
-  como Proposta, e jogos ou scripts de console comandados por linha continuam
-  sendo arquivos `.fer` avulsos até virarem tipos de projeto. O trabalho futuro
-  está registrado na issue #387.
+- `Jogo` **dentro de `.programa`** e `CLI elaborado` nesta entrega: o tipo
+  `Jogo` já existe como projeto isolado (ADR 0022, Fase 1 implementada), jogos
+  simples e scripts de console continuam como `.fer` avulsos, e a integração dos
+  jogos ao modelo multi-projeto está registrada na issue #387.
 - Mesclagem de mudanças, controle de versão embutido ou edição colaborativa.
 
 ## Anti-objetivos
@@ -178,9 +182,11 @@ passa a ser `.projeto` (antes `.ferproj`).
 
 ### 3. Tipos de projeto e bibliotecas
 
-- **(Usuário)** Nesta primeira entrega, `Tipo` aceita apenas `Desktop` (padrão)
-  e `Biblioteca`. `Jogo` não é aceito ainda: o ADR 0022 segue como Proposta e
-  jogos continuam funcionando como arquivos `.fer` avulsos com `Graficos`.
+- **(Usuário)** Nesta primeira entrega, o valor novo é `Biblioteca`. O
+  validador continua aceitando `Desktop` (padrão) e `Jogo` da Fase 1 do ADR 0022,
+  para não quebrar projetos isolados. Um `.programa` aceita somente `Desktop` e
+  `Biblioteca`: `Jogo` segue funcionando fora dele, com `Graficos`, e jogos
+  simples continuam como `.fer` avulsos.
 - `ProjetoInicial` precisa ser um projeto `Desktop` nesta entrega.
 - Biblioteca exige `Finalidade`:
   - `Logica`: funções, registros, enuns e constantes em arquivos `.fer`; sem
@@ -191,8 +197,9 @@ passa a ser `.projeto` (antes `.ferproj`).
   um valor desconhecido é erro, não é silenciosamente ignorado.
 - Biblioteca de lógica não pode referenciar um projeto executável.
   Biblioteca de recursos pode referenciar biblioteca de lógica.
-- O projeto de partida precisa ser `Desktop` nesta entrega; quando `Jogo` e
-  `CLI elaborado` virarem tipos de projeto, passam a ser elegíveis também.
+- O projeto de partida de um `.programa` precisa ser `Desktop` nesta entrega;
+  quando `Jogo` e `CLI elaborado` entrarem no modelo multi-projeto, passam a ser
+  elegíveis também.
 
 ### 4. Biblioteca de recursos e constantes tipadas
 
@@ -336,7 +343,9 @@ escrito à mão.
 - Emendar ADR 0023: `.ferws` vira `.programa`; `.ferproj` vira `.projeto`; registrar
   a ressalva da extensão genérica e a ausência de janela de migração.
 - Emendar ADR 0018 e ADR 0022: extensão `.projeto`, novos filhos `<Referencia>` e
-  `<Recurso>`, `Tipo="Biblioteca"`, `Finalidade`.
+  `<Recurso>`, `Tipo="Biblioteca"`, `Finalidade`. A ADR 0022 mantém o status
+  `Aceita; Fase 1 implementada` e o `Tipo="Jogo"` com `<Janela>`; registrar que
+  a integração de jogos a `.programa` fica para a issue #387.
 - Novo ADR para o modelo de programa multi-projeto, referenciando este desenho.
 - Atualizar README, ARQUITETURA, FERRO-RUST, UX e textos de ajuda.
 - Renomear extensão em constantes, filtros, mensagens, fixtures e testes
@@ -371,8 +380,9 @@ uma seção de projetos com artigos curtos, em português, um conceito por pági
   inventário de sprites, sons e fontes.
 - **Constante de recurso:** `Sprites.jogador` é gerada a partir do manifesto, não
   escrita como caminho; como usar com `Graficos` e `Sons`.
-- **Jogos e CLI elaborados:** texto explícito de que hoje são `.fer` avulsos e
-  que o modelo de programa chegará para eles depois.
+- **Jogos e CLI elaborados:** texto explícito de que jogos 2D já podem ser
+  `Tipo="Jogo"` em um `.projeto` isolado, jogos simples continuam como `.fer`
+  avulsos, e o modelo multi-projeto chegará para eles depois (issue #387).
 
 Cada artigo segue o padrão visual dos tópicos existentes e inclui um exemplo
 pequeno verificável. Os textos também entram em `ferro ajuda` na CLI e são
@@ -399,7 +409,8 @@ ausente e chave que colide com namespace embutido). F1 sobre termos como
 - Testes da ajuda: cada artigo novo carrega, os exemplos compilam e executam, e
   F1 nos termos do modelo abre o tópico correto.
 - Regressão: todos os fluxos atuais de programa simples, `.projeto` isolado,
-  tela, jogo e Cargo continuam passando após a renomeação da extensão.
+  tela, jogo (`ferro novo --jogo`, manifesto com `<Janela>`, execução da janela
+  2D) e Cargo continuam passando após a renomeação da extensão.
 
 ## Entregas sugeridas
 
@@ -431,9 +442,11 @@ A revisão levantou seis pontos que mudariam o plano. Cinco foram decididos aqui
 5. **Vários `.programa` na mesma raiz:** erro de validação; uma raiz, um
    programa (seção 1).
 
-6. **Tipo Jogo:** **(Usuário)** fica fora da primeira entrega. O ADR 0022
-   permanece como Proposta; jogos e CLI elaborados continuam como `.fer`
-   avulsos. A seção sobre ajuda registra como isso é explicado ao aluno.
+6. **Tipo Jogo:** **(Usuário)** fica fora do `.programa` nesta entrega. Na
+   `main` atual o ADR 0022 já está Aceito com Fase 1 implementada, então o
+   validador preserva `Tipo="Jogo"` e `<Janela>` em projeto isolado; jogos
+   simples e CLI seguem como `.fer` avulsos. A seção de ajuda explica a
+   distinção.
 
 Não restam perguntas em aberto para o implementador.
 

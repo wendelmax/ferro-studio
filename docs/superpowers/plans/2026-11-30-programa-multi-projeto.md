@@ -16,8 +16,8 @@
 - Uma raiz aberta contém no máximo um `.programa`. Segundo `.programa` é erro de validação com a lista de arquivos encontrados.
 - Chave de projeto é `[A-Za-z_][A-Za-z0-9_]*`, única no programa; `Nome` dentro do `.projeto` é nome de exibição.
 - Chaves reservadas (erro de validação): `Matematica`, `Texto`, `Util`, `Tipos`, `Calendario`, `Arquivos`, `Json`, `Internet`, `Graficos`, `Teclado`, `Mouse`, `Sons`, `Telas`, `Opcao`, `Resultado`.
-- `Tipo` aceito nesta entrega: `Desktop` (padrão) e `Biblioteca`; `Finalidade`: `Logica` e `Recursos` (obrigatória em biblioteca); `ProjetoInicial` precisa ser `Desktop`; `Recurso Tipo`: `Imagem` e `Som`.
-- `Jogo` e `CLI elaborado` ficam fora desta entrega (issue #387); jogos e scripts simples continuam como `.fer` avulsos, sem manifesto automático.
+- `Tipo` aceito pelo validador: `Desktop` (padrão), `Jogo` (Fase 1 do ADR 0022, projeto isolado já existente na `main`) e `Biblioteca` (novo). Dentro de `.programa`, somente `Desktop` e `Biblioteca`; `Finalidade`: `Logica` e `Recursos` (obrigatória em biblioteca); `ProjetoInicial` precisa ser `Desktop`; `Recurso Tipo`: `Imagem` e `Som`.
+- `Jogo` dentro de `.programa` e `CLI elaborado` ficam fora desta entrega (issue #387); o tipo `Jogo` isolado com `Tipo="Jogo"`, `Entrada` e `<Janela>` continua funcionando, e jogos/scripts simples continuam como `.fer` avulsos, sem manifesto automático.
 - Sem sintaxe `use`: código de biblioteca é acessado por nome qualificado (`Regras.calcular`, `Sprites.jogador`).
 - Um projeto referenciado por dois projetos do mesmo programa é carregado e analisado uma única vez.
 - Biblioteca de lógica não pode referenciar projeto executável; biblioteca de recursos pode referenciar biblioteca de lógica.
@@ -122,7 +122,7 @@ git commit -m "feat: adota extensões .programa e .projeto"
 - Consumes: `ferro_tela::parse::Document/Element/Attribute` (o parser usado por `analyze_manifest`), `ferro_hir::Span` (já usado por `ferro-tela`).
 - Produces (tipos canônicos em `ferro_tela::project`, reexportados por `ferro_tela::programa`):
 ```rust
-pub enum ProjectKind { Desktop, Library }
+pub enum ProjectKind { Desktop, Game, Library }
 pub enum Purpose { Logic, Resources }
 pub enum ResourceKind { Image, Sound }
 pub struct ResourceDecl { pub name: String, pub path: String, pub kind: ResourceKind }
@@ -140,7 +140,7 @@ pub struct ProgramaManifestAnalysis {
 }
 pub fn analyze_programa_manifest(source: &str) -> ProgramaManifestAnalysis;
 ```
-`ferro_tela::project::Manifest` ganha `pub kind: ProjectKind`, `pub purpose: Option<Purpose>`, `pub references: Vec<String>`, `pub resources: Vec<ResourceDecl>`. `Manifest::default()` implícito dos templates passa a `kind: Desktop`, `purpose: None`, listas vazias.
+`ferro_tela::project::Manifest` já tem `kind: ProjectKind` (`Desktop`/`Game`), `game: Option<GameProject>` (com `Entrada` e `GameWindow`) e os campos atuais; ganha `pub purpose: Option<Purpose>`, `pub references: Vec<String>`, `pub resources: Vec<ResourceDecl>`. Templates e projetos isolados continuam com `kind: Desktop` ou `Game`, `purpose: None`, listas vazias. `ProjectKind::Library` é acrescentado sem remover `Game`.
 
 - [ ] **Step 1: Escrever testes do `.programa`**
 
@@ -204,7 +204,7 @@ fn rejects_duplicate_invalid_and_missing_program_entries() {
 Em `crates/ferro-tela/tests/project.rs`:
 ```rust
 #[test]
-fn accepts_only_reference_and_resource_children_in_project_manifest() {
+fn accepts_new_children_and_keeps_the_game_window() {
     let ok = analyze_manifest(
         "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\">\
          <Referencia Projeto=\"Regras\" />\
@@ -228,12 +228,20 @@ fn accepts_only_reference_and_resource_children_in_project_manifest() {
          <Referencia Projeto=\"Regras\" /><Referencia Projeto=\"Regras\" /></Projeto>",
     );
     assert!(duplicate.diagnostics.iter().any(|d| d.code == "projeto.duplicate-reference"));
+
+    let game = analyze_manifest(
+        "<Projeto Tipo=\"Jogo\" Nome=\"Meu Jogo\" Entrada=\"principal.fer\">\
+         <Janela Titulo=\"Jogo\" Largura=\"800\" Altura=\"600\" Fps=\"60\" /></Projeto>",
+    );
+    assert!(game.diagnostics.is_empty());
+    let game = game.manifest.unwrap();
+    assert_eq!(game.game.unwrap().window.title, "Jogo");
 }
 ```
 
 - [ ] **Step 2: Rodar e confirmar falha**
 
-Run: `cargo test -p ferro-tela --test programa && cargo test -p ferro-tela --test project accepts_only_reference_and_resource_children_in_project_manifest`
+Run: `cargo test -p ferro-tela --test programa && cargo test -p ferro-tela --test project accepts_new_children_and_keeps_the_game_window`
 Expected: FAIL — módulo `programa` não existe e filhos novos não são aceitos.
 
 - [ ] **Step 3: Implementar o parser de programa**
@@ -242,7 +250,7 @@ Criar `ferro-tela/src/programa.rs` seguindo o mesmo padrão de `project.rs:65-22
 
 - [ ] **Step 4: Estender `analyze_manifest` com os novos filhos e atributos**
 
-Em `project.rs:31-42`, acrescentar `Tipo`, `Finalidade` a `ATTRIBUTES`; em `manifest()` (`:86-112`), aceitar apenas `<Referencia Projeto="Chave" />` e `<Recurso Nome Arquivo Tipo />` como filhos, com os códigos `projeto.unknown-child`, `projeto.duplicate-reference`, `projeto.invalid-reference`, `projeto.duplicate-resource`, `projeto.invalid-resource-type`, `projeto.invalid-resource-path`. Validar `Finalidade` obrigatória se `Tipo="Biblioteca"` (`projeto.missing-purpose`), valores desconhecidos (`projeto.invalid-purpose`, `projeto.invalid-type`). Testes em `crates/ferro-tela/tests/project.rs` com o mesmo estilo de `erros_do_manifesto`.
+Em `project.rs`, acrescentar `Finalidade` a `ATTRIBUTES` (`Tipo` e `Entrada` já existem); estender `ProjectKind` com `Library`, mantendo `Game`, e acrescentar os campos novos a `Manifest` sem tocar em `game`. Em `manifest()`, preservar o ramo atual de `<Janela>` para `Tipo="Jogo"` (códigos `projeto.duplicate-window`, `projeto.window-not-allowed`, `projeto.attribute-for-other-kind`), aceitar também `<Referencia Projeto="Chave" />` e `<Recurso Nome Arquivo Tipo />` como filhos e trocar o erro genérico por `projeto.unknown-child`; os códigos novos são `projeto.duplicate-reference`, `projeto.invalid-reference`, `projeto.duplicate-resource`, `projeto.invalid-resource-type`, `projeto.invalid-resource-path`. Atualizar a ajuda de `projeto.invalid-kind` para `Desktop`, `Jogo` ou `Biblioteca`. Validar `Finalidade` obrigatória se `Tipo="Biblioteca"` (`projeto.missing-purpose`) e valores desconhecidos (`projeto.invalid-purpose`, `projeto.invalid-type`). Testes em `crates/ferro-tela/tests/project.rs` com o mesmo estilo de `erros_do_manifesto`, incluindo a regressão do jogo com `<Janela>` e `--jogo`.
 
 - [ ] **Step 5: Rodar e commitar**
 
@@ -936,6 +944,11 @@ fn creates_a_library_project_and_formats_both_manifests() {
 fn standalone_fer_files_keep_running_without_a_manifest() {
     // ferro novo ola.fer; ferro executar ola.fer -> "Olá" (regressão)
 }
+
+#[test]
+fn game_project_manifest_and_cli_flag_survive_the_rename() {
+    // ferro novo --jogo <pasta>; validar/executar <slug>.projeto com <Janela>
+}
 ```
 
 - [ ] **Step 2: Rodar e confirmar falha**
@@ -945,7 +958,7 @@ Expected: FAIL — flags não existem.
 
 - [ ] **Step 3: Implementar os subcomandos**
 
-`novo --programa <pasta>` cria `<slug>.programa` + `App/app.projeto` (Desktop, com `JanelaPrincipal.design`/`.fer` via `desktop_template`) e prints caminhos; `novo --biblioteca <pasta> [--finalidade logica|recursos]` cria manifesto de biblioteca. `validar <arquivo.programa>` chama `diagnose_programa` e imprime `"{n} erro(s), {m} aviso(s)"`. `executar <arquivo.programa> [--projeto <chave>]` chama `ferro_executor::programa::run`. `formatar` aceita `Kind::Programa` e `Kind::Manifest`; acrescentar `ferro-service` e `ferro-executor` às dependências da CLI.
+`novo --programa <pasta>` cria `<slug>.programa` + `App/app.projeto` (Desktop, com `JanelaPrincipal.design`/`.fer` via `desktop_template`) e prints caminhos; `novo --biblioteca <pasta> [--finalidade logica|recursos]` cria manifesto de biblioteca. `novo --jogo` e o manifesto com `<Janela>` continuam intactos após a renomeação para `.projeto`. `validar <arquivo.programa>` chama `diagnose_programa` e imprime `"{n} erro(s), {m} aviso(s)"`. `executar <arquivo.programa> [--projeto <chave>]` chama `ferro_executor::programa::run`. `formatar` aceita `Kind::Programa` e `Kind::Manifest`; acrescentar `ferro-service` e `ferro-executor` às dependências da CLI.
 
 - [ ] **Step 4: Implementar execução no executor**
 
@@ -1070,11 +1083,11 @@ Expected: FAIL — tópicos não existem.
 
 - [ ] **Step 3: Escrever os artigos e ligar o F1**
 
-Cada artigo segue `help-assets/README.md:7-13`: sintaxe em `data-type='sintaxe'`, exemplo completo em `data-type='exemplo'` com `<code class="codigo-ferro" data-file="...">` apontando para um `.fer` em `recursos/exemplos-ferro`. Adicionar os IDs a `ferro-help.ts`, grupo “Projetos e programas” em `help.ts:628-688` e entradas em `CONTEXTUAL_TOPIC_MAP`. F1 sobre `Programa`, `Projeto`, `Referencia`, `Biblioteca` abre o artigo; `Chave.simbolo` continua resolvendo para `ferro-lib:` quando for namespace embutido. `ferro-language.ts` passa a receber os namespaces/constantes do programa aberto e completa `Chave.` com funções e recursos (`Sprites.jogador`). `diagnostic-guidance.ts` usa `DiagnosticInfo.help_topic` para oferecer “Abrir ajuda” ligado ao artigo correspondente. `validar <pasta>` continua aceitando pasta com `principal.fer` sem manifesto (regressão acima).
+Cada artigo segue `help-assets/README.md:7-13`: sintaxe em `data-type='sintaxe'`, exemplo completo em `data-type='exemplo'` com `<code class="codigo-ferro" data-file="...">` apontando para um `.fer` em `recursos/exemplos-ferro`. Adicionar os IDs a `ferro-help.ts`, grupo “Projetos e programas” em `help.ts:628-688` e entradas em `CONTEXTUAL_TOPIC_MAP`. F1 sobre `Programa`, `Projeto`, `Referencia`, `Biblioteca` abre o artigo; `Chave.simbolo` continua resolvendo para `ferro-lib:` quando for namespace embutido. `ferro-language.ts` passa a receber os namespaces/constantes do programa aberto e completa `Chave.` com funções e recursos (`Sprites.jogador`). `diagnostic-guidance.ts` usa `DiagnosticInfo.help_topic` para oferecer “Abrir ajuda” ligado ao artigo correspondente. `validar <pasta>` continua aceitando pasta com `principal.fer` sem manifesto (regressão acima). O artigo de jogos explica que `Tipo="Jogo"` já existe em projeto isolado e que o `.programa` com jogos vem pela issue #387.
 
 - [ ] **Step 4: Espelhar os textos na CLI e escrever ADRs**
 
-`help_texts.rs` com resumos curtos para os mesmos IDs; `help_command` em `main.rs:241-270` passa a procurar `help_texts::topic` antes dos textos fixos e `print_usage` documenta as novas flags. Emendar ADR 0023 (`.ferws`→`.programa`, `.ferproj`→`.projeto`, ressalva da extensão genérica), ADR 0018 (extensão `.projeto` + filhos), ADR 0022 (apenas a nota de que jogos continuam `.fer` avulsos e o modelo chega pela issue #387). Criar ADR 0025 com `Status: Aceita`, `Data: 2026-11-30`, `Responsável: mantenedor do produto`, `Relacionados` e `Emendas`, referenciando o desenho. Atualizar README/ARQUITETURA/FERRO-RUST/UX/DISTRIBUICAO com os novos formatos e o exemplo de `.programa`.
+`help_texts.rs` com resumos curtos para os mesmos IDs; `help_command` em `main.rs:241-270` passa a procurar `help_texts::topic` antes dos textos fixos e `print_usage` documenta as novas flags. Emendar ADR 0023 (`.ferws`→`.programa`, `.ferproj`→`.projeto`, ressalva da extensão genérica), ADR 0018 (extensão `.projeto` + filhos) e ADR 0022 (mantém `Status: Aceita; Fase 1 implementada`, `Tipo="Jogo"` e `<Janela>`; registra que a integração com `.programa` vai para a issue #387, sem afirmar que jogos são apenas `.fer` avulsos). Criar ADR 0025 com `Status: Aceita`, `Data: 2026-11-30`, `Responsável: mantenedor do produto`, `Relacionados` e `Emendas`, referenciando o desenho. Atualizar README/ARQUITETURA/FERRO-RUST/UX/DISTRIBUICAO com os novos formatos e o exemplo de `.programa`.
 
 - [ ] **Step 5: Rodar verificação final e commitar**
 
