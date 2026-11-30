@@ -21,13 +21,15 @@ pub(crate) fn is_legacy_file(path: &Path) -> bool {
     ferro_formatos::is_retired_path(path)
 }
 
-pub(crate) fn report_unsupported_extension(path: &Path) {
+pub(crate) fn report_unsupported_extension(path: &Path) -> ExitCode {
     if is_legacy_file(path) {
         eprintln!(
             "{}: arquivos legados .por/.pex não são suportados no Ferro Studio; use arquivos {}",
             path.display(),
             ferro_formatos::describe(&[Kind::Source])
         );
+    } else if is_renamed_project_extension(path) {
+        eprintln!("{}: extensão renomeada: use .projeto", path.display());
     } else {
         eprintln!(
             "{}: extensão não suportada (use {})",
@@ -35,6 +37,15 @@ pub(crate) fn report_unsupported_extension(path: &Path) {
             ferro_formatos::describe_alternatives(&[Kind::Source, Kind::Design, Kind::Manifest])
         );
     }
+    ExitCode::FAILURE
+}
+
+/// `.ferproj` virou `.projeto`: a extensão não tem alias e o comando devolve a
+/// orientação de renomeação em vez de aceitar o arquivo antigo.
+fn is_renamed_project_extension(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.to_lowercase().ends_with(".ferproj"))
 }
 
 fn main() -> ExitCode {
@@ -100,8 +111,7 @@ fn validate_command(args: &[String]) -> ExitCode {
     let mut files = Vec::new();
     for path in paths {
         if !path.is_dir() && !is_ferro_file(&path) && !desktop::is_markup_file(&path) {
-            report_unsupported_extension(&path);
-            return ExitCode::FAILURE;
+            return report_unsupported_extension(&path);
         }
         collect_files(&path, &mut files);
     }
@@ -254,7 +264,7 @@ fn help_command(args: &[String]) -> ExitCode {
         "novo" => {
             "uso: ferro novo <arquivo.fer> | --desktop <pasta> [--nome <nome>] | --jogo <pasta> [--nome <nome>]"
         }
-        "formatar" => "uso: ferro formatar [--check] <arquivo.fer | .design | .ferproj>",
+        "formatar" => "uso: ferro formatar [--check] <arquivo.fer | .design | .projeto>",
         "exportar-rust" => "uso: ferro exportar-rust <arquivo.fer>",
         "exportar-cargo" => "uso: ferro exportar-cargo <arquivo.fer> <pasta>",
         "sintaxe" => "uso: ferro sintaxe",
@@ -283,7 +293,7 @@ fn format_command(args: &[String]) -> ExitCode {
         }
     }
     let Some(file) = file else {
-        eprintln!("uso: ferro formatar [--check] <arquivo.fer | .design | .ferproj>");
+        eprintln!("uso: ferro formatar [--check] <arquivo.fer | .design | .projeto>");
         return ExitCode::FAILURE;
     };
     let path = Path::new(file);
@@ -297,8 +307,7 @@ fn format_command(args: &[String]) -> ExitCode {
         };
     }
     if !is_ferro_file(path) {
-        report_unsupported_extension(path);
-        return ExitCode::FAILURE;
+        return report_unsupported_extension(path);
     }
     let source = match read_source(path) {
         Ok(source) => source,
@@ -360,8 +369,7 @@ fn export_rust_command(args: &[String]) -> ExitCode {
     let file = &args[0];
     let path = Path::new(file);
     if !is_ferro_file(path) {
-        report_unsupported_extension(path);
-        return ExitCode::FAILURE;
+        return report_unsupported_extension(path);
     }
     let source = match read_source(path) {
         Ok(source) => source,
@@ -397,8 +405,7 @@ fn export_cargo_command(args: &[String]) -> ExitCode {
         return export_screen_command(path, target_dir);
     }
     if !is_ferro_file(path) {
-        report_unsupported_extension(path);
-        return ExitCode::FAILURE;
+        return report_unsupported_extension(path);
     }
     if target_dir.join("Cargo.toml").exists() {
         eprintln!(
@@ -545,7 +552,7 @@ fn print_usage() {
            ferro novo --desktop <pasta> [--nome <nome>]       cria um projeto desktop\n\
            ferro novo --desktop <pasta> --exemplo contador    cria o projeto de exemplo\n\
            ferro novo --jogo <pasta> [--nome <nome>]          cria um projeto de jogo 2D\n\
-           ferro formatar [--check] <arquivo>                 formata .fer, .design ou .ferproj\n\
+           ferro formatar [--check] <arquivo>                 formata .fer, .design ou .projeto\n\
            ferro exportar-rust <arquivo.fer>                  imprime o Rust gerado\n\
            ferro exportar-cargo <arquivo.fer> <pasta>         gera um projeto Cargo pronto\n\
            ferro exportar-cargo <tela.design> <pasta>         gera um projeto Cargo com a tela em Slint\n\

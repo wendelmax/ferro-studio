@@ -454,7 +454,7 @@ impl<'a> Vm<'a> {
         self
     }
 
-    /// Janela de um projeto de jogo (`<Janela>` do `.ferproj`): o modo gráfico
+    /// Janela de um projeto de jogo (`<Janela>` do `.projeto`): o modo gráfico
     /// abre com este título e tamanho, e o programa ainda pode mudá-los.
     #[cfg(feature = "stdlib")]
     pub fn with_game_window(mut self, title: impl Into<String>, width: i32, height: i32) -> Self {

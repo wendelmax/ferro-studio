@@ -31,7 +31,7 @@ export function createRunDispatcher(dependencies: RunDispatcherDependencies) {
       await dependencies.screenExecution.run(tab);
       return;
     }
-    // Outra marcação (.ferproj, .design fora de um workspace) não executa.
+    // Outra marcação (.projeto, .design fora de um workspace) não executa.
     if (tab.language === "markup") return;
     if (tab.language === "rust") {
       await dependencies.rustExecution.run(pauseOnStart);

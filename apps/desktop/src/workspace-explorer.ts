@@ -68,7 +68,7 @@ function screenFolder(folder: Extract<WorkspaceEntry, { kind: "folder" }>): Scre
 
 /**
  * Entrada exibida no Explorador: a listagem do backend com os nós de tela.
- * Uma pasta com `.ferproj` é um projeto, como no Visual Studio: o nó mostra o
+ * Uma pasta com `.projeto` é um projeto, como no Visual Studio: o nó mostra o
  * projeto com tudo dentro, e o manifesto fica em `project` (abre pelas
  * propriedades do projeto), fora da lista de arquivos.
  */
@@ -84,7 +84,7 @@ function isManifest(entry: WorkspaceEntry): entry is WorkspaceFileEntry {
   return entry.kind === "file" && classifyFile(entry.name)?.kind === "manifest";
 }
 
-/** O `.ferproj` de uma pasta (o primeiro em ordem alfabética), se houver. */
+/** O `.projeto` de uma pasta (o primeiro em ordem alfabética), se houver. */
 function manifestOf(entries: readonly WorkspaceEntry[]): WorkspaceFileEntry | undefined {
   return entries.filter(isManifest).sort((a, b) => a.name.localeCompare(b.name))[0];
 }
@@ -194,7 +194,7 @@ export function workspaceFileMarker(path: string): string {
   const kind = classifyFile(path)?.kind;
   if (kind === "rust") return "R";
   if (kind === "lesson") return "EX";
-  if (kind === "manifest") return "PJ";
+  if (kind === "manifest" || kind === "programa") return "PJ";
   if (kind === "design") return "TL";
   return "Fe";
 }

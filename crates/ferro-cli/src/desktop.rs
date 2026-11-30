@@ -1,5 +1,5 @@
 //! Comandos do CLI para projetos desktop FERRO (ADR 0018): criar o projeto,
-//! validar e formatar `.design` e `.ferproj`.
+//! validar e formatar `.design` e `.projeto`.
 
 use std::fs;
 use std::path::Path;
@@ -14,7 +14,7 @@ pub(crate) fn is_design_file(path: &Path) -> bool {
     ferro_formatos::kind_of(path, &[Kind::Design]).is_some()
 }
 
-/// Arquivos de marcação de projetos desktop: `.design` e `.ferproj`.
+/// Arquivos de marcação de projetos desktop: `.design` e `.projeto`.
 pub(crate) fn is_markup_file(path: &Path) -> bool {
     ferro_formatos::classify_path(path).is_some_and(|m| m.kind().is_markup())
 }
@@ -29,7 +29,7 @@ pub(crate) fn code_behind_design(path: &Path) -> Option<String> {
         .flatten()
 }
 
-/// Diagnósticos de um `.design` ou `.ferproj`. No manifesto, também confere
+/// Diagnósticos de um `.design` ou `.projeto`. No manifesto, também confere
 /// se a janela inicial (num aplicativo) ou a entrada (num jogo) existe na
 /// pasta dele.
 pub(crate) fn diagnose(path: &Path, source: &str) -> Vec<Diagnostic> {
@@ -176,7 +176,7 @@ pub(crate) fn new_project(args: &[String], game: bool) -> ExitCode {
     }
 }
 
-/// Formata um `.design` ou `.ferproj`.
+/// Formata um `.design` ou `.projeto`.
 pub(crate) fn format_markup(path: &Path, source: &str, check_only: bool) -> ExitCode {
     let file = path.display();
     let formatted = match ferro_tela::format_source(source) {

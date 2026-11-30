@@ -34,7 +34,7 @@ test("Ctrl+. acha a correção sob o cursor ou na linha do cursor", () => {
   void EditorView;
 });
 
-test("Ctrl+. está no editor e a IDE grava a permissão no .ferproj", () => {
+test("Ctrl+. está no editor e a IDE grava a permissão no .projeto", () => {
   const extensions = readFileSync(new URL("../src/editor/extensions.ts", import.meta.url), "utf8");
   assert.match(extensions, /\{ key: "Mod-\.", run: \(view\) => runQuickFix\(view,/);
   const decorations = readFileSync(new URL("../src/editor/decorations.ts", import.meta.url), "utf8");

@@ -92,7 +92,7 @@ test("caminhos do code-behind e do desenho de uma tela", () => {
   assert.equal(designPathForCode("App/JanelaPrincipal.fer"), "App/JanelaPrincipal.design");
   assert.equal(designPathForCode("main.rs"), null);
   assert.equal(isDesignTab(designTab), true);
-  assert.equal(isDesignTab({ id: 2, path: "/p/meu-app.ferproj" }), false);
+  assert.equal(isDesignTab({ id: 2, path: "/p/meu-app.projeto" }), false);
   assert.equal(isDesignTab(undefined), false);
 });
 

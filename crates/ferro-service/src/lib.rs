@@ -95,7 +95,7 @@ pub struct DiagnosticInfo {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum QuickFix {
-    /// Acrescenta o serviço em `Permissoes` no `.ferproj` do projeto.
+    /// Acrescenta o serviço em `Permissoes` no `.projeto` do projeto.
     AddPermission { module: String },
 }
 
@@ -203,7 +203,7 @@ pub fn inspect_code_behind(source: &str, design_source: &str) -> Inspection {
 }
 
 /// Como [`inspect_code_behind`], numa pasta de projeto: com o texto do
-/// `.ferproj`, o uso de um serviço que o manifesto não pede vira aviso
+/// `.projeto`, o uso de um serviço que o manifesto não pede vira aviso
 /// `design.missing-permission`, com o que acrescentar em `Permissoes`.
 pub fn inspect_code_behind_in_project(
     source: &str,
@@ -249,7 +249,7 @@ fn missing_permissions(source: &str, permissions: &[String]) -> Vec<(String, Dia
                 span,
             )
             .with_help(format!(
-                "Acrescente `{module}` no .ferproj: {current}. Ctrl+. faz isso por você."
+                "Acrescente `{module}` no .projeto: {current}. Ctrl+. faz isso por você."
             ));
             Some((module, diagnostic))
         })

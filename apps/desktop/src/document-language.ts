@@ -3,7 +3,7 @@ import { classifyFile, fileExtension, isMarkupKind } from "./file-formats.ts";
 /**
  * Linguagem de um documento aberto no editor. `markup` cobre a marcação dos
  * projetos desktop FERRO (ADR 0018): o desenho de uma tela (`.design`) e o
- * manifesto (`.ferproj`). Marcação não executa, não depura e não tem prévia
+ * manifesto (`.projeto`). Marcação não executa, não depura e não tem prévia
  * Rust; só tem realce, diagnósticos, estrutura e formatação.
  */
 export type SourceLanguage = "ferro-rust" | "rust" | "markup";

@@ -388,7 +388,7 @@ fn module_name(window: &str) -> String {
 /// Projeto Cargo com todas as telas de um projeto desktop (ADR 0018, Emenda
 /// 5): cada tela vira um módulo Rust e um componente Slint, e `Telas.abrir`
 /// abre a outra janela. `screens` traz o `.design` e o código de cada tela;
-/// `initial` é a `JanelaInicial` do `.ferproj` (sem ela, a primeira tela).
+/// `initial` é a `JanelaInicial` do `.projeto` (sem ela, a primeira tela).
 /// As imagens voltam com o caminho relativo à pasta do projeto.
 pub fn export_project_cargo_project(
     screens: &[(&str, &str)],

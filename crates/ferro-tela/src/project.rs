@@ -1,4 +1,4 @@
-//! Projetos Ferro: o manifesto `.ferproj` e os modelos *Aplicativo Desktop
+//! Projetos Ferro: o manifesto `.projeto` e os modelos *Aplicativo Desktop
 //! FERRO* (ADR 0018, seção 1) e *Jogo 2D FERRO* (ADR 0022, seção 1).
 //!
 //! O manifesto usa a mesma marcação do `.design`, como o `.csproj` do Visual
@@ -86,7 +86,7 @@ pub struct GameProject {
 /// (ADR 0018, Fase 5). Uma tela só usa os serviços que o projeto declara.
 pub const PERMISSIONS: &[&str] = &["Arquivos", "Dialogo", "AreaTransferencia", "Notificacao"];
 
-/// Conteúdo de um `.ferproj` válido.
+/// Conteúdo de um `.projeto` válido.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Manifest {
     pub kind: ProjectKind,
@@ -109,7 +109,7 @@ pub struct ManifestAnalysis {
     pub diagnostics: Vec<Diagnostic>,
 }
 
-/// Lê e valida um `.ferproj`. Erros de sintaxe e de estrutura impedem o
+/// Lê e valida um `.projeto`. Erros de sintaxe e de estrutura impedem o
 /// manifesto; avisos não.
 pub fn analyze_manifest(source: &str) -> ManifestAnalysis {
     let document = match crate::parse(source) {
@@ -138,7 +138,7 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
         diagnostics.push(Diagnostic::error(
             "projeto.expected-project",
             format!(
-                "O elemento raiz de um .ferproj é `<Projeto>`, mas encontrei `<{}>`",
+                "O elemento raiz de um .projeto é `<Projeto>`, mas encontrei `<{}>`",
                 root.name.text
             ),
             root.name.span,
@@ -852,7 +852,7 @@ pub fn game_template(name: &str) -> Result<Template, String> {
 /// O `principal.fer` do modelo de jogo.
 const GAME_ENTRY_TEMPLATE: &str = include_str!("../assets/modelos/jogo/principal.fer");
 
-/// O `.ferproj` com `module` acrescentado em `Permissoes`, no fim da lista.
+/// O `.projeto` com `module` acrescentado em `Permissoes`, no fim da lista.
 /// Sem mudança se o serviço já está lá; erro se o serviço não existe ou se o
 /// manifesto tem erro de sintaxe.
 pub fn add_permission(manifest_source: &str, module: &str) -> Result<String, String> {
@@ -864,7 +864,7 @@ pub fn add_permission(manifest_source: &str, module: &str) -> Result<String, Str
     }
     let analysis = analyze_manifest(manifest_source);
     let Some(manifest) = analysis.manifest else {
-        return Err("Corrija os erros do .ferproj antes de acrescentar a permissão.".into());
+        return Err("Corrija os erros do .projeto antes de acrescentar a permissão.".into());
     };
     if manifest.permissions.iter().any(|p| p == module) {
         return Ok(manifest_source.to_owned());

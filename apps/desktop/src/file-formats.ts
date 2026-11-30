@@ -69,9 +69,9 @@ export function isProgramKind(kind: FileKind | null): kind is "source" | "rust" 
   return kind === "source" || kind === "rust";
 }
 
-/** Marcação de projetos: o desenho da tela e o manifesto. */
-export function isMarkupKind(kind: FileKind | null): kind is "design" | "manifest" {
-  return kind === "design" || kind === "manifest";
+/** Marcação de projetos: o desenho da tela, o manifesto e o programa. */
+export function isMarkupKind(kind: FileKind | null): kind is "design" | "manifest" | "programa" {
+  return kind === "design" || kind === "manifest" || kind === "programa";
 }
 
 /** Extensão legada (`.por`, `.pex`), retirada no ADR 0016. */

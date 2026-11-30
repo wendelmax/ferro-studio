@@ -23,7 +23,7 @@ export interface EditorExtensionDependencies {
   editorPreferences?: () => Extension;
   ferroExtensions: () => Extension[];
   rustExtensions: () => Extension[];
-  /** Ferramentas da marcação dos projetos desktop (.design e .ferproj). */
+  /** Ferramentas da marcação dos projetos desktop (.design e .projeto). */
   markupExtensions?: () => Extension[];
   ferroRustLanguage: () => Extension;
   rustLanguage: () => Extension;

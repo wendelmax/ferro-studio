@@ -71,12 +71,12 @@ test("code-behind usa os tipos do .design; programa solto continua comum", async
   await inspectSource(h, inspectors, "codigo", code);
   await inspectSource(h, inspectors, "solto", { id: 3, workspaceId: "w", workspacePath: "App/outro.fer" });
   await inspectMarkupFile(h, inspectors, "<Janela />", { id: 4, workspaceId: "w", workspacePath: "App/J.design" });
-  await inspectMarkupFile(h, inspectors, "<Projeto />", { id: 5, workspaceId: "w", workspacePath: "App/app.ferproj" });
+  await inspectMarkupFile(h, inspectors, "<Projeto />", { id: 5, workspaceId: "w", workspacePath: "App/app.projeto" });
   assert.deepEqual(calls, [
     ["tela", "codigo", "<Janela />", null],
     ["ferro", "solto"],
     ["marcacao", "<Janela />", "App/J.design", true, "codigo"],
-    ["marcacao", "<Projeto />", "App/app.ferproj"],
+    ["marcacao", "<Projeto />", "App/app.projeto"],
   ]);
   assert.equal(isScreenFile(h, code), true);
   assert.equal(isScreenFile(h, { id: 6, workspaceId: "w", workspacePath: "App/outro.fer" }), false);
@@ -108,15 +108,15 @@ test("formatar o código de uma tela usa o .design; programa solto usa o formata
   assert.deepEqual(calls, [["tela", "codigo", "<Janela />"], ["comum", "solto"], ["comum", "sem aba"]]);
 });
 
-test("code-behind num projeto leva o .ferproj da pasta", async () => {
+test("code-behind num projeto leva o .projeto da pasta", async () => {
   const calls = [];
   const inspectors = {
     inspectFerroRust: async () => ({ diagnostics: [], symbols: [] }),
     inspectCodeBehind: async (...args) => (calls.push(args), { diagnostics: [], symbols: [] }),
     inspectMarkup: async () => ({ diagnostics: [], symbols: [] }),
   };
-  const files = ["App/J.design", "App/J.fer", "App/b.ferproj", "App/a.ferproj", "outro.ferproj"];
-  const disk = { "App/J.design": "<Janela />", "App/a.ferproj": "<Projeto Permissoes=\"Dialogo\" />" };
+  const files = ["App/J.design", "App/J.fer", "App/b.projeto", "App/a.projeto", "outro.projeto"];
+  const disk = { "App/J.design": "<Janela />", "App/a.projeto": "<Projeto Permissoes=\"Dialogo\" />" };
   await inspectSource(host({ files, disk }), inspectors, "codigo", { id: 2, workspaceId: "w", workspacePath: "App/J.fer" });
   assert.deepEqual(calls, [["codigo", "<Janela />", "<Projeto Permissoes=\"Dialogo\" />"]]);
 });

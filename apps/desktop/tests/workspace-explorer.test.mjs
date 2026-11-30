@@ -220,9 +220,9 @@ test("workspace refresh, subfolder creation, and Cargo scaffold export expose ac
 test("classifies desktop project markup and gives each file a marker", async () => {
   const { workspaceFileMarker } = await import("../src/workspace-explorer.ts");
   assert.equal(workspaceFileKind("App/JanelaPrincipal.DESIGN"), "markup");
-  assert.equal(workspaceFileKind("App/meu-app.ferproj"), "markup");
+  assert.equal(workspaceFileKind("App/meu-app.projeto"), "markup");
   assert.equal(workspaceFileMarker("App/JanelaPrincipal.design"), "TL");
-  assert.equal(workspaceFileMarker("App/meu-app.ferproj"), "PJ");
+  assert.equal(workspaceFileMarker("App/meu-app.projeto"), "PJ");
   assert.equal(workspaceFileMarker("ponte.zzz"), "Fe");
   assert.equal(workspaceFileMarker("main.rs"), "R");
   assert.equal(workspaceFileMarker("lista.licao"), "EX");
@@ -236,7 +236,7 @@ test("groups each .design with .fer of the same name into a screen node", async 
       file("App/Cadastro.design"),
       file("App/JanelaPrincipal.DESIGN"),
       file("App/JanelaPrincipal.fer"),
-      file("App/meu-app.ferproj"),
+      file("App/meu-app.projeto"),
       file("App/util.fer"),
     ] },
     file("solto.fer"),
@@ -250,7 +250,7 @@ test("groups each .design with .fer of the same name into a screen node", async 
     ["screen", "JanelaPrincipal"],
     ["file", "util.fer"],
   ]);
-  assert.equal(app.project.path, "App/meu-app.ferproj", "a pasta com .ferproj é um projeto");
+  assert.equal(app.project.path, "App/meu-app.projeto", "a pasta com .projeto é um projeto");
   const [cadastro, principal] = app.entries;
   assert.equal(cadastro.code, null);
   assert.equal(cadastro.duplicateCode, false);
@@ -283,7 +283,7 @@ test("a pasta Nome.tela com o .design e o .fer vira um nó de tela (Emenda 6)", 
     folder("App", [
       folder("App/TelaPrincipal.tela", [file("App/TelaPrincipal.tela/TelaPrincipal.design"), file("App/TelaPrincipal.tela/TelaPrincipal.fer")]),
       folder("App/Vazia.tela", [file("App/Vazia.tela/notas.txt")]),
-      file("App/app.ferproj"),
+      file("App/app.projeto"),
     ]),
   ];
   const [app] = groupScreens(entries);
@@ -301,21 +301,21 @@ test("a pasta Nome.tela com o .design e o .fer vira um nó de tela (Emenda 6)", 
   assert.equal(screenOfFolder(".tela"), null);
 });
 
-test("a pasta com .ferproj vira um nó de projeto com tudo dentro, como no Visual Studio", async () => {
+test("a pasta com .projeto vira um nó de projeto com tudo dentro, como no Visual Studio", async () => {
   const { explorerTree, PROJECT_ROOT_PATH } = await import("../src/workspace-explorer.ts");
   const file = (path) => ({ kind: "file", name: path.split("/").pop(), path });
   const folder = (path, entries) => ({ kind: "folder", name: path.split("/").pop(), path, entries });
   const tela = folder("JanelaPrincipal.tela", [file("JanelaPrincipal.tela/JanelaPrincipal.design"), file("JanelaPrincipal.tela/JanelaPrincipal.fer")]);
-  const [root] = explorerTree("Meu App", [tela, file("meu-app.ferproj"), folder("recursos", [])]);
+  const [root] = explorerTree("Meu App", [tela, file("meu-app.projeto"), folder("recursos", [])]);
   assert.equal(root.path, PROJECT_ROOT_PATH);
   assert.equal(root.name, "Meu App");
-  assert.equal(root.project.path, "meu-app.ferproj");
+  assert.equal(root.project.path, "meu-app.projeto");
   assert.deepEqual(root.entries.map((entry) => [entry.kind, entry.name]), [["screen", "JanelaPrincipal"], ["folder", "recursos"]]);
 
-  // Sem .ferproj na raiz, a árvore fica como era; um projeto numa subpasta vira nó de projeto ali.
-  const nested = explorerTree("Aulas", [folder("App", [file("App/app.ferproj"), file("App/util.fer")]), file("solto.fer")]);
+  // Sem .projeto na raiz, a árvore fica como era; um projeto numa subpasta vira nó de projeto ali.
+  const nested = explorerTree("Aulas", [folder("App", [file("App/app.projeto"), file("App/util.fer")]), file("solto.fer")]);
   assert.deepEqual(nested.map((entry) => entry.name), ["App", "solto.fer"]);
-  assert.equal(nested[0].project.path, "App/app.ferproj");
+  assert.equal(nested[0].project.path, "App/app.projeto");
   assert.deepEqual(nested[0].entries.map((entry) => entry.name), ["util.fer"]);
 });
 
@@ -324,10 +324,10 @@ test("abrir projeto abre a primeira tela, senão o programa principal", async ()
   const file = (path) => ({ kind: "file", name: path.split("/").pop(), path });
   const folder = (path, entries) => ({ kind: "folder", name: path.split("/").pop(), path, entries });
   assert.equal(projectStartFile([
-    file("Diario.ferproj"), file("util.fer"),
+    file("Diario.projeto"), file("util.fer"),
     folder("telas", [folder("telas/Principal.tela", [file("telas/Principal.tela/Principal.design")])]),
   ])?.path, "telas/Principal.tela/Principal.design");
-  assert.equal(projectStartFile([file("Calc.ferproj"), file("auxiliar.fer"), file("principal.fer")])?.path, "principal.fer");
-  assert.equal(projectStartFile([file("Calc.ferproj"), folder("src", [file("src/b.fer")]), file("a.fer")])?.path, "a.fer");
-  assert.equal(projectStartFile([file("Vazio.ferproj")]), undefined);
+  assert.equal(projectStartFile([file("Calc.projeto"), file("auxiliar.fer"), file("principal.fer")])?.path, "principal.fer");
+  assert.equal(projectStartFile([file("Calc.projeto"), folder("src", [file("src/b.fer")]), file("a.fer")])?.path, "a.fer");
+  assert.equal(projectStartFile([file("Vazio.projeto")]), undefined);
 });

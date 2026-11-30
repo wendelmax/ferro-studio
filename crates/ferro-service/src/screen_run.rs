@@ -24,7 +24,7 @@ pub type ScreenHostFactory = Box<dyn Fn() -> Box<dyn Host> + Send>;
 
 fn denied(service: &str) -> String {
     format!(
-        "A tela usou `{service}`, mas o projeto não pede essa permissão: acrescente `{service}` em `Permissoes` no .ferproj (por exemplo, `Permissoes=\"{service}\"`)."
+        "A tela usou `{service}`, mas o projeto não pede essa permissão: acrescente `{service}` em `Permissoes` no .projeto (por exemplo, `Permissoes=\"{service}\"`)."
     )
 }
 
@@ -277,7 +277,7 @@ pub struct ScreenRun {
     history: Vec<ScreenValue>,
     step_budget: usize,
     host: Option<ScreenHostFactory>,
-    /// `Permissoes` do `.ferproj`; `None` para uma tela fora de um projeto.
+    /// `Permissoes` do `.projeto`; `None` para uma tela fora de um projeto.
     permissions: Option<Vec<String>>,
     /// Pasta do projeto, entregue ao `Arquivos` quando ele é permitido.
     project_dir: Option<std::path::PathBuf>,
@@ -551,7 +551,7 @@ impl ScreenRun {
         self.host = Some(factory);
     }
 
-    /// Serviços que o projeto permite (`Permissoes` do `.ferproj`) e a pasta
+    /// Serviços que o projeto permite (`Permissoes` do `.projeto`) e a pasta
     /// dele. `Arquivos` só recebe a pasta quando está entre as permissões.
     pub fn set_project(
         &mut self,

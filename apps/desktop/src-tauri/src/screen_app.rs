@@ -123,7 +123,7 @@ pub(crate) fn start(
     write(temp.join(relative.with_extension("fer")), code_source)?;
     if manifest.is_none() {
         write(
-            temp.join("Tela.ferproj"),
+            temp.join("Tela.projeto"),
             &format!("<Projeto Nome=\"{window}\" Versao=\"0.1.0\" JanelaInicial=\"{window}\" />\n"),
         )?;
     }

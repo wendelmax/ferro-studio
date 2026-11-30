@@ -80,7 +80,7 @@ Em `crates/ferro-cli/tests/cli.rs`, acrescentar:
 #[test]
 fn renames_ferproj_extension_without_legacy_alias() {
     let out = cli().args(["validar", "antigo.ferproj"]).output().unwrap();
-    assert_eq!(out.status.code(), Some(2));
+    assert_eq!(out.status.code(), Some(1)); // ExitCode::FAILURE
     assert!(String::from_utf8_lossy(&out.stderr).contains("extensão renomeada: use .projeto"));
 }
 ```

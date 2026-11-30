@@ -24,7 +24,9 @@ pub enum Kind {
     Lesson,
     /// Desenho de uma tela desktop (pseudo-XAML).
     Design,
-    /// Manifesto de projeto.
+    /// Manifesto do programa, o contêiner de projetos (`.programa`).
+    Programa,
+    /// Manifesto de projeto (`.projeto`).
     Manifest,
 }
 
@@ -35,9 +37,9 @@ impl Kind {
         matches!(self, Kind::Source | Kind::Rust)
     }
 
-    /// Marcação de projetos (`.design` e manifesto): não executa sozinha.
+    /// Marcação de projetos (`.design`, `.programa` e manifesto): não executa sozinha.
     pub fn is_markup(self) -> bool {
-        matches!(self, Kind::Design | Kind::Manifest)
+        matches!(self, Kind::Design | Kind::Manifest | Kind::Programa)
     }
 
     /// Identificador estável, usado no arquivo gerado para a IDE.
@@ -47,6 +49,7 @@ impl Kind {
             Kind::Rust => "rust",
             Kind::Lesson => "lesson",
             Kind::Design => "design",
+            Kind::Programa => "programa",
             Kind::Manifest => "manifest",
         }
     }
@@ -97,8 +100,15 @@ pub const FORMATS: &[Format] = &[
         mime: "application/xml",
     },
     Format {
+        kind: Kind::Programa,
+        extension: "programa",
+        legacy: &[],
+        label: "Programa",
+        mime: "application/xml",
+    },
+    Format {
         kind: Kind::Manifest,
-        extension: "ferproj",
+        extension: "projeto",
         legacy: &[],
         label: "Projeto Ferro",
         mime: "application/xml",
@@ -276,7 +286,7 @@ pub fn typescript_table() -> String {
     let mut out = String::from(
         "// Gerado por crates/ferro-formatos. Não edite à mão: rode\n\
          // `UPDATE_FILE_FORMATS=1 cargo test -p ferro-formatos`.\n\n\
-         export type FileKind = \"source\" | \"rust\" | \"lesson\" | \"design\" | \"manifest\";\n\n\
+         export type FileKind = \"source\" | \"rust\" | \"lesson\" | \"design\" | \"programa\" | \"manifest\";\n\n\
          export type FileFormat = {\n  kind: FileKind;\n  extension: string;\n  legacy: readonly string[];\n  label: string;\n  mime: string;\n};\n\n\
          export const FILE_FORMATS: readonly FileFormat[] = [\n",
     );
@@ -311,7 +321,8 @@ mod tests {
         assert_eq!(kind("aulas/01-dobro.licao"), Some(Kind::Lesson));
         assert_eq!(kind("aulas/01-dobro.zzz"), None);
         assert_eq!(kind("App/JanelaPrincipal.design"), Some(Kind::Design));
-        assert_eq!(kind("meu-app.FERPROJ"), Some(Kind::Manifest));
+        assert_eq!(kind("App/meu-app.programa"), Some(Kind::Programa));
+        assert_eq!(kind("App/meu-app.PROJETO"), Some(Kind::Manifest));
         assert_eq!(classify("dados.json"), None);
         assert_eq!(classify("sem-extensao"), None);
         assert_eq!(classify(".zzz"), None);
@@ -320,6 +331,16 @@ mod tests {
         assert_eq!(classify("programa.por"), None);
         let canonical = classify("ação.FER").unwrap();
         assert_eq!((canonical.extension, canonical.legacy), ("fer", false));
+    }
+
+    #[test]
+    fn project_and_program_extensions_are_canonical() {
+        assert_eq!(extension(Kind::Manifest), "projeto");
+        assert_eq!(extension(Kind::Programa), "programa");
+        assert_eq!(classify("Meu.programa").unwrap().kind(), Kind::Programa);
+        assert_eq!(classify("meu.PROJETO").unwrap().kind(), Kind::Manifest);
+        assert!(classify("antigo.ferproj").is_none());
+        assert!(Kind::Programa.is_markup());
     }
 
     #[test]
@@ -350,7 +371,7 @@ mod tests {
         assert_eq!(describe(&[Kind::Rust, Kind::Source]), ".fer e .rs");
         assert_eq!(
             describe(&all_kinds()),
-            ".fer, .rs, .licao, .design e .ferproj"
+            ".fer, .rs, .licao, .design, .programa e .projeto"
         );
         assert_eq!(
             describe_alternatives(&[Kind::Source, Kind::Design]),

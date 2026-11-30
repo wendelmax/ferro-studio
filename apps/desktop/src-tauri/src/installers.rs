@@ -25,7 +25,7 @@ use crate::executables::{
 };
 use crate::workspace::WorkspaceSession;
 
-/// Ícone padrão dos apps (o do Ferro), quando o `.ferproj` não tem `Icone`.
+/// Ícone padrão dos apps (o do Ferro), quando o `.projeto` não tem `Icone`.
 const DEFAULT_ICON_PNG: &[u8] = include_bytes!("../icons/128x128.png");
 const DEFAULT_ICON_ICNS: &[u8] = include_bytes!("../icons/icon.icns");
 /// Versão mínima do macOS dos executores (a do Rust estável para arm64/x64).

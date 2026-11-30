@@ -23,12 +23,12 @@ use slint_interpreter::{
     Struct, Value,
 };
 
-/// O projeto: a pasta com o `.ferproj`, as telas e os recursos.
+/// O projeto: a pasta com o `.projeto`, as telas e os recursos.
 pub struct Project {
     pub dir: PathBuf,
     pub name: String,
     pub version: String,
-    /// O `Icone` do `.ferproj`, relativo à pasta do projeto.
+    /// O `Icone` do `.projeto`, relativo à pasta do projeto.
     pub icon: Option<String>,
     start: String,
     permissions: Vec<String>,
@@ -36,7 +36,7 @@ pub struct Project {
     pub game: Option<ferro_tela::project::GameProject>,
 }
 
-/// Lê o `.ferproj` da pasta.
+/// Lê o `.projeto` da pasta.
 pub fn load_project(dir: &Path) -> Result<Project, String> {
     let manifest_path = std::fs::read_dir(dir)
         .map_err(|error| format!("Não foi possível abrir o projeto: {error}"))?
@@ -44,16 +44,16 @@ pub fn load_project(dir: &Path) -> Result<Project, String> {
         .map(|entry| entry.path())
         .find(|path| {
             path.extension()
-                .is_some_and(|extension| extension.eq_ignore_ascii_case("ferproj"))
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("projeto"))
         })
-        .ok_or_else(|| "O projeto não tem o arquivo .ferproj.".to_string())?;
+        .ok_or_else(|| "O projeto não tem o arquivo .projeto.".to_string())?;
     let source = std::fs::read_to_string(&manifest_path)
-        .map_err(|error| format!("Não foi possível ler o .ferproj: {error}"))?;
+        .map_err(|error| format!("Não foi possível ler o .projeto: {error}"))?;
     let analysis = ferro_tela::project::analyze_manifest(&source);
     let manifest = analysis.manifest.ok_or_else(|| {
         analysis.diagnostics.first().map_or_else(
-            || "O .ferproj tem erros.".to_string(),
-            |diagnostic| format!("O .ferproj tem erros: {}", diagnostic.message),
+            || "O .projeto tem erros.".to_string(),
+            |diagnostic| format!("O .projeto tem erros: {}", diagnostic.message),
         )
     })?;
     Ok(Project {
@@ -115,7 +115,7 @@ fn compile_screen(
         .ok_or_else(|| "A interface da tela não tem uma janela.".to_string())
 }
 
-/// Confere o app antes de gerar o executável: o `.ferproj`, a tela inicial
+/// Confere o app antes de gerar o executável: o `.projeto`, a tela inicial
 /// (que roda o `AoAbrir`) e a interface de todas as telas do projeto.
 pub fn check_project(dir: &Path) -> Result<(), String> {
     let project = load_project(dir)?;
@@ -151,7 +151,7 @@ pub fn check_project(dir: &Path) -> Result<(), String> {
 const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_PROJECT_BYTES: u64 = 200 * 1024 * 1024;
 
-/// Os arquivos do projeto que vão dentro do app, com o `.ferproj` primeiro:
+/// Os arquivos do projeto que vão dentro do app, com o `.projeto` primeiro:
 /// telas, código e recursos (imagens, sons, dados). Ficam de fora `dist/`,
 /// `target/` e as pastas ocultas.
 pub fn project_package(dir: &Path) -> Result<crate::Package, String> {
@@ -200,7 +200,7 @@ pub fn project_package(dir: &Path) -> Result<crate::Package, String> {
     }
     files.sort_by(|(a, _), (b, _)| {
         let manifest =
-            |path: &str| !path.to_ascii_lowercase().ends_with(".ferproj") || path.contains('/');
+            |path: &str| !path.to_ascii_lowercase().ends_with(".projeto") || path.contains('/');
         manifest(a).cmp(&manifest(b)).then_with(|| a.cmp(b))
     });
     Ok(crate::Package { files })
@@ -905,7 +905,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         copy_dir(&example("estudos"), &dir);
         std::fs::write(
-            dir.join("Estudos.ferproj"),
+            dir.join("Estudos.projeto"),
             "<Projeto Nome=\"Estudos\" Versao=\"0.1.0\" JanelaInicial=\"JanelaPrincipal\" />\n",
         )
         .unwrap();
@@ -1032,12 +1032,12 @@ mod tests {
     }
 
     #[test]
-    fn o_pacote_do_projeto_comeca_pelo_ferproj_e_deixa_dist_de_fora() {
+    fn o_pacote_do_projeto_comeca_pelo_projeto_e_deixa_dist_de_fora() {
         let dir = std::env::temp_dir().join(format!("ferro-pacote-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         copy_dir(&example("contador"), &dir);
         std::fs::write(
-            dir.join("Contador.ferproj"),
+            dir.join("Contador.projeto"),
             "<Projeto Nome=\"Contador\" Versao=\"1.0.0\" JanelaInicial=\"JanelaPrincipal\" />\n",
         )
         .unwrap();
@@ -1053,7 +1053,7 @@ mod tests {
         assert_eq!(
             paths,
             [
-                "Contador.ferproj",
+                "Contador.projeto",
                 "JanelaPrincipal.design",
                 "JanelaPrincipal.fer"
             ]
@@ -1082,7 +1082,7 @@ mod tests {
         let package = project_package(&dir).unwrap();
         assert!(package.is_window_app());
         let paths: Vec<&str> = package.files.iter().map(|(p, _)| p.as_str()).collect();
-        assert_eq!(paths[0], "meu-jogo.ferproj");
+        assert_eq!(paths[0], "meu-jogo.projeto");
         assert!(paths.contains(&"principal.fer"));
         assert!(paths.contains(&"recursos/sons/bip.wav"), "{paths:?}");
 
