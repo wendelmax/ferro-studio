@@ -1,0 +1,7 @@
+funcao area(largura: inteiro, altura: inteiro) -> inteiro {
+    retorne largura * altura;
+}
+
+funcao inicio() {
+    escreva(area(5, 3));
+}

@@ -1,0 +1,14 @@
+registro Contador {
+    valor: inteiro,
+}
+
+funcao btnSomar_clicar(tela: Contador) -> Contador {
+    seja mutavel t: Contador = tela;
+    t.valor = t.valor + 1;
+    retorne t;
+}
+
+funcao inicio() {
+    seja estado: Contador = Contador { valor: 0 };
+    escreva(btnSomar_clicar(estado).valor);
+}

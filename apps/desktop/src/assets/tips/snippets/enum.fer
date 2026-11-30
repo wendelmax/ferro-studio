@@ -1,0 +1,14 @@
+enum Semaforo {
+    Vermelho,
+    Amarelo,
+    Verde,
+}
+
+funcao inicio() {
+    seja atual: Semaforo = Semaforo::Verde;
+    escolha atual {
+        caso Semaforo::Vermelho => { escreva("pare"); }
+        caso Semaforo::Amarelo => { escreva("atenção"); }
+        caso Semaforo::Verde => { escreva("siga"); }
+    }
+}

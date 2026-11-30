@@ -1,0 +1,5 @@
+funcao inicio() {
+    seja ano: inteiro = Calendario.ano_atual();
+    escreval("Data UTC: ", Calendario.data_iso_atual());
+    escreva("Ano ", ano, " é bissexto? ", Calendario.eh_bissexto(ano));
+}

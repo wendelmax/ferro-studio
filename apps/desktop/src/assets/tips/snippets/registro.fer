@@ -1,0 +1,9 @@
+registro Ponto {
+    x: inteiro,
+    y: inteiro,
+}
+
+funcao inicio() {
+    seja p: Ponto = Ponto { x: 2, y: 3 };
+    escreva(p.x, ", ", p.y);
+}

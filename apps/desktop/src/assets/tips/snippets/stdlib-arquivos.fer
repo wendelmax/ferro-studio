@@ -1,0 +1,6 @@
+funcao inicio() {
+    escolha Arquivos.existe("notas.txt") {
+        caso Resultado::Ok(achou) => { escreva("Existe? ", achou); }
+        caso Resultado::Erro(e) => { escreva("Erro: ", e); }
+    }
+}

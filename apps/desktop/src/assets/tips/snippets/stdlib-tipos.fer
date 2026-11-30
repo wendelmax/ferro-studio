@@ -1,0 +1,6 @@
+funcao inicio() {
+    escolha Tipos.para_inteiro("42") {
+        caso Resultado::Ok(n) => { escreva("Número: ", n, ", real: ", Tipos.inteiro_para_real(n)); }
+        caso Resultado::Erro(e) => { escreva("Erro: ", e); }
+    }
+}

@@ -1,0 +1,5 @@
+funcao inicio() {
+    seja raiz: real = Matematica.raiz_quadrada(16.0);
+    escreval("Raiz: ", raiz);
+    escreval("Maiúsculas: ", Texto.caixa_alta("ferro"));
+}

@@ -1,0 +1,11 @@
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    Graficos.definir_dimensoes_janela(400, 260);
+    Graficos.definir_titulo_janela("Ferro Gráficos");
+    Graficos.definir_cor(Graficos.COR_PRETO);
+    Graficos.limpar();
+    Graficos.definir_cor(Graficos.COR_AMARELO);
+    Graficos.desenhar_elipse(150, 80, 100, 100, verdadeiro);
+    Graficos.renderizar();
+    Graficos.encerrar_modo_grafico();
+}

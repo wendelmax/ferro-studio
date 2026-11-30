@@ -776,5 +776,408 @@
       "expressao_final"
     ],
     "category": "syntax"
+  },
+  {
+    "id": "funcao",
+    "badge": "Funções e tipos",
+    "title": "Declaração de função",
+    "visual": "ferro",
+    "description": "`funcao nome(parametros) -> Tipo { ... }` declara uma função com retorno tipado; sem `->`, a função não devolve valor.",
+    "snippet": "funcao.fer",
+    "helpTopic": "topicos/linguagem_ferro/declaracoes/funcao.html",
+    "covers": [
+      "funcao"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "inicio",
+    "badge": "Funções e tipos",
+    "title": "Função inicio",
+    "visual": "ferro",
+    "description": "`funcao inicio()` é o ponto de entrada de um programa Ferro executável.",
+    "snippet": "inicio.fer",
+    "helpTopic": "ferro:visao-geral",
+    "covers": [
+      "inicio"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "parametro-tipado",
+    "badge": "Funções e tipos",
+    "title": "Parâmetro tipado",
+    "visual": "ferro",
+    "description": "Cada parâmetro declara seu tipo com `nome: Tipo`; tipos de parâmetros e retorno são verificados na chamada.",
+    "snippet": "parametro-tipado.fer",
+    "helpTopic": "ferro:funcoes",
+    "covers": [
+      "parametro.tipado"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "parametro-mutavel",
+    "badge": "Funções e tipos",
+    "title": "Parâmetro mutável",
+    "visual": "ferro",
+    "description": "`mutavel nome: Tipo` permite alterar uma cópia local do parâmetro dentro da função.",
+    "snippet": "parametro-mutavel.fer",
+    "helpTopic": "ferro:funcoes",
+    "covers": [
+      "parametro.mutavel"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "registro",
+    "badge": "Funções e tipos",
+    "title": "Tipo registro",
+    "visual": "ferro",
+    "description": "`registro Nome { campo: Tipo }` cria um tipo nominal com campos tipados, construído com `Nome { campo: valor }`.",
+    "snippet": "registro.fer",
+    "helpTopic": "ferro:colecoes-tipos-compostos",
+    "covers": [
+      "registro"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "enum",
+    "badge": "Funções e tipos",
+    "title": "Tipo enum",
+    "visual": "ferro",
+    "description": "`enum Nome { A, B(Tipo) }` declara variantes nominais, usadas como `Nome::A` e verificadas por `escolha`.",
+    "snippet": "enum.fer",
+    "helpTopic": "ferro:colecoes-tipos-compostos",
+    "covers": [
+      "enum"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "chamada-modulo",
+    "badge": "Funções e tipos",
+    "title": "Chamada qualificada de módulo",
+    "visual": "ferro",
+    "description": "Funções da biblioteca padrão são chamadas com o módulo antes do ponto, como `Matematica.raiz_quadrada(x)`.",
+    "snippet": "chamada-modulo.fer",
+    "helpTopic": "topicos/linguagem_ferro/bibliotecas/index.html",
+    "covers": [
+      "chamada.modulo"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "tela-codigo",
+    "badge": "Funções e tipos",
+    "title": "Código de uma tela",
+    "visual": "ferro",
+    "description": "O código de uma tela define funções de evento que recebem a janela e devolvem a janela atualizada.",
+    "snippet": "tela-codigo.fer",
+    "helpTopic": "ferro:telas",
+    "covers": [
+      "tela.codigo"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "vetor-literal",
+    "badge": "Vetores",
+    "title": "Literal de vetor",
+    "visual": "ferro",
+    "description": "Uma lista entre colchetes, como `[10, 20]`, cria um `vetor<inteiro>` com os elementos informados.",
+    "snippet": "vetor-literal.fer",
+    "helpTopic": "topicos/linguagem_ferro/declaracoes/vetor.html",
+    "covers": [
+      "vetor.literal"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "vetor-vazio",
+    "badge": "Vetores",
+    "title": "Vetor vazio tipado",
+    "visual": "ferro",
+    "description": "`[]` precisa de uma anotação, como `vetor<inteiro>`, para que o compilador saiba o tipo dos elementos.",
+    "snippet": "vetor-vazio.fer",
+    "helpTopic": "topicos/linguagem_ferro/declaracoes/vetor.html",
+    "covers": [
+      "vetor.vazio"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "vetor-adicionar",
+    "badge": "Vetores",
+    "title": "Adicionar ao vetor",
+    "visual": "ferro",
+    "description": "`adicionar(vetor, valor)` acrescenta um elemento ao fim de um vetor mutável.",
+    "snippet": "vetor-adicionar.fer",
+    "helpTopic": "ferro:colecoes-tipos-compostos",
+    "covers": [
+      "vetor.adicionar"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "vetor-remover",
+    "badge": "Vetores",
+    "title": "Remover do vetor",
+    "visual": "ferro",
+    "description": "`remover(vetor)` tira o último elemento e devolve `Opcao<T>`, que é `Opcao::Nenhum` quando o vetor está vazio.",
+    "snippet": "vetor-remover.fer",
+    "helpTopic": "ferro:colecoes-tipos-compostos",
+    "covers": [
+      "vetor.remover"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "vetor-obter",
+    "badge": "Vetores",
+    "title": "Obter elemento do vetor",
+    "visual": "ferro",
+    "description": "`obter(vetor, indice)` lê um elemento com segurança e devolve `Opcao<T>`.",
+    "snippet": "vetor-obter.fer",
+    "helpTopic": "ferro:colecoes-tipos-compostos",
+    "covers": [
+      "vetor.obter"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "vetor-tamanho",
+    "badge": "Vetores",
+    "title": "Tamanho do vetor",
+    "visual": "ferro",
+    "description": "`tamanho(vetor)` devolve a quantidade de elementos como `inteiro`.",
+    "snippet": "vetor-tamanho.fer",
+    "helpTopic": "ferro:colecoes-tipos-compostos",
+    "covers": [
+      "vetor.tamanho"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "atribuicao-indice",
+    "badge": "Vetores",
+    "title": "Atribuição por índice",
+    "visual": "ferro",
+    "description": "`vetor[indice] = valor;` troca um elemento de um vetor mutável; índices começam em zero.",
+    "snippet": "atribuicao-indice.fer",
+    "helpTopic": "topicos/linguagem_ferro/declaracoes/vetor.html",
+    "covers": [
+      "atribuicao.indice"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Matematica",
+    "badge": "Biblioteca padrão",
+    "title": "Matematica",
+    "visual": "ferro",
+    "description": "O módulo `Matematica` reúne constantes como `PI` e funções tipadas como `potencia`, `raiz_quadrada` e `arredondar`.",
+    "snippet": "stdlib-matematica.fer",
+    "helpTopic": "ferro-lib:Matematica",
+    "covers": [
+      "stdlib.Matematica"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Texto",
+    "badge": "Biblioteca padrão",
+    "title": "Texto",
+    "visual": "ferro",
+    "description": "O módulo `Texto` normaliza, compara e divide cadeias Unicode, com buscas que devolvem `Opcao` ou `Resultado`.",
+    "snippet": "stdlib-texto.fer",
+    "helpTopic": "ferro-lib:Texto",
+    "covers": [
+      "stdlib.Texto"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Tipos",
+    "badge": "Biblioteca padrão",
+    "title": "Tipos",
+    "visual": "ferro",
+    "description": "O módulo `Tipos` faz conversões explícitas e validações, como `para_inteiro`, que devolve `Resultado<inteiro, cadeia>`.",
+    "snippet": "stdlib-tipos.fer",
+    "helpTopic": "ferro-lib:Tipos",
+    "covers": [
+      "stdlib.Tipos"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Util",
+    "badge": "Biblioteca padrão",
+    "title": "Util",
+    "visual": "ferro",
+    "description": "O módulo `Util` oferece utilitários determinísticos como semente, sorteio, tempo decorrido e pausa.",
+    "snippet": "stdlib-util.fer",
+    "helpTopic": "ferro-lib:Util",
+    "covers": [
+      "stdlib.Util"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Calendario",
+    "badge": "Biblioteca padrão",
+    "title": "Calendario",
+    "visual": "ferro",
+    "description": "O módulo `Calendario` consulta data e hora UTC, constantes de dias e meses e verifica anos bissextos.",
+    "snippet": "stdlib-calendario.fer",
+    "helpTopic": "ferro-lib:Calendario",
+    "covers": [
+      "stdlib.Calendario"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Arquivos",
+    "badge": "Biblioteca padrão",
+    "title": "Arquivos",
+    "visual": "ferro",
+    "description": "O módulo `Arquivos` lê e grava texto UTF-8 dentro do workspace, sempre com `Resultado<T, cadeia>`.",
+    "snippet": "stdlib-arquivos.fer",
+    "helpTopic": "ferro-lib:Arquivos",
+    "covers": [
+      "stdlib.Arquivos"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Dialogo",
+    "badge": "Biblioteca padrão",
+    "title": "Dialogo",
+    "visual": "ferro",
+    "description": "O módulo `Dialogo` mostra avisos, pede confirmação e escolhe arquivos nas telas desktop.",
+    "snippet": "stdlib-dialogo.fer",
+    "helpTopic": "ferro-lib:Dialogo",
+    "covers": [
+      "stdlib.Dialogo"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.AreaTransferencia",
+    "badge": "Biblioteca padrão",
+    "title": "AreaTransferencia",
+    "visual": "ferro",
+    "description": "O módulo `AreaTransferencia` copia texto e lê a área de transferência, devolvendo `Opcao<cadeia>` na leitura.",
+    "snippet": "stdlib-area-transferencia.fer",
+    "helpTopic": "ferro-lib:AreaTransferencia",
+    "covers": [
+      "stdlib.AreaTransferencia"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Notificacao",
+    "badge": "Biblioteca padrão",
+    "title": "Notificacao",
+    "visual": "ferro",
+    "description": "O módulo `Notificacao` envia um aviso do sistema com título e texto para as telas desktop.",
+    "snippet": "stdlib-notificacao.fer",
+    "helpTopic": "ferro-lib:Notificacao",
+    "covers": [
+      "stdlib.Notificacao"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Telas",
+    "badge": "Biblioteca padrão",
+    "title": "Telas",
+    "visual": "ferro",
+    "description": "O módulo `Telas` abre outra tela com dados e função de retorno, além de concluir ou fechar a tela atual.",
+    "snippet": "stdlib-telas.fer",
+    "helpTopic": "ferro-lib:Telas",
+    "covers": [
+      "stdlib.Telas"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Json",
+    "badge": "Biblioteca padrão",
+    "title": "Json",
+    "visual": "ferro",
+    "description": "O módulo `Json` valida, consulta, constrói e formata documentos JSON com `Resultado<T, cadeia>`.",
+    "snippet": "stdlib-json.fer",
+    "helpTopic": "ferro-lib:Json",
+    "covers": [
+      "stdlib.Json"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Internet",
+    "badge": "Biblioteca padrão",
+    "title": "Internet",
+    "visual": "ferro",
+    "description": "O módulo `Internet` faz requisições HTTP com consentimento, tempo limite e respostas em `Resultado`.",
+    "snippet": "stdlib-internet.fer",
+    "helpTopic": "ferro-lib:Internet",
+    "covers": [
+      "stdlib.Internet"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Graficos",
+    "badge": "Biblioteca padrão",
+    "title": "Graficos",
+    "visual": "ferro",
+    "description": "O módulo `Graficos` abre a janela 2D, define cores e desenha formas, textos e imagens.",
+    "snippet": "stdlib-graficos.fer",
+    "helpTopic": "ferro-lib:Graficos",
+    "covers": [
+      "stdlib.Graficos"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Teclado",
+    "badge": "Biblioteca padrão",
+    "title": "Teclado",
+    "visual": "ferro",
+    "description": "O módulo `Teclado` verifica teclas pressionadas na janela gráfica e oferece constantes `TECLA_*`.",
+    "snippet": "stdlib-teclado.fer",
+    "helpTopic": "ferro-lib:Teclado",
+    "covers": [
+      "stdlib.Teclado"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Mouse",
+    "badge": "Biblioteca padrão",
+    "title": "Mouse",
+    "visual": "ferro",
+    "description": "O módulo `Mouse` consulta posição e botões na janela gráfica e controla a exibição do cursor.",
+    "snippet": "stdlib-mouse.fer",
+    "helpTopic": "ferro-lib:Mouse",
+    "covers": [
+      "stdlib.Mouse"
+    ],
+    "category": "syntax"
+  },
+  {
+    "id": "stdlib.Sons",
+    "badge": "Biblioteca padrão",
+    "title": "Sons",
+    "visual": "ferro",
+    "description": "O módulo `Sons` carrega áudio do workspace, reproduz com repetição opcional e ajusta volumes.",
+    "snippet": "stdlib-sons.fer",
+    "helpTopic": "ferro-lib:Sons",
+    "covers": [
+      "stdlib.Sons"
+    ],
+    "category": "syntax"
   }
 ]

@@ -1,0 +1,8 @@
+funcao somar(mutavel total: inteiro, parcela: inteiro) -> inteiro {
+    total += parcela;
+    retorne total;
+}
+
+funcao inicio() {
+    escreva(somar(10, 5));
+}

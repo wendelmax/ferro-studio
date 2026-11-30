@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { FERRO_HELP_TOPICS } from "../src/ferro-help.ts";
+import { FERRO_STDLIB_MODULES } from "../src/ferro-stdlib-catalog.ts";
 import { SYNTAX_CONSTRUCT_IDS } from "../src/tips-catalog.ts";
 
 const EXPECTED = [
@@ -192,6 +194,15 @@ const FUNDAMENTAL_CONSTRUCT_IDS = [
 
 const SYNTAX_JSON_URL = new URL("../src/assets/tips/syntax.json", import.meta.url);
 const SNIPPETS_DIR_URL = new URL("../src/assets/tips/snippets/", import.meta.url);
+const HELP_TOPOS_DIR_URL = new URL("../src/help-assets/topicos/", import.meta.url);
+
+const VALID_HELP_TOPICS = new Set([
+	...readdirSync(HELP_TOPOS_DIR_URL, { recursive: true })
+		.filter((name) => name.endsWith(".html"))
+		.map((name) => `topicos/${name}`),
+	...FERRO_HELP_TOPICS.map((topic) => topic.id),
+	...FERRO_STDLIB_MODULES.map((module) => `ferro-lib:${module}`),
+]);
 
 function loadSyntaxTips() {
 	return JSON.parse(readFileSync(SYNTAX_JSON_URL, "utf8"));
@@ -202,14 +213,19 @@ test("FUNDAMENTAL_CONSTRUCT_IDS lista exatamente os 60 ids dos quatro grupos", (
 	assert.deepStrictEqual([...FUNDAMENTAL_CONSTRUCT_IDS].sort(), [...SYNTAX_CONSTRUCT_IDS.slice(0, 60)].sort());
 });
 
-test("syntax.json tem um item por construto com campos válidos", () => {
+test("syntax.json contém pelo menos 91 dicas", () => {
 	const tips = loadSyntaxTips();
 	assert.ok(Array.isArray(tips), "syntax.json deve ser um array");
-	assert.strictEqual(tips.length, 60, `esperava 60 dicas, encontrado ${tips.length}`);
+	assert.ok(tips.length >= 91, `esperava ao menos 91 dicas, encontrado ${tips.length}`);
+});
+
+test("syntax.json tem um item por construto com campos válidos", () => {
+	const tips = loadSyntaxTips();
 	for (const tip of tips) {
 		assert.ok(typeof tip.id === "string" && tip.id.length > 0, `id inválido: ${JSON.stringify(tip)}`);
 		assert.ok(typeof tip.badge === "string" && tip.badge.length > 0, `badge inválido em ${tip.id}`);
 		assert.ok(typeof tip.title === "string" && tip.title.length > 0, `title inválido em ${tip.id}`);
+		assert.strictEqual(tip.visual, "ferro", `visual inválido em ${tip.id}`);
 		assert.ok(typeof tip.description === "string" && tip.description.length > 0, `description inválida em ${tip.id}`);
 		assert.ok(typeof tip.snippet === "string" && tip.snippet.length > 0, `snippet inválido em ${tip.id}`);
 		assert.ok(Array.isArray(tip.covers) && tip.covers.length > 0, `covers inválido em ${tip.id}`);
@@ -231,10 +247,42 @@ test("ids de dica são únicos", () => {
 	assert.strictEqual(new Set(ids).size, ids.length, "ids de dica duplicados");
 });
 
-test("união de covers contém os 60 ids dos quatro grupos fundamentais", () => {
+test("união de covers é exatamente a lista canônica de 91 construtos", () => {
 	const tips = loadSyntaxTips();
-	const covered = new Set(tips.flatMap((tip) => tip.covers));
-	for (const id of FUNDAMENTAL_CONSTRUCT_IDS) {
-		assert.ok(covered.has(id), `construto sem dica: ${id}`);
+	const covered = [...new Set(tips.flatMap((tip) => tip.covers))];
+	assert.deepEqual(covered.sort(), [...SYNTAX_CONSTRUCT_IDS].sort());
+});
+
+test("nenhum covers usa id fora de SYNTAX_CONSTRUCT_IDS", () => {
+	const tips = loadSyntaxTips();
+	for (const tip of tips) {
+		for (const covered of tip.covers) {
+			assert.ok(SYNTAX_CONSTRUCT_IDS.includes(covered), `id canônico desconhecido em ${tip.id}: ${covered}`);
+		}
+	}
+});
+
+test("todo helpTopic aponta para um tópico existente", () => {
+	const tips = loadSyntaxTips();
+	for (const tip of tips) {
+		if (tip.helpTopic === undefined) {
+			continue;
+		}
+		assert.ok(
+			VALID_HELP_TOPICS.has(tip.helpTopic),
+			`helpTopic inválido em ${tip.id}: ${tip.helpTopic}`
+		);
+	}
+});
+
+test("cada módulo da biblioteca padrão tem uma dica stdlib com helpTopic próprio", () => {
+	const tips = loadSyntaxTips();
+	const stdlibTips = tips.filter((tip) => tip.id.startsWith("stdlib."));
+	assert.strictEqual(stdlibTips.length, FERRO_STDLIB_MODULES.length);
+	for (const module of FERRO_STDLIB_MODULES) {
+		const matches = stdlibTips.filter((tip) => tip.id === `stdlib.${module}`);
+		assert.strictEqual(matches.length, 1, `dica ausente ou duplicada: stdlib.${module}`);
+		assert.strictEqual(matches[0].helpTopic, `ferro-lib:${module}`, `helpTopic errado em stdlib.${module}`);
+		assert.deepEqual(matches[0].covers, [`stdlib.${module}`]);
 	}
 });

@@ -1,0 +1,4 @@
+funcao inicio() {
+    Sons.definir_volume(80);
+    escreva("Volume: ", Sons.obter_volume(), "%");
+}
