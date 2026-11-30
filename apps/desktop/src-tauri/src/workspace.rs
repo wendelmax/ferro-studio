@@ -1334,6 +1334,22 @@ impl WorkspaceSession {
             })
     }
 
+    fn close(&self, id: &str) -> Result<(), String> {
+        let mut state = self.0.lock().unwrap_or_else(|error| error.into_inner());
+        let root = state.roots.remove(id).ok_or_else(|| {
+            "Esta pasta não está mais aberta. Abra-a novamente para continuar.".to_string()
+        })?;
+        state.directories.remove(id);
+        if state
+            .ids
+            .get(&root)
+            .is_some_and(|registered_id| registered_id == id)
+        {
+            state.ids.remove(&root);
+        }
+        Ok(())
+    }
+
     fn directory(&self, id: &str) -> Result<cap_std::fs::Dir, String> {
         self.0
             .lock()
@@ -3286,6 +3302,28 @@ pub async fn workspace_restore(
     tauri::async_runtime::spawn_blocking(move || restore_saved_workspace(&session, &config_dir))
         .await
         .map_err(|error| format!("Não foi possível restaurar o último projeto: {error}"))?
+}
+
+#[tauri::command]
+pub fn workspace_close(
+    app: AppHandle,
+    workspace_id: String,
+    session: State<'_, WorkspaceSession>,
+) -> Result<(), String> {
+    let root = session.root(&workspace_id)?;
+    let config_dir = app
+        .path()
+        .app_config_dir()
+        .map_err(|error| format!("Não foi possível localizar as preferências da IDE: {error}"))?;
+    if let Some(saved_root) = load_last_workspace(&config_dir)? {
+        let matches_root = fs::canonicalize(&root)
+            .map(|canonical_root| canonical_root == saved_root)
+            .unwrap_or(saved_root == root);
+        if matches_root {
+            clear_last_workspace(&config_dir)?;
+        }
+    }
+    session.close(&workspace_id)
 }
 
 #[tauri::command]

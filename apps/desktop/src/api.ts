@@ -425,6 +425,8 @@ export const listDesktopExamples = () => invoke<DesktopExampleInfo[]>("desktop_e
 export const refreshWorkspace = (workspaceId: string) =>
   invoke<WorkspaceListing>("workspace_refresh", { workspaceId });
 export const restoreWorkspace = () => invoke<WorkspaceListing | null>("workspace_restore");
+/** Fecha a raiz de trabalho e impede sua restauração automática na próxima inicialização. */
+export const closeWorkspace = (workspaceId: string) => invoke<void>("workspace_close", { workspaceId });
 export const readWorkspaceFile = (workspaceId: string, relativePath: string) =>
   invoke<WorkspaceFile>("workspace_read_file", { workspaceId, relativePath });
 export const writeWorkspaceFile = (workspaceId: string, relativePath: string, source: string) =>

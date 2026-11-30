@@ -26,6 +26,8 @@ export interface EditorUpdateDependencies {
   centerSelection: () => void;
   /** Modo visual das telas: redesenha e segue o cursor numa aba `.design`. */
   designerChanged?: (docChanged: boolean, selectionSet: boolean) => void;
+  /** Agenda o salvamento automático quando o conteúdo do documento mudar. */
+  documentChanged?: (tab: Tab) => void;
 }
 
 /** Atualiza as visualizações derivadas após alterações e seleções no editor. */
@@ -38,6 +40,7 @@ export function createEditorUpdateController(dependencies: EditorUpdateDependenc
     }
     if (update.docChanged) {
       const tab = dependencies.activeTab();
+      if (tab) dependencies.documentChanged?.(tab);
       if (tab?.exercise) {
         tab.exerciseTestGeneration = (tab.exerciseTestGeneration ?? 0) + 1;
         tab.exerciseTestRun = undefined;
