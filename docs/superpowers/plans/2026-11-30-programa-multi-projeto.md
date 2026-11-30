@@ -96,7 +96,7 @@ Adicionar `Programa` ao enum e a `Programa { extension: "programa", label: "Prog
 
 - [ ] **Step 4: Atualizar literais e mensagens**
 
-Substituir `.ferproj` por `.projeto` nos arquivos listados em **Files**, exceto onde a mensagem deve orientar sobre a renomeação: em `classify("antigo.ferproj") == None`, os comandos `validar`/`formatar`/abrir projeto devem dizer `"extensão renomeada: use .projeto"`. Preservar a flag `ferro novo --jogo`, o atributo `Tipo="Jogo"` e `<Janela>` em todos os literais e testes de CLI. Trocar o filtro `add_filter("Projeto Ferro (.ferproj)", &["ferproj"])` por `add_filter("Programa Ferro (.programa)", &["programa"])` em `workspace.rs:2914` e criar filtro separado para `.projeto`. Renomear o teste `a_pasta_do_ferproj_vira_o_projeto` para `a_pasta_do_projeto_vira_o_workspace` sem alterar sua asserção.
+Substituir `.ferproj` por `.projeto` nos arquivos listados em **Files**, exceto onde a mensagem deve orientar sobre a renomeação: em `classify("antigo.ferproj") == None`, os comandos `validar`/`formatar`/abrir projeto devem dizer `"extensão renomeada: use .projeto"`. Preservar a flag `ferro novo --jogo`, o atributo `Tipo="Jogo"` e `<Janela>` em todos os literais e testes de CLI. Trocar o filtro `add_filter("Projeto Ferro (.ferproj)", &["ferproj"])` por `add_filter("Projeto Ferro (.projeto)", &["projeto"])` em `workspace_open_project`; o filtro `.programa` entra na Task 9, junto com `workspace_open_programa`, para não anunciar um tipo de arquivo que este comando ainda não abre. Renomear o teste `a_pasta_do_ferproj_vira_o_projeto` para `a_pasta_do_projeto_vira_o_workspace` sem alterar sua asserção.
 
 - [ ] **Step 5: Rodar os testes afetados**
 
