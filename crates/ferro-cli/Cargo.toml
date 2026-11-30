@@ -17,3 +17,5 @@ ferro-tela = { path = "../ferro-tela", features = ["frontend"] }
 ferro-formatos = { path = "../ferro-formatos" }
 ferro-bytecode = { path = "../ferro-bytecode" }
 ferro-vm = { path = "../ferro-vm" }
+# Programas com vários projetos (`.programa`): validação e execução.
+ferro-service = { path = "../ferro-service" }

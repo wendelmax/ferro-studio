@@ -1,0 +1,169 @@
+//! Executar um `.programa`: o projeto de partida com as bibliotecas ligadas,
+//! pela VM. É o que a IDE, a linha de comando e o executor usam quando o
+//! arquivo aberto pertence a um programa.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+
+use ferro_formatos::Kind;
+use ferro_hir::SourceId;
+use ferro_tela::project::ProjectKind;
+use ferro_vm::Host;
+
+use crate::programa::{AnalyzedPrograma, Programa, analyze_programa_sources, load_programa};
+use crate::run::{RunHandle, RunObserver, RunOptions, Sources, start_programa_with_host};
+use crate::{DiagnosticInfo, LineIndex, describe_with};
+
+/// Quantas pastas acima do arquivo procurar o `.programa`.
+const MAX_DEPTH: usize = 6;
+
+/// A pasta do `.programa` que contém `dir` (ela mesma ou uma acima).
+pub fn programa_root_of(dir: &Path) -> Option<PathBuf> {
+    dir.ancestors().take(MAX_DEPTH + 1).find_map(|folder| {
+        let entries = std::fs::read_dir(folder).ok()?;
+        entries
+            .flatten()
+            .any(|entry| {
+                entry.file_type().is_ok_and(|kind| kind.is_file())
+                    && entry
+                        .path()
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .is_some_and(|e| {
+                            e.eq_ignore_ascii_case(ferro_formatos::extension(Kind::Programa))
+                        })
+            })
+            .then(|| folder.to_path_buf())
+    })
+}
+
+/// Um programa pronto para rodar: ligado, com o texto de cada fonte e as
+/// opções do projeto de partida.
+pub struct PreparedPrograma {
+    pub programa: Programa,
+    pub analyzed: AnalyzedPrograma,
+    /// A fonte do arquivo aberto, para os pontos de parada.
+    pub edited: Option<SourceId>,
+}
+
+impl PreparedPrograma {
+    /// O projeto de partida é um jogo: título, largura e altura da `<Janela>`.
+    pub fn game_window(&self) -> Option<(String, i32, i32)> {
+        let initial = self.programa.initial_project();
+        (initial.manifest.kind == ProjectKind::Game)
+            .then_some(initial.manifest.game.as_ref())
+            .flatten()
+            .map(|game| {
+                (
+                    game.window.title.clone(),
+                    game.window.width,
+                    game.window.height,
+                )
+            })
+    }
+
+    /// Se a execução deve passar pelo programa: o projeto de partida é um jogo
+    /// ou o arquivo aberto é do projeto de partida.
+    pub fn runs_initial(&self, file: &Path) -> bool {
+        let initial = self.programa.initial_project();
+        initial.manifest.kind == ProjectKind::Game || same_or_inside(file, &initial.dir)
+    }
+}
+
+fn same_or_inside(file: &Path, dir: &Path) -> bool {
+    let file = file.canonicalize().unwrap_or_else(|_| file.to_path_buf());
+    let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+    file.starts_with(dir)
+}
+
+/// Carrega e liga o programa de `root`. `edited` traz o arquivo aberto no
+/// editor com o texto ainda não salvo. `Ok(None)`: o arquivo não faz parte do
+/// programa (um `.fer` avulso dentro da pasta), e roda sozinho como antes.
+pub fn prepare_programa(
+    root: &Path,
+    edited: Option<(&Path, &str)>,
+) -> Result<Option<PreparedPrograma>, Vec<DiagnosticInfo>> {
+    let mut programa = match load_programa(root) {
+        Ok(programa) => programa,
+        Err(_) => return Err(crate::programa::diagnose_programa(root)),
+    };
+    let mut edited_id = None;
+    if let Some((path, text)) = edited {
+        let wanted = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+        let source = programa.sources.iter_mut().find(|source| {
+            source
+                .path
+                .canonicalize()
+                .unwrap_or_else(|_| source.path.clone())
+                == wanted
+        });
+        match source {
+            Some(source) => {
+                source.text = text.to_owned();
+                edited_id = Some(source.id);
+            }
+            None => return Ok(None),
+        }
+    }
+    let sources: Sources = programa
+        .sources
+        .iter()
+        .map(|source| {
+            let name = source
+                .path
+                .strip_prefix(&programa.root)
+                .unwrap_or(&source.path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            (source.id, (name, source.text.clone()))
+        })
+        .collect();
+    let analyzed = analyze_programa_sources(&programa).map_err(|diagnostics| {
+        diagnostics
+            .iter()
+            .map(|diagnostic| {
+                let (file, text) = sources
+                    .get(&diagnostic.span.source)
+                    .map(|(file, text)| (Some(file.as_str()), text.as_str()))
+                    .unwrap_or((None, ""));
+                describe_with(&LineIndex::new(text), diagnostic, file)
+            })
+            .collect::<Vec<_>>()
+    })?;
+    Ok(Some(PreparedPrograma {
+        programa,
+        analyzed,
+        edited: edited_id,
+    }))
+}
+
+/// Roda o projeto de partida. A raiz do programa é a pasta de trabalho
+/// (`Arquivos.*` e as constantes de recurso partem dela); num jogo, a janela
+/// vem da `<Janela>` do projeto. `breakpoints` são linhas do arquivo aberto.
+pub fn start_prepared_programa(
+    prepared: &PreparedPrograma,
+    breakpoints: &[u32],
+    mut options: RunOptions,
+    observer: Arc<dyn RunObserver>,
+    make_host: impl FnOnce(Arc<AtomicBool>) -> Box<dyn Host> + Send + 'static,
+) -> Result<RunHandle, Vec<DiagnosticInfo>> {
+    options.working_dir = Some(prepared.programa.root.clone());
+    if options.game_window.is_none() {
+        options.game_window = prepared.game_window();
+    }
+    // As linhas do arquivo aberto valem para a fonte dele, não para a padrão.
+    options.breakpoints.clear();
+    let points: Vec<(SourceId, u32)> = match prepared.edited {
+        Some(id) => breakpoints.iter().map(|&line| (id, line)).collect(),
+        None => Vec::new(),
+    };
+    start_programa_with_host(
+        &prepared.analyzed.sources,
+        &prepared.analyzed.program,
+        &points,
+        options,
+        observer,
+        make_host,
+    )
+}
