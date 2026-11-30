@@ -697,7 +697,7 @@ impl Parser {
             values.push(hir::Expr {
                 kind: hir::ExprKind::String("\n".to_owned()),
                 ty: hir::Type::String,
-                span: hir::Span::new(close.span.start, close.span.start),
+                span: hir::Span::in_source(close.span.source, close.span.start, close.span.start),
             });
         }
         let end = self.expect(Kind::Semicolon, "Esperado `;` após escreva")?;
@@ -1056,7 +1056,7 @@ impl Parser {
         let (else_branch, end) = if self.eat_keyword("senao") {
             if self.is_keyword("se") {
                 let nested = self.conditional()?;
-                let end = Span::new(nested.span.start, nested.span.end);
+                let end = Span::in_source(nested.span.source, nested.span.start, nested.span.end);
                 (Some(vec![nested]), end)
             } else {
                 let (body, _, block_span) = self.block(false, false)?;

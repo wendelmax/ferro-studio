@@ -141,7 +141,7 @@ impl Parser {
                         self.record_types[record].name,
                         self.record_types[record].fields[field].name
                     ),
-                    Span::new(0, 0),
+                    Span::in_source(self.source_id, 0, 0),
                 )),
             }
         }
@@ -299,8 +299,8 @@ impl Parser {
     pub(super) fn expect_type_close(&mut self, message: &str) -> Result<Span, Vec<Diagnostic>> {
         if matches!(self.current().kind, Kind::Shr) {
             let span = self.current().span;
-            let first = Span::new(span.start, span.start + 1);
-            let second = Span::new(span.start + 1, span.end);
+            let first = Span::in_source(span.source, span.start, span.start + 1);
+            let second = Span::in_source(span.source, span.start + 1, span.end);
             self.tokens[self.cursor] = Token {
                 kind: Kind::Greater,
                 span: second,

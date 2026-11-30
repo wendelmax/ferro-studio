@@ -253,5 +253,6 @@ pub fn lower_options(design_source: &str) -> ferro_frontend::LowerOptions {
     LowerOptions {
         records,
         require_entry: false,
+        ..LowerOptions::default()
     }
 }

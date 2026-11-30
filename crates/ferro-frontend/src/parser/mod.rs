@@ -7,7 +7,7 @@ mod stmt;
 use std::collections::HashMap;
 
 use ferro_hir as hir;
-use ferro_hir::{Diagnostic, Span};
+use ferro_hir::{Diagnostic, SourceId, Span};
 
 use crate::lexer::{Kind, Token};
 use constants::*;
@@ -15,6 +15,7 @@ use constants::*;
 pub(super) struct Parser {
     tokens: Vec<Token>,
     source: String,
+    source_id: SourceId,
     cursor: usize,
     invalid_items: Vec<(usize, usize)>,
     diagnostics: Vec<Diagnostic>,
@@ -61,10 +62,17 @@ struct Symbol {
 }
 
 impl Parser {
+    /// Construtor da fonte única, mantido para chamadores internos existentes.
+    #[allow(dead_code)]
     pub(super) fn new(tokens: Vec<Token>, source: String) -> Self {
+        Self::new_in(tokens, source, SourceId::DEFAULT)
+    }
+
+    pub(super) fn new_in(tokens: Vec<Token>, source: String, source_id: SourceId) -> Self {
         Self {
             tokens,
             source,
+            source_id,
             cursor: 0,
             invalid_items: Vec::new(),
             diagnostics: Vec::new(),
@@ -250,7 +258,7 @@ impl Parser {
             bindings,
             body,
             functions,
-            span: hir::Span::new(start, end),
+            span: hir::Span::in_source(self.source_id, start, end),
         })
     }
 

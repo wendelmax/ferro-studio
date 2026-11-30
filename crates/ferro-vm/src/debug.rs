@@ -156,10 +156,9 @@ impl DebugControl {
         }
         // Um comando só começa a valer depois que a instrução (ou a linha)
         // onde estávamos parados terminar de executar.
-        if inner
-            .skip_span
-            .is_some_and(|skip| skip.start <= span.start && span.end <= skip.end)
-        {
+        if inner.skip_span.is_some_and(|skip| {
+            skip.source == span.source && skip.start <= span.start && span.end <= skip.end
+        }) {
             return false;
         }
         inner.skip_span = None;
@@ -172,7 +171,9 @@ impl DebugControl {
                 } else if let Some(bp) = inner
                     .breakpoints
                     .iter()
-                    .find(|bp| bp.start <= span.start && span.end <= bp.end)
+                    .find(|bp| {
+                        bp.source == span.source && bp.start <= span.start && span.end <= bp.end
+                    })
                 {
                     pause_span = Some(*bp);
                     true
@@ -237,6 +238,15 @@ impl Inner {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ferro_hir::SourceId;
+
+    #[test]
+    fn breakpoints_are_scoped_to_their_source() {
+        let control = DebugControl::new(|_| {});
+        control.set_breakpoints(vec![Span::in_source(SourceId(3), 0, 10)]);
+        assert!(!control.should_pause(0, Span::in_source(SourceId::DEFAULT, 0, 5)));
+        assert!(control.should_pause(0, Span::in_source(SourceId(3), 0, 5)));
+    }
 
     #[test]
     fn recovers_gracefully_after_mutex_poisoning() {

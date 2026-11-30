@@ -1,5 +1,5 @@
-use ferro_frontend::lower;
-use ferro_hir::{AssignOp, ExprKind, Mutability, StmtKind, StringPart, Type};
+use ferro_frontend::{LowerOptions, lower, lower_with};
+use ferro_hir::{AssignOp, ExprKind, Mutability, SourceId, StmtKind, StringPart, Type};
 
 const SOURCE: &str =
     "funcao inicio() { seja mutavel idade: inteiro = 16; idade += 1; escreva(idade); }";
@@ -1057,4 +1057,40 @@ fn json_braces_in_a_string_literal_are_not_interpolation() {
             "{source}"
         );
     }
+}
+
+#[test]
+fn spans_carry_the_source_id_from_lower_options() {
+    let options = LowerOptions {
+        source_id: SourceId(7),
+        ..LowerOptions::default()
+    };
+    let diagnostics = lower_with("funcao inicio() { desconhecido(); }", &options).unwrap_err();
+    assert!(!diagnostics.is_empty());
+    assert!(diagnostics.iter().all(|d| d.span.source == SourceId(7)));
+    let lex_errors = lower_with("funcao inicio() { @ }", &options).unwrap_err();
+    assert!(!lex_errors.is_empty());
+    assert!(lex_errors.iter().all(|d| d.span.source == SourceId(7)));
+}
+
+#[test]
+fn lowered_hir_spans_keep_the_source_id() {
+    let options = LowerOptions {
+        source_id: SourceId(7),
+        ..LowerOptions::default()
+    };
+    let source = "funcao dobro(v: inteiro) -> inteiro { retorne v * 2; }\nfuncao inicio() { escreva(dobro(21)); }";
+    let program = lower_with(source, &options).expect("programa válido");
+    assert_eq!(program.span.source, SourceId(7));
+    assert!(program.functions.iter().all(|f| f.span.source == SourceId(7)));
+    assert!(program.body.iter().all(|s| s.span.source == SourceId(7)));
+    let StmtKind::Write(values) = &program.body[0].kind else {
+        panic!("esperava escreva")
+    };
+    assert!(values.iter().all(|expr| expr.span.source == SourceId(7)));
+    let ExprKind::Call { arguments, .. } = &values[0].kind else {
+        panic!("esperava chamada")
+    };
+    assert!(arguments.iter().all(|expr| expr.span.source == SourceId(7)));
+    assert_eq!(program.functions[0].body[0].span.source, SourceId(7));
 }

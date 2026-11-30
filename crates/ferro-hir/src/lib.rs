@@ -6,19 +6,39 @@ pub mod diagnostic;
 
 pub use diagnostic::{Diagnostic, Severity};
 
+/// Identifica o arquivo de origem de um `Span`. `DEFAULT` representa a fonte
+/// única dos fluxos `.fer` tradicionais, que não informam um arquivo à parte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+pub struct SourceId(pub u32);
+
+impl SourceId {
+    pub const DEFAULT: SourceId = SourceId(0);
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Span {
+    pub source: SourceId,
     pub start: u32,
     pub end: u32,
 }
 
 impl Span {
+    /// Span da fonte padrão; preserva todos os chamadores de uma única fonte.
     pub const fn new(start: u32, end: u32) -> Self {
-        Self { start, end }
+        Self::in_source(SourceId::DEFAULT, start, end)
+    }
+
+    pub const fn in_source(source: SourceId, start: u32, end: u32) -> Self {
+        Self {
+            source,
+            start,
+            end,
+        }
     }
 
     pub fn join(self, other: Span) -> Span {
         Span {
+            source: self.source,
             start: self.start.min(other.start),
             end: self.end.max(other.end),
         }
@@ -30,6 +50,19 @@ impl Span {
 
     pub fn is_empty(self) -> bool {
         self.start >= self.end
+    }
+}
+
+#[cfg(test)]
+mod span_tests {
+    use super::{SourceId, Span};
+
+    #[test]
+    fn new_uses_the_default_source_and_join_keeps_the_original() {
+        assert_eq!(Span::new(2, 4).source, SourceId::DEFAULT);
+        let joined = Span::in_source(SourceId(3), 2, 4).join(Span::new(1, 9));
+        assert_eq!(joined.source, SourceId(3));
+        assert_eq!((joined.start, joined.end), (1, 9));
     }
 }
 

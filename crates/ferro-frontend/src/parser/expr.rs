@@ -1,9 +1,9 @@
 use ferro_hir as hir;
-use ferro_hir::{Diagnostic, Span};
+use ferro_hir::{Diagnostic, SourceId, Span};
 
 use super::Parser;
 use super::constants::*;
-use crate::lexer::{Kind, lex};
+use crate::lexer::{Kind, lex_in};
 
 impl Parser {
     pub(super) fn expression(&mut self, min_precedence: u8) -> Result<hir::Expr, Vec<Diagnostic>> {
@@ -617,7 +617,7 @@ impl Parser {
                 return Ok(hir::Expr {
                     kind: hir::ExprKind::Integer(i32::MIN),
                     ty: hir::Type::Integer,
-                    span: hir::Span::new(span.start, end),
+                    span: hir::Span::in_source(span.source, span.start, end),
                 });
             }
             Kind::Minus | Kind::Plus | Kind::Bang | Kind::Tilde => {
@@ -650,7 +650,7 @@ impl Parser {
                         operand: Box::new(operand),
                     },
                     ty,
-                    span: hir::Span::new(span.start, end),
+                    span: hir::Span::in_source(span.source, span.start, end),
                 });
             }
             Kind::LParen => {
@@ -720,14 +720,17 @@ impl Parser {
                 if !content.is_empty() {
                     let start = (content_start + cursor + 1) as u32;
                     let end = (content_start + close) as u32;
-                    let span = Span::new(start, end);
-                    let (tokens, lex_errors) = lex(content);
+                    let span = Span::in_source(token_span.source, start, end);
+                    let (tokens, lex_errors) = lex_in(content, token_span.source);
                     if lex_errors.is_empty() {
                         let shifted: Vec<_> = tokens
                             .into_iter()
                             .map(|mut token| {
-                                token.span =
-                                    Span::new(token.span.start + start, token.span.end + start);
+                                token.span = Span::in_source(
+                                    token_span.source,
+                                    token.span.start + start,
+                                    token.span.end + start,
+                                );
                                 token
                             })
                             .collect();
@@ -765,11 +768,12 @@ impl Parser {
                                 literal_start,
                                 cursor,
                                 content_start,
+                                token_span.source,
                             );
                             literal_start = None;
                             parts.push(hir::StringPart::Expression(
                                 expr,
-                                Span::new(start - 1, end + 1),
+                                Span::in_source(token_span.source, start - 1, end + 1),
                             ));
                             cursor = close + 1;
                             continue;
@@ -787,6 +791,7 @@ impl Parser {
             literal_start,
             cursor,
             content_start,
+            token_span.source,
         );
         Ok(parts)
     }
@@ -1060,6 +1065,7 @@ fn flush_string_literal(
     start: Option<usize>,
     end: usize,
     content_start: usize,
+    source: SourceId,
 ) {
     if literal.is_empty() {
         return;
@@ -1067,7 +1073,11 @@ fn flush_string_literal(
     let start = start.expect("texto literal possui início");
     parts.push(hir::StringPart::Literal(
         std::mem::take(literal),
-        Span::new((content_start + start) as u32, (content_start + end) as u32),
+        Span::in_source(
+            source,
+            (content_start + start) as u32,
+            (content_start + end) as u32,
+        ),
     ));
 }
 

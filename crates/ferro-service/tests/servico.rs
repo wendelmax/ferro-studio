@@ -1,10 +1,13 @@
+use std::collections::BTreeMap;
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use ferro_frontend::{LowerOptions, lower_with};
+use ferro_hir::{LoopControl, SourceId, StmtKind};
 use ferro_service::{
     DebugInfo, Host, Level, RunObserver, RunOptions, RunOutcome, SymbolKind, graphics,
-    inspect_ferro_rs, start_ferro_rs, start_ferro_rs_with_host,
+    inspect_ferro_rs, start_ferro_rs, start_ferro_rs_with_host, start_programa_with_host,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -312,4 +315,54 @@ fn arvore_estrutural_inclui_funcoes_parametros_e_posicoes_utf16() {
         helper.children[1].position.offset as usize,
         before_prefixo.encode_utf16().count()
     );
+}
+
+struct EmptyHost;
+
+impl Host for EmptyHost {}
+
+#[test]
+fn diagnostico_de_compilacao_aponta_o_arquivo_da_fonte() {
+    let sources = BTreeMap::from([
+        (
+            SourceId(0),
+            (
+                "App/app.fer".to_owned(),
+                "funcao inicio() { escreva(1); }".to_owned(),
+            ),
+        ),
+        (
+            SourceId(3),
+            (
+                "Regras/regras.fer".to_owned(),
+                "\nfuncao inicio() { escreva(1); }".to_owned(),
+            ),
+        ),
+    ]);
+    let options = LowerOptions {
+        source_id: SourceId(3),
+        ..LowerOptions::default()
+    };
+    let mut program =
+        lower_with(&sources[&SourceId(3)].1, &options).expect("fonte válida antes da mutação");
+    // `pare` fora de laço é rejeitado pelo compilador; o span continua na fonte 3.
+    program.body[0].kind = StmtKind::LoopControl {
+        control: LoopControl::Break,
+    };
+    let (tx, _rx) = mpsc::channel();
+    let observer = Arc::new(Recorder(Mutex::new(tx)));
+    let Err(diagnostics) = start_programa_with_host(
+        &sources,
+        &program,
+        &[],
+        RunOptions::default(),
+        observer,
+        |_| Box::new(EmptyHost),
+    ) else {
+        panic!("programa inválido não deveria iniciar a VM")
+    };
+
+    assert_eq!(diagnostics[0].code, "ferro.debug-compile");
+    assert_eq!(diagnostics[0].file.as_deref(), Some("Regras/regras.fer"));
+    assert_eq!(diagnostics[0].start.line, 2);
 }

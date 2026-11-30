@@ -56,14 +56,15 @@ pub use ferro_run::{
 pub use ferro_vm::{FileFilter, Host, Sound, graphics};
 pub use markup::{CodeBehind, MarkupKind, format_markup, inspect_markup, inspect_markup_with_code};
 pub use outline::{SymbolInfo, SymbolKind};
-pub use position::Position;
+pub use position::{LineIndex, Position};
 pub use rename::{
     RenameEdit, RenameTarget, SymbolLocation, rename_symbol_ferro_rs, rename_target_ferro_rs,
     resolve_symbol_ferro_rs,
 };
 pub use run::{
     DebugFrameInfo, DebugInfo, DebugMappingInfo, DebugVarInfo, RunHandle, RunLimitReason,
-    RunObserver, RunOptions, RunOutcome, start_ferro_rs, start_ferro_rs_with_host,
+    RunObserver, RunOptions, RunOutcome, Sources, start_ferro_rs, start_ferro_rs_with_host,
+    start_programa_with_host,
 };
 pub use screen_run::{
     SCREEN_EVENT_STEP_BUDGET, ScreenEvent, ScreenHostFactory, ScreenOpen, ScreenRun,
@@ -86,6 +87,9 @@ pub struct DiagnosticInfo {
     pub help: Option<String>,
     pub start: Position,
     pub end: Position,
+    /// Arquivo de origem quando o diagnóstico vem de um programa multi-fonte.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
     /// Correção que a IDE aplica com Ctrl+. (ou pelo botão no aviso).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fix: Option<QuickFix>,
@@ -428,6 +432,15 @@ fn present_diagnostics(
 }
 
 pub(crate) fn describe(index: &position::LineIndex, diagnostic: &Diagnostic) -> DiagnosticInfo {
+    describe_with(index, diagnostic, None)
+}
+
+/// Converte um diagnóstico com o arquivo de origem conhecido, quando houver.
+pub fn describe_with(
+    index: &position::LineIndex,
+    diagnostic: &Diagnostic,
+    file: Option<&str>,
+) -> DiagnosticInfo {
     DiagnosticInfo {
         severity: match diagnostic.severity {
             Severity::Error => Level::Error,
@@ -438,6 +451,7 @@ pub(crate) fn describe(index: &position::LineIndex, diagnostic: &Diagnostic) -> 
         help: diagnostic.help.clone(),
         start: index.position(diagnostic.span.start),
         end: index.position(diagnostic.span.end.max(diagnostic.span.start)),
+        file: file.map(str::to_owned),
         fix: None,
     }
 }

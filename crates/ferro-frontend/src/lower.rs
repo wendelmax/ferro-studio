@@ -1,5 +1,4 @@
-use ferro_hir::Diagnostic;
-use ferro_hir::Program;
+use ferro_hir::{Diagnostic, Program, SourceId};
 
 use crate::{lexer, parser::Parser};
 
@@ -42,6 +41,8 @@ pub struct LowerOptions {
     /// Exige `funcao inicio()`. O code-behind de uma tela não tem `inicio`:
     /// quem chama os handlers é a janela.
     pub require_entry: bool,
+    /// Arquivo de origem associado aos spans produzidos pelo lowering.
+    pub source_id: SourceId,
 }
 
 impl Default for LowerOptions {
@@ -49,6 +50,7 @@ impl Default for LowerOptions {
         Self {
             records: Vec::new(),
             require_entry: true,
+            source_id: SourceId::DEFAULT,
         }
     }
 }
@@ -64,11 +66,11 @@ pub fn lower_with_warnings(
     source: &str,
     options: &LowerOptions,
 ) -> Result<(Program, Vec<Diagnostic>), Vec<Diagnostic>> {
-    let (tokens, diagnostics) = lexer::lex(source);
+    let (tokens, diagnostics) = lexer::lex_in(source, options.source_id);
     if !diagnostics.is_empty() {
         return Err(diagnostics);
     }
-    Parser::new(tokens, source.to_owned())
+    Parser::new_in(tokens, source.to_owned(), options.source_id)
         .with_options(options)
         .program_with_warnings()
 }

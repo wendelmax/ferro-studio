@@ -9,7 +9,7 @@ use std::process::ExitCode;
 use std::sync::mpsc;
 use std::thread;
 
-use ferro_hir::{Diagnostic, Span, line_col};
+use ferro_hir::{Diagnostic, SourceId, Span, line_col};
 use ferro_vm::debug::{DebugCommand, DebugControl, PausedInfo};
 use ferro_vm::{StdIo, Vm};
 
@@ -257,11 +257,15 @@ fn compute_line_spans(source: &str) -> Vec<Span> {
     let mut offset = 0usize;
     for chunk in source.split_inclusive('\n') {
         let len = chunk.len();
-        spans.push(Span::new(offset as u32, (offset + len) as u32));
+        spans.push(Span::in_source(
+            SourceId::DEFAULT,
+            offset as u32,
+            (offset + len) as u32,
+        ));
         offset += len;
     }
     if spans.is_empty() {
-        spans.push(Span::new(0, source.len() as u32));
+        spans.push(Span::in_source(SourceId::DEFAULT, 0, source.len() as u32));
     }
     spans
 }
