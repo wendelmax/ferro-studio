@@ -492,6 +492,12 @@ impl<'a> Compiler<'a> {
                 );
                 self.emit(Op::Pop, stmt.span);
             }
+            S::LibraryCall { arguments, .. } => {
+                for arg in arguments {
+                    self.expr(arg)?;
+                }
+                return self.error("chamada de biblioteca não ligada", stmt.span);
+            }
             S::Return { value } => {
                 if let Some(value) = value {
                     if value.ty.is_vector()

@@ -31,11 +31,7 @@ impl Span {
     }
 
     pub const fn in_source(source: SourceId, start: u32, end: u32) -> Self {
-        Self {
-            source,
-            start,
-            end,
-        }
+        Self { source, start, end }
     }
 
     pub fn join(self, other: Span) -> Span {
@@ -322,6 +318,12 @@ pub enum StmtKind {
     },
     HostCall {
         module: String,
+        name: String,
+        arguments: Vec<Expr>,
+    },
+    /// Chamada qualificada a uma biblioteca do programa; resolvida no link.
+    LibraryCall {
+        project: String,
         name: String,
         arguments: Vec<Expr>,
     },

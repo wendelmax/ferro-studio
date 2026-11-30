@@ -600,7 +600,72 @@ fn resolves_qualified_library_statement_call() {
     let program = lower_with("funcao inicio() { Regras.avisar(); }", &options).unwrap();
     assert!(matches!(
         &program.body[0].kind,
+        hir::StmtKind::LibraryCall { project, name, .. }
+            if project == "Regras" && name == "avisar"
+    ));
+}
+
+fn void_namespace_options() -> LowerOptions {
+    LowerOptions {
+        namespaces: vec![Namespace {
+            name: "Regras".into(),
+            functions: vec![NamespaceFunction {
+                name: "avisar".into(),
+                parameters: vec![],
+                return_type: None,
+            }],
+        }],
+        ..LowerOptions::default()
+    }
+}
+
+#[test]
+fn rejects_void_library_call_with_more_values_in_escreva() {
+    let errors = lower_with(
+        "funcao inicio() { escreva(Regras.avisar(), 1); }",
+        &void_namespace_options(),
+    )
+    .unwrap_err();
+    assert!(
+        errors.iter().any(|d| d.code == "ferro.void-value"),
+        "{errors:?}"
+    );
+}
+
+#[test]
+fn rejects_void_library_call_in_escreval() {
+    let errors = lower_with(
+        "funcao inicio() { escreval(Regras.avisar()); }",
+        &void_namespace_options(),
+    )
+    .unwrap_err();
+    assert!(
+        errors.iter().any(|d| d.code == "ferro.void-value"),
+        "{errors:?}"
+    );
+}
+
+#[test]
+fn builtin_statement_module_wins_over_project_key() {
+    let options = LowerOptions {
+        namespaces: vec![Namespace {
+            name: "AreaTransferencia".into(),
+            functions: vec![NamespaceFunction {
+                name: "copiar".into(),
+                parameters: vec![Type::String],
+                return_type: None,
+            }],
+        }],
+        ..LowerOptions::default()
+    };
+    let program = lower_with(
+        "funcao inicio() { AreaTransferencia.copiar(\"x\"); }",
+        &options,
+    )
+    .unwrap();
+    assert!(matches!(
+        &program.body[0].kind,
         hir::StmtKind::HostCall { module, name, .. }
-            if module == "Regras" && name == "avisar"
+            if module == "AreaTransferencia" && name == "copiar"
     ));
 }

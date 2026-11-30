@@ -276,6 +276,9 @@ fn find_host_call_in_stmts<'a>(
             S::IndexAssign { index, value, .. } => find_host_call_in_expr(index, extra)
                 .or_else(|| find_host_call_in_expr(value, extra)),
             S::VectorPush { value, .. } => find_host_call_in_expr(value, extra),
+            S::LibraryCall { arguments, .. } => arguments
+                .iter()
+                .find_map(|item| find_host_call_in_expr(item, extra)),
             S::VectorPop { .. } => None,
         };
         if found.is_some() {

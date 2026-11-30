@@ -713,3 +713,81 @@ fn equal_library_function_names_keep_separate_debug_sources() {
     run(&module, &mut io).unwrap();
     assert_eq!(io.output, "12");
 }
+
+#[test]
+fn function_ids_do_not_collide_with_main_helpers_across_libraries() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Comum\" Caminho=\"Comum/comum.projeto\" /><Projeto Nome=\"Regras\" Caminho=\"Regras/regras.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\"><Referencia Projeto=\"Regras\" /></Projeto>",
+        ),
+        (
+            "App/app.fer",
+            "funcao aux() -> inteiro { 100 } funcao inicio() { escreva(Regras.calcular(2)); escreva(Regras.avisar()); }",
+        ),
+        (
+            "Comum/comum.projeto",
+            "<Projeto Nome=\"Comum\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />",
+        ),
+        (
+            "Comum/comum.fer",
+            "funcao dobro(n: inteiro) -> inteiro { n * 2 }",
+        ),
+        (
+            "Regras/regras.projeto",
+            "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\"><Referencia Projeto=\"Comum\" /></Projeto>",
+        ),
+        (
+            "Regras/regras.fer",
+            "funcao calcular(n: inteiro) -> inteiro { n * Comum.dobro(n) } funcao avisar() -> inteiro { 7 }",
+        ),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    let analyzed = analyze_programa_sources(&programa).unwrap();
+    let module = ferro_bytecode::compile_ferro(&analyzed.program).unwrap();
+    let mut io = BufferIo::default();
+    run(&module, &mut io).unwrap();
+    assert_eq!(io.output, "87");
+}
+
+#[test]
+fn missing_library_statement_reports_link_error_and_native_commands_stay_valid() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+        ),
+        ("App/app.fer", "funcao inicio() { Regras.avisar(); }"),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    let errors = analyze_programa_sources(&programa).unwrap_err();
+    assert!(
+        errors.iter().any(|d| d.code == "ferro.link-missing-symbol"),
+        "{errors:?}"
+    );
+
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+        ),
+        (
+            "App/app.fer",
+            "funcao inicio() { Util.definir_semente(1); }",
+        ),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    assert!(analyze_programa_sources(&programa).is_ok());
+}

@@ -1,8 +1,9 @@
 //! Ligação das bibliotecas de um programa em um único `Program`.
 //!
-//! Cada biblioteca tem seus `FunctionId` e `TypeId` deslocados antes de entrar
-//! no programa final; `BindingId` permanece local à função, como a bytecode
-//! espera. As chamadas qualificadas (`Regras.calcular`) são resolvidas pelo par
+//! Cada arquivo recebe um mapa `FunctionId` antigo → novo: a bytecode usa o
+//! índice da definição ordenada por id, então precisamos de ids contíguos e
+//! sem colisões. `BindingId` permanece local à função, como a bytecode espera.
+//! As chamadas qualificadas (`Regras.calcular`) são resolvidas pelo par
 //! `(chave, nome)` e trocadas por `Call`, que a bytecode compila por índice
 //! numérico.
 
@@ -14,6 +15,7 @@ use crate::{
 };
 
 type Symbols = HashMap<(String, String), FunctionId>;
+type FunctionMap = HashMap<FunctionId, FunctionId>;
 
 /// Liga um programa principal às suas bibliotecas, em ordem de dependência.
 /// Diversas entradas com a mesma chave representam arquivos de um mesmo
@@ -27,7 +29,9 @@ pub fn link(libraries: &[(String, Program)], main: Program) -> Result<Program, V
             errors.push(
                 Diagnostic::error(
                     "ferro.link-library-entry",
-                    format!("A biblioteca `{key}` não pode ter `funcao inicio()`"),
+                    format!(
+                        "A biblioteca `{key}` não pode ter `funcao inicio()` nem variáveis globais"
+                    ),
                     span,
                 )
                 .with_help("As bibliotecas expõem apenas funções auxiliares."),
@@ -39,10 +43,10 @@ pub fn link(libraries: &[(String, Program)], main: Program) -> Result<Program, V
         }
     }
 
-    let mut rebased: Vec<(String, Program)> = Vec::new();
+    let mut rebased: Vec<(String, Program, FunctionMap)> = Vec::new();
     let mut symbols: Symbols = HashMap::new();
     let mut type_offset = 0u32;
-    let mut function_offset = 0u32;
+    let mut next_function = 0u32;
     for (key, files) in groups {
         let mut seen_functions = HashSet::new();
         let mut seen_types = HashSet::new();
@@ -75,22 +79,32 @@ pub fn link(libraries: &[(String, Program)], main: Program) -> Result<Program, V
                 );
             }
             rebase_types(&mut program, type_offset);
+            let mut ids = FunctionMap::new();
             for function in &mut program.functions {
-                function.id = FunctionId(function.id.0 + function_offset);
-                symbols.insert((key.clone(), function.source_name.clone()), function.id);
-                function_offset += 1;
+                let new_id = FunctionId(next_function);
+                ids.insert(function.id, new_id);
+                function.id = new_id;
+                symbols.insert((key.clone(), function.source_name.clone()), new_id);
+                next_function += 1;
             }
             type_offset += (program.record_types.len() + program.enum_types.len()) as u32;
-            rebased.push((key.clone(), program));
+            rebased.push((key.clone(), program, ids));
         }
     }
 
     let mut main = main;
     rebase_types(&mut main, type_offset);
-    for (_, program) in &mut rebased {
-        rewrite_program(program, 0, &symbols, &mut errors);
+    let mut main_ids = FunctionMap::new();
+    for function in &mut main.functions {
+        let new_id = FunctionId(next_function);
+        main_ids.insert(function.id, new_id);
+        function.id = new_id;
+        next_function += 1;
     }
-    rewrite_program(&mut main, function_offset, &symbols, &mut errors);
+    for (_, program, ids) in &mut rebased {
+        rewrite_program(program, ids, &symbols, &mut errors);
+    }
+    rewrite_program(&mut main, &main_ids, &symbols, &mut errors);
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -103,7 +117,7 @@ pub fn link(libraries: &[(String, Program)], main: Program) -> Result<Program, V
         functions: Vec::new(),
         span: main.span,
     };
-    for (_, program) in &rebased {
+    for (_, program, _) in &rebased {
         merged
             .record_types
             .extend(program.record_types.iter().cloned());
@@ -113,7 +127,7 @@ pub fn link(libraries: &[(String, Program)], main: Program) -> Result<Program, V
         .record_types
         .extend(main.record_types.iter().cloned());
     merged.enum_types.extend(main.enum_types.iter().cloned());
-    for (key, program) in &rebased {
+    for (key, program, _) in &rebased {
         for function in &program.functions {
             let mut function = function.clone();
             if duplicate_name(&function.source_name, &rebased, &main) {
@@ -145,10 +159,10 @@ fn check_duplicate(
     }
 }
 
-fn duplicate_name(name: &str, rebased: &[(String, Program)], main: &Program) -> bool {
+fn duplicate_name(name: &str, rebased: &[(String, Program, FunctionMap)], main: &Program) -> bool {
     let count = rebased
         .iter()
-        .flat_map(|(_, program)| program.functions.iter())
+        .flat_map(|(_, program, _)| program.functions.iter())
         .chain(main.functions.iter())
         .filter(|function| function.source_name == name)
         .count();
@@ -291,7 +305,9 @@ fn rewrite_types_in_stmt(stmt: &mut Stmt, offset: u32) {
                 }
             }
         }
-        StmtKind::Call { arguments, .. } | StmtKind::HostCall { arguments, .. } => {
+        StmtKind::Call { arguments, .. }
+        | StmtKind::HostCall { arguments, .. }
+        | StmtKind::LibraryCall { arguments, .. } => {
             for argument in arguments {
                 rewrite_types_in_expr(Some(argument), offset);
             }
@@ -339,58 +355,50 @@ fn rewrite_types_in_stmt(stmt: &mut Stmt, offset: u32) {
 
 fn rewrite_program(
     program: &mut Program,
-    function_offset: u32,
+    ids: &FunctionMap,
     symbols: &Symbols,
     errors: &mut Vec<Diagnostic>,
 ) {
     for stmt in &mut program.body {
-        rewrite_stmt(stmt, function_offset, symbols, errors);
+        rewrite_stmt(stmt, ids, symbols, errors);
     }
     for function in &mut program.functions {
         for stmt in &mut function.body {
-            rewrite_stmt(stmt, function_offset, symbols, errors);
+            rewrite_stmt(stmt, ids, symbols, errors);
         }
-        rewrite_expr(
-            function.tail_expression.as_mut(),
-            function_offset,
-            symbols,
-            errors,
-        );
+        rewrite_expr(function.tail_expression.as_mut(), ids, symbols, errors);
     }
 }
 
 fn rewrite_expr(
     expr: Option<&mut Expr>,
-    function_offset: u32,
+    ids: &FunctionMap,
     symbols: &Symbols,
     errors: &mut Vec<Diagnostic>,
 ) {
     let Some(expr) = expr else {
         return;
     };
-    let mut lookup = None;
+    let span = expr.span;
+    let mut library_call = None;
     match &mut expr.kind {
         ExprKind::Call {
             function,
             arguments,
         } => {
-            function.0 += function_offset;
+            if let Some(id) = ids.get(function) {
+                *function = *id;
+            }
             for argument in arguments {
-                rewrite_expr(Some(argument), function_offset, symbols, errors);
+                rewrite_expr(Some(argument), ids, symbols, errors);
             }
         }
-        ExprKind::HostCall {
-            module,
-            name,
-            arguments,
-        } => {
+        // `HostCall` é sempre um módulo embutido: namespaces de projeto usam
+        // `LibraryCall` e só elas podem virar `Call` aqui.
+        ExprKind::HostCall { arguments, .. } => {
             for argument in arguments {
-                rewrite_expr(Some(argument), function_offset, symbols, errors);
+                rewrite_expr(Some(argument), ids, symbols, errors);
             }
-            lookup = symbols
-                .get(&(module.clone(), name.clone()))
-                .copied()
-                .map(|id| (true, id));
         }
         ExprKind::LibraryCall {
             project,
@@ -398,47 +406,44 @@ fn rewrite_expr(
             arguments,
         } => {
             for argument in arguments {
-                rewrite_expr(Some(argument), function_offset, symbols, errors);
+                rewrite_expr(Some(argument), ids, symbols, errors);
             }
-            lookup = symbols
-                .get(&(project.clone(), name.clone()))
-                .copied()
-                .map(|id| (false, id));
-            if lookup.is_none() {
-                errors.push(missing_symbol(project, name, expr.span));
+            library_call = symbols.get(&(project.clone(), name.clone())).copied();
+            if library_call.is_none() {
+                errors.push(missing_symbol(project, name, span));
             }
         }
         ExprKind::RecordLiteral { fields, .. } | ExprKind::VectorLiteral(fields) => {
             for field in fields {
-                rewrite_expr(Some(field), function_offset, symbols, errors);
+                rewrite_expr(Some(field), ids, symbols, errors);
             }
         }
         ExprKind::EnumConstructor { payload, .. } => {
             for item in payload {
-                rewrite_expr(Some(item), function_offset, symbols, errors);
+                rewrite_expr(Some(item), ids, symbols, errors);
             }
         }
         ExprKind::Field { value, .. }
         | ExprKind::Try { operand: value }
         | ExprKind::Parenthesized(value) => {
-            rewrite_expr(Some(value), function_offset, symbols, errors);
+            rewrite_expr(Some(value), ids, symbols, errors);
         }
         ExprKind::Index { index, .. } | ExprKind::VectorGet { index, .. } => {
-            rewrite_expr(Some(index), function_offset, symbols, errors);
+            rewrite_expr(Some(index), ids, symbols, errors);
         }
         ExprKind::InterpolatedString { parts } => {
             for part in parts {
                 if let StringPart::Expression(inner, _) = part {
-                    rewrite_expr(Some(inner), function_offset, symbols, errors);
+                    rewrite_expr(Some(inner), ids, symbols, errors);
                 }
             }
         }
         ExprKind::Unary { operand, .. } => {
-            rewrite_expr(Some(operand), function_offset, symbols, errors);
+            rewrite_expr(Some(operand), ids, symbols, errors);
         }
         ExprKind::Binary { left, right, .. } => {
-            rewrite_expr(Some(left), function_offset, symbols, errors);
-            rewrite_expr(Some(right), function_offset, symbols, errors);
+            rewrite_expr(Some(left), ids, symbols, errors);
+            rewrite_expr(Some(right), ids, symbols, errors);
         }
         ExprKind::Binding(_)
         | ExprKind::Length { .. }
@@ -450,101 +455,100 @@ fn rewrite_expr(
         | ExprKind::Read { .. }
         | ExprKind::Character(_) => {}
     }
-    let Some((was_host_call, function)) = lookup else {
+    let Some(function) = library_call else {
         return;
     };
-    if was_host_call {
-        let ExprKind::HostCall { arguments, .. } =
-            std::mem::replace(&mut expr.kind, ExprKind::Integer(0))
-        else {
-            unreachable!("HostCall inspecionado acima");
-        };
-        expr.kind = ExprKind::Call {
-            function,
-            arguments,
-        };
-    } else {
-        let ExprKind::LibraryCall { arguments, .. } =
-            std::mem::replace(&mut expr.kind, ExprKind::Integer(0))
-        else {
-            unreachable!("LibraryCall inspecionado acima");
-        };
-        expr.kind = ExprKind::Call {
-            function,
-            arguments,
-        };
-    }
+    let ExprKind::LibraryCall { arguments, .. } =
+        std::mem::replace(&mut expr.kind, ExprKind::Integer(0))
+    else {
+        unreachable!("LibraryCall inspecionado acima");
+    };
+    expr.kind = ExprKind::Call {
+        function,
+        arguments,
+    };
 }
 
 fn rewrite_stmt(
     stmt: &mut Stmt,
-    function_offset: u32,
+    ids: &FunctionMap,
     symbols: &Symbols,
     errors: &mut Vec<Diagnostic>,
 ) {
-    let mut lookup = None;
+    let span = stmt.span;
+    let mut library_call = None;
     match &mut stmt.kind {
         StmtKind::Call {
             function,
             arguments,
         } => {
-            function.0 += function_offset;
+            if let Some(id) = ids.get(function) {
+                *function = *id;
+            }
             for argument in arguments {
-                rewrite_expr(Some(argument), function_offset, symbols, errors);
+                rewrite_expr(Some(argument), ids, symbols, errors);
             }
         }
-        StmtKind::HostCall {
-            module,
+        StmtKind::HostCall { arguments, .. } => {
+            for argument in arguments {
+                rewrite_expr(Some(argument), ids, symbols, errors);
+            }
+        }
+        StmtKind::LibraryCall {
+            project,
             name,
             arguments,
         } => {
             for argument in arguments {
-                rewrite_expr(Some(argument), function_offset, symbols, errors);
+                rewrite_expr(Some(argument), ids, symbols, errors);
             }
-            lookup = symbols.get(&(module.clone(), name.clone())).copied();
+            library_call = symbols.get(&(project.clone(), name.clone())).copied();
+            if library_call.is_none() {
+                errors.push(missing_symbol(project, name, span));
+            }
         }
         StmtKind::Declare { initializer, .. } => {
-            rewrite_expr(initializer.as_mut(), function_offset, symbols, errors);
+            rewrite_expr(initializer.as_mut(), ids, symbols, errors);
         }
         StmtKind::Assign { value, .. }
         | StmtKind::FieldAssign { value, .. }
         | StmtKind::IndexAssign { value, .. }
         | StmtKind::VectorPush { value, .. } => {
-            rewrite_expr(Some(value), function_offset, symbols, errors);
+            rewrite_expr(Some(value), ids, symbols, errors);
         }
         StmtKind::Choose { value, arms } => {
-            rewrite_expr(Some(value), function_offset, symbols, errors);
+            rewrite_expr(Some(value), ids, symbols, errors);
             for arm in arms {
                 for stmt in &mut arm.body {
-                    rewrite_stmt(stmt, function_offset, symbols, errors);
+                    rewrite_stmt(stmt, ids, symbols, errors);
                 }
             }
         }
         StmtKind::Write(values) => {
             for value in values {
-                rewrite_expr(Some(value), function_offset, symbols, errors);
+                rewrite_expr(Some(value), ids, symbols, errors);
             }
         }
         StmtKind::Return { value } => {
-            rewrite_expr(value.as_mut(), function_offset, symbols, errors);
+            rewrite_expr(value.as_mut(), ids, symbols, errors);
         }
         StmtKind::If {
             condition,
             then_branch,
             else_branch,
         } => {
-            rewrite_expr(Some(condition), function_offset, symbols, errors);
+            rewrite_expr(Some(condition), ids, symbols, errors);
             for stmt in then_branch
                 .iter_mut()
                 .chain(else_branch.iter_mut().flatten())
             {
-                rewrite_stmt(stmt, function_offset, symbols, errors);
+                rewrite_stmt(stmt, ids, symbols, errors);
             }
         }
         StmtKind::While { condition, body } | StmtKind::DoWhile { condition, body } => {
-            rewrite_expr(Some(condition), function_offset, symbols, errors);
+            rewrite_expr(Some(condition), ids, symbols, errors);
             for stmt in body {
-                rewrite_stmt(stmt, function_offset, symbols, errors);
+                rewrite_stmt(stmt, ids, symbols, errors);
             }
         }
         StmtKind::For {
@@ -553,25 +557,25 @@ fn rewrite_stmt(
             step,
             body,
         } => {
-            rewrite_stmt(initializer, function_offset, symbols, errors);
-            rewrite_expr(Some(condition), function_offset, symbols, errors);
-            rewrite_stmt(step, function_offset, symbols, errors);
+            rewrite_stmt(initializer, ids, symbols, errors);
+            rewrite_expr(Some(condition), ids, symbols, errors);
+            rewrite_stmt(step, ids, symbols, errors);
             for stmt in body {
-                rewrite_stmt(stmt, function_offset, symbols, errors);
+                rewrite_stmt(stmt, ids, symbols, errors);
             }
         }
         StmtKind::Read { .. } | StmtKind::LoopControl { .. } | StmtKind::VectorPop { .. } => {}
     }
-    let Some(function) = lookup else {
+    let Some(function) = library_call else {
         return;
     };
-    let StmtKind::HostCall { arguments, .. } = std::mem::replace(
+    let StmtKind::LibraryCall { arguments, .. } = std::mem::replace(
         &mut stmt.kind,
         StmtKind::LoopControl {
             control: crate::LoopControl::Break,
         },
     ) else {
-        unreachable!("HostCall inspecionado acima");
+        unreachable!("LibraryCall inspecionado acima");
     };
     stmt.kind = StmtKind::Call {
         function,
@@ -611,6 +615,16 @@ mod tests {
             }),
             span: Span::default(),
         }
+    }
+
+    fn function_with_tail(id: u32, name: &str, kind: ExprKind) -> Function {
+        let mut definition = function(id, name);
+        definition.tail_expression = Some(Expr {
+            kind,
+            ty: Type::Integer,
+            span: Span::default(),
+        });
+        definition
     }
 
     fn calcular_program() -> Program {
@@ -781,5 +795,96 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn assigns_contiguous_ids_to_definitions_and_rewrites_calls() {
+        let mut first = calcular_program();
+        first.functions = vec![
+            function_with_tail(
+                0,
+                "um",
+                ExprKind::Call {
+                    function: FunctionId(1),
+                    arguments: vec![],
+                },
+            ),
+            function_with_tail(1, "dois", ExprKind::Integer(2)),
+        ];
+        let mut second = calcular_program();
+        second.functions = vec![function_with_tail(
+            0,
+            "chamar",
+            ExprKind::LibraryCall {
+                project: "Primeira".into(),
+                name: "dois".into(),
+                arguments: vec![],
+            },
+        )];
+        let mut main = main_program();
+        main.functions = vec![function(0, "aux")];
+        main.body = vec![Stmt {
+            kind: StmtKind::Call {
+                function: FunctionId(0),
+                arguments: vec![],
+            },
+            span: Span::default(),
+        }];
+
+        let linked = link(
+            &[("Primeira".into(), first), ("Segunda".into(), second)],
+            main,
+        )
+        .unwrap();
+        let ids: Vec<_> = linked
+            .functions
+            .iter()
+            .map(|definition| definition.id.0)
+            .collect();
+        assert_eq!(ids, [0, 1, 2, 3]);
+        let StmtKind::Call { function, .. } = &linked.body[0].kind else {
+            panic!("chama ausente");
+        };
+        assert_eq!(*function, FunctionId(3));
+        assert!(matches!(
+            &linked.functions[0].tail_expression.as_ref().unwrap().kind,
+            ExprKind::Call {
+                function: FunctionId(1),
+                ..
+            }
+        ));
+        assert!(matches!(
+            &linked.functions[2].tail_expression.as_ref().unwrap().kind,
+            ExprKind::Call {
+                function: FunctionId(1),
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn reports_missing_symbol_for_qualified_statement_and_keeps_native_host_calls() {
+        let mut main = main_program();
+        main.body = vec![Stmt {
+            kind: StmtKind::LibraryCall {
+                project: "Regras".into(),
+                name: "avisar".into(),
+                arguments: vec![],
+            },
+            span: Span::default(),
+        }];
+        let errors = link(&[], main).unwrap_err();
+        assert!(errors.iter().any(|d| d.code == "ferro.link-missing-symbol"));
+
+        let mut main = main_program();
+        main.body = vec![Stmt {
+            kind: StmtKind::HostCall {
+                module: "Util".into(),
+                name: "aguarde".into(),
+                arguments: vec![],
+            },
+            span: Span::default(),
+        }];
+        assert!(link(&[], main).is_ok());
     }
 }

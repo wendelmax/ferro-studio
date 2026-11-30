@@ -186,7 +186,7 @@ fn collect_ferro_function_calls(
                     collect_ferro_function_calls_in_expr(argument, functions);
                 }
             }
-            StmtKind::HostCall { arguments, .. } => {
+            StmtKind::HostCall { arguments, .. } | StmtKind::LibraryCall { arguments, .. } => {
                 for argument in arguments {
                     collect_ferro_function_calls_in_expr(argument, functions);
                 }
@@ -542,7 +542,9 @@ fn collect_ferro_rs_statements(
                     collect_ferro_rs_expression(source, value, declarations, owner, occurrences);
                 }
             }
-            StmtKind::Call { arguments, .. } | StmtKind::HostCall { arguments, .. } => {
+            StmtKind::Call { arguments, .. }
+            | StmtKind::HostCall { arguments, .. }
+            | StmtKind::LibraryCall { arguments, .. } => {
                 for value in arguments {
                     collect_ferro_rs_expression(source, value, declarations, owner, occurrences);
                 }

@@ -255,7 +255,7 @@ fn missing_permissions(source: &str, permissions: &[String]) -> Vec<(String, Dia
             };
             let diagnostic = Diagnostic::warning(
                 "design.missing-permission",
-                format!("A tela usa `{module}`, mas o projeto não pede essa permissão; na execução, a chamada é recusada."),
+                format!("O código usa `{module}`, mas o projeto não pede essa permissão; na execução, a chamada é recusada."),
                 span,
             )
             .with_help(format!(

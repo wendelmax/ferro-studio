@@ -263,6 +263,9 @@ fn stmts_use_host_module(stmts: &[Stmt], target: &str) -> bool {
                     .iter()
                     .any(|expr| expr_uses_host_module(expr, target))
         }
+        StmtKind::LibraryCall { arguments, .. } => arguments
+            .iter()
+            .any(|expr| expr_uses_host_module(expr, target)),
         StmtKind::If {
             condition,
             then_branch,

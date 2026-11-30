@@ -302,6 +302,32 @@ pub(super) fn render_statements(
                 );
                 output.push_str(";\n");
             }
+            StmtKind::LibraryCall {
+                project,
+                name,
+                arguments,
+            } => {
+                // Após o link não sobra `LibraryCall`; este ramo mantém o
+                // backend exaustivo para programas ainda não ligados.
+                output.push_str(&indent);
+                push_expr(
+                    output,
+                    mappings,
+                    &Expr {
+                        kind: ExprKind::LibraryCall {
+                            project: project.clone(),
+                            name: name.clone(),
+                            arguments: arguments.clone(),
+                        },
+                        ty: Type::Unit,
+                        span: statement.span,
+                    },
+                    program,
+                    false,
+                    ferro,
+                );
+                output.push_str(";\n");
+            }
             StmtKind::Return { value } => {
                 output.push_str(&format!("{indent}return"));
                 if let Some(value) = value {
