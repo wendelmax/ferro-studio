@@ -45,7 +45,7 @@ fn collect_ferro(dir: &Path, out: &mut Vec<PathBuf>) {
 fn all_examples() -> Vec<(String, PathBuf)> {
     let root = repo_root();
     let mut examples = Vec::new();
-    for (dir, expected) in [(HELP_ASSETS, 77), (SERVICE_ASSETS, 42), (FIXTURES, 1)] {
+    for (dir, expected) in [(HELP_ASSETS, 79), (SERVICE_ASSETS, 42), (FIXTURES, 1)] {
         let mut files = Vec::new();
         collect_ferro(&root.join(dir), &mut files);
         files.sort();
@@ -64,7 +64,7 @@ fn all_examples() -> Vec<(String, PathBuf)> {
             examples.push((relative, file));
         }
     }
-    assert_eq!(examples.len(), 120, "esperava 120 exemplos .fer no total");
+    assert_eq!(examples.len(), 122, "esperava 122 exemplos .fer no total");
     examples
 }
 
@@ -256,10 +256,10 @@ fn all_ferro_examples_are_well_formed_and_complete_ones_compile() {
         }
     }
 
-    assert_eq!(programs, 81, "esperava 81 programas .fer completos");
+    assert_eq!(programs, 82, "esperava 82 programas .fer completos");
     assert_eq!(
-        fragments, 39,
-        "esperava 39 fragmentos de sintaxe nos help-assets"
+        fragments, 40,
+        "esperava 40 fragmentos de sintaxe nos help-assets"
     );
     assert!(
         failures.is_empty(),

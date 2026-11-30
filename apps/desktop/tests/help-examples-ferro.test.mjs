@@ -24,9 +24,9 @@ function walk(dir, ext) {
   return results.sort();
 }
 
-test("help-assets ships all 77 ported .fer examples without classic .por boilerplate", () => {
+test("help-assets ships all 79 ported .fer examples without classic .por boilerplate", () => {
   const ferroFiles = walk(exemplosFerroDir, ".fer");
-  assert.equal(ferroFiles.length, 77, `esperava 77 arquivos .fer, encontrou ${ferroFiles.length}`);
+  assert.equal(ferroFiles.length, 79, `esperava 79 arquivos .fer, encontrou ${ferroFiles.length}`);
 
   for (const file of ferroFiles) {
     const source = fs.readFileSync(file, "utf8");
@@ -37,9 +37,9 @@ test("help-assets ships all 77 ported .fer examples without classic .por boilerp
   }
 });
 
-test("all 48 HTML help topics and help.ts reference .fer examples with zero broken links", () => {
+test("all 49 HTML help topics and help.ts reference .fer examples with zero broken links", () => {
   const htmlFiles = walk(topicosDir, ".html");
-  assert.equal(htmlFiles.length, 48, `esperava 48 arquivos HTML de topicos, encontrou ${htmlFiles.length}`);
+  assert.equal(htmlFiles.length, 49, `esperava 49 arquivos HTML de topicos, encontrou ${htmlFiles.length}`);
 
   const resolvedFiles = new Set();
   let exemploCount = 0;
@@ -80,9 +80,9 @@ test("all 48 HTML help topics and help.ts reference .fer examples with zero brok
     }
   }
 
-  assert.equal(resolvedFiles.size, 77, `esperava 77 referencias unicas, encontrou ${resolvedFiles.size}`);
-  assert.equal(exemploCount, 38);
-  assert.equal(sintaxeCount, 39);
+  assert.equal(resolvedFiles.size, 79, `esperava 79 referencias unicas, encontrou ${resolvedFiles.size}`);
+  assert.equal(exemploCount, 39);
+  assert.equal(sintaxeCount, 40);
 
   const helpTs = fs.readFileSync(helpTsPath, "utf8");
   assert.ok(helpTs.includes("./help-assets/recursos/exemplos-ferro/**/*.fer"));

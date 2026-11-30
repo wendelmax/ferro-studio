@@ -1,0 +1,10 @@
+// O ciclo de um jogo: ler o teclado, atualizar, desenhar, esperar.
+Graficos.iniciar_modo_grafico(verdadeiro);
+enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+    // atualizar o estado do jogo
+    Graficos.limpar();
+    // desenhar o estado
+    Graficos.renderizar();
+    Util.aguarde(16);
+}
+Graficos.encerrar_modo_grafico();

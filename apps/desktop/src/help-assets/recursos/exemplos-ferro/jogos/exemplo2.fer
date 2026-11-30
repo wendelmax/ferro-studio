@@ -1,0 +1,39 @@
+// Uma bola que anda com as setas. Com o sprite bola.png da biblioteca em
+// recursos/sprites, desenha a imagem; sem ele, um círculo.
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    seja mutavel bola: inteiro = -1;
+    escolha Graficos.carregar_imagem("recursos/sprites/bola.png") {
+        caso Resultado::Ok(id) => {
+            bola = id;
+        }
+        caso Resultado::Erro(_) => {}
+    }
+    seja mutavel x: inteiro = 200;
+    seja mutavel y: inteiro = 150;
+    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+        se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ESQUERDA)) {
+            x -= 4;
+        }
+        se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_DIREITA)) {
+            x += 4;
+        }
+        se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ACIMA)) {
+            y -= 4;
+        }
+        se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ABAIXO)) {
+            y += 4;
+        }
+        Graficos.definir_cor(Graficos.COR_PRETO);
+        Graficos.limpar();
+        se (bola >= 0) {
+            Graficos.desenhar_imagem(x, y, bola);
+        } senao {
+            Graficos.definir_cor(Graficos.COR_BRANCO);
+            Graficos.desenhar_elipse(x, y, 24, 24, verdadeiro);
+        }
+        Graficos.renderizar();
+        Util.aguarde(16);
+    }
+    Graficos.encerrar_modo_grafico();
+}
