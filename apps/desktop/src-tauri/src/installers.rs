@@ -625,6 +625,7 @@ mod tests {
             depends.contains("libfontconfig1") && depends.contains("libwayland-client0 | libx11-6")
         );
         assert!(depends.contains("libxkbcommon-x11-0"));
+        assert!(recommends.contains("libxcursor1"));
     }
 
     #[test]
