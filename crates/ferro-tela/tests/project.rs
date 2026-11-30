@@ -500,16 +500,30 @@ fn accepts_new_children_and_keeps_the_game_window() {
     let bad = analyze_manifest(
         "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\"><Outro /></Projeto>",
     );
-    assert!(bad.diagnostics.iter().any(|d| d.code == "projeto.unknown-child"));
+    assert!(
+        bad.diagnostics
+            .iter()
+            .any(|d| d.code == "projeto.unknown-child")
+    );
 
     let no_purpose = analyze_manifest("<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" />");
-    assert!(no_purpose.diagnostics.iter().any(|d| d.code == "projeto.missing-purpose"));
+    assert!(
+        no_purpose
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "projeto.missing-purpose")
+    );
 
     let duplicate = analyze_manifest(
         "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\">\
          <Referencia Projeto=\"Regras\" /><Referencia Projeto=\"Regras\" /></Projeto>",
     );
-    assert!(duplicate.diagnostics.iter().any(|d| d.code == "projeto.duplicate-reference"));
+    assert!(
+        duplicate
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "projeto.duplicate-reference")
+    );
 
     let game = analyze_manifest(
         "<Projeto Tipo=\"Jogo\" Nome=\"Meu Jogo\" Entrada=\"principal.fer\">\

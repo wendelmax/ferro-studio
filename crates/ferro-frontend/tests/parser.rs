@@ -1082,7 +1082,12 @@ fn lowered_hir_spans_keep_the_source_id() {
     let source = "funcao dobro(v: inteiro) -> inteiro { retorne v * 2; }\nfuncao inicio() { escreva(dobro(21)); }";
     let program = lower_with(source, &options).expect("programa válido");
     assert_eq!(program.span.source, SourceId(7));
-    assert!(program.functions.iter().all(|f| f.span.source == SourceId(7)));
+    assert!(
+        program
+            .functions
+            .iter()
+            .all(|f| f.span.source == SourceId(7))
+    );
     assert!(program.body.iter().all(|s| s.span.source == SourceId(7)));
     let StmtKind::Write(values) = &program.body[0].kind else {
         panic!("esperava escreva")

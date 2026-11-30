@@ -80,11 +80,8 @@ mod tests {
 
     #[test]
     fn render_usa_o_texto_e_o_arquivo_recebidos_mesmo_com_outra_fonte_no_span() {
-        let diagnostic = Diagnostic::error(
-            "ferro.test",
-            "falhou",
-            Span::in_source(SourceId(7), 2, 3),
-        );
+        let diagnostic =
+            Diagnostic::error("ferro.test", "falhou", Span::in_source(SourceId(7), 2, 3));
         assert_eq!(
             diagnostic.render("a\nbc", "outro.fer"),
             "outro.fer:2:1: erro[ferro.test]: falhou"

@@ -3025,17 +3025,13 @@ pub async fn workspace_open_recent(
             let Some(manifest) = project_manifest(&root)? else {
                 let renomeada = fs::read_dir(&root)
                     .map(|entries| {
-                        entries
-                            .flatten()
-                            .any(|entry| {
-                                entry
-                                    .path()
-                                    .extension()
-                                    .and_then(|extension| extension.to_str())
-                                    .is_some_and(|extension| {
-                                        extension.eq_ignore_ascii_case("ferproj")
-                                    })
-                            })
+                        entries.flatten().any(|entry| {
+                            entry
+                                .path()
+                                .extension()
+                                .and_then(|extension| extension.to_str())
+                                .is_some_and(|extension| extension.eq_ignore_ascii_case("ferproj"))
+                        })
                     })
                     .unwrap_or(false);
                 if renomeada {
@@ -3106,7 +3102,10 @@ fn project_root_for_manifest(manifest: &Path) -> Result<(PathBuf, String), Strin
         .unwrap_or_default()
         .to_ascii_lowercase();
     if extension == "ferproj" {
-        return Err(format!("{}: extensão renomeada: use .projeto", manifest.display()));
+        return Err(format!(
+            "{}: extensão renomeada: use .projeto",
+            manifest.display()
+        ));
     }
     let is_manifest = extension == "projeto";
     if !is_manifest {

@@ -168,13 +168,9 @@ impl DebugControl {
                 if inner.pause_requested {
                     pause_span = Some(span);
                     true
-                } else if let Some(bp) = inner
-                    .breakpoints
-                    .iter()
-                    .find(|bp| {
-                        bp.source == span.source && bp.start <= span.start && span.end <= bp.end
-                    })
-                {
+                } else if let Some(bp) = inner.breakpoints.iter().find(|bp| {
+                    bp.source == span.source && bp.start <= span.start && span.end <= bp.end
+                }) {
                     pause_span = Some(*bp);
                     true
                 } else {

@@ -293,10 +293,7 @@ pub fn start_ferro_rs_with_host(
     observer: Arc<dyn RunObserver>,
     make_host: impl FnOnce(Arc<AtomicBool>) -> Box<dyn Host> + Send + 'static,
 ) -> Result<RunHandle, Vec<DiagnosticInfo>> {
-    let sources = BTreeMap::from([(
-        SourceId::DEFAULT,
-        (String::new(), source.to_owned()),
-    )]);
+    let sources = BTreeMap::from([(SourceId::DEFAULT, (String::new(), source.to_owned()))]);
     let index = LineIndex::new(source);
     let program = ferro_frontend::lower(source).map_err(|diagnostics| {
         diagnostics

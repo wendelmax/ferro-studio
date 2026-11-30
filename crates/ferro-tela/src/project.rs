@@ -402,13 +402,11 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
         }
     } else {
         if let Some(attr) = root.attribute("Finalidade") {
-            diagnostics.push(
-                Diagnostic::error(
-                    "projeto.invalid-purpose",
-                    "`Finalidade` só vale em projetos do tipo `Biblioteca`",
-                    attr.name.span,
-                ),
-            );
+            diagnostics.push(Diagnostic::error(
+                "projeto.invalid-purpose",
+                "`Finalidade` só vale em projetos do tipo `Biblioteca`",
+                attr.name.span,
+            ));
         }
         None
     };

@@ -97,7 +97,10 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Pr
             _ => {
                 diagnostics.push(Diagnostic::error(
                     "programa.unsupported-format",
-                    format!("`Formato=\"{}\"` não é suportado; a versão atual é 1", attribute.value),
+                    format!(
+                        "`Formato=\"{}\"` não é suportado; a versão atual é 1",
+                        attribute.value
+                    ),
                     attribute.value_span,
                 ));
                 0
@@ -113,9 +116,14 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Pr
         }
     };
 
-    let initial = required(root.attribute("ProjetoInicial"), "ProjetoInicial", root.name.span, diagnostics)
-        .map(|a| a.value.clone())
-        .unwrap_or_default();
+    let initial = required(
+        root.attribute("ProjetoInicial"),
+        "ProjetoInicial",
+        root.name.span,
+        diagnostics,
+    )
+    .map(|a| a.value.clone())
+    .unwrap_or_default();
 
     let mut projects: Vec<ProgramaProject> = Vec::new();
     let mut seen_keys: HashSet<String> = HashSet::new();

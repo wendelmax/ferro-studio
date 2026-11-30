@@ -291,6 +291,7 @@ fn desktop_example_projects() -> Vec<DesktopExample> {
             kind: match example.kind {
                 ferro_tela::project::ProjectKind::Desktop => "janelas",
                 ferro_tela::project::ProjectKind::Game => "jogo",
+                ferro_tela::project::ProjectKind::Library => "biblioteca",
             },
         })
         .collect()

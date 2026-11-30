@@ -199,7 +199,7 @@ const HELP_TOPOS_DIR_URL = new URL("../src/help-assets/topicos/", import.meta.ur
 const VALID_HELP_TOPICS = new Set([
 	...readdirSync(HELP_TOPOS_DIR_URL, { recursive: true })
 		.filter((name) => name.endsWith(".html"))
-		.map((name) => `topicos/${name}`),
+		.map((name) => `topicos/${name.replaceAll("\\", "/")}`),
 	...FERRO_HELP_TOPICS.map((topic) => topic.id),
 	...FERRO_STDLIB_MODULES.map((module) => `ferro-lib:${module}`),
 ]);
