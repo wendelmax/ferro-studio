@@ -96,7 +96,9 @@ export function createFerroRustExecutionController(dependencies: FerroRustExecut
       dependencies.setRunId(registeredId);
       dependencies.setRunning(true);
       await dependencies.runListeners();
-      const result = await dependencies.runGeneratedRust(registeredId, source, tab.workspaceId, tab.workspacePath);
+      // A resposta do exercício é um buffer, não o arquivo da atividade no workspace.
+      const { workspaceId, workspacePath } = tab.exercise ? {} : tab;
+      const result = await dependencies.runGeneratedRust(registeredId, source, workspaceId, workspacePath);
       if (!dependencies.isCurrent(tab, document)) return;
       if (result.status === "cancelled") {
         dependencies.appendProcessOutput(result);
