@@ -1,3 +1,5 @@
+import test from "node:test";
+import assert from "node:assert/strict";
 import { SYNTAX_CONSTRUCT_IDS } from "../src/tips-catalog.ts";
 
 const EXPECTED = [
@@ -94,39 +96,24 @@ const EXPECTED = [
 	"stdlib.Sons",
 ];
 
-await test();
+test("SYNTAX_CONSTRUCT_IDS has exactly 91 ids", () => {
+	assert.strictEqual(SYNTAX_CONSTRUCT_IDS.length, 91);
+});
 
-async function test() {
-	let passed = 0;
-	let failed = 0;
+test("SYNTAX_CONSTRUCT_IDS ids are unique", () => {
+	assert.strictEqual(new Set(SYNTAX_CONSTRUCT_IDS).size, SYNTAX_CONSTRUCT_IDS.length);
+});
 
-	function assert(condition, msg) {
-		if (condition) {
-			passed++;
-		} else {
-			failed++;
-			console.error("FAIL: " + msg);
-		}
-	}
-
-	// SYNTAX_CONSTRUCT_IDS.length === 91
-	assert(SYNTAX_CONSTRUCT_IDS.length === 91, `Expected length 91, got ${SYNTAX_CONSTRUCT_IDS.length}`);
-
-	// new Set(SYNTAX_CONSTRUCT_IDS).size === SYNTAX_CONSTRUCT_IDS.length
-	assert(new Set(SYNTAX_CONSTRUCT_IDS).size === SYNTAX_CONSTRUCT_IDS.length, "Ids must be unique");
-
-	// para cada id em EXPECTED, SYNTAX_CONSTRUCT_IDS.includes(id)
+test("every EXPECTED id is in SYNTAX_CONSTRUCT_IDS", () => {
 	for (const id of EXPECTED) {
-		assert(SYNTAX_CONSTRUCT_IDS.includes(id), `Missing id: ${id}`);
+		assert.strictEqual(SYNTAX_CONSTRUCT_IDS.includes(id), true, `Missing id: ${id}`);
 	}
+});
 
-	// SYNTAX_CONSTRUCT_IDS.every((id) => EXPECTED.includes(id))
-	assert(SYNTAX_CONSTRUCT_IDS.every((id) => EXPECTED.includes(id)), "Extra ids found in SYNTAX_CONSTRUCT_IDS");
-
-	console.log(`Results: ${passed} passed, ${failed} failed`);
-	if (failed === 0) {
-		console.log("ALL TESTS PASSED");
-	} else {
-		console.log(`${failed} TESTS FAILED`);
-	}
-}
+test("SYNTAX_CONSTRUCT_IDS has no extra ids beyond EXPECTED", () => {
+	assert.strictEqual(
+		SYNTAX_CONSTRUCT_IDS.every((id) => EXPECTED.includes(id)),
+		true,
+		"Extra ids found in SYNTAX_CONSTRUCT_IDS"
+	);
+});

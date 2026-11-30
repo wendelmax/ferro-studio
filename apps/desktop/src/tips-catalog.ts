@@ -24,6 +24,8 @@ export interface SyntaxTip {
 
 export type TipItem = IdeTip | SyntaxTip;
 
+export type SyntaxConstructId = (typeof SYNTAX_CONSTRUCT_IDS)[number];
+
 export const SYNTAX_CONSTRUCT_IDS: readonly string[] = [
 	"literal.inteiro",
 	"literal.real",
