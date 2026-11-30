@@ -1,8 +1,13 @@
+use std::collections::BTreeMap;
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use ferro_service::{DebugInfo, RunObserver, RunOptions, RunOutcome, start_ferro_rs};
+use ferro_frontend::{LowerOptions, lower_with};
+use ferro_hir::SourceId;
+use ferro_service::{
+    DebugInfo, Host, RunObserver, RunOptions, RunOutcome, start_ferro_rs, start_programa_with_host,
+};
 
 #[derive(Debug, Clone, PartialEq)]
 enum Event {
@@ -961,4 +966,74 @@ funcao inicio() {
         "ola"
     );
     let _ = std::fs::remove_dir_all(&folder);
+}
+
+struct EmptyHost;
+
+impl Host for EmptyHost {}
+
+#[test]
+fn breakpoint_in_another_source_reports_its_file() {
+    let sources = BTreeMap::from([
+        (
+            SourceId(0),
+            (
+                "App/app.fer".to_owned(),
+                "funcao inicio() { escreva(0); }".to_owned(),
+            ),
+        ),
+        (
+            SourceId(3),
+            (
+                "Regras/regras.fer".to_owned(),
+                "funcao calcular() -> inteiro { retorne 7; }\nfuncao inicio() { escreva(calcular()); }"
+                    .to_owned(),
+            ),
+        ),
+    ]);
+    let options = LowerOptions {
+        source_id: SourceId(3),
+        ..LowerOptions::default()
+    };
+    let program = lower_with(&sources[&SourceId(3)].1, &options).expect("fonte válida");
+    let (tx, rx) = mpsc::channel();
+    let observer = Arc::new(Recorder(Mutex::new(tx)));
+    let handle = start_programa_with_host(
+        &sources,
+        &program,
+        &[(SourceId(3), 1)],
+        RunOptions::default(),
+        observer,
+        |_| Box::new(EmptyHost),
+    )
+    .expect("programa com várias fontes deve depurar");
+
+    let Event::Paused(paused) = rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("pausa na função de Regras/regras.fer")
+    else {
+        panic!("esperava pausa")
+    };
+    assert_eq!(paused.file.as_deref(), Some("Regras/regras.fer"));
+    assert!(
+        paused
+            .stack
+            .iter()
+            .any(|frame| frame.file.as_deref() == Some("Regras/regras.fer"))
+    );
+    assert_eq!(paused.position.line, 1);
+
+    // Troca os pontos de parada em ambas as fontes; só a fonte 3 tem código.
+    handle.set_breakpoints_in_sources(&[(SourceId(0), 1), (SourceId(3), 2)]);
+    handle.continue_run();
+    let Event::Paused(next) = rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("pausa na linha 2 de Regras/regras.fer")
+    else {
+        panic!("esperava nova pausa")
+    };
+    assert_eq!(next.file.as_deref(), Some("Regras/regras.fer"));
+    assert_eq!(next.position.line, 2);
+    handle.stop();
+    handle.join();
 }

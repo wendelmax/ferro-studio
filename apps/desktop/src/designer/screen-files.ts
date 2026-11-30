@@ -85,16 +85,16 @@ export function projectFolderOf(path: string): string {
   return parts.join("/");
 }
 
-/** Texto do `.ferproj` do projeto de um arquivo, se houver (o primeiro em ordem alfabética). */
+/** Texto do `.projeto` do projeto de um arquivo, se houver (o primeiro em ordem alfabética). */
 export async function projectManifestFor(host: ScreenFilesHost, workspaceId: string, path: string): Promise<string | null> {
   const folder = projectFolderOf(path);
-  const manifest = host.filesIn(workspaceId, folder).filter((file) => file.toLowerCase().endsWith(".ferproj")).sort()[0];
+  const manifest = host.filesIn(workspaceId, folder).filter((file) => file.toLowerCase().endsWith(".projeto")).sort()[0];
   return manifest ? screenFileSource(host, workspaceId, manifest) : null;
 }
 
 /**
  * Inspeção de código-fonte: o code-behind de uma tela usa os tipos do
- * `.design` e, num projeto, confere as permissões do `.ferproj`.
+ * `.design` e, num projeto, confere as permissões do `.projeto`.
  */
 export async function inspectSource(host: ScreenFilesHost, inspectors: ScreenInspectors, source: string, tab: Tab | undefined): Promise<Inspection> {
   const design = screenDesignFor(host, tab);

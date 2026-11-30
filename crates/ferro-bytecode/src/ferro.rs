@@ -32,6 +32,7 @@ struct Compiler<'a> {
     locals: Vec<LocalInfo>,
     strings: Vec<String>,
     natives: &'a mut Vec<NativeRef>,
+    resources: &'a mut Vec<hir::ResourceRef>,
     loops: Vec<LoopFrame>,
     scope_locals: Vec<Vec<u32>>,
     scope_shadowed: Vec<Vec<u32>>,
@@ -42,6 +43,7 @@ fn compile_program(program: &hir::Program) -> Result<Module, FerroCompileError> 
     let mut functions = Vec::with_capacity(program.functions.len() + 1);
     let mut strings = Vec::new();
     let mut natives = Vec::new();
+    let mut resources = Vec::new();
     let mut ordered: Vec<_> = program.functions.iter().collect();
     ordered.sort_by_key(|function| function.id.0);
     let function_vector_parameters: Vec<Vec<bool>> = ordered
@@ -72,6 +74,7 @@ fn compile_program(program: &hir::Program) -> Result<Module, FerroCompileError> 
             function_vector_parameters.clone(),
             program,
             &mut natives,
+            &mut resources,
         )?;
         let base = strings.len() as u32;
         let mut compiled = compiled;
@@ -95,6 +98,7 @@ fn compile_program(program: &hir::Program) -> Result<Module, FerroCompileError> 
         function_vector_parameters.clone(),
         program,
         &mut natives,
+        &mut resources,
     )?;
     let base = strings.len() as u32;
     let mut compiled = compiled;
@@ -110,6 +114,7 @@ fn compile_program(program: &hir::Program) -> Result<Module, FerroCompileError> 
         entry,
         globals: vec![],
         strings,
+        resources,
         natives,
         native_consts: vec![],
     })
@@ -121,6 +126,7 @@ impl<'a> Compiler<'a> {
         function_vector_parameters: Vec<Vec<bool>>,
         program: &hir::Program,
         natives: &'a mut Vec<NativeRef>,
+        resources: &'a mut Vec<hir::ResourceRef>,
     ) -> Self {
         let locals = bindings
             .iter()
@@ -142,6 +148,7 @@ impl<'a> Compiler<'a> {
             locals,
             strings: Vec::new(),
             natives,
+            resources,
             loops: Vec::new(),
             scope_locals: vec![Vec::new()],
             scope_shadowed: vec![Vec::new()],
@@ -177,8 +184,15 @@ impl<'a> Compiler<'a> {
         function_vector_parameters: Vec<Vec<bool>>,
         program: &hir::Program,
         natives: &'a mut Vec<NativeRef>,
+        resources: &'a mut Vec<hir::ResourceRef>,
     ) -> Result<(Function, Vec<String>), FerroCompileError> {
-        let mut self_ = Self::new(bindings, function_vector_parameters, program, natives);
+        let mut self_ = Self::new(
+            bindings,
+            function_vector_parameters,
+            program,
+            natives,
+            resources,
+        );
         for local in 0..arity {
             self_.emit(
                 Op::SetLocalActive {
@@ -492,6 +506,12 @@ impl<'a> Compiler<'a> {
                 );
                 self.emit(Op::Pop, stmt.span);
             }
+            S::LibraryCall { arguments, .. } => {
+                for arg in arguments {
+                    self.expr(arg)?;
+                }
+                return self.error("chamada de biblioteca não ligada", stmt.span);
+            }
             S::Return { value } => {
                 if let Some(value) = value {
                     if value.ty.is_vector()
@@ -787,6 +807,12 @@ impl<'a> Compiler<'a> {
                     expr.span,
                 );
             }
+            E::LibraryCall { arguments, .. } => {
+                for arg in arguments {
+                    self.expr(arg)?;
+                }
+                return self.error("chamada de biblioteca não ligada", expr.span);
+            }
             E::Integer(value) => {
                 self.emit(Op::PushInt(*value), expr.span);
             }
@@ -798,6 +824,18 @@ impl<'a> Compiler<'a> {
             }
             E::Character(value) => {
                 self.emit(Op::PushChar(*value), expr.span);
+            }
+            E::Resource(resource) => {
+                let index = self
+                    .resources
+                    .iter()
+                    .position(|item| item == resource)
+                    .unwrap_or_else(|| {
+                        let index = self.resources.len();
+                        self.resources.push(resource.clone());
+                        index
+                    });
+                self.emit(Op::LoadResource(index as u32), expr.span);
             }
             E::String(value) => {
                 let index = self.intern_string(value);
@@ -919,6 +957,7 @@ impl<'a> Compiler<'a> {
                     | hir::ExprKind::EnumConstructor { .. }
                     | hir::ExprKind::Call { .. }
                     | hir::ExprKind::HostCall { .. }
+                    | hir::ExprKind::LibraryCall { .. }
                     | hir::ExprKind::VectorPop { .. }
                     | hir::ExprKind::VectorGet { .. }
                     | hir::ExprKind::Try { .. }
@@ -959,6 +998,7 @@ fn classic_type(ty: hir::Type) -> ValueType {
         hir::Type::Real => ValueType::Real,
         hir::Type::Boolean => ValueType::Logico,
         hir::Type::String => ValueType::Cadeia,
+        hir::Type::Resource(_) => ValueType::Recurso,
         hir::Type::Character => ValueType::Caracter,
         hir::Type::VectorInteger
         | hir::Type::VectorReal
@@ -1036,6 +1076,7 @@ fn debug_type_label(ty: hir::Type, program: &hir::Program) -> String {
         hir::Type::Real => "real".into(),
         hir::Type::Boolean => "logico".into(),
         hir::Type::String => "cadeia".into(),
+        hir::Type::Resource(kind) => kind.type_label().into(),
         hir::Type::Character => "caracter".into(),
         hir::Type::VectorInteger => "vetor<inteiro>".into(),
         hir::Type::VectorReal => "vetor<real>".into(),

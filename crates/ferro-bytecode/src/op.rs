@@ -5,7 +5,7 @@
 //! Comentários no formato `[a, b] -> [c]` descrevem o topo da pilha antes e
 //! depois da instrução (o último elemento é o topo).
 
-use ferro_hir::Span;
+use ferro_hir::{ResourceRef, Span};
 
 /// Tipo primitivo, usado em conversões, valores padrão e `leia`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,6 +15,7 @@ pub enum ValueType {
     Logico,
     Cadeia,
     Caracter,
+    Recurso,
     Vazio,
 }
 
@@ -26,6 +27,7 @@ impl ValueType {
             ValueType::Logico => "logico",
             ValueType::Cadeia => "cadeia",
             ValueType::Caracter => "caracter",
+            ValueType::Recurso => "recurso",
             ValueType::Vazio => "vazio",
         }
     }
@@ -40,6 +42,8 @@ pub enum Op {
     PushChar(char),
     /// Índice em [`Module::strings`].
     PushStr(u32),
+    /// Índice em [`Module::resources`].
+    LoadResource(u32),
     PushVoid,
     /// `[]` -> `[valor padrão do tipo]`.
     PushDefault(ValueType),
@@ -251,6 +255,7 @@ pub struct Module {
     pub entry: u32,
     pub globals: Vec<GlobalInfo>,
     pub strings: Vec<String>,
+    pub resources: Vec<ResourceRef>,
     pub natives: Vec<NativeRef>,
     pub native_consts: Vec<NativeRef>,
 }

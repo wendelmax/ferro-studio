@@ -127,12 +127,12 @@ fn creates_a_game_project_that_validates() {
         .output()
         .unwrap();
     assert!(result.status.success(), "{result:?}");
-    assert!(target.join("meu-jogo.ferproj").is_file());
+    assert!(target.join("meu-jogo.projeto").is_file());
     assert!(target.join("principal.fer").is_file());
     for folder in ["recursos/sprites", "recursos/sons", "recursos/fontes"] {
         assert!(target.join(folder).is_dir(), "{folder}");
     }
-    let manifest = fs::read_to_string(target.join("meu-jogo.ferproj")).unwrap();
+    let manifest = fs::read_to_string(target.join("meu-jogo.projeto")).unwrap();
     assert!(manifest.contains("Tipo=\"Jogo\""), "{manifest}");
 
     let valid = cli().arg("valida").arg(&target).output().unwrap();
@@ -142,7 +142,7 @@ fn creates_a_game_project_that_validates() {
     fs::remove_file(target.join("principal.fer")).unwrap();
     let invalid = cli()
         .arg("valida")
-        .arg(target.join("meu-jogo.ferproj"))
+        .arg(target.join("meu-jogo.projeto"))
         .output()
         .unwrap();
     assert!(!invalid.status.success());
@@ -304,7 +304,7 @@ fn creates_validates_and_formats_desktop_projects() {
         .output()
         .unwrap();
     assert!(created.status.success(), "{created:?}");
-    let manifest = project.join("meu-app.ferproj");
+    let manifest = project.join("meu-app.projeto");
     let design = project.join("JanelaPrincipal.tela/JanelaPrincipal.design");
     assert!(manifest.is_file());
     assert!(design.is_file());
@@ -332,7 +332,7 @@ fn creates_validates_and_formats_desktop_projects() {
         .output()
         .unwrap();
     assert!(created.status.success(), "{created:?}");
-    assert!(named.join("calculadora-de-medias.ferproj").is_file());
+    assert!(named.join("calculadora-de-medias.projeto").is_file());
 
     // Valida a pasta inteira e cada arquivo.
     let checked = cli().arg(&project).output().unwrap();
@@ -393,6 +393,13 @@ fn novo_sem_extensao_cria_arquivo_ferro_e_executa_normalmente() {
     let executed = cli().args(["executar"]).arg(&expected).output().unwrap();
     assert!(executed.status.success(), "{executed:?}");
     assert_eq!(String::from_utf8_lossy(&executed.stdout), "17");
+}
+
+#[test]
+fn renames_ferproj_extension_without_legacy_alias() {
+    let out = cli().args(["validar", "antigo.ferproj"]).output().unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("extensão renomeada: use .projeto"));
 }
 
 #[test]

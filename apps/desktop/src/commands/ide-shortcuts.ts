@@ -77,7 +77,7 @@ export function createIdeShortcuts(actions: IdeShortcutActions): Shortcut[] {
   addFileShortcut("N", false, "Novo arquivo", actions.newFile);
   addFileShortcut("N", true, "Novo projeto", actions.newProject);
   addFileShortcut("O", false, "Abrir arquivo", actions.openFile);
-  addFileShortcut("O", true, "Abrir projeto (.ferproj)", actions.openProject);
+  addFileShortcut("O", true, "Abrir projeto (.projeto)", actions.openProject);
   addFileShortcut("E", true, "Mostrar ou ocultar o explorador", actions.toggleExplorer);
   addFileShortcut("S", false, "Salvar", actions.save);
   addFileShortcut("S", true, "Salvar como", actions.saveAs);

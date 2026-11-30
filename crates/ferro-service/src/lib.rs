@@ -15,6 +15,7 @@ mod ferro_run;
 mod markup;
 mod outline;
 mod position;
+pub mod programa;
 mod rename;
 mod run;
 mod screen_bindings;
@@ -56,14 +57,15 @@ pub use ferro_run::{
 pub use ferro_vm::{FileFilter, Host, Sound, graphics};
 pub use markup::{CodeBehind, MarkupKind, format_markup, inspect_markup, inspect_markup_with_code};
 pub use outline::{SymbolInfo, SymbolKind};
-pub use position::Position;
+pub use position::{LineIndex, Position};
 pub use rename::{
     RenameEdit, RenameTarget, SymbolLocation, rename_symbol_ferro_rs, rename_target_ferro_rs,
     resolve_symbol_ferro_rs,
 };
 pub use run::{
     DebugFrameInfo, DebugInfo, DebugMappingInfo, DebugVarInfo, RunHandle, RunLimitReason,
-    RunObserver, RunOptions, RunOutcome, start_ferro_rs, start_ferro_rs_with_host,
+    RunObserver, RunOptions, RunOutcome, Sources, start_ferro_rs, start_ferro_rs_with_host,
+    start_programa_with_host,
 };
 pub use screen_run::{
     SCREEN_EVENT_STEP_BUDGET, ScreenEvent, ScreenHostFactory, ScreenOpen, ScreenRun,
@@ -86,6 +88,12 @@ pub struct DiagnosticInfo {
     pub help: Option<String>,
     pub start: Position,
     pub end: Position,
+    /// Arquivo de origem quando o diagnóstico vem de um programa multi-fonte.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    /// Artigo da ajuda contextual aberto pela IDE a partir do diagnóstico.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub help_topic: Option<String>,
     /// Correção que a IDE aplica com Ctrl+. (ou pelo botão no aviso).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fix: Option<QuickFix>,
@@ -95,8 +103,10 @@ pub struct DiagnosticInfo {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum QuickFix {
-    /// Acrescenta o serviço em `Permissoes` no `.ferproj` do projeto.
+    /// Acrescenta o serviço em `Permissoes` no `.projeto` do projeto.
     AddPermission { module: String },
+    /// Acrescenta `<Referencia Projeto="..."/>` no `.projeto` do consumidor.
+    AddReference { project: String },
 }
 
 #[derive(Serialize)]
@@ -203,7 +213,7 @@ pub fn inspect_code_behind(source: &str, design_source: &str) -> Inspection {
 }
 
 /// Como [`inspect_code_behind`], numa pasta de projeto: com o texto do
-/// `.ferproj`, o uso de um serviço que o manifesto não pede vira aviso
+/// `.projeto`, o uso de um serviço que o manifesto não pede vira aviso
 /// `design.missing-permission`, com o que acrescentar em `Permissoes`.
 pub fn inspect_code_behind_in_project(
     source: &str,
@@ -245,11 +255,11 @@ fn missing_permissions(source: &str, permissions: &[String]) -> Vec<(String, Dia
             };
             let diagnostic = Diagnostic::warning(
                 "design.missing-permission",
-                format!("A tela usa `{module}`, mas o projeto não pede essa permissão; na execução, a chamada é recusada."),
+                format!("O código usa `{module}`, mas o projeto não pede essa permissão; na execução, a chamada é recusada."),
                 span,
             )
             .with_help(format!(
-                "Acrescente `{module}` no .ferproj: {current}. Ctrl+. faz isso por você."
+                "Acrescente `{module}` no .projeto: {current}. Ctrl+. faz isso por você."
             ));
             Some((module, diagnostic))
         })
@@ -364,6 +374,7 @@ fn ferro_type_name(ty: ferro_hir::Type) -> &'static str {
         ferro_hir::Type::Real => "real",
         ferro_hir::Type::Boolean => "logico",
         ferro_hir::Type::String => "cadeia",
+        ferro_hir::Type::Resource(kind) => kind.type_label(),
         ferro_hir::Type::Character => "caracter",
         ferro_hir::Type::Unit => "vazio",
         ferro_hir::Type::VectorInteger => "vetor<inteiro>",
@@ -428,6 +439,15 @@ fn present_diagnostics(
 }
 
 pub(crate) fn describe(index: &position::LineIndex, diagnostic: &Diagnostic) -> DiagnosticInfo {
+    describe_with(index, diagnostic, None)
+}
+
+/// Converte um diagnóstico com o arquivo de origem conhecido, quando houver.
+pub fn describe_with(
+    index: &position::LineIndex,
+    diagnostic: &Diagnostic,
+    file: Option<&str>,
+) -> DiagnosticInfo {
     DiagnosticInfo {
         severity: match diagnostic.severity {
             Severity::Error => Level::Error,
@@ -438,6 +458,8 @@ pub(crate) fn describe(index: &position::LineIndex, diagnostic: &Diagnostic) -> 
         help: diagnostic.help.clone(),
         start: index.position(diagnostic.span.start),
         end: index.position(diagnostic.span.end.max(diagnostic.span.start)),
+        file: file.map(str::to_owned),
+        help_topic: None,
         fix: None,
     }
 }

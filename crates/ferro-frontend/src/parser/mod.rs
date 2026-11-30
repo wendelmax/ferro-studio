@@ -7,7 +7,7 @@ mod stmt;
 use std::collections::HashMap;
 
 use ferro_hir as hir;
-use ferro_hir::{Diagnostic, Span};
+use ferro_hir::{Diagnostic, SourceId, Span};
 
 use crate::lexer::{Kind, Token};
 use constants::*;
@@ -15,6 +15,7 @@ use constants::*;
 pub(super) struct Parser {
     tokens: Vec<Token>,
     source: String,
+    source_id: SourceId,
     cursor: usize,
     invalid_items: Vec<(usize, usize)>,
     diagnostics: Vec<Diagnostic>,
@@ -33,6 +34,7 @@ pub(super) struct Parser {
     declared_types: HashMap<String, hir::TypeId>,
     next_type_id: u32,
     external_records: Vec<crate::lower::ExternalRecord>,
+    namespaces: Vec<crate::lower::Namespace>,
     require_entry: bool,
     /// Avisos que não impedem o programa de rodar.
     warnings: Vec<Diagnostic>,
@@ -61,10 +63,17 @@ struct Symbol {
 }
 
 impl Parser {
+    /// Construtor da fonte única, mantido para chamadores internos existentes.
+    #[allow(dead_code)]
     pub(super) fn new(tokens: Vec<Token>, source: String) -> Self {
+        Self::new_in(tokens, source, SourceId::DEFAULT)
+    }
+
+    pub(super) fn new_in(tokens: Vec<Token>, source: String, source_id: SourceId) -> Self {
         Self {
             tokens,
             source,
+            source_id,
             cursor: 0,
             invalid_items: Vec::new(),
             diagnostics: Vec::new(),
@@ -83,6 +92,7 @@ impl Parser {
             declared_types: HashMap::new(),
             next_type_id: 0,
             external_records: Vec::new(),
+            namespaces: Vec::new(),
             require_entry: true,
             warnings: Vec::new(),
         }
@@ -90,8 +100,33 @@ impl Parser {
 
     pub(super) fn with_options(mut self, options: &crate::lower::LowerOptions) -> Self {
         self.external_records = options.records.clone();
+        self.namespaces = options.namespaces.clone();
         self.require_entry = options.require_entry;
         self
+    }
+
+    /// Assinaturas exportadas por um arquivo, sem avaliar os corpos. Usado
+    /// pelo carregador para montar os namespaces antes de fazer o lowering.
+    pub(super) fn declared_functions(&mut self) -> Vec<crate::lower::NamespaceFunction> {
+        let _ = self.collect_signatures();
+        let mut functions: Vec<_> = self
+            .signatures
+            .iter()
+            .filter(|(name, _)| name.as_str() != "inicio")
+            .map(|(name, signature)| crate::lower::NamespaceFunction {
+                name: name.clone(),
+                parameters: signature.parameters.iter().map(|p| p.ty).collect(),
+                return_type: signature.return_type,
+            })
+            .collect();
+        functions.sort_by(|a, b| a.name.cmp(&b.name));
+        functions
+    }
+
+    pub(super) fn project_namespace(&self, name: &str) -> Option<&crate::lower::Namespace> {
+        self.namespaces
+            .iter()
+            .find(|namespace| namespace.name == name)
     }
 
     /// Programa e os avisos encontrados ao lê-lo.
@@ -250,7 +285,7 @@ impl Parser {
             bindings,
             body,
             functions,
-            span: hir::Span::new(start, end),
+            span: hir::Span::in_source(self.source_id, start, end),
         })
     }
 

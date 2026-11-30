@@ -1,6 +1,44 @@
 use ferro_hir as hir;
 
 #[test]
+fn compiles_resource_literals_to_module_pool_indices() {
+    use ferro_bytecode::Op;
+
+    let span = hir::Span::new(0, 1);
+    let resource = hir::ResourceRef {
+        path: "Sprites/recursos/jogador.png".into(),
+        kind: hir::ResourceKind::Image,
+    };
+    let literal = hir::Expr {
+        kind: hir::ExprKind::Resource(resource.clone()),
+        ty: hir::Type::Resource(resource.kind),
+        span,
+    };
+    let program = hir::Program {
+        record_types: vec![],
+        enum_types: vec![],
+        bindings: vec![],
+        body: vec![hir::Stmt {
+            kind: hir::StmtKind::Write(vec![literal.clone(), literal]),
+            span,
+        }],
+        functions: vec![],
+        span,
+    };
+    let module = ferro_bytecode::compile_ferro(&program).unwrap();
+    assert_eq!(module.resources, [resource]);
+    assert_eq!(
+        module.functions[module.entry as usize]
+            .code
+            .iter()
+            .filter(|op| matches!(op, Op::LoadResource(0)))
+            .count(),
+        2
+    );
+    assert!(module.strings.is_empty());
+}
+
+#[test]
 fn compiles_hir_to_a_vm_function_with_binding_names_and_source_spans() {
     let span = hir::Span::new(0, 8);
     let program = hir::Program {

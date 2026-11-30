@@ -208,7 +208,7 @@ pub(super) fn mouse_constant(name: &str) -> Option<i32> {
 }
 
 pub(super) fn to_hir_span(value: Span) -> hir::Span {
-    hir::Span::new(value.start, value.end)
+    hir::Span::in_source(value.source, value.start, value.end)
 }
 pub(super) fn scalar_type(name: &str) -> Option<hir::Type> {
     Some(match name {
@@ -227,6 +227,7 @@ pub(super) fn type_label(ty: hir::Type) -> &'static str {
         hir::Type::Real => "real",
         hir::Type::Boolean => "logico",
         hir::Type::String => "cadeia",
+        hir::Type::Resource(kind) => kind.type_label(),
         hir::Type::Character => "caracter",
         hir::Type::VectorInteger => "vetor<inteiro>",
         hir::Type::VectorReal => "vetor<real>",
@@ -240,10 +241,10 @@ pub(super) fn type_label(ty: hir::Type) -> &'static str {
     }
 }
 pub(super) fn syntax_span(value: hir::Span) -> Span {
-    Span::new(value.start, value.end)
+    Span::in_source(value.source, value.start, value.end)
 }
 pub(super) fn join_hir(a: hir::Span, b: hir::Span) -> hir::Span {
-    hir::Span::new(a.start.min(b.start), a.end.max(b.end))
+    hir::Span::in_source(a.source, a.start.min(b.start), a.end.max(b.end))
 }
 
 pub(super) fn is_reserved(name: &str) -> bool {

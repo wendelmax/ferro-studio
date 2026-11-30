@@ -32,6 +32,7 @@ mod __ferro_texto {
         super::__ferro_account(out.len());
         out
     }
+    pub fn maiusculas(texto: &str) -> String { caixa_alta(texto) }
     pub fn caixa_baixa(texto: &str) -> String {
         let out = texto.to_lowercase();
         super::__ferro_account(out.len());

@@ -195,13 +195,13 @@ export type DataField = { name: string; type: string; editable: boolean };
 export const screenDataFields = (designSource: string, codeSource: string) =>
   invoke<DataField[]>("screen_data_fields", { designSource, codeSource });
 /** Executa uma tela numa janela própria; devolve o rótulo da janela. */
-/** Num workspace, `workspaceId` e `designPath` deixam valer as permissões do `.ferproj`. */
+/** Num workspace, `workspaceId` e `designPath` deixam valer as permissões do `.projeto`. */
 export const startScreenRun = (designSource: string, codeSource: string, workspaceId: string | null = null, designPath: string | null = null) =>
   invoke<string>("screen_run_start", { designSource, codeSource, workspaceId, designPath });
 /** Saída de `escreva` e erros das telas em execução, para o console. */
 export const listenScreenOutput = (handler: (output: { label: string; text: string; error: boolean }) => void) =>
   listen<{ label: string; text: string; error: boolean }>("screen-run:output", (event) => handler(event.payload));
-/** Diagnósticos e estrutura de um `.design` ou `.ferproj`; o tipo vem da extensão de `path`. */
+/** Diagnósticos e estrutura de um `.design` ou `.projeto`; o tipo vem da extensão de `path`. */
 /**
  * Com `checkCode`, um `.design` também confere as ligações de eventos com o
  * code-behind (`codeSource`; `null` quando a tela ainda não tem código).
@@ -209,10 +209,10 @@ export const listenScreenOutput = (handler: (output: { label: string; text: stri
 export const inspectMarkup = (source: string, path: string, checkCode = false, codeSource: string | null = null) =>
   invoke<Inspection>("inspect_markup", { source, path, checkCode, codeSource });
 /** Code-behind de uma tela, analisado com os tipos do `.design` dela (ADR 0018). */
-/** Com o `.ferproj` da pasta, o uso de um serviço sem permissão vira aviso. */
+/** Com o `.projeto` da pasta, o uso de um serviço sem permissão vira aviso. */
 export const inspectCodeBehind = (source: string, designSource: string, manifestSource: string | null = null) =>
   invoke<Inspection>("inspect_code_behind", { source, designSource, manifestSource });
-/** Formata um `.design` ou `.ferproj`; `null` quando há erro de sintaxe. */
+/** Formata um `.design` ou `.projeto`; `null` quando há erro de sintaxe. */
 export const formatMarkup = (source: string) =>
   invoke<{ from: number; to: number; insert: string }[] | null>("format_markup", { source });
 export const exportFerroRust = (source: string) => invoke<RustExport>("export_ferro_rs", { source });
@@ -403,7 +403,7 @@ export type OpenRecentWorkspaceResult =
   | { status: "unavailable"; message: string };
 export const openRecentWorkspace = (path: string, project: boolean) =>
   invoke<OpenRecentWorkspaceResult>("workspace_open_recent", { path, project });
-/** Abre o projeto pelo `.ferproj`: a pasta dele vira o workspace. */
+/** Abre o projeto pelo `.projeto`: a pasta dele vira o workspace. */
 export const openProject = () =>
   invoke<{ workspace: WorkspaceListing; manifestPath: string } | null>("workspace_open_project");
 /** Projeto Ferro criado pelo modelo e já aberto como workspace (ADR 0018). */
@@ -413,7 +413,7 @@ export interface DesktopProjectCreated {
   openPath: string;
 }
 /** `programa`: console, com `principal.fer`; `janelas`: projeto desktop com designer. */
-export type ProjectKind = "programa" | "janelas" | "jogo";
+export type ProjectKind = "programa" | "janelas" | "jogo" | "biblioteca";
 /**
  * Pede o local ao usuário e cria o projeto; `null` se a escolha for cancelada.
  * Com `example`, cria a partir de um projeto de exemplo (sempre com janelas).
@@ -444,10 +444,10 @@ export interface WorkspaceScreenResult {
 /** *Nova tela*: cria `Nome.tela/` com o `.design` e o `.fer` na pasta `folder`. */
 export const createWorkspaceScreen = (workspaceId: string, name: string, folder: string | null) =>
   invoke<WorkspaceScreenResult>("workspace_create_screen", { workspaceId, name, folder });
-/** Renomeia uma tela; `changed` são arquivos que só mudaram de texto (outras telas, `.ferproj`). */
+/** Renomeia uma tela; `changed` são arquivos que só mudaram de texto (outras telas, `.projeto`). */
 export const renameWorkspaceScreen = (workspaceId: string, designPath: string, newName: string) =>
   invoke<WorkspaceScreenResult & { changed: string[] }>("workspace_rename_screen", { workspaceId, designPath, newName });
-/** Correção rápida: acrescenta o serviço em `Permissoes` no `.ferproj` do projeto da tela. */
+/** Correção rápida: acrescenta o serviço em `Permissoes` no `.projeto` do projeto da tela. */
 export const addWorkspacePermission = (workspaceId: string, designPath: string, module: string) =>
   invoke<{ manifestPath: string; source: string }>("workspace_add_permission", { workspaceId, designPath, module });
 /** Põe uma tela solta na pasta `Nome.tela`. */

@@ -225,7 +225,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       row.className = "workspace-tree-row";
       let projectActions: HTMLDivElement | null = null;
       if (project) {
-        // O .ferproj não aparece como arquivo: abre pelas propriedades do projeto.
+        // O .projeto não aparece como arquivo: abre pelas propriedades do projeto.
         const actions = document.createElement("div");
         actions.className = "workspace-file-actions";
         const properties = document.createElement("button");
@@ -346,7 +346,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     renderWorkspaceExplorer();
   });
 
-  /** Abre o projeto pelo `.ferproj` e já abre a tela ou o programa principal dele. */
+  /** Abre o projeto pelo `.projeto` e já abre a tela ou o programa principal dele. */
   async function openWorkspaceProject() {
     if (workspaceLoading) return;
     const request = ++workspaceRequest;
@@ -465,7 +465,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
   function workspaceHasManifest(entries: api.WorkspaceListing["entries"]) {
     return collectWorkspaceFiles(entries).some((file) =>
-      !file.path.includes("/") && file.path.toLowerCase().endsWith(".ferproj"));
+      !file.path.includes("/") && file.path.toLowerCase().endsWith(".projeto"));
   }
 
   /** Projeto de exemplo escolhido na lista de exemplos (`null` para o modelo vazio). */
@@ -1102,7 +1102,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       $<HTMLDialogElement>("screen-rename-dialog").close();
       return;
     }
-    // O nome também muda no código das outras telas e no .ferproj: tudo salvo antes.
+    // O nome também muda no código das outras telas e no .projeto: tudo salvo antes.
     const projectFiles = collectWorkspaceFiles(workspace.entries)
       .map((file) => file.path)
       .filter((path) => projectFolderOf(path) === projectFolderOf(screen.design.path));

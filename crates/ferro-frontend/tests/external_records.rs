@@ -38,6 +38,7 @@ fn screen() -> LowerOptions {
             },
         ],
         require_entry: false,
+        ..LowerOptions::default()
     }
 }
 

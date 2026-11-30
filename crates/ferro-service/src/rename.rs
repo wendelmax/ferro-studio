@@ -186,7 +186,7 @@ fn collect_ferro_function_calls(
                     collect_ferro_function_calls_in_expr(argument, functions);
                 }
             }
-            StmtKind::HostCall { arguments, .. } => {
+            StmtKind::HostCall { arguments, .. } | StmtKind::LibraryCall { arguments, .. } => {
                 for argument in arguments {
                     collect_ferro_function_calls_in_expr(argument, functions);
                 }
@@ -258,7 +258,7 @@ fn collect_ferro_function_calls_in_expr(
                 collect_ferro_function_calls_in_expr(argument, functions);
             }
         }
-        ExprKind::HostCall { arguments, .. } => {
+        ExprKind::HostCall { arguments, .. } | ExprKind::LibraryCall { arguments, .. } => {
             for argument in arguments {
                 collect_ferro_function_calls_in_expr(argument, functions);
             }
@@ -305,7 +305,8 @@ fn collect_ferro_function_calls_in_expr(
         | ExprKind::Real(_)
         | ExprKind::Boolean(_)
         | ExprKind::String(_)
-        | ExprKind::Character(_) => {}
+        | ExprKind::Character(_)
+        | ExprKind::Resource(_) => {}
     }
 }
 
@@ -542,7 +543,9 @@ fn collect_ferro_rs_statements(
                     collect_ferro_rs_expression(source, value, declarations, owner, occurrences);
                 }
             }
-            StmtKind::Call { arguments, .. } | StmtKind::HostCall { arguments, .. } => {
+            StmtKind::Call { arguments, .. }
+            | StmtKind::HostCall { arguments, .. }
+            | StmtKind::LibraryCall { arguments, .. } => {
                 for value in arguments {
                     collect_ferro_rs_expression(source, value, declarations, owner, occurrences);
                 }
@@ -667,7 +670,9 @@ fn collect_ferro_rs_expression(
             collect_ferro_rs_expression(source, left, declarations, owner, occurrences);
             collect_ferro_rs_expression(source, right, declarations, owner, occurrences);
         }
-        ExprKind::Call { arguments, .. } | ExprKind::HostCall { arguments, .. } => {
+        ExprKind::Call { arguments, .. }
+        | ExprKind::HostCall { arguments, .. }
+        | ExprKind::LibraryCall { arguments, .. } => {
             for argument in arguments {
                 collect_ferro_rs_expression(source, argument, declarations, owner, occurrences);
             }
@@ -738,7 +743,8 @@ fn collect_ferro_rs_expression(
         | ExprKind::Real(_)
         | ExprKind::Boolean(_)
         | ExprKind::String(_)
-        | ExprKind::Character(_) => {}
+        | ExprKind::Character(_)
+        | ExprKind::Resource(_) => {}
     }
 }
 

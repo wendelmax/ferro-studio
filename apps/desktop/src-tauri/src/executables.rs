@@ -250,13 +250,13 @@ pub(crate) struct AppSource {
     pub(crate) package: ferro_executor::Package,
     pub(crate) stem: String,
     pub(crate) window: bool,
-    /// Nome para mostrar (o `Nome` do `.ferproj`, ou o do programa).
+    /// Nome para mostrar (o `Nome` do `.projeto`, ou o do programa).
     pub(crate) title: String,
-    /// O `Icone` do `.ferproj` (PNG), quando há.
+    /// O `Icone` do `.projeto` (PNG), quando há.
     pub(crate) icon: Option<Vec<u8>>,
 }
 
-/// Num projeto com `.ferproj`, o app é o projeto inteiro (telas, código e
+/// Num projeto com `.projeto`, o app é o projeto inteiro (telas, código e
 /// recursos); fora dele, o programa de console da aba.
 pub(crate) fn app_source(
     session: &WorkspaceSession,
@@ -271,7 +271,7 @@ pub(crate) fn app_source(
                 entry
                     .path()
                     .extension()
-                    .is_some_and(|extension| extension.eq_ignore_ascii_case("ferproj"))
+                    .is_some_and(|extension| extension.eq_ignore_ascii_case("projeto"))
             })
         });
         if has_manifest {
@@ -508,7 +508,7 @@ pub struct ProjectRelease {
     version: String,
 }
 
-/// Nome e versão do `.ferproj` na raiz do projeto, para sugerir na release.
+/// Nome e versão do `.projeto` na raiz do projeto, para sugerir na release.
 #[tauri::command]
 pub fn executable_project_info(
     session: State<'_, WorkspaceSession>,
@@ -522,7 +522,7 @@ pub fn executable_project_info(
         let path = entry.path();
         if !path
             .extension()
-            .is_some_and(|extension| extension.eq_ignore_ascii_case("ferproj"))
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("projeto"))
         {
             continue;
         }

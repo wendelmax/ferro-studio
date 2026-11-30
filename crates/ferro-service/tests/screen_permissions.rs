@@ -69,7 +69,7 @@ fn servico_declarado_roda_e_o_nao_declarado_explica_o_que_acrescentar() {
     );
     let error = run.dispatch(&click("btnCopiar")).unwrap_err();
     assert!(
-        error.contains("acrescente `AreaTransferencia` em `Permissoes` no .ferproj"),
+        error.contains("acrescente `AreaTransferencia` em `Permissoes` no .projeto"),
         "{error}"
     );
 }
@@ -125,7 +125,7 @@ fn analise_avisa_servico_sem_permissao_no_primeiro_uso() {
     assert_eq!(
         warnings[0].help.as_deref(),
         Some(
-            "Acrescente `AreaTransferencia` no .ferproj: Permissoes=\"Dialogo,AreaTransferencia\". Ctrl+. faz isso por você."
+            "Acrescente `AreaTransferencia` no .projeto: Permissoes=\"Dialogo,AreaTransferencia\". Ctrl+. faz isso por você."
         )
     );
     assert_eq!(

@@ -74,7 +74,7 @@ export function createFileIO(dependencies: FileIODependencies) {
     let workspaceFile = Boolean(tab.workspaceId && tab.workspacePath);
     if (!path || as) {
       const kind: FileKind = tab.language === "rust" ? "rust" : tab.language === "markup"
-        ? classifyFile(tab.path ?? "")?.kind === "manifest" ? "manifest" : "design"
+        ? classifyFile(tab.path ?? "")?.kind ?? "design"
         : "source";
       const extension = fileExtension(kind);
       const exerciseName = tab.exercise

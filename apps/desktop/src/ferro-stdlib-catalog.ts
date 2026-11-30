@@ -170,7 +170,7 @@ export const FERRO_STDLIB_CATALOG: readonly FerroStdlibModule[] = [
     module: "Texto",
     name: "Texto",
     group: "standard",
-    description: "13 operações Unicode-safe indexadas por `char`, com busca via `Opcao<T>`, fatiamento via `Resultado` e orçamento de memória.",
+    description: "14 operações Unicode-safe indexadas por `char`, com busca via `Opcao<T>`, fatiamento via `Resultado` e orçamento de memória.",
     example: {
       title: "Normalização e divisão de texto",
       fileName: "exemplo-texto.fer",
@@ -179,6 +179,7 @@ export const FERRO_STDLIB_CATALOG: readonly FerroStdlibModule[] = [
     items: [
       fn("numero_caracteres", "Texto.numero_caracteres(texto: cadeia) -> inteiro", "Retorna a quantidade de caracteres Unicode (`char`) da cadeia."),
       fn("caixa_alta", "Texto.caixa_alta(texto: cadeia) -> cadeia", "Retorna uma nova cadeia convertida para letras maiúsculas."),
+      fn("maiusculas", "Texto.maiusculas(texto: cadeia) -> cadeia", "Alias de `Texto.caixa_alta`: retorna a cadeia em letras maiúsculas."),
       fn("caixa_baixa", "Texto.caixa_baixa(texto: cadeia) -> cadeia", "Retorna uma nova cadeia convertida para letras minúsculas."),
       fn("aparar", "Texto.aparar(texto: cadeia) -> cadeia", "Remove espaços e quebras de linha no início e no fim da cadeia."),
       fn("contem", "Texto.contem(texto: cadeia, trecho: cadeia) -> logico", "Verifica se `texto` contém a subcadeia `trecho`."),

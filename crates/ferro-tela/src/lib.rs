@@ -22,6 +22,7 @@ pub mod codebehind;
 pub mod edit;
 mod format;
 mod parser;
+pub mod programa;
 pub mod project;
 pub mod schema;
 pub mod slint;

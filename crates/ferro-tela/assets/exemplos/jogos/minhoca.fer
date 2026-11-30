@@ -1,5 +1,5 @@
 // Minhoca: coma as frutas e cresça sem bater em você mesma nem nas bordas.
-// A janela (título e tamanho) vem do <Janela> do .ferproj do projeto.
+// A janela (título e tamanho) vem do <Janela> do .projeto do projeto.
 // Setas mudam a direção; ENTER recomeça; ESC sai.
 // Mostra uma grade, vetores que crescem e um enum para a direção.
 

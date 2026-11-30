@@ -1,11 +1,102 @@
 use ferro_hir as hir;
-use ferro_hir::{Diagnostic, Span};
+use ferro_hir::{Diagnostic, SourceId, Span};
 
 use super::Parser;
 use super::constants::*;
-use crate::lexer::{Kind, lex};
+use crate::lexer::{Kind, lex_in};
+use crate::lower::Namespace;
 
 impl Parser {
+    /// `Chave.membro`: o namespace de projeto é o último na ordem de
+    /// resolução, depois de bindings locais e namespaces embutidos.
+    fn project_member_or_call(
+        &mut self,
+        project: &str,
+        namespace: &Namespace,
+        start: Span,
+    ) -> Result<hir::Expr, Vec<Diagnostic>> {
+        self.advance(); // '.'
+        let (member, member_span) = self.identifier()?;
+        if !matches!(self.current().kind, Kind::LParen)
+            && let Some(constant) = namespace.constants.iter().find(|c| c.name == member)
+        {
+            let Some(resource) = &constant.resource else {
+                return self.fail(
+                    "ferro.unconfigured-resource",
+                    format!("Recurso `{project}.{member}` não configurado"),
+                    member_span,
+                );
+            };
+            return Ok(hir::Expr {
+                kind: hir::ExprKind::Resource(resource.clone()),
+                ty: constant.ty,
+                span: to_hir_span(start.join(member_span)),
+            });
+        }
+        let Some(function) = namespace.functions.iter().find(|f| f.name == member) else {
+            return self.fail(
+                "ferro.unknown-function",
+                format!("Função `{project}.{member}` não existe"),
+                member_span,
+            );
+        };
+        self.expect(
+            Kind::LParen,
+            &format!("Esperado `(` após `{project}.{member}`"),
+        )?;
+        let mut arguments = Vec::new();
+        if !matches!(self.current().kind, Kind::RParen) {
+            loop {
+                let expected = function.parameters.get(arguments.len()).copied();
+                arguments.push(self.expression_with_expected(0, expected)?);
+                if !self.eat(&Kind::Comma) {
+                    break;
+                }
+            }
+        }
+        let close = self.expect(
+            Kind::RParen,
+            &format!("Esperado `)` após argumentos de `{project}.{member}`"),
+        )?;
+        let whole = start.join(close.span);
+        if arguments.len() != function.parameters.len() {
+            return self.fail(
+                "ferro.stdlib-call-arity",
+                format!(
+                    "`{project}.{member}` espera {} argumento(s), recebeu {}",
+                    function.parameters.len(),
+                    arguments.len()
+                ),
+                whole,
+            );
+        }
+        for (index, (argument, expected)) in
+            arguments.iter().zip(function.parameters.iter()).enumerate()
+        {
+            if argument.ty != *expected {
+                return self.fail(
+                    "ferro.stdlib-call-type-mismatch",
+                    format!(
+                        "O argumento {} de `{project}.{member}` deve ter tipo `{}`, recebeu `{}`",
+                        index + 1,
+                        type_label(*expected),
+                        type_label(argument.ty)
+                    ),
+                    syntax_span(argument.span),
+                );
+            }
+        }
+        Ok(hir::Expr {
+            kind: hir::ExprKind::LibraryCall {
+                project: project.to_owned(),
+                name: member,
+                arguments,
+            },
+            ty: function.return_type.unwrap_or(hir::Type::Unit),
+            span: to_hir_span(whole),
+        })
+    }
+
     pub(super) fn expression(&mut self, min_precedence: u8) -> Result<hir::Expr, Vec<Diagnostic>> {
         self.expression_with_expected(min_precedence, None)
     }
@@ -234,6 +325,12 @@ impl Parser {
                     && self.lookup(&name).is_none()
                 {
                     return self.stdlib_member_or_call(&name, span);
+                }
+                if matches!(self.current().kind, Kind::Dot)
+                    && self.lookup(&name).is_none()
+                    && let Some(namespace) = self.project_namespace(&name).cloned()
+                {
+                    return self.project_member_or_call(&name, &namespace, span);
                 }
                 if matches!(self.current().kind, Kind::ColonColon) {
                     self.advance();
@@ -617,7 +714,7 @@ impl Parser {
                 return Ok(hir::Expr {
                     kind: hir::ExprKind::Integer(i32::MIN),
                     ty: hir::Type::Integer,
-                    span: hir::Span::new(span.start, end),
+                    span: hir::Span::in_source(span.source, span.start, end),
                 });
             }
             Kind::Minus | Kind::Plus | Kind::Bang | Kind::Tilde => {
@@ -650,7 +747,7 @@ impl Parser {
                         operand: Box::new(operand),
                     },
                     ty,
-                    span: hir::Span::new(span.start, end),
+                    span: hir::Span::in_source(span.source, span.start, end),
                 });
             }
             Kind::LParen => {
@@ -720,14 +817,17 @@ impl Parser {
                 if !content.is_empty() {
                     let start = (content_start + cursor + 1) as u32;
                     let end = (content_start + close) as u32;
-                    let span = Span::new(start, end);
-                    let (tokens, lex_errors) = lex(content);
+                    let span = Span::in_source(token_span.source, start, end);
+                    let (tokens, lex_errors) = lex_in(content, token_span.source);
                     if lex_errors.is_empty() {
                         let shifted: Vec<_> = tokens
                             .into_iter()
                             .map(|mut token| {
-                                token.span =
-                                    Span::new(token.span.start + start, token.span.end + start);
+                                token.span = Span::in_source(
+                                    token_span.source,
+                                    token.span.start + start,
+                                    token.span.end + start,
+                                );
                                 token
                             })
                             .collect();
@@ -765,11 +865,12 @@ impl Parser {
                                 literal_start,
                                 cursor,
                                 content_start,
+                                token_span.source,
                             );
                             literal_start = None;
                             parts.push(hir::StringPart::Expression(
                                 expr,
-                                Span::new(start - 1, end + 1),
+                                Span::in_source(token_span.source, start - 1, end + 1),
                             ));
                             cursor = close + 1;
                             continue;
@@ -787,6 +888,7 @@ impl Parser {
             literal_start,
             cursor,
             content_start,
+            token_span.source,
         );
         Ok(parts)
     }
@@ -1027,13 +1129,21 @@ impl Parser {
         }
         let close = self.expect(Kind::RBracket, "Esperado `]` após elementos do vetor")?;
         let element_type = elements[0].ty;
-        if element_type.is_vector() || element_type == hir::Type::Unit {
+        let Some(ty) = hir::Type::vector_of(element_type) else {
+            let message = if element_type.is_vector() || element_type == hir::Type::Unit {
+                "Vetores aninhados e valores sem retorno não podem ser elementos".to_owned()
+            } else {
+                format!(
+                    "Valores do tipo `{}` não podem ser elementos de um vetor",
+                    type_label(element_type)
+                )
+            };
             return self.fail(
                 "ferro.vector-element-type",
-                "Vetores aninhados e valores sem retorno não podem ser elementos",
+                message,
                 syntax_span(elements[0].span),
             );
-        }
+        };
         if let Some(incompatible) = elements.iter().find(|element| element.ty != element_type) {
             return self.fail(
                 "ferro.vector-element-type",
@@ -1041,7 +1151,6 @@ impl Parser {
                 syntax_span(incompatible.span),
             );
         }
-        let ty = hir::Type::vector_of(element_type).expect("element type is scalar");
         Ok(hir::Expr {
             kind: hir::ExprKind::VectorLiteral(elements),
             ty,
@@ -1060,6 +1169,7 @@ fn flush_string_literal(
     start: Option<usize>,
     end: usize,
     content_start: usize,
+    source: SourceId,
 ) {
     if literal.is_empty() {
         return;
@@ -1067,7 +1177,11 @@ fn flush_string_literal(
     let start = start.expect("texto literal possui início");
     parts.push(hir::StringPart::Literal(
         std::mem::take(literal),
-        Span::new((content_start + start) as u32, (content_start + end) as u32),
+        Span::in_source(
+            source,
+            (content_start + start) as u32,
+            (content_start + end) as u32,
+        ),
     ));
 }
 

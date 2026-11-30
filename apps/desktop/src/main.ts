@@ -1355,16 +1355,16 @@ mountSystemFilesShell({
   setStatus,
 });
 
-// Correções rápidas (Ctrl+.): a permissão que falta vai para o .ferproj do projeto da tela.
+// Correções rápidas (Ctrl+.): a permissão que falta vai para o .projeto do projeto da tela.
 setQuickFixHandler(async (fix) => {
   const tab = activeTab();
   if (!tab?.workspaceId || !tab.workspacePath) return;
   const design = fileKind(tab.workspacePath) === "design" ? tab.workspacePath : screenDesignFor(screenFiles, tab);
   if (!design) return;
   const manifestTab = tabCollection.tabs().find((other) =>
-    other.workspaceId === tab.workspaceId && other.workspacePath?.toLowerCase().endsWith(".ferproj"));
+    other.workspaceId === tab.workspaceId && other.workspacePath?.toLowerCase().endsWith(".projeto"));
   if (manifestTab && isDirty(manifestTab)) {
-    setStatus("Salve o .ferproj antes de acrescentar a permissão.", "error");
+    setStatus("Salve o .projeto antes de acrescentar a permissão.", "error");
     return;
   }
   try {

@@ -3,22 +3,40 @@
 //! Spans usam offsets UTF-8 em bytes e intervalos semiabertos `[start, end)`.
 
 pub mod diagnostic;
+pub mod link;
 
 pub use diagnostic::{Diagnostic, Severity};
+pub use link::link;
+
+/// Identifica o arquivo de origem de um `Span`. `DEFAULT` representa a fonte
+/// única dos fluxos `.fer` tradicionais, que não informam um arquivo à parte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+pub struct SourceId(pub u32);
+
+impl SourceId {
+    pub const DEFAULT: SourceId = SourceId(0);
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Span {
+    pub source: SourceId,
     pub start: u32,
     pub end: u32,
 }
 
 impl Span {
+    /// Span da fonte padrão; preserva todos os chamadores de uma única fonte.
     pub const fn new(start: u32, end: u32) -> Self {
-        Self { start, end }
+        Self::in_source(SourceId::DEFAULT, start, end)
+    }
+
+    pub const fn in_source(source: SourceId, start: u32, end: u32) -> Self {
+        Self { source, start, end }
     }
 
     pub fn join(self, other: Span) -> Span {
         Span {
+            source: self.source,
             start: self.start.min(other.start),
             end: self.end.max(other.end),
         }
@@ -30,6 +48,19 @@ impl Span {
 
     pub fn is_empty(self) -> bool {
         self.start >= self.end
+    }
+}
+
+#[cfg(test)]
+mod span_tests {
+    use super::{SourceId, Span};
+
+    #[test]
+    fn new_uses_the_default_source_and_join_keeps_the_original() {
+        assert_eq!(Span::new(2, 4).source, SourceId::DEFAULT);
+        let joined = Span::in_source(SourceId(3), 2, 4).join(Span::new(1, 9));
+        assert_eq!(joined.source, SourceId(3));
+        assert_eq!((joined.start, joined.end), (1, 9));
     }
 }
 
@@ -61,6 +92,7 @@ pub enum Type {
     Real,
     Boolean,
     String,
+    Resource(ResourceKind),
     Character,
     VectorInteger,
     VectorReal,
@@ -71,6 +103,27 @@ pub enum Type {
     VectorRecord(TypeId),
     Enum(TypeId),
     VectorEnum(TypeId),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ResourceKind {
+    Image,
+    Sound,
+}
+
+impl ResourceKind {
+    pub const fn type_label(self) -> &'static str {
+        match self {
+            Self::Image => "recurso<imagem>",
+            Self::Sound => "recurso<som>",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResourceRef {
+    pub path: String,
+    pub kind: ResourceKind,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -290,6 +343,12 @@ pub enum StmtKind {
         name: String,
         arguments: Vec<Expr>,
     },
+    /// Chamada qualificada a uma biblioteca do programa; resolvida no link.
+    LibraryCall {
+        project: String,
+        name: String,
+        arguments: Vec<Expr>,
+    },
     Write(Vec<Expr>),
     If {
         condition: Expr,
@@ -346,6 +405,29 @@ pub struct Expr {
     pub span: Span,
 }
 
+/// Assinatura de uma função oferecida por um namespace de projeto.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamespaceFunction {
+    pub name: String,
+    pub parameters: Vec<Type>,
+    pub return_type: Option<Type>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamespaceConstant {
+    pub name: String,
+    pub ty: Type,
+    pub resource: Option<ResourceRef>,
+}
+
+/// Namespace de projeto com funções ligadas pelo linker e constantes de recurso.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Namespace {
+    pub name: String,
+    pub functions: Vec<NamespaceFunction>,
+    pub constants: Vec<NamespaceConstant>,
+}
+
 /// Uma parte literal ou expressiva de uma cadeia interpolada. O `Span` da
 /// parte cobre o texto literal decodificado ou `{...}`, incluindo as chaves.
 #[derive(Debug, Clone, PartialEq)]
@@ -356,6 +438,7 @@ pub enum StringPart {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum ExprKind {
+    Resource(ResourceRef),
     Binding(BindingId),
     Call {
         function: FunctionId,
@@ -363,6 +446,12 @@ pub enum ExprKind {
     },
     HostCall {
         module: String,
+        name: String,
+        arguments: Vec<Expr>,
+    },
+    /// Chamada qualificada a uma biblioteca do programa; resolvida no link.
+    LibraryCall {
+        project: String,
         name: String,
         arguments: Vec<Expr>,
     },
@@ -437,6 +526,7 @@ pub fn type_shape(ty: Type, records: &[RecordDef], enums: &[EnumDef]) -> String 
             Type::Real => out.push_str("real"),
             Type::Boolean => out.push_str("logico"),
             Type::String => out.push_str("cadeia"),
+            Type::Resource(kind) => out.push_str(kind.type_label()),
             Type::Character => out.push_str("caracter"),
             Type::VectorInteger => out.push_str("vetor<inteiro>"),
             Type::VectorReal => out.push_str("vetor<real>"),

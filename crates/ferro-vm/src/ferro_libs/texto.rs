@@ -18,8 +18,8 @@ pub(super) fn call(
             arity(args, 1, "Texto.numero_caracteres")?;
             Ok(Value::Int(expect_str(&args[0])?.chars().count() as i32))
         }
-        "caixa_alta" => {
-            arity(args, 1, "Texto.caixa_alta")?;
+        "caixa_alta" | "maiusculas" => {
+            arity(args, 1, &format!("Texto.{name}"))?;
             let out = expect_str(&args[0])?.to_uppercase();
             check_and_charge(out.len(), charge_string)?;
             Ok(Value::str(out))

@@ -33,8 +33,7 @@ pub fn main(args: &[String]) -> ExitCode {
 
     let path = Path::new(file);
     if !is_ferro_file(path) {
-        report_unsupported_extension(path);
-        return ExitCode::FAILURE;
+        return report_unsupported_extension(path);
     }
     if !program_args.is_empty() {
         eprintln!(

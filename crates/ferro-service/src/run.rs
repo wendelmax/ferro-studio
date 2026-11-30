@@ -6,6 +6,7 @@
 //! entrega ao observador acontece com o buffer travado, o que mantém a ordem
 //! entre saída, `limpa` e pedidos de `leia`.
 
+use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
@@ -15,12 +16,46 @@ use std::time::Duration;
 use serde::Serialize;
 
 use ferro_bytecode::ValueType;
-use ferro_hir::{Diagnostic, Span};
+use ferro_hir::{Diagnostic, SourceId, Span};
 use ferro_vm::debug::{DebugCommand, DebugControl, PausedInfo};
 use ferro_vm::{FileFilter, Host, Io, Vm};
 
 use crate::position::{LineIndex, Position};
-use crate::{DiagnosticInfo, describe};
+use crate::{DiagnosticInfo, describe, describe_with};
+
+/// `(arquivo, texto)` de cada fonte. Um arquivo vazio significa "fonte única
+/// sem nome", o caso dos fluxos `.fer` que não passam por um `.programa`.
+pub type Sources = BTreeMap<SourceId, (String, String)>;
+
+fn line_span(source: SourceId, index: &LineIndex<'_>, line: u32) -> Span {
+    let span = index.line_span(line);
+    Span::in_source(source, span.start, span.end)
+}
+
+fn source_text(sources: &Sources, source: SourceId) -> &str {
+    sources
+        .get(&source)
+        .map(|(_, text)| text.as_str())
+        .unwrap_or("")
+}
+
+fn source_file(sources: &Sources, source: SourceId) -> Option<String> {
+    sources
+        .get(&source)
+        .map(|(file, _)| file.clone())
+        .filter(|file| !file.is_empty())
+}
+
+/// Diagnóstico de uma fonte específica: o índice de linhas e o nome do arquivo
+/// vêm do `SourceId` presente no span.
+fn describe_in_sources(sources: &Sources, diagnostic: &Diagnostic) -> DiagnosticInfo {
+    let source = diagnostic.span.source;
+    describe_with(
+        &LineIndex::new(source_text(sources, source)),
+        diagnostic,
+        source_file(sources, source).as_deref(),
+    )
+}
 
 const FLUSH_INTERVAL: Duration = Duration::from_millis(30);
 /// Acima disso o lote é entregue na hora, sem esperar o intervalo.
@@ -43,6 +78,9 @@ pub struct DebugVarInfo {
 pub struct DebugFrameInfo {
     pub function: String,
     pub position: Position,
+    /// Arquivo da fonte que originou o quadro, quando conhecido.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
 }
 
 /// Nó HIR e instrução bytecode que originaram a pausa.
@@ -59,6 +97,9 @@ pub struct DebugMappingInfo {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DebugInfo {
     pub position: Position,
+    /// Arquivo da fonte onde a VM parou, quando conhecido.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
     /// Da função atual para a de entrada.
     pub stack: Vec<DebugFrameInfo>,
     pub variables: Vec<DebugVarInfo>,
@@ -157,6 +198,7 @@ pub struct RunHandle {
     interrupt: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
     debug: DebugControl,
+    sources: Arc<Sources>,
 }
 
 impl RunHandle {
@@ -173,11 +215,27 @@ impl RunHandle {
         let _ = self.input.send(None);
     }
 
-    /// Atualiza as linhas com ponto de parada durante a execução.
+    /// Atualiza as linhas com ponto de parada durante a execução (fonte única).
     pub fn set_breakpoints(&self, lines: &[u32], source: &str) {
         let index = LineIndex::new(source);
-        self.debug
-            .set_breakpoints(lines.iter().map(|&line| index.line_span(line)).collect());
+        self.debug.set_breakpoints(
+            lines
+                .iter()
+                .map(|&line| line_span(SourceId::DEFAULT, &index, line))
+                .collect(),
+        );
+    }
+
+    /// Atualiza pontos de parada em vários arquivos usando o índice de cada fonte.
+    pub fn set_breakpoints_in_sources(&self, breakpoints: &[(SourceId, u32)]) {
+        let spans = breakpoints
+            .iter()
+            .filter_map(|&(source, line)| {
+                let (_, text) = self.sources.get(&source)?;
+                Some(line_span(source, &LineIndex::new(text), line))
+            })
+            .collect();
+        self.debug.set_breakpoints(spans);
     }
 
     /// Pede uma pausa na próxima instrução.
@@ -235,6 +293,7 @@ pub fn start_ferro_rs_with_host(
     observer: Arc<dyn RunObserver>,
     make_host: impl FnOnce(Arc<AtomicBool>) -> Box<dyn Host> + Send + 'static,
 ) -> Result<RunHandle, Vec<DiagnosticInfo>> {
+    let sources = BTreeMap::from([(SourceId::DEFAULT, (String::new(), source.to_owned()))]);
     let index = LineIndex::new(source);
     let program = ferro_frontend::lower(source).map_err(|diagnostics| {
         diagnostics
@@ -242,13 +301,23 @@ pub fn start_ferro_rs_with_host(
             .map(|diagnostic| describe(&index, diagnostic))
             .collect::<Vec<_>>()
     })?;
-    let module = ferro_bytecode::compile_ferro(&program).map_err(|error| {
-        let span = Span {
-            start: error.span.start,
-            end: error.span.end,
-        };
-        let diagnostic = Diagnostic::error("ferro.debug-compile", error.message, span);
-        vec![describe(&index, &diagnostic)]
+    start_programa_with_host(&sources, &program, &[], options, observer, make_host)
+}
+
+/// Compila e executa um `Program` já montado a partir de várias fontes.
+/// Os pontos de parada usam o `SourceId` de cada arquivo; `options.breakpoints`
+/// continua valendo como atalho para a fonte padrão.
+pub fn start_programa_with_host(
+    sources: &Sources,
+    program: &ferro_hir::Program,
+    breakpoints: &[(SourceId, u32)],
+    options: RunOptions,
+    observer: Arc<dyn RunObserver>,
+    make_host: impl FnOnce(Arc<AtomicBool>) -> Box<dyn Host> + Send + 'static,
+) -> Result<RunHandle, Vec<DiagnosticInfo>> {
+    let module = ferro_bytecode::compile_ferro(program).map_err(|error| {
+        let diagnostic = Diagnostic::error("ferro.debug-compile", error.message, error.span);
+        vec![describe_in_sources(sources, &diagnostic)]
     })?;
     let uses_multimedia = module.natives.iter().any(|native| {
         matches!(
@@ -256,8 +325,16 @@ pub fn start_ferro_rs_with_host(
             "FerroGraficos" | "FerroTeclado" | "FerroMouse" | "FerroSons"
         )
     });
+    let mut all_breakpoints = breakpoints.to_vec();
+    all_breakpoints.extend(
+        options
+            .breakpoints
+            .iter()
+            .map(|&line| (SourceId::DEFAULT, line)),
+    );
     start_module(
-        source,
+        sources,
+        &all_breakpoints,
         options,
         observer,
         make_host,
@@ -271,39 +348,56 @@ pub fn start_ferro_rs_with_host(
 }
 
 fn start_module(
-    source: &str,
+    sources: &Sources,
+    breakpoints: &[(SourceId, u32)],
     options: RunOptions,
     observer: Arc<dyn RunObserver>,
     make_host: impl FnOnce(Arc<AtomicBool>) -> Box<dyn Host> + Send + 'static,
     module: ferro_bytecode::Module,
     limits: Option<VmLimits>,
 ) -> Result<RunHandle, Vec<DiagnosticInfo>> {
-    let index = LineIndex::new(source);
-
     let (input_tx, input_rx) = mpsc::channel();
     let interrupt = Arc::new(AtomicBool::new(false));
     let output_limited = Arc::new(AtomicBool::new(false));
-    let source = Arc::new(source.to_string());
+    let sources = Arc::new(sources.clone());
     let flag = Arc::clone(&interrupt);
-
-    let breakpoints: Vec<Span> = options
-        .breakpoints
+    let function_sources: HashMap<String, SourceId> = module
+        .functions
         .iter()
-        .map(|&line| index.line_span(line))
+        .map(|function| (function.name.clone(), function.span.source))
+        .collect();
+
+    let breakpoints: Vec<Span> = breakpoints
+        .iter()
+        .filter_map(|&(source, line)| {
+            let (_, text) = sources.get(&source)?;
+            Some(line_span(source, &LineIndex::new(text), line))
+        })
         .collect();
     let debug = {
-        let source = Arc::clone(&source);
+        let sources = Arc::clone(&sources);
+        let function_sources = function_sources.clone();
         let observer = Arc::clone(&observer);
         DebugControl::new(move |info: &PausedInfo| {
-            let index = LineIndex::new(&source);
+            let source = info.span.source;
+            let index = LineIndex::new(source_text(&sources, source));
             observer.paused(DebugInfo {
                 position: index.position(info.span.start),
+                file: source_file(&sources, source),
                 stack: info
                     .stack
                     .iter()
-                    .map(|frame| DebugFrameInfo {
-                        function: frame.function.clone(),
-                        position: index.position(frame.offset),
+                    .map(|frame| {
+                        let frame_source = function_sources
+                            .get(&frame.function)
+                            .copied()
+                            .unwrap_or(source);
+                        let frame_index = LineIndex::new(source_text(&sources, frame_source));
+                        DebugFrameInfo {
+                            function: frame.function.clone(),
+                            position: frame_index.position(frame.offset),
+                            file: source_file(&sources, frame_source),
+                        }
                     })
                     .collect(),
                 variables: info
@@ -330,6 +424,7 @@ fn start_module(
         debug.request_pause();
     }
     let handle_debug = debug.clone();
+    let sources_for_thread = Arc::clone(&sources);
 
     let thread = thread::Builder::new()
         .name("ferro-vm".to_string())
@@ -388,7 +483,7 @@ fn start_module(
                 },
                 Err(_) if flag.load(Ordering::Relaxed) => RunOutcome::Stopped,
                 Err(error) => {
-                    let index = LineIndex::new(&source);
+                    let index = LineIndex::new(source_text(&sources_for_thread, error.span.source));
                     RunOutcome::Error {
                         message: error.message,
                         start: index.position(error.span.start),
@@ -397,7 +492,9 @@ fn start_module(
                             .trace
                             .iter()
                             .map(|(function, span)| {
-                                let position = index.position(span.start);
+                                let frame_index =
+                                    LineIndex::new(source_text(&sources_for_thread, span.source));
+                                let position = frame_index.position(span.start);
                                 TraceFrame {
                                     function: function.clone(),
                                     line: position.line,
@@ -417,6 +514,7 @@ fn start_module(
         interrupt,
         thread: Some(thread),
         debug: handle_debug,
+        sources,
     })
 }
 

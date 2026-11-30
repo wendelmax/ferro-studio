@@ -19,7 +19,7 @@ export interface EditorSetupDependencies {
   activeTab: () => Tab | undefined;
   /** Inspeção de código-fonte; a aba diz se é o code-behind de uma tela. */
   inspectFerroRust: (source: string, tab: Tab | undefined) => Promise<Inspection>;
-  /** Inspeção de .design e .ferproj; o tipo vem da extensão do caminho. */
+  /** Inspeção de .design e .projeto; o tipo vem da extensão do caminho. */
   inspectMarkup: (source: string, path: string, tab: Tab | undefined) => Promise<Inspection>;
   renderMessages: () => void;
   showOutline: (symbols: SymbolInfo[]) => void;

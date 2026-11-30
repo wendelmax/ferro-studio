@@ -718,8 +718,7 @@ fn current_pixels(ctx: &mut NativeContext, address: i32) -> Result<Arc<RgbaImage
 
 fn carregar_imagem(ctx: &mut NativeContext, args: &[Value]) -> Result<Value, String> {
     arity(args, 1, "carregar_imagem")?;
-    let raw = text(&args[0])?;
-    let path = super::resolve_path(ctx, raw);
+    let (raw, path) = super::media_path(ctx, &args[0], ferro_hir::ResourceKind::Image)?;
     if !path.exists() {
         return Err(format!("A imagem '{raw}' não foi encontrada"));
     }

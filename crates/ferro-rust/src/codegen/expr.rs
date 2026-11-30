@@ -330,13 +330,16 @@ pub(super) fn render_expr(expr: &Expr, program: &Program, ferro: bool) -> Mapped
                 (other, _) => vec![ExpressionPart::Text(format!("__ferro_telas::{other}()"))],
             }
         }
-        ExprKind::HostCall { .. } => vec![ExpressionPart::Text("0_i32".to_owned())],
+        ExprKind::HostCall { .. } | ExprKind::LibraryCall { .. } => {
+            vec![ExpressionPart::Text("0_i32".to_owned())]
+        }
         ExprKind::Integer(value) if *value == i32::MIN => {
             vec![ExpressionPart::Text("i32::MIN".to_owned())]
         }
         ExprKind::Integer(value) => vec![ExpressionPart::Text(format!("{value}_i32"))],
         ExprKind::Real(value) => vec![ExpressionPart::Text(format_real(*value))],
         ExprKind::Boolean(value) => vec![ExpressionPart::Text(value.to_string())],
+        ExprKind::Resource(resource) => vec![ExpressionPart::Text(format!("{:?}", resource.path))],
         ExprKind::String(value) => vec![ExpressionPart::Text(if ferro {
             format!("__ferro_string({value:?})")
         } else {

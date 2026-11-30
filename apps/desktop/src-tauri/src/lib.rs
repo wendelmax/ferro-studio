@@ -210,7 +210,7 @@ fn inspect_ferro_rs(source: String) -> ferro_service::Inspection {
     ferro_service::inspect_ferro_rs(&source)
 }
 
-/// Diagnósticos e estrutura de um `.design` ou `.ferproj`; o tipo vem da
+/// Diagnósticos e estrutura de um `.design` ou `.projeto`; o tipo vem da
 /// extensão de `path`.
 /// Com `check_code`, um `.design` também tem as ligações de eventos
 /// conferidas com o code-behind (`code_source`; `None` quando a tela ainda
@@ -223,7 +223,7 @@ fn inspect_markup(
     code_source: Option<String>,
 ) -> Result<ferro_service::Inspection, String> {
     let kind = ferro_service::MarkupKind::from_path(&path)
-        .ok_or_else(|| "O arquivo não é um .design nem um .ferproj.".to_string())?;
+        .ok_or_else(|| "O arquivo não é um .design nem um .projeto.".to_string())?;
     let code = match (check_code.unwrap_or(false), code_source.as_deref()) {
         (false, _) => ferro_service::CodeBehind::Unknown,
         (true, None) => ferro_service::CodeBehind::Missing,
@@ -291,6 +291,7 @@ fn desktop_example_projects() -> Vec<DesktopExample> {
             kind: match example.kind {
                 ferro_tela::project::ProjectKind::Desktop => "janelas",
                 ferro_tela::project::ProjectKind::Game => "jogo",
+                ferro_tela::project::ProjectKind::Library => "biblioteca",
             },
         })
         .collect()
@@ -721,7 +722,7 @@ async fn open_project_page(page: ProjectPage) -> Result<(), String> {
 }
 
 /// O projeto de jogo que contém a pasta `folder`: sobe até 6 pastas procurando
-/// um `.ferproj`; o primeiro encontrado decide. Devolve a pasta do projeto e a
+/// um `.projeto`; o primeiro encontrado decide. Devolve a pasta do projeto e a
 /// janela do manifesto, ou `None` se não for um jogo.
 fn game_project_of(
     folder: &std::path::Path,

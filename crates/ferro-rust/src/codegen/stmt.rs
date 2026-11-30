@@ -246,6 +246,7 @@ pub(super) fn render_statements(
                     Type::Unit => unreachable!("variável não pode ter tipo unit"),
                     Type::Record(_) => unreachable!("leitura de registro ainda não suportada"),
                     Type::Enum(_) => unreachable!("leitura de enum ainda não suportada"),
+                    Type::Resource(_) => unreachable!("leitura de recurso não é suportada"),
                 };
                 output.push_str(&format!(
                     "{indent}let {input} = __ferro_read_line(\"{label}\");\n"
@@ -290,6 +291,32 @@ pub(super) fn render_statements(
                     &Expr {
                         kind: ExprKind::HostCall {
                             module: module.clone(),
+                            name: name.clone(),
+                            arguments: arguments.clone(),
+                        },
+                        ty: Type::Unit,
+                        span: statement.span,
+                    },
+                    program,
+                    false,
+                    ferro,
+                );
+                output.push_str(";\n");
+            }
+            StmtKind::LibraryCall {
+                project,
+                name,
+                arguments,
+            } => {
+                // Após o link não sobra `LibraryCall`; este ramo mantém o
+                // backend exaustivo para programas ainda não ligados.
+                output.push_str(&indent);
+                push_expr(
+                    output,
+                    mappings,
+                    &Expr {
+                        kind: ExprKind::LibraryCall {
+                            project: project.clone(),
                             name: name.clone(),
                             arguments: arguments.clone(),
                         },

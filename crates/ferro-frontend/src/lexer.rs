@@ -1,4 +1,4 @@
-use ferro_hir::{Diagnostic, Span};
+use ferro_hir::{Diagnostic, SourceId, Span};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum Kind {
@@ -60,8 +60,13 @@ pub(super) struct Token {
 }
 
 pub(super) fn lex(source: &str) -> (Vec<Token>, Vec<Diagnostic>) {
+    lex_in(source, SourceId::DEFAULT)
+}
+
+pub(super) fn lex_in(source: &str, source_id: SourceId) -> (Vec<Token>, Vec<Diagnostic>) {
     let mut lexer = Lexer {
         source,
+        source_id,
         offset: 0,
         tokens: vec![],
         diagnostics: vec![],
@@ -72,6 +77,7 @@ pub(super) fn lex(source: &str) -> (Vec<Token>, Vec<Diagnostic>) {
 
 struct Lexer<'a> {
     source: &'a str,
+    source_id: SourceId,
     offset: usize,
     tokens: Vec<Token>,
     diagnostics: Vec<Diagnostic>,
@@ -337,14 +343,14 @@ impl Lexer<'_> {
     fn push(&mut self, start: usize, kind: Kind) {
         self.tokens.push(Token {
             kind,
-            span: Span::new(start as u32, self.offset as u32),
+            span: Span::in_source(self.source_id, start as u32, self.offset as u32),
         });
     }
     fn error(&mut self, code: &'static str, message: String, start: usize, end: usize) {
         self.diagnostics.push(Diagnostic::error(
             code,
             message,
-            Span::new(start as u32, end as u32),
+            Span::in_source(self.source_id, start as u32, end as u32),
         ));
     }
     fn starts_with(&self, text: &str) -> bool {

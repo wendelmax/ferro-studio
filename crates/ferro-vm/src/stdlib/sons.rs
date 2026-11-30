@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use super::{NativeContext, NativeFn, arity, boolean, int, text};
+use super::{NativeContext, NativeFn, arity, boolean, int};
 use crate::{Sound, Value};
 
 struct Entry {
@@ -61,8 +61,11 @@ fn milliseconds(duration: Duration) -> i32 {
 
 fn load(ctx: &mut NativeContext, args: &[Value]) -> Result<Value, String> {
     arity(args, 1, "carregar_som")?;
-    let path = super::resolve_path(ctx, text(&args[0])?);
-    let path = path.canonicalize().unwrap_or(path);
+    let (_, path) = super::media_path(ctx, &args[0], ferro_hir::ResourceKind::Sound)?;
+    let path = match &args[0] {
+        Value::Resource(_) => path,
+        _ => path.canonicalize().unwrap_or(path),
+    };
     if let Some((&id, _)) = ctx
         .sounds
         .entries

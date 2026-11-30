@@ -33,7 +33,7 @@ pub async fn screen_run_start(
 /// Exportar uma tela (ADR 0018, seção 6): pede a pasta e grava o projeto
 /// Cargo com a interface em Slint; as imagens da tela vão para `ui/`. Numa
 /// pasta com várias telas, todas entram no projeto (Emenda 5), com a
-/// `JanelaInicial` do `.ferproj`; a tela aberta no editor usa o texto dele.
+/// `JanelaInicial` do `.projeto`; a tela aberta no editor usa o texto dele.
 #[tauri::command]
 pub async fn screen_export_cargo(
     app: AppHandle,

@@ -75,7 +75,7 @@ fn erros_do_manifesto() {
         ),
         (
             "<Projeto Nome=\"A\" JanelaInicial=\"J\"><Tela /></Projeto>",
-            "projeto.children-not-allowed",
+            "projeto.unknown-child",
         ),
         (
             "<Projeto Nome=\"A\" JanelaInicial=\"J\">texto</Projeto>",
@@ -482,6 +482,56 @@ fn erros_de_projeto_de_jogo() {
         )
         .contains(&"projeto.duplicate-window")
     );
+}
+
+#[test]
+fn accepts_new_children_and_keeps_the_game_window() {
+    let ok = analyze_manifest(
+        "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\">\
+         <Referencia Projeto=\"Regras\" />\
+         <Recurso Nome=\"jogador\" Arquivo=\"recursos/jogador.png\" Tipo=\"Imagem\" />\
+         </Projeto>",
+    );
+    assert!(ok.diagnostics.is_empty(), "{:?}", ok.diagnostics);
+    let m = ok.manifest.unwrap();
+    assert_eq!(m.references, ["Regras"]);
+    assert_eq!(m.resources[0].path, "recursos/jogador.png");
+
+    let bad = analyze_manifest(
+        "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\"><Outro /></Projeto>",
+    );
+    assert!(
+        bad.diagnostics
+            .iter()
+            .any(|d| d.code == "projeto.unknown-child")
+    );
+
+    let no_purpose = analyze_manifest("<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" />");
+    assert!(
+        no_purpose
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "projeto.missing-purpose")
+    );
+
+    let duplicate = analyze_manifest(
+        "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\">\
+         <Referencia Projeto=\"Regras\" /><Referencia Projeto=\"Regras\" /></Projeto>",
+    );
+    assert!(
+        duplicate
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "projeto.duplicate-reference")
+    );
+
+    let game = analyze_manifest(
+        "<Projeto Tipo=\"Jogo\" Nome=\"Meu Jogo\" Entrada=\"principal.fer\">\
+         <Janela Titulo=\"Jogo\" Largura=\"800\" Altura=\"600\" Fps=\"60\" /></Projeto>",
+    );
+    assert!(game.diagnostics.is_empty(), "{:?}", game.diagnostics);
+    let game = game.manifest.unwrap();
+    assert_eq!(game.game.unwrap().window.title, "Jogo");
 }
 
 #[test]

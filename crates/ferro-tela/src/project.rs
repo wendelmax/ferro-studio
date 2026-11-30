@@ -1,4 +1,4 @@
-//! Projetos Ferro: o manifesto `.ferproj` e os modelos *Aplicativo Desktop
+//! Projetos Ferro: o manifesto `.projeto` e os modelos *Aplicativo Desktop
 //! FERRO* (ADR 0018, seção 1) e *Jogo 2D FERRO* (ADR 0022, seção 1).
 //!
 //! O manifesto usa a mesma marcação do `.design`, como o `.csproj` do Visual
@@ -45,6 +45,7 @@ const ATTRIBUTES: &[&str] = &[
     "Icone",
     "Permissoes",
     "Formato",
+    "Finalidade",
 ];
 
 const WINDOW_ATTRIBUTES: &[&str] = &["Titulo", "Largura", "Altura", "Fps"];
@@ -61,6 +62,30 @@ pub enum ProjectKind {
     Desktop,
     /// Jogo 2D: roda o `.fer` de `Entrada` com a janela de `<Janela>`.
     Game,
+    /// Biblioteca (sem janela inicial, sem jogo).
+    Library,
+}
+
+/// A finalidade de um projeto biblioteca.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Purpose {
+    Logic,
+    Resources,
+}
+
+/// Tipo de recurso declarado em `<Recurso>`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResourceKind {
+    Image,
+    Sound,
+}
+
+/// Um recurso declarado no manifesto.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResourceDecl {
+    pub name: String,
+    pub path: String,
+    pub kind: ResourceKind,
 }
 
 /// A janela de um jogo, do elemento `<Janela>` (com os valores padrão para o
@@ -86,10 +111,11 @@ pub struct GameProject {
 /// (ADR 0018, Fase 5). Uma tela só usa os serviços que o projeto declara.
 pub const PERMISSIONS: &[&str] = &["Arquivos", "Dialogo", "AreaTransferencia", "Notificacao"];
 
-/// Conteúdo de um `.ferproj` válido.
+/// Conteúdo de um `.projeto` válido.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Manifest {
     pub kind: ProjectKind,
+    pub purpose: Option<Purpose>,
     pub name: String,
     pub version: String,
     /// Num aplicativo desktop, a janela aberta ao executar: o arquivo
@@ -101,6 +127,8 @@ pub struct Manifest {
     pub permissions: Vec<String>,
     /// Entrada e janela, num jogo.
     pub game: Option<GameProject>,
+    pub references: Vec<String>,
+    pub resources: Vec<ResourceDecl>,
 }
 
 #[derive(Debug, Clone)]
@@ -109,7 +137,7 @@ pub struct ManifestAnalysis {
     pub diagnostics: Vec<Diagnostic>,
 }
 
-/// Lê e valida um `.ferproj`. Erros de sintaxe e de estrutura impedem o
+/// Lê e valida um `.projeto`. Erros de sintaxe e de estrutura impedem o
 /// manifesto; avisos não.
 pub fn analyze_manifest(source: &str) -> ManifestAnalysis {
     let document = match crate::parse(source) {
@@ -138,7 +166,7 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
         diagnostics.push(Diagnostic::error(
             "projeto.expected-project",
             format!(
-                "O elemento raiz de um .ferproj é `<Projeto>`, mas encontrei `<{}>`",
+                "O elemento raiz de um .projeto é `<Projeto>`, mas encontrei `<{}>`",
                 root.name.text
             ),
             root.name.span,
@@ -150,6 +178,7 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
         Some(attribute) => match attribute.value.trim() {
             "Desktop" => ProjectKind::Desktop,
             "Jogo" => ProjectKind::Game,
+            "Biblioteca" => ProjectKind::Library,
             other => {
                 diagnostics.push(
                     Diagnostic::error(
@@ -157,13 +186,18 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
                         format!("Tipo de projeto desconhecido: \"{other}\""),
                         attribute.value_span,
                     )
-                    .with_help("Use `Tipo=\"Desktop\"` (o padrão) ou `Tipo=\"Jogo\"`."),
+                    .with_help("Use `Tipo=\"Desktop\"`, `Tipo=\"Jogo\"` ou `Tipo=\"Biblioteca\"."),
                 );
                 ProjectKind::Desktop
             }
         },
     };
     let mut window_element = None;
+    let mut references: Vec<String> = Vec::new();
+    let mut resources: Vec<ResourceDecl> = Vec::new();
+    let mut seen_references: HashSet<String> = HashSet::new();
+    let mut seen_resources: HashSet<String> = HashSet::new();
+
     for child in root.elements() {
         if child.name.text == "Janela" && kind == ProjectKind::Game && window_element.is_none() {
             window_element = Some(child);
@@ -182,13 +216,115 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
                 )
                 .with_help("Num aplicativo desktop, cada janela é uma tela (`.design`)."),
             );
+        } else if child.name.text == "Referencia" {
+            if let Some(attr) = child.attribute("Projeto") {
+                let key = attr.value.trim().to_owned();
+                if key.is_empty() || !value::is_identifier(&key) {
+                    diagnostics.push(Diagnostic::error(
+                        "projeto.invalid-reference",
+                        format!("Referência de projeto inválida: \"{}\"", attr.value),
+                        attr.value_span,
+                    ));
+                } else if !seen_references.insert(key.clone()) {
+                    diagnostics.push(Diagnostic::error(
+                        "projeto.duplicate-reference",
+                        format!("A referência `{key}` aparece mais de uma vez"),
+                        attr.value_span,
+                    ));
+                } else {
+                    references.push(key);
+                }
+            } else {
+                diagnostics.push(Diagnostic::error(
+                    "projeto.missing-attribute",
+                    "Falta o atributo obrigatório `Projeto` em `<Referencia>`",
+                    child.name.span,
+                ));
+            }
+            if let Some(text) = child.texts().next() {
+                diagnostics.push(Diagnostic::error(
+                    "projeto.unexpected-text",
+                    "Texto solto não é permitido dentro de `<Referencia>`",
+                    text.span,
+                ));
+            }
+        } else if child.name.text == "Recurso" {
+            let name_attr = child.attribute("Nome");
+            let file_attr = child.attribute("Arquivo");
+            let type_attr = child.attribute("Tipo");
+            if name_attr.is_none() {
+                diagnostics.push(Diagnostic::error(
+                    "projeto.missing-attribute",
+                    "Falta o atributo obrigatório `Nome` em `<Recurso>`",
+                    child.name.span,
+                ));
+            }
+            if file_attr.is_none() {
+                diagnostics.push(Diagnostic::error(
+                    "projeto.missing-attribute",
+                    "Falta o atributo obrigatório `Arquivo` em `<Recurso>`",
+                    child.name.span,
+                ));
+            }
+            if type_attr.is_none() {
+                diagnostics.push(Diagnostic::error(
+                    "projeto.missing-attribute",
+                    "Falta o atributo obrigatório `Tipo` em `<Recurso>`",
+                    child.name.span,
+                ));
+            }
+            if let (Some(name_attr), Some(file_attr), Some(type_attr)) =
+                (name_attr, file_attr, type_attr)
+            {
+                let name = name_attr.value.trim().to_owned();
+                let path = file_attr.value.trim().to_owned();
+                let kind_str = type_attr.value.trim();
+                let kind = match kind_str {
+                    "Imagem" => Some(ResourceKind::Image),
+                    "Som" => Some(ResourceKind::Sound),
+                    _ => None,
+                };
+                if kind.is_none() {
+                    diagnostics.push(Diagnostic::error(
+                        "projeto.invalid-resource-type",
+                        format!("Tipo de recurso inválido: \"{}\"", type_attr.value),
+                        type_attr.value_span,
+                    ));
+                }
+                if !is_resource_path(&path) {
+                    diagnostics.push(Diagnostic::error(
+                        "projeto.invalid-resource-path",
+                        format!("Caminho de recurso inválido: \"{}\"", file_attr.value),
+                        file_attr.value_span,
+                    ));
+                }
+                if let Some(k) = kind {
+                    if !seen_resources.insert(name.clone()) {
+                        diagnostics.push(Diagnostic::error(
+                            "projeto.duplicate-resource",
+                            format!("O recurso `{name}` aparece mais de uma vez"),
+                            name_attr.value_span,
+                        ));
+                    } else {
+                        resources.push(ResourceDecl {
+                            name,
+                            path,
+                            kind: k,
+                        });
+                    }
+                }
+            }
+            if let Some(text) = child.texts().next() {
+                diagnostics.push(Diagnostic::error(
+                    "projeto.unexpected-text",
+                    "Texto solto não é permitido dentro de `<Recurso>`",
+                    text.span,
+                ));
+            }
         } else {
             diagnostics.push(Diagnostic::error(
-                "projeto.children-not-allowed",
-                format!(
-                    "`<Projeto>` não contém `<{}>`; num jogo, só `<Janela>`",
-                    child.name.text
-                ),
+                "projeto.unknown-child",
+                format!("`<Projeto>` não contém `<{}>`", child.name.text),
                 child.name.span,
             ));
         }
@@ -238,6 +374,43 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
         ));
     }
 
+    let purpose = if kind == ProjectKind::Library {
+        match root.attribute("Finalidade") {
+            None => {
+                diagnostics.push(Diagnostic::error(
+                    "projeto.missing-purpose",
+                    "Falta o atributo obrigatório `Finalidade` em `<Projeto>` quando `Tipo=\"Biblioteca\"`",
+                    root.name.span,
+                ));
+                None
+            }
+            Some(attribute) => match attribute.value.trim() {
+                "Logica" => Some(Purpose::Logic),
+                "Recursos" => Some(Purpose::Resources),
+                other => {
+                    diagnostics.push(
+                        Diagnostic::error(
+                            "projeto.invalid-purpose",
+                            format!("Finalidade de projeto desconhecida: \"{other}\""),
+                            attribute.value_span,
+                        )
+                        .with_help("Use `Finalidade=\"Logica\"` ou `Finalidade=\"Recursos\"`."),
+                    );
+                    None
+                }
+            },
+        }
+    } else {
+        if let Some(attr) = root.attribute("Finalidade") {
+            diagnostics.push(Diagnostic::error(
+                "projeto.invalid-purpose",
+                "`Finalidade` só vale em projetos do tipo `Biblioteca`",
+                attr.name.span,
+            ));
+        }
+        None
+    };
+
     let name = required(root.attribute("Nome"), "Nome", root.name.span, diagnostics)
         .and_then(|attribute| check_name(attribute, diagnostics));
 
@@ -258,17 +431,40 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
     };
 
     // Atributos de um tipo usados no outro.
-    let misplaced = match kind {
-        ProjectKind::Desktop => [("Entrada", "um projeto de jogo (`Tipo=\"Jogo\"`)")],
-        ProjectKind::Game => [("JanelaInicial", "um aplicativo desktop")],
-    };
-    for (attribute, owner) in misplaced {
-        if let Some(found) = root.attribute(attribute) {
-            diagnostics.push(Diagnostic::error(
-                "projeto.attribute-for-other-kind",
-                format!("`{attribute}` só vale em {owner}"),
-                found.name.span,
-            ));
+    match kind {
+        ProjectKind::Desktop => {
+            if let Some(found) = root.attribute("Entrada") {
+                diagnostics.push(Diagnostic::error(
+                    "projeto.attribute-for-other-kind",
+                    "`Entrada` só vale em um projeto de jogo (`Tipo=\"Jogo\"`)",
+                    found.name.span,
+                ));
+            }
+        }
+        ProjectKind::Game => {
+            if let Some(found) = root.attribute("JanelaInicial") {
+                diagnostics.push(Diagnostic::error(
+                    "projeto.attribute-for-other-kind",
+                    "`JanelaInicial` só vale em um aplicativo desktop",
+                    found.name.span,
+                ));
+            }
+        }
+        ProjectKind::Library => {
+            if let Some(found) = root.attribute("Entrada") {
+                diagnostics.push(Diagnostic::error(
+                    "projeto.attribute-for-other-kind",
+                    "`Entrada` só vale em um projeto de jogo (`Tipo=\"Jogo\"`)",
+                    found.name.span,
+                ));
+            }
+            if let Some(found) = root.attribute("JanelaInicial") {
+                diagnostics.push(Diagnostic::error(
+                    "projeto.attribute-for-other-kind",
+                    "`JanelaInicial` só vale em um aplicativo desktop",
+                    found.name.span,
+                ));
+            }
         }
     }
 
@@ -276,7 +472,7 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
         .then(|| game(root, window_element, name.as_deref(), diagnostics))
         .flatten();
 
-    let start = if kind == ProjectKind::Game {
+    let start = if kind == ProjectKind::Game || kind == ProjectKind::Library {
         None
     } else {
         required(
@@ -324,13 +520,14 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
 
     let (start_window, start_window_span) = match kind {
         ProjectKind::Desktop => (start?.value.clone(), start?.value_span),
-        ProjectKind::Game => (String::new(), root.name.span),
+        ProjectKind::Game | ProjectKind::Library => (String::new(), root.name.span),
     };
     if kind == ProjectKind::Game && game.is_none() {
         return None;
     }
     Some(Manifest {
         kind,
+        purpose,
         name: name?,
         version,
         start_window,
@@ -338,6 +535,8 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
         icon,
         permissions,
         game,
+        references,
+        resources,
     })
 }
 
@@ -611,12 +810,16 @@ fn is_version(text: &str) -> bool {
             .all(|p| !p.is_empty() && p.len() <= 6 && p.bytes().all(|b| b.is_ascii_digit()))
 }
 
-fn is_resource_path(path: &str) -> bool {
+pub(crate) fn is_safe_project_path(path: &str) -> bool {
     let normalized = path.replace('\\', "/");
     !(normalized.is_empty()
         || normalized.starts_with('/')
         || normalized.as_bytes().get(1) == Some(&b':')
         || normalized.split('/').any(|part| part == ".."))
+}
+
+fn is_resource_path(path: &str) -> bool {
+    is_safe_project_path(path)
 }
 
 /// Um arquivo do modelo, com caminho relativo à pasta do projeto.
@@ -804,6 +1007,10 @@ pub fn example_template(id: &str, name: &str) -> Result<Template, String> {
             example.window.1,
             name = escape(name, false),
         ),
+        ProjectKind::Library => format!(
+            "<Projeto Tipo=\"Biblioteca\" Nome=\"{name}\" Versao=\"0.1.0\" Finalidade=\"Recursos\" />\n",
+            name = escape(name, false),
+        ),
     };
     let mut files = vec![TemplateFile {
         path: format!("{}.{MANIFEST_EXTENSION}", file_stem(name)),
@@ -910,7 +1117,7 @@ pub fn game_template(name: &str) -> Result<Template, String> {
 /// O `principal.fer` do modelo de jogo.
 const GAME_ENTRY_TEMPLATE: &str = include_str!("../assets/modelos/jogo/principal.fer");
 
-/// O `.ferproj` com `module` acrescentado em `Permissoes`, no fim da lista.
+/// O `.projeto` com `module` acrescentado em `Permissoes`, no fim da lista.
 /// Sem mudança se o serviço já está lá; erro se o serviço não existe ou se o
 /// manifesto tem erro de sintaxe.
 pub fn add_permission(manifest_source: &str, module: &str) -> Result<String, String> {
@@ -922,7 +1129,7 @@ pub fn add_permission(manifest_source: &str, module: &str) -> Result<String, Str
     }
     let analysis = analyze_manifest(manifest_source);
     let Some(manifest) = analysis.manifest else {
-        return Err("Corrija os erros do .ferproj antes de acrescentar a permissão.".into());
+        return Err("Corrija os erros do .projeto antes de acrescentar a permissão.".into());
     };
     if manifest.permissions.iter().any(|p| p == module) {
         return Ok(manifest_source.to_owned());

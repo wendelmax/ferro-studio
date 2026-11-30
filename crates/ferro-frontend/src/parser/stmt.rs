@@ -217,6 +217,31 @@ impl Parser {
         }
     }
 
+    /// `Projeto.funcao(...)` sem namespace conhecido: não há assinatura para
+    /// conferir, então o linker resolve o símbolo pelo par `(chave, nome)`.
+    fn unchecked_library_statement_call(
+        &mut self,
+    ) -> Result<(String, String, Vec<hir::Expr>, Span), Vec<Diagnostic>> {
+        let (project, start) = self.identifier()?;
+        self.advance(); // '.'
+        let (name, _) = self.identifier()?;
+        self.expect(
+            Kind::LParen,
+            &format!("Esperado `(` após `{project}.{name}`"),
+        )?;
+        let mut arguments = Vec::new();
+        if !matches!(self.current().kind, Kind::RParen) {
+            loop {
+                arguments.push(self.expression(0)?);
+                if !self.eat(&Kind::Comma) {
+                    break;
+                }
+            }
+        }
+        let close = self.expect(Kind::RParen, "Esperado `)` após argumentos da chamada")?;
+        Ok((project, name, arguments, start.join(close.span)))
+    }
+
     pub(super) fn statement(&mut self) -> Result<hir::Stmt, Vec<Diagnostic>> {
         if self.is_keyword("seja") {
             return self.declaration();
@@ -279,6 +304,11 @@ impl Parser {
                 .get(self.cursor + 1)
                 .is_some_and(|token| matches!(token.kind, Kind::Dot))
             {
+                // Ordem igual à das expressões: binding local, módulo embutido
+                // e só depois namespace de projeto.
+                if self.lookup(keyword).is_some() {
+                    return self.field_assignment();
+                }
                 if matches!(
                     keyword.as_str(),
                     "Util"
@@ -291,9 +321,46 @@ impl Parser {
                         | "AreaTransferencia"
                         | "Notificacao"
                         | "Telas"
-                ) && self.lookup(keyword).is_none()
-                {
+                ) {
                     return self.stdlib_statement_call();
+                }
+                if matches!(
+                    self.tokens.get(self.cursor + 2).map(|token| &token.kind),
+                    Some(Kind::Ident(_))
+                ) && matches!(
+                    self.tokens.get(self.cursor + 3).map(|token| &token.kind),
+                    Some(Kind::LParen)
+                ) {
+                    let (project, name, arguments, call_span) =
+                        if self.project_namespace(keyword).is_some() {
+                            let expression = self.expression(0)?;
+                            let hir::ExprKind::LibraryCall {
+                                project,
+                                name,
+                                arguments,
+                            } = expression.kind
+                            else {
+                                return self.fail(
+                                    "ferro.expected-statement",
+                                    "Esperada chamada de biblioteca",
+                                    syntax_span(expression.span),
+                                );
+                            };
+                            (project, name, arguments, syntax_span(expression.span))
+                        } else {
+                            // Sem namespace conhecido, o linker decide se o
+                            // símbolo existe e informa `ferro.link-missing-symbol`.
+                            self.unchecked_library_statement_call()?
+                        };
+                    let end = self.expect(Kind::Semicolon, "Esperado `;` após chamada")?;
+                    return Ok(hir::Stmt {
+                        kind: hir::StmtKind::LibraryCall {
+                            project,
+                            name,
+                            arguments,
+                        },
+                        span: to_hir_span(call_span.join(end.span)),
+                    });
                 }
                 return self.field_assignment();
             }
@@ -666,15 +733,12 @@ impl Parser {
         let start = self.advance().span;
         self.expect(Kind::LParen, "Esperado `(` após escreva")?;
         let mut values = Vec::new();
+        let mut void_span: Option<Span> = None;
         if !matches!(self.current().kind, Kind::RParen) {
             loop {
                 let value = self.expression(0)?;
                 if value.ty == hir::Type::Unit {
-                    return self.fail(
-                        "ferro.void-value",
-                        "Uma função sem retorno não pode ser usada como valor",
-                        syntax_span(value.span),
-                    );
+                    void_span = Some(syntax_span(value.span));
                 }
                 if value.ty.is_vector() {
                     return self.fail(
@@ -693,11 +757,43 @@ impl Parser {
             }
         }
         let close = self.expect(Kind::RParen, "Esperado `)` após valores de escreva")?;
+        // `escreva(Regras.avisar())` é o único caso permitido: um único valor,
+        // sem linha nova. Qualquer outro uso de Unit não empilha valor.
+        if !newline
+            && values.len() == 1
+            && matches!(values[0].kind, hir::ExprKind::LibraryCall { .. })
+            && void_span.is_some()
+        {
+            let hir::ExprKind::LibraryCall {
+                project,
+                name,
+                arguments,
+            } = std::mem::replace(&mut values[0].kind, hir::ExprKind::Integer(0))
+            else {
+                unreachable!("LibraryCall inspecionado acima");
+            };
+            let end = self.expect(Kind::Semicolon, "Esperado `;` após escreva")?;
+            return Ok(hir::Stmt {
+                kind: hir::StmtKind::LibraryCall {
+                    project,
+                    name,
+                    arguments,
+                },
+                span: to_hir_span(start.join(end.span)),
+            });
+        }
+        if let Some(span) = void_span {
+            return self.fail(
+                "ferro.void-value",
+                "Uma função sem retorno não pode ser usada como valor",
+                span,
+            );
+        }
         if newline {
             values.push(hir::Expr {
                 kind: hir::ExprKind::String("\n".to_owned()),
                 ty: hir::Type::String,
-                span: hir::Span::new(close.span.start, close.span.start),
+                span: hir::Span::in_source(close.span.source, close.span.start, close.span.start),
             });
         }
         let end = self.expect(Kind::Semicolon, "Esperado `;` após escreva")?;
@@ -1056,7 +1152,7 @@ impl Parser {
         let (else_branch, end) = if self.eat_keyword("senao") {
             if self.is_keyword("se") {
                 let nested = self.conditional()?;
-                let end = Span::new(nested.span.start, nested.span.end);
+                let end = Span::in_source(nested.span.source, nested.span.start, nested.span.end);
                 (Some(vec![nested]), end)
             } else {
                 let (body, _, block_span) = self.block(false, false)?;

@@ -1,5 +1,5 @@
 // Coletor de estrelas: pilote a nave, pegue o máximo de estrelas em 45 segundos
-// A janela (título e tamanho) vem do <Janela> do .ferproj do projeto.
+// A janela (título e tamanho) vem do <Janela> do .projeto do projeto.
 // e desvie dos asteroides. Você tem 3 vidas. De vez em quando aparece, por
 // pouco tempo, uma estrela famosa (Sol, Betelgeuse, Arcturo...) que vale mais.
 // Setas para os lados giram a nave; seta para cima acelera para a frente;

@@ -129,7 +129,7 @@ fn run_window_app(package: &ferro_executor::Package, exe_dir: &Path) -> ExitCode
     report(ferro_executor::janela::run(&dir, exe_dir))
 }
 
-/// A pasta tem um `.ferproj` com `Tipo="Jogo"`?
+/// A pasta tem um `.projeto` com `Tipo="Jogo"`?
 #[cfg(feature = "janelas")]
 fn is_game_project(dir: &Path) -> bool {
     ferro_executor::janela::load_project(dir).is_ok_and(|project| project.game.is_some())

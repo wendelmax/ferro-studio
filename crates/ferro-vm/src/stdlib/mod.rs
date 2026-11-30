@@ -12,6 +12,8 @@ mod teclado_mouse;
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
+use ferro_hir::ResourceKind;
+
 use crate::host::{Host, NoHost};
 use crate::value::Value;
 
@@ -31,7 +33,7 @@ pub struct NativeContext {
     rng: u64,
     clock: Clock,
     /// Base dos caminhos relativos para carregamento de imagens, fontes e sons.
-    pub(crate) work_dir: PathBuf,
+    work_dir: PathBuf,
     pub(crate) host: Box<dyn Host>,
     pub(crate) graphics: graficos::Graphics,
     pub(crate) sounds: sons::Sounds,
@@ -63,6 +65,11 @@ impl NativeContext {
 
     pub(crate) fn reseed(&mut self, seed: u64) {
         self.rng = seed | 1;
+    }
+
+    /// Define a raiz usada pelas bibliotecas nativas de multimídia.
+    pub fn set_root(&mut self, root: PathBuf) {
+        self.work_dir = root;
     }
 
     /// Troca o relógio real por um simulado (para testes determinísticos).
@@ -115,6 +122,70 @@ pub(super) fn resolve_path(ctx: &NativeContext, path: &str) -> PathBuf {
         ctx.work_dir.join(path)
     };
     std::path::absolute(&full).unwrap_or(full)
+}
+
+/// Caminhos em cadeia nas nativas mantêm a resolução original. Recursos
+/// tipados só podem abrir arquivos regulares dentro da raiz, sem seguir links.
+fn media_path<'a>(
+    ctx: &NativeContext,
+    value: &'a Value,
+    expected: ResourceKind,
+) -> Result<(&'a str, PathBuf), String> {
+    let Value::Resource(resource) = value else {
+        let raw = text(value)?;
+        return Ok((raw, resolve_path(ctx, raw)));
+    };
+    let raw = resource.path.as_str();
+    if raw.is_empty() {
+        return Err("Recurso não configurado.".into());
+    }
+    if resource.kind != expected {
+        return Err(format!(
+            "Esperado `{}`, recebido `{}`.",
+            expected.type_label(),
+            resource.kind.type_label()
+        ));
+    }
+    let path = Path::new(raw);
+    if path
+        .components()
+        .any(|part| !matches!(part, std::path::Component::Normal(_)))
+    {
+        return Err("Caminho de recurso fora da raiz do programa não é permitido.".into());
+    }
+    let root = ctx
+        .work_dir
+        .canonicalize()
+        .map_err(|err| format!("Raiz do programa inacessível: {err}"))?;
+    // O conteúdo pode ter mudado desde a validação do manifesto.
+    let mut target = root.clone();
+    let mut components = path.components().peekable();
+    while let Some(component) = components.next() {
+        target.push(component.as_os_str());
+        let kind = target
+            .symlink_metadata()
+            .map_err(|_| format!("Recurso '{raw}' não encontrado."))?
+            .file_type();
+        if kind.is_symlink() {
+            return Err(format!("Recurso '{raw}': link simbólico não é permitido."));
+        }
+        if components.peek().is_some() {
+            if !kind.is_dir() {
+                return Err(format!(
+                    "Recurso '{raw}': caminho intermediário não é uma pasta."
+                ));
+            }
+        } else if !kind.is_file() {
+            return Err(format!("O recurso '{raw}' deve ser um arquivo regular."));
+        }
+    }
+    let target = target
+        .canonicalize()
+        .map_err(|_| format!("Recurso '{raw}' não encontrado."))?;
+    if !target.starts_with(&root) {
+        return Err("Caminho de recurso fora da raiz do programa não é permitido.".into());
+    }
+    Ok((raw, target))
 }
 
 pub fn native(library: &str, name: &str) -> Option<NativeFn> {

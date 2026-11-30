@@ -116,7 +116,7 @@ fn program_from(files: Vec<(String, Vec<u8>)>) -> Result<EmbeddedProgram, String
 }
 
 /// Os arquivos gravados no executável. O primeiro é o principal: o `.fer` de
-/// um programa de console ou o `.ferproj` de um app com janelas.
+/// um programa de console ou o `.projeto` de um app com janelas.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Package {
     pub files: Vec<(String, Vec<u8>)>,
@@ -130,11 +130,11 @@ impl Package {
         }
     }
 
-    /// O app tem janelas quando o primeiro arquivo é o `.ferproj` do projeto.
+    /// O app tem janelas quando o primeiro arquivo é o `.projeto` do projeto.
     pub fn is_window_app(&self) -> bool {
         self.files
             .first()
-            .is_some_and(|(path, _)| path.to_ascii_lowercase().ends_with(".ferproj"))
+            .is_some_and(|(path, _)| path.to_ascii_lowercase().ends_with(".projeto"))
     }
 
     /// O programa de console (o primeiro arquivo).

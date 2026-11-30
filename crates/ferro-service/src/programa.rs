@@ -1,0 +1,1137 @@
+//! Carregador seguro do grafo de projetos de um `.programa`.
+//!
+//! Todo caminho do manifesto é relativo à raiz do programa. Antes de abrir
+//! qualquer arquivo, cada componente é verificado com `symlink_metadata` e o
+//! resultado é canonicalizado dentro da raiz: um atalho simbólico, `..` ou um
+//! componente absoluto nunca é seguido.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Component, Path, PathBuf};
+
+use ferro_formatos::Kind;
+use ferro_frontend::{
+    LowerOptions, Namespace, NamespaceConstant, NamespaceFunction, declared_functions, has_entry,
+    lower_with, module_uses,
+};
+use ferro_hir::{Diagnostic, Program, ResourceKind, ResourceRef, Severity, SourceId, Span, Type};
+use ferro_tela::programa::{ProgramaManifest, analyze_programa_manifest};
+use ferro_tela::project::{
+    Manifest, ProjectKind, Purpose, RESOURCES_DIR, ResourceDecl,
+    ResourceKind as ManifestResourceKind, analyze_manifest,
+};
+
+use crate::{DiagnosticInfo, LineIndex, QuickFix, describe_with};
+
+/// Namespace embutido da linguagem: uma chave de projeto não pode redefini-lo.
+const BUILTIN_KEYS: &[&str] = &[
+    "Matematica",
+    "Texto",
+    "Util",
+    "Tipos",
+    "Calendario",
+    "Arquivos",
+    "Json",
+    "Internet",
+    "Graficos",
+    "Teclado",
+    "Mouse",
+    "Sons",
+    "Telas",
+    "Opcao",
+    "Resultado",
+];
+
+#[derive(Debug, Clone)]
+pub struct Project {
+    pub key: String,
+    pub dir: PathBuf,
+    pub manifest: Manifest,
+    pub references: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SourceFile {
+    pub id: SourceId,
+    pub project: String,
+    pub path: PathBuf,
+    pub text: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct Programa {
+    pub root: PathBuf,
+    pub name: String,
+    pub initial: String,
+    pub order: Vec<String>,
+    pub projects: BTreeMap<String, Project>,
+    pub sources: Vec<SourceFile>,
+}
+
+impl Programa {
+    /// Recursos declarados por uma biblioteca, sem depender de `.fer` gerado.
+    pub fn resources_for(&self, project_key: &str) -> &[ResourceDecl] {
+        self.projects
+            .get(project_key)
+            .map(|project| project.manifest.resources.as_slice())
+            .unwrap_or(&[])
+    }
+
+    pub fn initial_project(&self) -> &Project {
+        &self.projects[&self.initial]
+    }
+}
+
+/// Carrega e valida o programa inteiro. Qualquer erro de análise impede o
+/// resultado; os diagnósticos são devolvidos na ordem em que foram encontrados.
+pub fn load_programa(root: &Path) -> Result<Programa, Vec<Diagnostic>> {
+    let mut loader = Loader::new(root);
+    let programa = loader.load();
+    if loader.has_errors() {
+        return Err(loader.errors());
+    }
+    Ok(programa.expect("sem erros: o grafo foi carregado"))
+}
+
+/// Versão do carregador para a interface: inclui arquivo, ajuda e correção.
+pub fn diagnose_programa(root: &Path) -> Vec<DiagnosticInfo> {
+    let mut loader = Loader::new(root);
+    loader.load();
+    loader.infos()
+}
+
+#[derive(Clone)]
+struct Item {
+    diagnostic: Diagnostic,
+    file: Option<String>,
+    text: String,
+    fix: Option<QuickFix>,
+}
+
+struct Loader {
+    root: PathBuf,
+    items: Vec<Item>,
+    initial_key: String,
+    /// Texto dos manifestos, para localizar diagnósticos e referências faltantes.
+    manifest_files: BTreeMap<String, (PathBuf, String)>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Color {
+    White,
+    Gray,
+    Black,
+}
+
+impl Loader {
+    fn new(root: &Path) -> Self {
+        Loader {
+            root: root.to_path_buf(),
+            items: Vec::new(),
+            initial_key: String::new(),
+            manifest_files: BTreeMap::new(),
+        }
+    }
+
+    fn load(&mut self) -> Option<Programa> {
+        let root = match fs::canonicalize(&self.root) {
+            Ok(root) => root,
+            Err(error) => {
+                self.add(
+                    Diagnostic::error(
+                        "programa.invalid-root",
+                        format!("Não foi possível abrir a raiz do programa: {error}"),
+                        Span::default(),
+                    ),
+                    None,
+                );
+                return None;
+            }
+        };
+        self.root = root.clone();
+
+        let programa_path = self.find_programa_file(&root)?;
+        let programa_text = self.read(&programa_path)?;
+        let analysis = analyze_programa_manifest(&programa_text);
+        self.push_diagnostics(&analysis.diagnostics, &programa_path, &programa_text);
+        let manifest = analysis.manifest?;
+
+        let keys: BTreeSet<String> = manifest.projects.iter().map(|p| p.key.clone()).collect();
+        self.initial_key = manifest.initial.clone();
+        self.check_initial(&manifest, &keys, &programa_path, &programa_text);
+        for key in &keys {
+            if BUILTIN_KEYS.contains(&key.as_str()) {
+                self.add_file(
+                    Diagnostic::error(
+                        "programa.builtin-key",
+                        format!("A chave `{key}` é um namespace embutido da linguagem"),
+                        Span::default(),
+                    )
+                    .with_help(format!("Escolha outra chave, por exemplo `{}Util`.", key)),
+                    &programa_path,
+                    &programa_text,
+                );
+            }
+        }
+
+        let mut projects = BTreeMap::new();
+        for declared in &manifest.projects {
+            let path = match checked_path(&root, &root, &declared.path) {
+                Ok(path) if has_extension(&path, Kind::Manifest) => path,
+                Ok(_) => {
+                    self.add_file(
+                        Diagnostic::error(
+                            "programa.invalid-path",
+                            format!(
+                                "O projeto `{}` precisa apontar para um `.projeto`",
+                                declared.key
+                            ),
+                            Span::default(),
+                        ),
+                        &programa_path,
+                        &programa_text,
+                    );
+                    continue;
+                }
+                Err(reason) => {
+                    self.add_file(
+                        Diagnostic::error(
+                            "programa.invalid-path",
+                            format!("Caminho de `{}` inválido: {reason}", declared.key),
+                            Span::default(),
+                        )
+                        .with_help("Use um caminho relativo, sem `..` e sem atalhos simbólicos."),
+                        &programa_path,
+                        &programa_text,
+                    );
+                    continue;
+                }
+            };
+            let Some(text) = self.read(&path) else {
+                continue;
+            };
+            let analysis = analyze_manifest(&text);
+            self.push_diagnostics(&analysis.diagnostics, &path, &text);
+            let Some(project_manifest) = analysis.manifest else {
+                continue;
+            };
+            let references = project_manifest.references.clone();
+            self.manifest_files
+                .insert(declared.key.clone(), (path.clone(), text));
+            projects.insert(
+                declared.key.clone(),
+                Project {
+                    key: declared.key.clone(),
+                    dir: path.parent().unwrap_or(&root).to_path_buf(),
+                    manifest: project_manifest,
+                    references,
+                },
+            );
+        }
+
+        self.check_game_entries(&root, &projects);
+        self.check_resources(&root, &projects);
+
+        let order = self.topological_order(&projects)?;
+
+        self.check_initial_executable(&projects);
+        self.check_references(&projects, &keys);
+        let sources = self.collect_sources(&root, &projects, &order);
+        self.check_missing_references(&projects, &sources);
+
+        if self.has_errors() {
+            return None;
+        }
+        Some(Programa {
+            root,
+            name: manifest.name,
+            initial: manifest.initial,
+            order,
+            projects,
+            sources,
+        })
+    }
+
+    fn find_programa_file(&mut self, root: &Path) -> Option<PathBuf> {
+        let mut found: Vec<PathBuf> = match fs::read_dir(root) {
+            Ok(entries) => entries
+                .flatten()
+                .filter(|entry| {
+                    entry
+                        .file_type()
+                        .is_ok_and(|kind| kind.is_file() && !kind.is_symlink())
+                        && has_extension(&entry.path(), Kind::Programa)
+                })
+                .map(|entry| entry.path())
+                .collect(),
+            Err(error) => {
+                self.add(
+                    Diagnostic::error(
+                        "programa.invalid-root",
+                        format!("Não foi possível listar a raiz do programa: {error}"),
+                        Span::default(),
+                    ),
+                    None,
+                );
+                return None;
+            }
+        };
+        found.sort();
+        match found.as_slice() {
+            [] => {
+                self.add(
+                    Diagnostic::error(
+                        "programa.not-found",
+                        "Não encontrei um arquivo `.programa` na raiz do programa",
+                        Span::default(),
+                    )
+                    .with_help("Crie um arquivo `<nome>.programa` com a lista de projetos."),
+                    None,
+                );
+                None
+            }
+            [path] => Some(path.clone()),
+            many => {
+                let names: Vec<String> = many
+                    .iter()
+                    .map(|path| {
+                        path.file_name()
+                            .unwrap_or_default()
+                            .to_string_lossy()
+                            .into_owned()
+                    })
+                    .collect();
+                self.add(
+                    Diagnostic::error(
+                        "programa.multiple",
+                        format!(
+                            "Encontrei {} arquivos `.programa` na raiz: {}",
+                            names.len(),
+                            names.join(", ")
+                        ),
+                        Span::default(),
+                    )
+                    .with_help("Mantenha um único `.programa` por pasta de programa."),
+                    None,
+                );
+                None
+            }
+        }
+    }
+
+    fn read(&mut self, path: &Path) -> Option<String> {
+        match fs::read_to_string(path) {
+            Ok(text) => Some(text),
+            Err(error) => {
+                self.add_file(
+                    Diagnostic::error(
+                        "programa.read-error",
+                        format!("Não foi possível ler `{}`: {error}", path.display()),
+                        Span::default(),
+                    ),
+                    path,
+                    "",
+                );
+                None
+            }
+        }
+    }
+
+    fn check_initial(
+        &mut self,
+        manifest: &ProgramaManifest,
+        keys: &BTreeSet<String>,
+        path: &Path,
+        text: &str,
+    ) {
+        if keys.contains(&manifest.initial) {
+            return;
+        }
+        let help = match closest_key(&manifest.initial, keys.iter().map(String::as_str)) {
+            Some(suggestion) => format!("Você quis dizer `{suggestion}`?"),
+            None => format!(
+                "Chaves declaradas: {}.",
+                keys.iter().cloned().collect::<Vec<_>>().join(", ")
+            ),
+        };
+        self.add_file(
+            Diagnostic::error(
+                "programa.unknown-initial",
+                format!(
+                    "O projeto inicial `{}` não está declarado no `.programa`",
+                    manifest.initial
+                ),
+                Span::default(),
+            )
+            .with_help(help),
+            path,
+            text,
+        );
+    }
+
+    fn check_references(&mut self, projects: &BTreeMap<String, Project>, keys: &BTreeSet<String>) {
+        for project in projects.values() {
+            let Some((path, text)) = self.manifest_files.get(&project.key).cloned() else {
+                continue;
+            };
+            let owner_span = project_start_span(&text);
+            for reference in &project.references {
+                if !keys.contains(reference) {
+                    let help = match closest_key(reference, keys.iter().map(String::as_str)) {
+                        Some(suggestion) => format!("Você quis dizer `{suggestion}`?"),
+                        None => format!(
+                            "Chaves declaradas: {}.",
+                            keys.iter().cloned().collect::<Vec<_>>().join(", ")
+                        ),
+                    };
+                    self.add_file(
+                        Diagnostic::error(
+                            "programa.unknown-reference",
+                            format!(
+                                "O projeto `{}` referencia `{}`, que não existe no programa",
+                                project.key, reference
+                            ),
+                            owner_span,
+                        )
+                        .with_help(help),
+                        &path,
+                        &text,
+                    );
+                    continue;
+                }
+                let Some(target) = projects.get(reference) else {
+                    continue;
+                };
+                if project.manifest.kind != ProjectKind::Library {
+                    continue;
+                }
+                match project.manifest.purpose {
+                    Some(Purpose::Logic) if target.manifest.kind != ProjectKind::Library => {
+                        self.add_file(
+                            Diagnostic::error(
+                                "programa.library-reference",
+                                format!(
+                                    "A biblioteca de lógica `{}` não pode referenciar o executável `{}`",
+                                    project.key, reference
+                                ),
+                                owner_span,
+                            )
+                            .with_help("Bibliotecas de lógica só podem referenciar bibliotecas."),
+                            &path,
+                            &text,
+                        );
+                    }
+                    Some(Purpose::Resources)
+                        if !(target.manifest.kind == ProjectKind::Library
+                            && target.manifest.purpose == Some(Purpose::Logic)) =>
+                    {
+                        self.add_file(
+                            Diagnostic::error(
+                                "programa.library-reference",
+                                format!(
+                                    "A biblioteca de recursos `{}` só pode referenciar bibliotecas de lógica, não `{}`",
+                                    project.key, reference
+                                ),
+                                owner_span,
+                            )
+                            .with_help("Use `Tipo=\"Biblioteca\" Finalidade=\"Logica\"`."),
+                            &path,
+                            &text,
+                        );
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    fn check_game_entries(&mut self, root: &Path, projects: &BTreeMap<String, Project>) {
+        for project in projects.values() {
+            let Some(game) = &project.manifest.game else {
+                continue;
+            };
+            let valid =
+                checked_path(root, &project.dir, &game.entry).is_ok_and(|path| path.is_file());
+            if valid {
+                continue;
+            }
+            let Some((path, text)) = self.manifest_files.get(&project.key).cloned() else {
+                continue;
+            };
+            self.add_file(
+                Diagnostic::error(
+                    "projeto.missing-entry",
+                    format!(
+                        "O arquivo de entrada `{}` do jogo `{}` não existe dentro da raiz",
+                        game.entry, project.key
+                    ),
+                    game.entry_span,
+                )
+                .with_help(
+                    "Crie o arquivo ou aponte `Entrada` para um `.fer` da pasta do projeto.",
+                ),
+                &path,
+                &text,
+            );
+        }
+    }
+
+    fn check_resources(&mut self, root: &Path, projects: &BTreeMap<String, Project>) {
+        for project in projects.values() {
+            let Some((path, text)) = self.manifest_files.get(&project.key).cloned() else {
+                continue;
+            };
+            for resource in &project.manifest.resources {
+                let reason = match checked_path(root, &project.dir, &resource.path) {
+                    Ok(path) if path.is_file() => continue,
+                    Ok(_) => "o arquivo não existe".to_owned(),
+                    Err(reason) => reason,
+                };
+                self.add_file(
+                    Diagnostic::error(
+                        "programa.invalid-resource-path",
+                        format!(
+                            "O recurso `{}` de `{}` tem caminho inválido: {} (\"{}\")",
+                            resource.name, project.key, reason, resource.path
+                        ),
+                        Span::default(),
+                    )
+                    .with_help(
+                        "Use um caminho relativo dentro da pasta do projeto, sem `..` e sem atalhos.",
+                    ),
+                    &path,
+                    &text,
+                );
+            }
+        }
+    }
+
+    fn check_initial_executable(&mut self, projects: &BTreeMap<String, Project>) {
+        let Some(project) = projects.get(&self.initial_key) else {
+            return;
+        };
+        if project.manifest.kind != ProjectKind::Library {
+            return;
+        }
+        let Some((path, text)) = self.manifest_files.get(&self.initial_key).cloned() else {
+            return;
+        };
+        self.add_file(
+            Diagnostic::error(
+                "programa.initial-not-executable",
+                format!(
+                    "O projeto inicial `{}` é uma biblioteca e não pode ser executado",
+                    self.initial_key
+                ),
+                Span::default(),
+            )
+            .with_help("Escolha um projeto `Desktop` ou `Jogo` em `ProjetoInicial`."),
+            &path,
+            &text,
+        );
+    }
+
+    fn topological_order(&mut self, projects: &BTreeMap<String, Project>) -> Option<Vec<String>> {
+        let mut colors: BTreeMap<String, Color> = projects
+            .keys()
+            .map(|key| (key.clone(), Color::White))
+            .collect();
+        let mut stack: Vec<String> = Vec::new();
+        let mut order = Vec::new();
+        for key in projects.keys() {
+            if colors[key] == Color::White
+                && self
+                    .visit(key, projects, &mut colors, &mut stack, &mut order)
+                    .is_none()
+            {
+                return None;
+            }
+        }
+        Some(order)
+    }
+
+    fn visit(
+        &mut self,
+        key: &str,
+        projects: &BTreeMap<String, Project>,
+        colors: &mut BTreeMap<String, Color>,
+        stack: &mut Vec<String>,
+        order: &mut Vec<String>,
+    ) -> Option<()> {
+        colors.insert(key.to_owned(), Color::Gray);
+        stack.push(key.to_owned());
+        for reference in &projects[key].references {
+            if !projects.contains_key(reference) {
+                continue;
+            }
+            match colors[reference] {
+                Color::Gray => {
+                    let start = stack.iter().position(|item| item == reference).unwrap_or(0);
+                    let mut cycle: Vec<String> = stack[start..].to_vec();
+                    cycle.push(reference.clone());
+                    let (path, text) = self.manifest_files.get(key).cloned()?;
+                    self.add_file(
+                        Diagnostic::error(
+                            "programa.cycle",
+                            format!("Ciclo de referências: {}", cycle.join(" -> ")),
+                            project_start_span(&text),
+                        )
+                        .with_help("Remova uma das referências para que o grafo seja acíclico."),
+                        &path,
+                        &text,
+                    );
+                    return None;
+                }
+                Color::White => {
+                    self.visit(reference, projects, colors, stack, order)?;
+                }
+                Color::Black => {}
+            }
+        }
+        stack.pop();
+        colors.insert(key.to_owned(), Color::Black);
+        order.push(key.to_owned());
+        Some(())
+    }
+
+    fn collect_sources(
+        &mut self,
+        root: &Path,
+        projects: &BTreeMap<String, Project>,
+        order: &[String],
+    ) -> Vec<SourceFile> {
+        let mut sources = Vec::new();
+        let source_extension = ferro_formatos::extension(Kind::Source);
+        for key in order {
+            let project = &projects[key];
+            if project.manifest.kind == ProjectKind::Game {
+                let entry = project
+                    .manifest
+                    .game
+                    .as_ref()
+                    .and_then(|game| checked_path(root, &project.dir, &game.entry).ok());
+                let Some(path) = entry else {
+                    continue;
+                };
+                self.push_source(&mut sources, key, &path);
+                continue;
+            }
+            let mut files = Vec::new();
+            self.collect_fer_files(root, &project.dir, &project.dir, &mut files);
+            files.sort();
+            for path in files {
+                if path
+                    .extension()
+                    .is_some_and(|ext| ext.to_string_lossy().eq_ignore_ascii_case(source_extension))
+                {
+                    self.push_source(&mut sources, key, &path);
+                }
+            }
+        }
+        sources
+    }
+
+    fn collect_fer_files(
+        &mut self,
+        root: &Path,
+        base: &Path,
+        dir: &Path,
+        files: &mut Vec<PathBuf>,
+    ) {
+        let entries = match fs::read_dir(dir) {
+            Ok(entries) => entries,
+            Err(error) => {
+                self.add_read_error(dir, error);
+                return;
+            }
+        };
+        for entry in entries {
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(error) => {
+                    self.add_read_error(dir, error);
+                    continue;
+                }
+            };
+            let path = entry.path();
+            let metadata = match fs::symlink_metadata(&path) {
+                Ok(metadata) => metadata,
+                Err(error) => {
+                    self.add_read_error(&path, error);
+                    continue;
+                }
+            };
+            if metadata.file_type().is_symlink() {
+                self.add_file(
+                    Diagnostic::error(
+                        "programa.invalid-path",
+                        format!(
+                            "Atalho simbólico não é permitido em `{}`",
+                            relative_name(&self.root, &path)
+                        ),
+                        Span::default(),
+                    )
+                    .with_help("Use arquivos e pastas reais dentro da raiz do programa."),
+                    &path,
+                    "",
+                );
+                continue;
+            }
+            if metadata.is_dir() {
+                if path.file_name().and_then(|name| name.to_str()) == Some(RESOURCES_DIR) {
+                    continue;
+                }
+                self.collect_fer_files(root, base, &path, files);
+            } else if metadata.is_file() {
+                let relative = path.strip_prefix(base).unwrap_or(&path);
+                let as_text = relative.to_string_lossy().replace('\\', "/");
+                match checked_path(root, base, &as_text) {
+                    Ok(_) => files.push(path),
+                    Err(reason) => {
+                        self.add_file(
+                            Diagnostic::error(
+                                "programa.invalid-path",
+                                format!(
+                                    "Caminho de fonte inválido em `{}`: {reason}",
+                                    relative_name(&self.root, &path)
+                                ),
+                                Span::default(),
+                            ),
+                            &path,
+                            "",
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    fn push_source(&mut self, sources: &mut Vec<SourceFile>, key: &str, path: &Path) {
+        let Some(text) = self.read(path) else {
+            return;
+        };
+        sources.push(SourceFile {
+            id: SourceId(sources.len() as u32),
+            project: key.to_owned(),
+            path: path.to_path_buf(),
+            text,
+        });
+    }
+
+    fn check_missing_references(
+        &mut self,
+        projects: &BTreeMap<String, Project>,
+        sources: &[SourceFile],
+    ) {
+        // O lexer é a autoridade do compilador: comentários e cadeias não
+        // contam como uso, então um `Sprites.jogador` escrito só neles não
+        // deve exigir `<Referencia>`.
+        let resource_keys: Vec<&str> = projects
+            .values()
+            .filter(|project| !project.manifest.resources.is_empty())
+            .map(|project| project.key.as_str())
+            .collect();
+        for source in sources {
+            let Some(consumer) = projects.get(&source.project) else {
+                continue;
+            };
+            let mut reported = BTreeSet::new();
+            for (used, _span) in module_uses(&source.text, &resource_keys) {
+                if consumer.references.contains(&used) || !reported.insert(used.clone()) {
+                    continue;
+                }
+                let Some((path, text)) = self.manifest_files.get(&source.project).cloned() else {
+                    continue;
+                };
+                self.add_fix_file(
+                    Diagnostic::error(
+                        "programa.missing-reference",
+                        format!(
+                            "O projeto `{}` precisa de `<Referencia Projeto=\"{}\" />` em `{}`",
+                            used, used, source.project
+                        ),
+                        project_start_span(&text),
+                    )
+                    .with_help(format!(
+                        "Acrescente `<Referencia Projeto=\"{}\" />` ao manifesto de `{}`.",
+                        used, source.project
+                    )),
+                    &path,
+                    &text,
+                    QuickFix::AddReference { project: used },
+                );
+            }
+        }
+    }
+
+    fn push_diagnostics(&mut self, diagnostics: &[Diagnostic], path: &Path, text: &str) {
+        for diagnostic in diagnostics {
+            // O manifesto rejeita `..`/absoluto antes de montar a struct; o
+            // carregador fala a língua do grafo também nesse caso.
+            let diagnostic = if diagnostic.code == "projeto.invalid-resource-path" {
+                Diagnostic::error(
+                    "programa.invalid-resource-path",
+                    diagnostic.message.clone(),
+                    diagnostic.span,
+                )
+                .with_help(
+                    "Use um caminho relativo dentro da pasta do projeto, sem `..` e sem atalhos.",
+                )
+            } else {
+                diagnostic.clone()
+            };
+            self.add_file(diagnostic, path, text);
+        }
+    }
+
+    fn add_file(&mut self, diagnostic: Diagnostic, path: &Path, text: &str) {
+        let file = relative_name(&self.root, path);
+        self.add(diagnostic, Some((file, text.to_owned())));
+    }
+
+    fn add_fix_file(&mut self, diagnostic: Diagnostic, path: &Path, text: &str, fix: QuickFix) {
+        let file = relative_name(&self.root, path);
+        self.add_with_fix(diagnostic, Some((file, text.to_owned())), Some(fix));
+    }
+
+    fn add_read_error(&mut self, path: &Path, error: impl std::fmt::Display) {
+        self.add_file(
+            Diagnostic::error(
+                "programa.read-error",
+                format!(
+                    "Não foi possível ler `{}`: {error}",
+                    relative_name(&self.root, path)
+                ),
+                Span::default(),
+            ),
+            path,
+            "",
+        );
+    }
+
+    fn add(&mut self, diagnostic: Diagnostic, file: Option<(String, String)>) {
+        self.add_with_fix(diagnostic, file, None);
+    }
+
+    fn add_with_fix(
+        &mut self,
+        diagnostic: Diagnostic,
+        file: Option<(String, String)>,
+        fix: Option<QuickFix>,
+    ) {
+        let (file, text) = match file {
+            Some((file, text)) => (Some(file), text),
+            None => (None, String::new()),
+        };
+        self.items.push(Item {
+            diagnostic,
+            file,
+            text,
+            fix,
+        });
+    }
+
+    fn has_errors(&self) -> bool {
+        self.items
+            .iter()
+            .any(|item| item.diagnostic.severity == Severity::Error)
+    }
+
+    fn errors(&self) -> Vec<Diagnostic> {
+        self.items
+            .iter()
+            .filter(|item| item.diagnostic.severity == Severity::Error)
+            .map(|item| item.diagnostic.clone())
+            .collect()
+    }
+
+    fn infos(&self) -> Vec<DiagnosticInfo> {
+        self.items
+            .iter()
+            .map(|item| {
+                let mut info = describe_with(
+                    &LineIndex::new(&item.text),
+                    &item.diagnostic,
+                    item.file.as_deref(),
+                );
+                info.help_topic = Some(help_topic(item.diagnostic.code).to_owned());
+                info.fix = item.fix.clone();
+                info
+            })
+            .collect()
+    }
+}
+
+/// Caminho relativo à raiz do programa, com `/` também no Windows.
+fn relative_name(root: &Path, path: &Path) -> String {
+    path.strip_prefix(root)
+        .unwrap_or(path)
+        .to_string_lossy()
+        .replace('\\', "/")
+}
+
+/// Valida um caminho do manifesto antes de qualquer leitura: componentes
+/// normais, sem atalho em nenhum nível e dentro da raiz canonicalizada.
+fn checked_path(root: &Path, base: &Path, value: &str) -> Result<PathBuf, String> {
+    if value.is_empty() {
+        return Err("o caminho está vazio".to_owned());
+    }
+    let normalized = value.replace('\\', "/");
+    let relative = Path::new(&normalized);
+    if normalized.as_bytes().get(1) == Some(&b':')
+        || relative
+            .components()
+            .any(|component| !matches!(component, Component::Normal(_)))
+    {
+        return Err(format!(
+            "\"{value}\" não é relativo à pasta do projeto (sem `..` nem componente absoluto)"
+        ));
+    }
+    let mut current = base.to_path_buf();
+    for component in relative.components() {
+        current.push(component.as_os_str());
+        let metadata =
+            fs::symlink_metadata(&current).map_err(|_| format!("\"{value}\" não existe"))?;
+        if metadata.file_type().is_symlink() {
+            return Err(format!("\"{value}\" contém um atalho simbólico"));
+        }
+    }
+    let canonical =
+        fs::canonicalize(&current).map_err(|_| format!("\"{value}\" não pôde ser resolvido"))?;
+    if !canonical.starts_with(root) {
+        return Err(format!("\"{value}\" sai da raiz do programa"));
+    }
+    Ok(canonical)
+}
+
+fn has_extension(path: &Path, kind: Kind) -> bool {
+    path.extension().is_some_and(|ext| {
+        ext.to_string_lossy()
+            .eq_ignore_ascii_case(ferro_formatos::extension(kind))
+    })
+}
+
+fn project_start_span(text: &str) -> Span {
+    match text.find("<Projeto") {
+        Some(at) => Span::new(at as u32, (at + "<Projeto".len()).min(text.len()) as u32),
+        None => Span::default(),
+    }
+}
+
+/// Sugestão por distância de edição, com o mesmo limite de `ferro-tela`.
+fn closest_key<'a>(word: &str, keys: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+    let limit = (word.chars().count() / 3).max(1);
+    keys.map(|key| {
+        (
+            edit_distance(&word.to_lowercase(), &key.to_lowercase()),
+            key,
+        )
+    })
+    .filter(|(distance, _)| *distance <= limit)
+    .min_by_key(|(distance, _)| *distance)
+    .map(|(_, key)| key)
+}
+
+fn edit_distance(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let mut table = vec![vec![0usize; b.len() + 1]; a.len() + 1];
+    for (i, row) in table.iter_mut().enumerate() {
+        row[0] = i;
+    }
+    for (j, cell) in table[0].iter_mut().enumerate() {
+        *cell = j;
+    }
+    for i in 1..=a.len() {
+        for j in 1..=b.len() {
+            let cost = usize::from(a[i - 1] != b[j - 1]);
+            table[i][j] = (table[i - 1][j] + 1)
+                .min(table[i][j - 1] + 1)
+                .min(table[i - 1][j - 1] + cost);
+        }
+    }
+    table[a.len()][b.len()]
+}
+
+fn help_topic(code: &str) -> &'static str {
+    match code {
+        "programa.unknown-reference" | "programa.missing-reference" => "ferro:referencia",
+        "programa.invalid-resource-path" => "ferro:constante-recurso",
+        "programa.library-reference" => "ferro:bibliotecas",
+        code if code.contains("link-") => "ferro:bibliotecas",
+        "design.missing-permission" => "ferro:permissao",
+        code if code.starts_with("projeto.") => "ferro:projeto",
+        "programa.builtin-key" => "ferro:projeto",
+        _ => "ferro:programa",
+    }
+}
+
+/// Programa ligado e o texto de cada fonte, indexado pelo `SourceId` dos spans.
+#[derive(Debug, Clone)]
+pub struct AnalyzedPrograma {
+    pub program: Program,
+    /// `(arquivo relativo à raiz, texto)` de cada fonte.
+    pub sources: BTreeMap<SourceId, (String, String)>,
+}
+
+/// Analisa cada fonte alcançável uma única vez e liga as bibliotecas em um
+/// único `Program`. A ordem das bibliotecas é a ordem topológica do grafo.
+pub fn analyze_programa_sources(programa: &Programa) -> Result<AnalyzedPrograma, Vec<Diagnostic>> {
+    let reachable = reachable_projects(programa);
+    let sources: Vec<&SourceFile> = programa
+        .sources
+        .iter()
+        .filter(|source| reachable.contains(&source.project))
+        .collect();
+    let namespaces = project_namespaces(programa, &reachable, &sources);
+
+    let mut errors = Vec::new();
+    let mut libraries: Vec<(String, Program)> = Vec::new();
+    let mut main = None;
+    for source in &sources {
+        let options = LowerOptions {
+            source_id: source.id,
+            require_entry: false,
+            namespaces: namespaces.clone(),
+            ..LowerOptions::default()
+        };
+        match lower_with(&source.text, &options) {
+            Ok(program) => {
+                if source.project == programa.initial && has_entry(&source.text) {
+                    if main.is_some() {
+                        errors.push(Diagnostic::error(
+                            "ferro.link-duplicate-symbol",
+                            format!(
+                                "O projeto `{}` declara `inicio()` mais de uma vez",
+                                source.project
+                            ),
+                            program.span,
+                        ));
+                    } else {
+                        main = Some(program);
+                    }
+                } else {
+                    libraries.push((source.project.clone(), program));
+                }
+            }
+            Err(diagnostics) => errors.extend(diagnostics),
+        }
+    }
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    let main = main.unwrap_or_else(|| Program {
+        record_types: Vec::new(),
+        enum_types: Vec::new(),
+        bindings: Vec::new(),
+        body: Vec::new(),
+        functions: Vec::new(),
+        span: Span::default(),
+    });
+    let program = ferro_hir::link(&libraries, main)?;
+    let sources = sources
+        .into_iter()
+        .map(|source| {
+            (
+                source.id,
+                (
+                    relative_name(&programa.root, &source.path),
+                    source.text.clone(),
+                ),
+            )
+        })
+        .collect();
+    Ok(AnalyzedPrograma { program, sources })
+}
+
+/// Avisos de permissão do projeto inicial em qualquer fonte do programa.
+/// A correção rápida sempre mira o `.projeto` inicial; o `file` aponta para a
+/// fonte onde o serviço foi usado.
+pub fn inspect_programa_sources(
+    programa: &Programa,
+    analyzed: &AnalyzedPrograma,
+) -> Vec<DiagnosticInfo> {
+    let permissions = &programa.initial_project().manifest.permissions;
+    let mut diagnostics = Vec::new();
+    for (file, text) in analyzed.sources.values() {
+        let index = LineIndex::new(text);
+        for (module, diagnostic) in crate::missing_permissions(text, permissions) {
+            let mut info = describe_with(&index, &diagnostic, Some(file.as_str()));
+            info.help_topic = Some(help_topic(diagnostic.code).to_owned());
+            info.fix = Some(QuickFix::AddPermission { module });
+            diagnostics.push(info);
+        }
+    }
+    diagnostics
+}
+
+fn reachable_projects(programa: &Programa) -> BTreeSet<String> {
+    let mut seen = BTreeSet::new();
+    let mut stack = vec![programa.initial.clone()];
+    while let Some(key) = stack.pop() {
+        if !seen.insert(key.clone()) {
+            continue;
+        }
+        if let Some(project) = programa.projects.get(&key) {
+            for reference in &project.references {
+                if programa.projects.contains_key(reference) {
+                    stack.push(reference.clone());
+                }
+            }
+        }
+    }
+    seen
+}
+
+fn project_namespaces(
+    programa: &Programa,
+    reachable: &BTreeSet<String>,
+    sources: &[&SourceFile],
+) -> Vec<Namespace> {
+    reachable
+        .iter()
+        .filter(|key| {
+            programa
+                .projects
+                .get(*key)
+                .is_some_and(|project| project.manifest.kind == ProjectKind::Library)
+        })
+        .map(|key| {
+            let mut functions: Vec<NamespaceFunction> = sources
+                .iter()
+                .filter(|source| &source.project == key)
+                .flat_map(|source| declared_functions(&source.text))
+                .collect();
+            functions.sort_by(|a, b| a.name.cmp(&b.name));
+            let project = &programa.projects[key];
+            let constants = if project.manifest.purpose == Some(Purpose::Resources) {
+                programa
+                    .resources_for(key)
+                    .iter()
+                    .map(|decl| {
+                        let kind = match decl.kind {
+                            ManifestResourceKind::Image => ResourceKind::Image,
+                            ManifestResourceKind::Sound => ResourceKind::Sound,
+                        };
+                        let path = project.dir.join(decl.path.replace('\\', "/"));
+                        NamespaceConstant {
+                            name: decl.name.clone(),
+                            ty: Type::Resource(kind),
+                            resource: Some(ResourceRef {
+                                path: relative_name(&programa.root, &path),
+                                kind,
+                            }),
+                        }
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            Namespace {
+                name: key.clone(),
+                functions,
+                constants,
+            }
+        })
+        .collect()
+}

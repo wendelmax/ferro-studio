@@ -93,7 +93,7 @@ mod tests {
         fs::create_dir_all(temp.0.join("App")).unwrap();
         fs::write(temp.0.join("App/JanelaPrincipal.design"), "<Janela />").unwrap();
         fs::write(
-            temp.0.join("App/app.ferproj"),
+            temp.0.join("App/app.projeto"),
             "<Projeto Permissoes=\"Dialogo\" />",
         )
         .unwrap();
@@ -120,7 +120,7 @@ mod tests {
         let temp = TempDir::new();
         let folder =
             super::create_desktop_project_in(&temp.0, "Contador", Some("contador")).unwrap();
-        assert!(folder.join("contador.ferproj").is_file());
+        assert!(folder.join("contador.projeto").is_file());
         assert!(
             folder
                 .join("JanelaPrincipal.tela/JanelaPrincipal.design")
@@ -215,7 +215,7 @@ mod tests {
         );
         let other = fs::read_to_string(root.join("Sobre.tela/Sobre.fer")).unwrap();
         assert!(other.contains("Telas.abrir(\"TelaContador\")"), "{other}");
-        let manifest = fs::read_to_string(root.join("contador.ferproj")).unwrap();
+        let manifest = fs::read_to_string(root.join("contador.projeto")).unwrap();
         assert!(
             manifest.contains("JanelaInicial=\"TelaContador\""),
             "{manifest}"
@@ -252,13 +252,13 @@ mod tests {
         let root = super::create_project_in(&temp.0, "App", &template).unwrap();
         let design = root.join("JanelaPrincipal.tela/JanelaPrincipal.design");
         let (manifest, source) = super::add_permission_in(&design, "Dialogo").unwrap();
-        assert_eq!(manifest, root.join("app.ferproj"));
+        assert_eq!(manifest, root.join("app.projeto"));
         assert!(source.contains("Permissoes=\"Dialogo\""), "{source}");
         assert_eq!(fs::read_to_string(&manifest).unwrap(), source);
         assert!(super::add_permission_in(&design, "Rede").is_err());
         fs::write(temp.0.join("Solta.design"), "<Janela />").unwrap();
         let without = super::add_permission_in(&temp.0.join("Solta.design"), "Dialogo");
-        assert!(without.unwrap_err().contains(".ferproj"));
+        assert!(without.unwrap_err().contains(".projeto"));
     }
 
     #[test]
@@ -325,7 +325,7 @@ mod tests {
         let temp = TempDir::new();
         let folder = super::create_game_project_in(&temp.0, "Meu Jogo").unwrap();
         assert!(
-            folder.join("Meu Jogo.ferproj").is_file() || folder.join("meu-jogo.ferproj").is_file()
+            folder.join("Meu Jogo.projeto").is_file() || folder.join("meu-jogo.projeto").is_file()
         );
         assert!(folder.join("principal.fer").is_file());
         for dir in ["recursos/sprites", "recursos/sons", "recursos/fontes"] {
@@ -350,7 +350,7 @@ mod tests {
         let temp = TempDir::new();
         let folder = super::create_desktop_project_in(&temp.0, "  Meu App  ", None).unwrap();
         assert!(folder.ends_with("Meu App"));
-        assert!(folder.join("meu-app.ferproj").is_file());
+        assert!(folder.join("meu-app.projeto").is_file());
         assert!(folder.join("recursos").is_dir());
         let entries = list_entries(&folder).unwrap();
         let mut paths = Vec::new();
@@ -361,7 +361,7 @@ mod tests {
             [
                 "JanelaPrincipal.tela/JanelaPrincipal.design",
                 "JanelaPrincipal.tela/JanelaPrincipal.fer",
-                "meu-app.ferproj"
+                "meu-app.projeto"
             ]
         );
 
@@ -381,7 +381,7 @@ mod tests {
     fn handles_desktop_project_markup_like_other_sources() {
         let temp = TempDir::new();
         fs::create_dir_all(temp.0.join("App/recursos")).unwrap();
-        fs::write(temp.0.join("App/meu-app.ferproj"), "<Projeto />").unwrap();
+        fs::write(temp.0.join("App/meu-app.projeto"), "<Projeto />").unwrap();
         fs::write(temp.0.join("App/JanelaPrincipal.design"), "<Janela />").unwrap();
         fs::write(temp.0.join("App/recursos/logo.png"), "png").unwrap();
 
@@ -389,7 +389,7 @@ mod tests {
         let mut paths = Vec::new();
         file_paths(&entries, &mut paths);
         paths.sort();
-        assert_eq!(paths, ["App/JanelaPrincipal.design", "App/meu-app.ferproj"]);
+        assert_eq!(paths, ["App/JanelaPrincipal.design", "App/meu-app.projeto"]);
 
         let design = Path::new("App/JanelaPrincipal.design");
         assert_eq!(read_relative_file(&temp.0, design).unwrap(), "<Janela />");
@@ -404,7 +404,7 @@ mod tests {
         let renamed = rename_relative_file(&temp.0, design, "Outra.design").unwrap();
         assert!(renamed.ends_with("App/Outra.design"));
 
-        let manifest = Path::new("App/meu-app.ferproj");
+        let manifest = Path::new("App/meu-app.projeto");
         delete_relative_file(&temp.0, manifest).unwrap();
         assert!(!temp.0.join(manifest).exists());
 
@@ -1247,7 +1247,7 @@ struct WorkspaceState {
 #[derive(Default, Clone)]
 pub struct WorkspaceSession(Arc<Mutex<WorkspaceState>>);
 
-/// Pasta do projeto de uma tela e o texto do `.ferproj` dela, quando houver,
+/// Pasta do projeto de uma tela e o texto do `.projeto` dela, quando houver,
 /// a partir do caminho do `.design` no workspace (ADR 0018, permissões). A
 /// tela pode estar solta ou na pasta dela (Emenda 6).
 pub(crate) fn screen_project(
@@ -1273,7 +1273,7 @@ pub(crate) fn screen_project(
     Ok((folder, manifest))
 }
 
-/// O `.ferproj` da pasta do projeto (o primeiro em ordem alfabética).
+/// O `.projeto` da pasta do projeto (o primeiro em ordem alfabética).
 fn project_manifest(folder: &Path) -> Result<Option<PathBuf>, String> {
     let mut manifests: Vec<PathBuf> = fs::read_dir(folder)
         .map_err(|error| format!("Não foi possível ler a pasta da tela: {error}"))?
@@ -1289,18 +1289,18 @@ fn project_manifest(folder: &Path) -> Result<Option<PathBuf>, String> {
     Ok(manifests.into_iter().next())
 }
 
-/// Correção rápida: acrescenta `module` em `Permissoes` no `.ferproj` do
+/// Correção rápida: acrescenta `module` em `Permissoes` no `.projeto` do
 /// projeto da tela. Devolve o caminho do manifesto e o texto novo.
 fn add_permission_in(design: &Path, module: &str) -> Result<(PathBuf, String), String> {
     let folder = ferro_tela::project::project_folder_of(design);
     let manifest = project_manifest(folder)?
-        .ok_or_else(|| "A tela não está num projeto com .ferproj.".to_string())?;
+        .ok_or_else(|| "A tela não está num projeto com .projeto.".to_string())?;
     let source = fs::read_to_string(&manifest)
-        .map_err(|error| format!("Não foi possível ler o .ferproj: {error}"))?;
+        .map_err(|error| format!("Não foi possível ler o .projeto: {error}"))?;
     let updated = ferro_tela::project::add_permission(&source, module)?;
     if updated != source {
         fs::write(&manifest, &updated)
-            .map_err(|error| format!("Não foi possível gravar o .ferproj: {error}"))?;
+            .map_err(|error| format!("Não foi possível gravar o .projeto: {error}"))?;
     }
     Ok((manifest, updated))
 }
@@ -2268,7 +2268,7 @@ struct ScreenRename {
 
 /// Renomeia uma tela (ADR 0018, Emenda 6): a pasta `Nome.tela`, os dois
 /// arquivos, o `Nome` da `<Janela>`, o tipo da janela no `.fer`, os
-/// `Telas.abrir("Nome")` das outras telas e a `JanelaInicial` do `.ferproj`.
+/// `Telas.abrir("Nome")` das outras telas e a `JanelaInicial` do `.projeto`.
 /// Tudo é preparado antes de mexer no disco; a tela solta continua solta.
 fn rename_screen_in(design: &Path, new_name: &str) -> Result<ScreenRename, String> {
     use ferro_tela::project;
@@ -2962,7 +2962,7 @@ pub async fn workspace_open(
     .map_err(|error| format!("Não foi possível abrir a pasta do projeto: {error}"))?
 }
 
-/// Abre um projeto pelo `.ferproj` (como abrir a solução no Visual Studio):
+/// Abre um projeto pelo `.projeto` (como abrir a solução no Visual Studio):
 /// a pasta do manifesto vira o workspace. Devolve também o caminho relativo
 /// do manifesto, para a IDE selecioná-lo no Explorador.
 #[tauri::command]
@@ -2976,7 +2976,7 @@ pub async fn workspace_open_project(
             .dialog()
             .file()
             .set_title("Abrir projeto")
-            .add_filter("Projeto Ferro (.ferproj)", &["ferproj"])
+            .add_filter("Projeto Ferro (.projeto)", &["projeto"])
             .blocking_pick_file()
         else {
             return Ok(None);
@@ -3043,8 +3043,24 @@ pub async fn workspace_open_recent(
                 });
             }
             let Some(manifest) = project_manifest(&root)? else {
+                let renomeada = fs::read_dir(&root)
+                    .map(|entries| {
+                        entries.flatten().any(|entry| {
+                            entry
+                                .path()
+                                .extension()
+                                .and_then(|extension| extension.to_str())
+                                .is_some_and(|extension| extension.eq_ignore_ascii_case("ferproj"))
+                        })
+                    })
+                    .unwrap_or(false);
+                if renomeada {
+                    return Ok(RecentWorkspaceOpenResult::Unavailable {
+                        message: "extensão renomeada: use .projeto".into(),
+                    });
+                }
                 return Ok(RecentWorkspaceOpenResult::Unavailable {
-                    message: "O arquivo .ferproj deste projeto não foi encontrado.".into(),
+                    message: "O arquivo .projeto deste projeto não foi encontrado.".into(),
                 });
             };
             let manifest_path = manifest
@@ -3100,12 +3116,20 @@ pub fn workspace_root_path(
 
 /// A pasta do projeto e o nome do manifesto escolhido.
 fn project_root_for_manifest(manifest: &Path) -> Result<(PathBuf, String), String> {
-    let is_manifest = manifest
+    let extension = manifest
         .extension()
         .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("ferproj"));
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if extension == "ferproj" {
+        return Err(format!(
+            "{}: extensão renomeada: use .projeto",
+            manifest.display()
+        ));
+    }
+    let is_manifest = extension == "projeto";
     if !is_manifest {
-        return Err("Escolha o arquivo .ferproj do projeto.".into());
+        return Err("Escolha o arquivo .projeto do projeto.".into());
     }
     let manifest = fs::canonicalize(manifest)
         .map_err(|error| format!("Não foi possível acessar o projeto selecionado: {error}"))?;
@@ -3356,7 +3380,7 @@ pub struct WorkspaceScreenResult {
 }
 
 /// Tela renomeada: além dos arquivos movidos, os que só mudaram de texto
-/// (código de outras telas, `.ferproj`), para as abas abertas recarregarem.
+/// (código de outras telas, `.projeto`), para as abas abertas recarregarem.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceScreenRenamed {
@@ -3412,7 +3436,7 @@ pub struct WorkspaceMovedFile {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkspacePermissionAdded {
-    /// O `.ferproj`, relativo ao workspace.
+    /// O `.projeto`, relativo ao workspace.
     manifest_path: String,
     source: String,
 }
@@ -3632,17 +3656,17 @@ mod open_project_tests {
     use std::fs;
 
     #[test]
-    fn a_pasta_do_ferproj_vira_o_projeto() {
+    fn a_pasta_do_projeto_vira_o_workspace() {
         let dir = std::env::temp_dir().join(format!("ferro-abrir-projeto-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
-        let manifest = dir.join("Diario.ferproj");
+        let manifest = dir.join("Diario.projeto");
         fs::write(&manifest, "<Projeto />").unwrap();
         fs::write(dir.join("principal.fer"), "").unwrap();
 
         let (root, name) = project_root_for_manifest(&manifest).unwrap();
         assert_eq!(root, fs::canonicalize(&dir).unwrap());
-        assert_eq!(name, "Diario.ferproj");
+        assert_eq!(name, "Diario.projeto");
         assert!(project_root_for_manifest(&dir.join("principal.fer")).is_err());
         let _ = fs::remove_dir_all(&dir);
     }
