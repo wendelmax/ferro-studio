@@ -32,7 +32,7 @@
 
 - A página inicial mantém as novidades em destaque. O changelog documenta recursos e correções em linguagem voltada a quem aprende.
 - A janela Sobre apresenta descrição, versão e data, estado de disponibilidade offline, busca de atualizações, pesquisa, estrelas, código-fonte, relatório de problema e histórico de atualizações.
-- A janela Sobre ao vivo não identifica os autores no corpo visível. O README identifica Douglas Gadêlha, Danilo Gadêlha e o LITE/UNIVALI como contribuidores; o projeto está sob GPL-3.0.
+- A janela Sobre ao vivo não identifica os autores no corpo visível; o README do projeto avaliado lista os contribuidores e a licença (GPL-3.0).
 
 ## Arquitetura vista no repositório
 
@@ -44,7 +44,7 @@ O [README do projeto](https://github.com/dgadelha/Ferro-Webstudio#caracter%C3%AD
 
 | Prioridade | Observação | Situação nesta IDE Rust | Evolução recomendada |
 | --- | --- | --- | --- |
-| P0 | Um Sobre maduro explica autoria, versão, licença e origem. | A janela atual informa base UNIVALI, licença, versão, atualização e bugs. | Completar créditos dos autores e fontes de assets/documentação; incluir links para código, releases, licença e histórico. |
+| P0 | Um Sobre maduro explica autoria, versão, licença e origem. | A janela atual informa a origem do projeto, licença, versão, atualização e bugs. | Completar créditos dos autores e fontes de assets/documentação; incluir links para código, releases, licença e histórico. |
 | P1 | Há 75 exercícios e criação de novos enunciados e casos. | Existem 54 exercícios originais, avaliação dinâmica/estática e importação `.pex`. | Investigar os 21 casos de diferença no catálogo e planejar autorias reutilizando o formato `.pex` ou uma extensão compatível. |
 | P1 | Testes secretos e geração de resposta pela solução do professor viabilizam tarefas corrigíveis. | O verificador da VM já aceita entradas, saídas e chamadas de funções. | Especificar um criador offline `.pex`, com solução privada, entradas de exemplo/teste e geração verificável de resultados. |
 | P1 | O link para exercício tem prazo e não expõe solução; progresso é separado do código entregue. | A IDE é local, pode abrir `.pex`/`.por` e corrigir exercícios, sem serviço de links. | Priorizar pacote offline e arquivos compartilháveis. Só adicionar publicação por link após decidir hospedagem, retenção e aviso de privacidade. |

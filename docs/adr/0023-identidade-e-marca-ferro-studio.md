@@ -52,7 +52,7 @@ do Ferro Studio clássico:
 Manter o nome **"Ferro Studio RS"** passou a gerar quatro problemas de
 produto:
 
-- **Expectativa incorreta:** quem conhece o Ferro Studio da UNIVALI espera
+- **Expectativa incorreta:** quem conhece outras IDEs de pseudocódigo em português espera
   compatibilidade com `.por`/`.pex`;
 - **Subestimação do produto:** soa como uma simples reescrita em Rust, e não
   como uma IDE autoral para ensinar lógica, criar aplicativos e jogos em
