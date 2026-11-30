@@ -52,3 +52,25 @@ fn rejects_duplicate_invalid_and_missing_program_entries() {
         2,
     );
 }
+
+#[test]
+fn programa_keys_follow_identifier_rules() {
+    let unicode = analyze_programa_manifest(
+        "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\">\
+         <Projeto Nome=\"Ápplication\" Caminho=\"App/app.projeto\" />\
+         <Projeto Nome=\"Ω\" Caminho=\"Omega/omega.projeto\" />\
+         </Programa>",
+    );
+    assert!(unicode.diagnostics.iter().any(|d| d.code == "programa.invalid-key"));
+    assert_eq!(unicode.diagnostics.iter().filter(|d| d.code == "programa.invalid-key").count(), 2);
+
+    let valid = analyze_programa_manifest(
+        "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App1\">\
+         <Projeto Nome=\"App1\" Caminho=\"App1/app.projeto\" />\
+         <Projeto Nome=\"App_2\" Caminho=\"App2/app.projeto\" />\
+         </Programa>",
+    );
+    assert!(valid.diagnostics.is_empty(), "{:?}", valid.diagnostics);
+    let m = valid.manifest.unwrap();
+    assert_eq!(m.projects.len(), 2);
+}

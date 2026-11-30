@@ -252,13 +252,28 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
             let name_attr = child.attribute("Nome");
             let file_attr = child.attribute("Arquivo");
             let type_attr = child.attribute("Tipo");
-            if name_attr.is_none() || file_attr.is_none() || type_attr.is_none() {
+            if name_attr.is_none() {
                 diagnostics.push(Diagnostic::error(
-                    "projeto.invalid-resource-type",
-                    "Faltam atributos em `<Recurso>` (esperado `Nome`, `Arquivo`, `Tipo`)",
+                    "projeto.missing-attribute",
+                    "Falta o atributo obrigatório `Nome` em `<Recurso>`",
                     child.name.span,
                 ));
-            } else if let (Some(name_attr), Some(file_attr), Some(type_attr)) =
+            }
+            if file_attr.is_none() {
+                diagnostics.push(Diagnostic::error(
+                    "projeto.missing-attribute",
+                    "Falta o atributo obrigatório `Arquivo` em `<Recurso>`",
+                    child.name.span,
+                ));
+            }
+            if type_attr.is_none() {
+                diagnostics.push(Diagnostic::error(
+                    "projeto.missing-attribute",
+                    "Falta o atributo obrigatório `Tipo` em `<Recurso>`",
+                    child.name.span,
+                ));
+            }
+            if let (Some(name_attr), Some(file_attr), Some(type_attr)) =
                 (name_attr, file_attr, type_attr)
             {
                 let name = name_attr.value.trim().to_owned();
@@ -370,7 +385,7 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
                 None
             }
             Some(attribute) => match attribute.value.trim() {
-                "Logica" | "Lógica" => Some(Purpose::Logic),
+                "Logica" => Some(Purpose::Logic),
                 "Recursos" => Some(Purpose::Resources),
                 other => {
                     diagnostics.push(
@@ -797,12 +812,16 @@ fn is_version(text: &str) -> bool {
             .all(|p| !p.is_empty() && p.len() <= 6 && p.bytes().all(|b| b.is_ascii_digit()))
 }
 
-fn is_resource_path(path: &str) -> bool {
+pub(crate) fn is_safe_project_path(path: &str) -> bool {
     let normalized = path.replace('\\', "/");
     !(normalized.is_empty()
         || normalized.starts_with('/')
         || normalized.as_bytes().get(1) == Some(&b':')
         || normalized.split('/').any(|part| part == ".."))
+}
+
+fn is_resource_path(path: &str) -> bool {
+    is_safe_project_path(path)
 }
 
 /// Um arquivo do modelo, com caminho relativo à pasta do projeto.

@@ -134,34 +134,33 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Pr
             }
             let key_attr = key_attr.unwrap();
             let path_attr = path_attr.unwrap();
-            let key = key_attr.value.trim().to_owned();
+            let key = key_attr.value.to_owned();
             let path = path_attr.value.trim().to_owned();
 
-            if !is_program_key(&key) {
+            let key_valid = is_program_key(&key);
+            if !key_valid {
                 diagnostics.push(Diagnostic::error(
                     "programa.invalid-key",
                     format!("Chave de projeto inválida: \"{}\"", key_attr.value),
                     key_attr.value_span,
                 ));
-            } else if !seen_keys.insert(key.clone()) {
-                diagnostics.push(Diagnostic::error(
-                    "programa.duplicate-key",
-                    format!("A chave `{key}` aparece mais de uma vez"),
-                    key_attr.value_span,
-                ));
             }
-
-            if !is_safe_program_path(&path) {
+            let path_valid = crate::project::is_safe_project_path(&path);
+            if !path_valid {
                 diagnostics.push(Diagnostic::error(
                     "programa.invalid-path",
                     format!("Caminho inválido: \"{}\"", path_attr.value),
                     path_attr.value_span,
                 ));
             }
-
-            if is_program_key(&key) && is_safe_program_path(&path) && seen_keys.contains(&key) {
-                // Avoid pushing duplicates when already reported as duplicate-key
-                if !projects.iter().any(|p| p.key == key) {
+            if key_valid && path_valid {
+                if !seen_keys.insert(key.clone()) {
+                    diagnostics.push(Diagnostic::error(
+                        "programa.duplicate-key",
+                        format!("A chave `{key}` aparece mais de uma vez"),
+                        key_attr.value_span,
+                    ));
+                } else {
                     projects.push(ProgramaProject { key, path });
                 }
             }
@@ -212,27 +211,5 @@ fn required<'a>(
 }
 
 fn is_program_key(key: &str) -> bool {
-    if key.is_empty() {
-        return false;
-    }
-    let mut chars = key.chars();
-    let first = chars.next().unwrap();
-    if !(first.is_alphabetic() || first == '_') {
-        return false;
-    }
-    chars.all(|c| c.is_alphanumeric() || c == '_')
-}
-
-fn is_safe_program_path(path: &str) -> bool {
-    if path.is_empty() {
-        return false;
-    }
-    let normalized = path.replace('\\', "/");
-    if normalized.starts_with('/') {
-        return false;
-    }
-    if normalized.as_bytes().get(1) == Some(&b':') {
-        return false;
-    }
-    !normalized.split('/').any(|part| part == "..")
+    crate::value::is_identifier(key)
 }
