@@ -1,5 +1,5 @@
 // Coletor de estrelas: pegue o máximo de estrelas em 30 segundos.
-// Setas movem o coletor; ENTER recomeça; ESC sai.
+// Setas movem a nave; ENTER recomeça; ESC sai.
 // Mostra registros com o estado do jogo, colisão entre caixas e cronômetro.
 
 registro Jogo {
@@ -9,7 +9,8 @@ registro Jogo {
     estrela_y: inteiro,
     pontos: inteiro,
     inicio: inteiro,
-    acabou: logico
+    acabou: logico,
+    movendo: logico
 }
 
 funcao sortear(minimo: inteiro, maximo: inteiro) -> inteiro {
@@ -31,7 +32,8 @@ funcao novo_jogo() -> Jogo {
         estrela_y: sortear(60, 440),
         pontos: 0,
         inicio: Util.tempo_decorrido(),
-        acabou: falso
+        acabou: falso,
+        movendo: falso
     };
 }
 
@@ -48,6 +50,10 @@ funcao atualizar(estado: Jogo) -> Jogo {
         retorne jogo;
     }
     seja velocidade: inteiro = 6;
+    jogo.movendo = Teclado.tecla_pressionada(Teclado.TECLA_SETA_ESQUERDA)
+        || Teclado.tecla_pressionada(Teclado.TECLA_SETA_DIREITA)
+        || Teclado.tecla_pressionada(Teclado.TECLA_SETA_ACIMA)
+        || Teclado.tecla_pressionada(Teclado.TECLA_SETA_ABAIXO);
     se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ESQUERDA)) {
         jogo.x -= velocidade;
     }
@@ -62,7 +68,7 @@ funcao atualizar(estado: Jogo) -> Jogo {
     }
     jogo.x = Matematica.maior_inteiro(0, Matematica.menor_inteiro(600, jogo.x));
     jogo.y = Matematica.maior_inteiro(40, Matematica.menor_inteiro(440, jogo.y));
-    // Colisão entre a caixa do coletor (40x40) e a da estrela (24x24).
+    // Colisão entre a caixa da nave (40x40) e a da estrela (24x24).
     se (jogo.x < jogo.estrela_x + 24 && jogo.x + 40 > jogo.estrela_x && jogo.y < jogo.estrela_y + 24 && jogo.y + 40 > jogo.estrela_y) {
         jogo.pontos += 1;
         jogo.estrela_x = sortear(20, 600);
@@ -83,12 +89,48 @@ funcao desenhar_estrela(x: inteiro, y: inteiro) {
     Graficos.desenhar_elipse(x + 7, y + 7, 10, 10, verdadeiro);
 }
 
+funcao cor(r: inteiro, g: inteiro, b: inteiro) -> inteiro {
+    escolha Graficos.criar_cor(r, g, b) {
+        caso Resultado::Ok(c) => {
+            retorne c;
+        }
+        caso Resultado::Erro(_) => {
+            retorne Graficos.COR_BRANCO;
+        }
+    }
+}
+
+// A nave ocupa uma caixa de 40x40 a partir de (x, y), com o bico para cima.
+funcao desenhar_nave(x: inteiro, y: inteiro, motor_ligado: logico) {
+    // Chama do motor: só aparece quando a nave se move e tremula a cada quadro.
+    se (motor_ligado) {
+        seja tremor: inteiro = (Util.tempo_decorrido() / 60) % 3;
+        Graficos.definir_cor(cor(255, 140, 30));
+        Graficos.desenhar_elipse(x + 14, y + 30, 12, 12 + tremor * 3, verdadeiro);
+        Graficos.definir_cor(Graficos.COR_AMARELO);
+        Graficos.desenhar_elipse(x + 17, y + 31, 6, 7 + tremor * 2, verdadeiro);
+    }
+    // Asas: um triângulo feito de faixas que se sobrepõem, sem frestas.
+    Graficos.definir_cor(cor(90, 120, 200));
+    para (seja mutavel k = 0; k <= 18; k += 1) {
+        Graficos.desenhar_retangulo(x + 20 - k, y + 14 + k, 2 * k + 1, 2, falso, verdadeiro);
+    }
+    // Casco e cabine.
+    Graficos.definir_cor(cor(225, 230, 240));
+    Graficos.desenhar_elipse(x + 12, y, 16, 36, verdadeiro);
+    Graficos.definir_cor(cor(80, 200, 255));
+    Graficos.desenhar_elipse(x + 15, y + 7, 10, 11, verdadeiro);
+    // Pontas das asas.
+    Graficos.definir_cor(Graficos.COR_VERMELHO);
+    Graficos.desenhar_retangulo(x + 1, y + 30, 4, 4, falso, verdadeiro);
+    Graficos.desenhar_retangulo(x + 35, y + 30, 4, 4, falso, verdadeiro);
+}
+
 funcao desenhar(jogo: Jogo) {
     Graficos.definir_cor(Graficos.COR_PRETO);
     Graficos.limpar();
     desenhar_estrela(jogo.estrela_x, jogo.estrela_y);
-    Graficos.definir_cor(Graficos.COR_AZUL);
-    Graficos.desenhar_retangulo(jogo.x, jogo.y, 40, 40, verdadeiro, verdadeiro);
+    desenhar_nave(jogo.x, jogo.y, jogo.movendo && !jogo.acabou);
     Graficos.definir_cor(Graficos.COR_BRANCO);
     Graficos.definir_tamanho_texto(18.0);
     Graficos.desenhar_texto(10, 24, "Estrelas: " + Tipos.inteiro_para_cadeia(jogo.pontos));
