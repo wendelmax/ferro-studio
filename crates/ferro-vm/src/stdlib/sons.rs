@@ -44,6 +44,7 @@ pub fn function(name: &str) -> Option<NativeFn> {
         "definir_volume_reproducao" => set_clip_volume,
         "obter_volume" => volume,
         "obter_volume_reproducao" => clip_volume,
+        "tocar_tom" => tone,
         _ => return None,
     })
 }
@@ -185,4 +186,59 @@ fn clip_volume(ctx: &mut NativeContext, args: &[Value]) -> Result<Value, String>
             .get(&int(&args[0])?)
             .map_or(-1, |entry| entry.volume),
     ))
+}
+
+/// `Sons.tocar_tom(frequencia, duracao)`: um tom puro, sintetizado na hora,
+/// sem arquivo. Não espera o tom terminar; o volume geral vale. Sem saída de
+/// áudio (ou num ambiente sem som), o tom é ignorado: o som não pode
+/// derrubar um jogo.
+fn tone(ctx: &mut NativeContext, args: &[Value]) -> Result<Value, String> {
+    arity(args, 2, "tocar_tom")?;
+    let frequency = int(&args[0])?;
+    let duration = int(&args[1])?;
+    if !(20..=20_000).contains(&frequency) {
+        return Err(format!(
+            "A frequência precisa estar entre 20 e 20000 Hz (recebeu {frequency})."
+        ));
+    }
+    if !(1..=10_000).contains(&duration) {
+        return Err(format!(
+            "A duração precisa estar entre 1 e 10000 ms (recebeu {duration})."
+        ));
+    }
+    let gain = gain(ctx.sounds.volume, 100);
+    let _ = ctx.host.play_tone(
+        frequency as f32,
+        Duration::from_millis(duration as u64),
+        gain,
+    );
+    Ok(Value::Void)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{BufferIo, Vm};
+
+    fn run(source: &str) -> Result<String, String> {
+        let program = ferro_frontend::lower(source).map_err(|e| format!("{e:?}"))?;
+        let module = ferro_bytecode::compile_ferro(&program).map_err(|e| format!("{e:?}"))?;
+        let mut io = BufferIo::new("");
+        Vm::new(&module, &mut io).run().map_err(|e| e.message)?;
+        Ok(io.output)
+    }
+
+    #[test]
+    fn tocar_tom_sem_audio_nao_derruba_o_programa() {
+        let saida =
+            run("funcao inicio() {\n    Sons.tocar_tom(440, 100);\n    escreva(\"seguiu\");\n}\n");
+        assert_eq!(saida, Ok("seguiu".to_string()));
+    }
+
+    #[test]
+    fn tocar_tom_confere_frequencia_e_duracao() {
+        let erro = run("funcao inicio() {\n    Sons.tocar_tom(5, 100);\n}\n").unwrap_err();
+        assert!(erro.contains("frequência"), "{erro}");
+        let erro = run("funcao inicio() {\n    Sons.tocar_tom(440, 0);\n}\n").unwrap_err();
+        assert!(erro.contains("duração"), "{erro}");
+    }
 }

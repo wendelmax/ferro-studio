@@ -43,6 +43,15 @@ impl AudioOutput {
         }))
     }
 
+    /// Toca um tom puro sem esperar terminar. O envelope (ataque e soltura
+    /// curtos) evita o estalo no começo e no fim.
+    pub fn tone(&self, frequency: f32, duration: Duration, gain: f32) -> Result<(), String> {
+        let player = self.player()?;
+        player.append(tone_samples(frequency, duration, gain));
+        player.detach();
+        Ok(())
+    }
+
     fn player(&self) -> Result<Player, String> {
         let mut device = self.0.borrow_mut();
         if device.is_none() {
@@ -154,6 +163,35 @@ impl Sound for Clip {
     }
 }
 
+const TONE_RATE: u32 = 44_100;
+/// Volume de um tom com o volume geral no máximo: um seno puro é alto.
+const TONE_LEVEL: f32 = 0.25;
+
+fn tone_samples(frequency: f32, duration: Duration, gain: f32) -> SamplesBuffer {
+    let total = ((duration.as_secs_f32() * TONE_RATE as f32) as usize).max(1);
+    // 5 ms de ataque e 15 ms de soltura (ou menos, num tom curtinho).
+    let attack = (TONE_RATE as usize / 200).min(total / 4).max(1);
+    let release = (TONE_RATE as usize * 15 / 1000).min(total / 2).max(1);
+    let step = std::f32::consts::TAU * frequency / TONE_RATE as f32;
+    let samples: Vec<f32> = (0..total)
+        .map(|i| {
+            let envelope = if i < attack {
+                i as f32 / attack as f32
+            } else if i + release > total {
+                (total - i) as f32 / release as f32
+            } else {
+                1.0
+            };
+            (i as f32 * step).sin() * envelope * gain * TONE_LEVEL
+        })
+        .collect();
+    SamplesBuffer::new(
+        std::num::NonZero::new(1).expect("um canal"),
+        std::num::NonZero::new(TONE_RATE).expect("taxa positiva"),
+        samples,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -179,6 +217,21 @@ mod tests {
             wav.extend_from_slice(&sample.to_le_bytes());
         }
         wav
+    }
+
+    #[test]
+    fn tom_tem_a_duracao_pedida_e_comeca_e_termina_em_silencio() {
+        let tone = tone_samples(440.0, Duration::from_millis(200), 1.0);
+        let duration = tone.total_duration().unwrap();
+        assert!(
+            (duration.as_millis() as i64 - 200).abs() <= 1,
+            "{duration:?}"
+        );
+        let samples: Vec<f32> = tone.collect();
+        assert_eq!(samples.first().copied(), Some(0.0));
+        assert!(samples.last().unwrap().abs() < 0.02);
+        let peak = samples.iter().fold(0.0f32, |m, s| m.max(s.abs()));
+        assert!(peak > 0.2 && peak <= TONE_LEVEL, "{peak}");
     }
 
     #[test]

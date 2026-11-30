@@ -2,7 +2,7 @@
 // Setas para os lados giram a nave; seta para cima acelera para a frente;
 // ENTER recomeça; ESC sai.
 // Mostra registros com o estado do jogo, seno e cosseno para girar e mover,
-// inércia e colisão entre caixas.
+// inércia, colisão entre caixas e sons sintetizados com Sons.tocar_tom.
 
 registro Jogo {
     x: real,
@@ -15,6 +15,7 @@ registro Jogo {
     estrela_y: inteiro,
     pontos: inteiro,
     inicio: inteiro,
+    ultimo_segundo: inteiro,
     acabou: logico
 }
 
@@ -41,6 +42,7 @@ funcao novo_jogo() -> Jogo {
         estrela_y: sortear(60, 440),
         pontos: 0,
         inicio: Util.tempo_decorrido(),
+        ultimo_segundo: 30,
         acabou: falso
     };
 }
@@ -69,7 +71,12 @@ funcao atualizar(estado: Jogo) -> Jogo {
         jogo.angulo = (jogo.angulo + 5) % 360;
     }
     // Acelerar para onde o bico aponta: com ângulo 0 o bico aponta para cima.
+    seja motor_antes: logico = jogo.motor;
     jogo.motor = Teclado.tecla_pressionada(Teclado.TECLA_SETA_ACIMA);
+    se (jogo.motor && !motor_antes) {
+        // Ronco grave quando o motor liga.
+        Sons.tocar_tom(110, 90);
+    }
     se (jogo.motor) {
         jogo.vx = jogo.vx + Matematica.seno(radianos(jogo.angulo)) * 0.35;
         jogo.vy = jogo.vy - Matematica.cosseno(radianos(jogo.angulo)) * 0.35;
@@ -84,13 +91,19 @@ funcao atualizar(estado: Jogo) -> Jogo {
     }
     jogo.x = jogo.x + jogo.vx;
     jogo.y = jogo.y + jogo.vy;
-    // Bater na borda para a nave.
+    // Bater na borda para a nave, com um baque se ela vinha rápido.
     se (jogo.x < 20.0 || jogo.x > 620.0) {
         jogo.x = Matematica.maior_numero(20.0, Matematica.menor_numero(620.0, jogo.x));
+        se (Matematica.valor_absoluto(jogo.vx) > 1.5) {
+            Sons.tocar_tom(70, 120);
+        }
         jogo.vx = 0.0;
     }
     se (jogo.y < 60.0 || jogo.y > 460.0) {
         jogo.y = Matematica.maior_numero(60.0, Matematica.menor_numero(460.0, jogo.y));
+        se (Matematica.valor_absoluto(jogo.vy) > 1.5) {
+            Sons.tocar_tom(70, 120);
+        }
         jogo.vy = 0.0;
     }
     // Colisão entre a caixa da nave (40x40 em volta do centro) e a da estrela (24x24).
@@ -98,12 +111,27 @@ funcao atualizar(estado: Jogo) -> Jogo {
     seja ny: inteiro = Tipos.real_para_inteiro(jogo.y) - 20;
     se (nx < jogo.estrela_x + 24 && nx + 40 > jogo.estrela_x && ny < jogo.estrela_y + 24 && ny + 40 > jogo.estrela_y) {
         jogo.pontos += 1;
+        // "Plim": duas notas agudas juntas formam um acorde.
+        Sons.tocar_tom(1047, 90);
+        Sons.tocar_tom(1568, 140);
         jogo.estrela_x = sortear(20, 600);
         jogo.estrela_y = sortear(60, 440);
     }
-    se (segundos_restantes(jogo) == 0) {
+    // Tique a cada segundo nos últimos 5 segundos.
+    seja segundos: inteiro = segundos_restantes(jogo);
+    se (segundos != jogo.ultimo_segundo) {
+        jogo.ultimo_segundo = segundos;
+        se (segundos > 0 && segundos <= 5) {
+            Sons.tocar_tom(880, 40);
+        }
+    }
+    se (segundos == 0) {
         jogo.acabou = verdadeiro;
         jogo.motor = falso;
+        // Fim de jogo: um acorde maior, longo.
+        Sons.tocar_tom(523, 700);
+        Sons.tocar_tom(659, 700);
+        Sons.tocar_tom(784, 700);
     }
     retorne jogo;
 }
