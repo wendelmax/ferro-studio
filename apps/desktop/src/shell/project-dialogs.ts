@@ -3,7 +3,6 @@
 
 import * as api from "../api";
 import { $ } from "../dom";
-import { setStatus } from "./status";
 
 export function mountProjectDialogs(info: { version: string; license: string }) {
   const aboutDialog = $<HTMLDialogElement>("about");
@@ -98,8 +97,22 @@ export function mountProjectDialogs(info: { version: string; license: string }) 
     reportError.hidden = true;
     reportDialog.showModal();
   };
-  $("home-contribute").onclick = () => {
-    void api.openProjectPage("contribute").catch(() => setStatus("Não foi possível abrir o navegador.", "error"));
+  $("home-contribute").onclick = async () => {
+    const button = $<HTMLButtonElement>("home-contribute");
+    const error = $("home-contribute-error");
+    const originalText = button.textContent;
+    button.disabled = true;
+    button.textContent = "Abrindo…";
+    error.hidden = true;
+    try {
+      await api.openProjectPage("contribute");
+    } catch {
+      error.textContent = "Não foi possível abrir o navegador. Consulte github.com/wendelmax/ferro-studio/blob/main/CONTRIBUTING.md para contribuir.";
+      error.hidden = false;
+    } finally {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
   };
   $("report-open").onclick = async () => {
     const button = $<HTMLButtonElement>("report-open");
