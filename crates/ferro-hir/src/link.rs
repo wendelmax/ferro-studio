@@ -60,7 +60,9 @@ pub fn link(libraries: &[(String, Program)], main: Program) -> Result<Program, V
                     &mut errors,
                 );
             }
-            for definition in &program.enum_types {
+            // `Resultado` e `Opcao` são gerados pelo compilador a cada uso, com
+            // o mesmo nome: não são símbolos do usuário.
+            for definition in program.enum_types.iter().filter(|d| d.builtin.is_none()) {
                 check_duplicate(
                     &mut seen_types,
                     &definition.name,
