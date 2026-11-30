@@ -30,6 +30,7 @@ pub mod janela;
 pub mod msi;
 #[cfg(feature = "janelas")]
 pub mod quadro;
+pub mod remoto;
 #[cfg(feature = "janelas")]
 pub mod som;
 

@@ -20,6 +20,7 @@ use slint_interpreter::{
 };
 
 use crate::quadro::Renderer;
+use crate::remoto::Event;
 use crate::som::AudioOutput;
 
 const WINDOW: &str = r#"
@@ -89,11 +90,19 @@ struct Shared {
     /// O usuário fechou a janela: o programa para sem erro.
     closed_by_user: AtomicBool,
     size: Mutex<(i32, i32)>,
+    /// No modo `--janela-grafica`: repassa a entrada a quem roda a VM.
+    events: Option<Arc<dyn Fn(Event) + Send + Sync>>,
 }
 
 impl Shared {
     fn size(&self) -> (i32, i32) {
         *self.size.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn forward(&self, event: Event) {
+        if let Some(events) = &self.events {
+            events(event);
+        }
     }
 }
 
@@ -107,11 +116,38 @@ thread_local! {
 pub fn run<R: Send + 'static>(
     program: impl FnOnce(Box<dyn Host>, Arc<AtomicBool>) -> R + Send + 'static,
 ) -> Result<(R, bool), String> {
+    run_with_events(program, None)
+}
+
+/// `ferro-executor --janela-grafica`: a janela atende os pedidos da entrada
+/// padrão e manda respostas e eventos pela saída (veja [`crate::remoto`]).
+pub fn serve_stdio() -> Result<(), String> {
+    let out = Arc::new(Mutex::new(std::io::stdout()));
+    let events_out = Arc::clone(&out);
+    let events: Arc<dyn Fn(Event) + Send + Sync> = Arc::new(move |event| {
+        let mut out = events_out.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = crate::remoto::write_event(&mut *out, &event);
+    });
+    run_with_events(
+        move |mut host, _| {
+            let mut input = std::io::stdin().lock();
+            crate::remoto::serve(host.as_mut(), &mut input, &out);
+        },
+        Some(events),
+    )
+    .map(|_| ())
+}
+
+fn run_with_events<R: Send + 'static>(
+    program: impl FnOnce(Box<dyn Host>, Arc<AtomicBool>) -> R + Send + 'static,
+    events: Option<Arc<dyn Fn(Event) + Send + Sync>>,
+) -> Result<(R, bool), String> {
     let shared = Arc::new(Shared {
         input: Arc::new(InputState::default()),
         interrupt: Arc::new(AtomicBool::new(false)),
         closed_by_user: AtomicBool::new(false),
         size: Mutex::new((640, 480)),
+        events,
     });
     // A plataforma (e o laço de eventos) nasce na thread principal, antes
     // de a VM pedir a janela.
@@ -223,7 +259,7 @@ fn create_window(shared: &Arc<Shared>) -> Result<ComponentInstance, String> {
         .map_err(|error| format!("A janela gráfica não abriu: {error}"))?;
 
     let keys = Rc::new(RefCell::new(KeyTracker::default()));
-    let input = Arc::clone(&shared.input);
+    let state = Arc::clone(shared);
     let tracker = Rc::clone(&keys);
     ui.set_callback("tecla", move |args| {
         let text = match args.first() {
@@ -236,10 +272,12 @@ fn create_window(shared: &Arc<Shared>) -> Result<ComponentInstance, String> {
             if !flag(2)
                 && let Some(code) = tracker.press(&text, flag(3))
             {
-                input.key_pressed(code);
+                state.input.key_pressed(code);
+                state.forward(Event::KeyDown(code));
             }
         } else if let Some(code) = tracker.release(&text, flag(3)) {
-            input.key_released(code);
+            state.input.key_released(code);
+            state.forward(Event::KeyUp(code));
         }
         Value::Void
     })
@@ -252,15 +290,15 @@ fn create_window(shared: &Arc<Shared>) -> Result<ComponentInstance, String> {
             _ => 0.0,
         };
         let (width, height) = state.size();
-        state.input.mouse_moved(
-            (ratio(0) * f64::from(width)).floor() as i32,
-            (ratio(1) * f64::from(height)).floor() as i32,
-        );
+        let x = (ratio(0) * f64::from(width)).floor() as i32;
+        let y = (ratio(1) * f64::from(height)).floor() as i32;
+        state.input.mouse_moved(x, y);
+        state.forward(Event::MouseMove(x, y));
         Value::Void
     })
     .map_err(|error| error.to_string())?;
 
-    let input = Arc::clone(&shared.input);
+    let state = Arc::clone(shared);
     let buttons = Rc::new(RefCell::new([false; 3]));
     ui.set_callback("botao", move |args| {
         let button = match args.first() {
@@ -276,19 +314,22 @@ fn create_window(shared: &Arc<Shared>) -> Result<ComponentInstance, String> {
         {
             *down = pressed;
             if pressed {
-                input.button_pressed(button);
+                state.input.button_pressed(button);
+                state.forward(Event::ButtonDown(button));
             } else {
-                input.button_released(button);
+                state.input.button_released(button);
+                state.forward(Event::ButtonUp(button));
             }
         }
         Value::Void
     })
     .map_err(|error| error.to_string())?;
 
-    let input = Arc::clone(&shared.input);
+    let state = Arc::clone(shared);
     ui.set_callback("foco-perdido", move |_| {
         keys.borrow_mut().clear();
-        input.focus_lost();
+        state.input.focus_lost();
+        state.forward(Event::FocusLost);
         Value::Void
     })
     .map_err(|error| error.to_string())?;
@@ -298,6 +339,7 @@ fn create_window(shared: &Arc<Shared>) -> Result<ComponentInstance, String> {
         state.closed_by_user.store(true, Ordering::Relaxed);
         state.interrupt.store(true, Ordering::Relaxed);
         state.input.close();
+        state.forward(Event::Closed);
         CloseRequestResponse::HideWindow
     });
     Ok(ui)
@@ -682,11 +724,14 @@ mod tests {
         use i_slint_core::platform::{PointerEventButton, WindowEvent};
 
         i_slint_backend_testing::init_no_event_loop();
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let forwarded = Arc::clone(&events);
         let shared = Arc::new(Shared {
             input: Arc::new(InputState::default()),
             interrupt: Arc::new(AtomicBool::new(false)),
             closed_by_user: AtomicBool::new(false),
             size: Mutex::new((200, 100)),
+            events: Some(Arc::new(move |event| forwarded.lock().unwrap().push(event))),
         });
         let ui = create_window(&shared).unwrap();
         set(&ui, "largura", Value::Number(200.0)).unwrap();
