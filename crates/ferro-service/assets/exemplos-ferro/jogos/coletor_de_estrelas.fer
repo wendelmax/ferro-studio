@@ -363,13 +363,62 @@ funcao desenhar_nave(jogo: Jogo) {
     Graficos.definir_rotacao(0);
 }
 
+// Uma estrela de cinco pontas com centro (cx, cy): os vértices alternam entre
+// a ponta (raio de fora) e o vão (raio de dentro), a cada 36 graus.
+funcao poligono_estrela(cx: inteiro, cy: inteiro, raio_fora: real, raio_dentro: real, giro: real) {
+    seja mutavel xs: vetor<inteiro> = [];
+    seja mutavel ys: vetor<inteiro> = [];
+    para (seja mutavel i = 0; i < 10; i += 1) {
+        seja mutavel raio: real = raio_fora;
+        se (i % 2 == 1) {
+            raio = raio_dentro;
+        }
+        // -90 graus põe a primeira ponta para cima.
+        seja angulo: real = (Tipos.inteiro_para_real(i * 36 - 90)) * Matematica.PI / 180.0 + giro;
+        adicionar(xs, cx + Tipos.real_para_inteiro(Matematica.cosseno(angulo) * raio));
+        adicionar(ys, cy + Tipos.real_para_inteiro(Matematica.seno(angulo) * raio));
+    }
+    escolha Graficos.desenhar_poligono(xs, ys, verdadeiro) {
+        caso Resultado::Ok(_) => {}
+        caso Resultado::Erro(_) => {}
+    }
+}
+
+// A estrela ocupa a caixa de 24x24 a partir de (x, y): brilho em volta,
+// estrela dourada girando devagar e pulsando, miolo claro e cintilações.
 funcao desenhar_estrela(x: inteiro, y: inteiro) {
-    Graficos.definir_cor(Graficos.COR_AMARELO);
-    Graficos.desenhar_linha(x + 12, y, x + 12, y + 24);
-    Graficos.desenhar_linha(x, y + 12, x + 24, y + 12);
-    Graficos.desenhar_linha(x + 3, y + 3, x + 21, y + 21);
-    Graficos.desenhar_linha(x + 21, y + 3, x + 3, y + 21);
-    Graficos.desenhar_elipse(x + 7, y + 7, 10, 10, verdadeiro);
+    seja cx: inteiro = x + 12;
+    seja cy: inteiro = y + 12;
+    seja tempo: real = Tipos.inteiro_para_real(Util.tempo_decorrido());
+    seja pulso: real = 1.0 + 0.12 * Matematica.seno(tempo / 180.0);
+    seja giro: real = tempo / 1500.0;
+    // Brilho: círculos bem transparentes, um dentro do outro; somados, ficam
+    // mais fortes no centro e somem para fora, como um degradê.
+    Graficos.definir_cor(cor(255, 210, 90));
+    Graficos.definir_opacidade(14);
+    para (seja mutavel r = 26; r >= 10; r -= 3) {
+        Graficos.desenhar_elipse(cx - r, cy - r, 2 * r, 2 * r, verdadeiro);
+    }
+    Graficos.definir_opacidade(255);
+    // Estrela dourada e, por cima, uma menor e mais clara.
+    Graficos.definir_cor(cor(255, 190, 30));
+    poligono_estrela(cx, cy, 14.0 * pulso, 6.0 * pulso, giro);
+    Graficos.definir_cor(cor(255, 240, 150));
+    poligono_estrela(cx, cy, 7.0 * pulso, 3.0 * pulso, giro);
+    // Cintilações: quatro pontinhos que acendem e apagam em volta.
+    Graficos.definir_cor(Graficos.COR_BRANCO);
+    para (seja mutavel k = 0; k < 4; k += 1) {
+        seja kr: real = Tipos.inteiro_para_real(k);
+        seja brilho: real = Matematica.seno(tempo / 250.0 + kr * 1.6);
+        se (brilho > 0.3) {
+            seja angulo: real = kr * Matematica.PI / 2.0 + Matematica.PI / 4.0 - giro;
+            seja px: inteiro = cx + Tipos.real_para_inteiro(Matematica.cosseno(angulo) * 19.0);
+            seja py: inteiro = cy + Tipos.real_para_inteiro(Matematica.seno(angulo) * 19.0);
+            seja t: inteiro = Tipos.real_para_inteiro(brilho * 4.0);
+            Graficos.desenhar_linha(px - t, py, px + t, py);
+            Graficos.desenhar_linha(px, py - t, px, py + t);
+        }
+    }
 }
 
 funcao desenhar_asteroides(jogo: Jogo) {
