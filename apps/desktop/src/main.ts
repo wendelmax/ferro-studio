@@ -606,6 +606,7 @@ const exportActive = createExportAction({
   screen: screenExecution,
   exportFerroRust: api.exportFerroRust,
   exportCargoProject: api.exportCargoProject,
+  exportGame: api.exportGameCargo,
   setStatus,
 });
 const buildActions = createBuildActions({
