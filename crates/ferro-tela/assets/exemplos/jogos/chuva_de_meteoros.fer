@@ -1,5 +1,5 @@
 // Chuva de meteoros: desvie dos meteoros que caem cada vez mais rápido.
-// A janela (título e tamanho) vem do <Janela> do .ferproj do projeto.
+// A janela (título e tamanho) vem do <Janela> do .projeto do projeto.
 // Setas (ou A e D) movem a nave; ENTER recomeça; ESC sai.
 // Mostra vetores paralelos para vários objetos e dificuldade crescente.
 

@@ -221,8 +221,10 @@ test("classifies desktop project markup and gives each file a marker", async () 
   const { workspaceFileMarker } = await import("../src/workspace-explorer.ts");
   assert.equal(workspaceFileKind("App/JanelaPrincipal.DESIGN"), "markup");
   assert.equal(workspaceFileKind("App/meu-app.projeto"), "markup");
+  assert.equal(workspaceFileKind("App/meu-app.programa"), "markup");
   assert.equal(workspaceFileMarker("App/JanelaPrincipal.design"), "TL");
   assert.equal(workspaceFileMarker("App/meu-app.projeto"), "PJ");
+  assert.equal(workspaceFileMarker("App/meu-app.programa"), "PJ");
   assert.equal(workspaceFileMarker("ponte.zzz"), "Fe");
   assert.equal(workspaceFileMarker("main.rs"), "R");
   assert.equal(workspaceFileMarker("lista.licao"), "EX");

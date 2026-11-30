@@ -16,7 +16,7 @@ export const FILE_FORMATS: readonly FileFormat[] = [
   { kind: "rust", extension: "rs", legacy: [], label: "Rust", mime: "text/x-rust" },
   { kind: "lesson", extension: "licao", legacy: [], label: "Lição Ferro", mime: "application/json" },
   { kind: "design", extension: "design", legacy: [], label: "Tela (pseudo-XAML)", mime: "application/xml" },
-  { kind: "programa", extension: "programa", legacy: [], label: "Programa", mime: "application/xml" },
+  { kind: "programa", extension: "programa", legacy: [], label: "Contêiner de programas", mime: "application/xml" },
   { kind: "manifest", extension: "projeto", legacy: [], label: "Projeto Ferro", mime: "application/xml" },
 ];
 

@@ -2956,7 +2956,6 @@ pub async fn workspace_open_project(
             .dialog()
             .file()
             .set_title("Abrir projeto")
-            .add_filter("Programa Ferro (.programa)", &["programa"])
             .add_filter("Projeto Ferro (.projeto)", &["projeto"])
             .blocking_pick_file()
         else {
@@ -3024,6 +3023,26 @@ pub async fn workspace_open_recent(
                 });
             }
             let Some(manifest) = project_manifest(&root)? else {
+                let renomeada = fs::read_dir(&root)
+                    .map(|entries| {
+                        entries
+                            .flatten()
+                            .any(|entry| {
+                                entry
+                                    .path()
+                                    .extension()
+                                    .and_then(|extension| extension.to_str())
+                                    .is_some_and(|extension| {
+                                        extension.eq_ignore_ascii_case("ferproj")
+                                    })
+                            })
+                    })
+                    .unwrap_or(false);
+                if renomeada {
+                    return Ok(RecentWorkspaceOpenResult::Unavailable {
+                        message: "extensão renomeada: use .projeto".into(),
+                    });
+                }
                 return Ok(RecentWorkspaceOpenResult::Unavailable {
                     message: "O arquivo .projeto deste projeto não foi encontrado.".into(),
                 });
@@ -3081,10 +3100,15 @@ pub fn workspace_root_path(
 
 /// A pasta do projeto e o nome do manifesto escolhido.
 fn project_root_for_manifest(manifest: &Path) -> Result<(PathBuf, String), String> {
-    let is_manifest = manifest
+    let extension = manifest
         .extension()
         .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("projeto"));
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if extension == "ferproj" {
+        return Err(format!("{}: extensão renomeada: use .projeto", manifest.display()));
+    }
+    let is_manifest = extension == "projeto";
     if !is_manifest {
         return Err("Escolha o arquivo .projeto do projeto.".into());
     }

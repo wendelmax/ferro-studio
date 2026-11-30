@@ -103,7 +103,7 @@ pub const FORMATS: &[Format] = &[
         kind: Kind::Programa,
         extension: "programa",
         legacy: &[],
-        label: "Programa",
+        label: "Contêiner de programas",
         mime: "application/xml",
     },
     Format {

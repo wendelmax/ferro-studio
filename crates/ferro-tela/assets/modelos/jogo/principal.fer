@@ -2,7 +2,7 @@
 //   iniciar   cria o estado do jogo;
 //   atualizar recebe o estado e o tempo do quadro e devolve o estado novo;
 //   desenhar  mostra o estado na janela.
-// A janela (título e tamanho) vem do <Janela> do .ferproj.
+// A janela (título e tamanho) vem do <Janela> do .projeto.
 // Setas movem o quadrado; ESC sai. Imagens e sons ficam em recursos/.
 
 registro Jogo {

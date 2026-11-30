@@ -27,7 +27,9 @@ test("adds the active language extension without changing an explicit source suf
 test("detects desktop project markup and keeps its extension", () => {
   assert.equal(detectSourceLanguage("/tmp/App/JanelaPrincipal.design"), "markup");
   assert.equal(detectSourceLanguage("/tmp/App/meu-app.PROJETO"), "markup");
+  assert.equal(detectSourceLanguage("/tmp/App/meu-app.programa"), "markup");
   assert.equal(ensureSourceExtension("/tmp/App/Tela", "markup"), "/tmp/App/Tela.design");
   assert.equal(ensureSourceExtension("/tmp/App/meu-app.projeto", "markup"), "/tmp/App/meu-app.projeto");
+  assert.equal(ensureSourceExtension("/tmp/App/meu-app.programa", "markup"), "/tmp/App/meu-app.programa");
   assert.equal(ensureSourceExtension("/tmp/App/Tela.design", "ferro-rust"), "/tmp/App/Tela.design");
 });
