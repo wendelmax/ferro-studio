@@ -27,6 +27,10 @@ registro Jogo {
     ast_vy: vetor<real>,
     ast_raio: vetor<inteiro>,
     proximo_asteroide: inteiro,
+    // Bola de fogo da última batida: onde e quando começou (-1: nenhuma).
+    explosao_x: inteiro,
+    explosao_y: inteiro,
+    explosao_inicio: inteiro,
     acabou: logico
 }
 
@@ -63,6 +67,9 @@ funcao novo_jogo() -> Jogo {
         ast_vy: [],
         ast_raio: [],
         proximo_asteroide: Util.tempo_decorrido() + 1500,
+        explosao_x: 0,
+        explosao_y: 0,
+        explosao_inicio: -1,
         acabou: falso
     };
 }
@@ -76,11 +83,15 @@ funcao som_de_inicio() {
     Sons.tocar_tom(784, 160);
 }
 
-// Explosão: três tons graves juntos.
+// Explosão: um estalo agudo curto e vários tons graves juntos, levemente
+// desafinados entre si, que juntos soam como um estrondo.
 funcao som_de_explosao() {
-    Sons.tocar_tom(160, 180);
-    Sons.tocar_tom(90, 320);
-    Sons.tocar_tom(55, 450);
+    Sons.tocar_tom(420, 60);
+    Sons.tocar_tom(180, 220);
+    Sons.tocar_tom(97, 500);
+    Sons.tocar_tom(73, 700);
+    Sons.tocar_tom(51, 900);
+    Sons.tocar_tom(43, 900);
 }
 
 // Três notas descendo e um acorde: o jogo acabou.
@@ -147,7 +158,8 @@ funcao atualizar_asteroides(estado: Jogo) -> Jogo {
         seja alvo_x: real = Tipos.inteiro_para_real(sortear(160, 480));
         seja alvo_y: real = Tipos.inteiro_para_real(sortear(120, 360));
         seja distancia: real = Matematica.raiz_quadrada((alvo_x - x) * (alvo_x - x) + (alvo_y - y) * (alvo_y - y));
-        seja rapidez: real = Tipos.inteiro_para_real(sortear(10, 22)) / 10.0 + Tipos.inteiro_para_real(passados) / 30.0;
+        // Devagar: entre 0,4 e 0,9 pixel por quadro, um pouco mais rápido com o tempo.
+        seja rapidez: real = Tipos.inteiro_para_real(sortear(4, 9)) / 10.0 + Tipos.inteiro_para_real(passados) / 120.0;
         adicionar(xs, x);
         adicionar(ys, y);
         adicionar(vxs, (alvo_x - x) / distancia * rapidez);
@@ -166,6 +178,9 @@ funcao atualizar_asteroides(estado: Jogo) -> Jogo {
         se (agora >= jogo.invencivel_ate && dx * dx + dy * dy < alcance * alcance) {
             jogo.vidas -= 1;
             som_de_explosao();
+            jogo.explosao_x = Tipos.real_para_inteiro(jogo.x);
+            jogo.explosao_y = Tipos.real_para_inteiro(jogo.y);
+            jogo.explosao_inicio = agora;
             // A nave volta ao centro, parada, e fica 2 segundos invencível.
             jogo.x = 320.0;
             jogo.y = 260.0;
@@ -374,11 +389,61 @@ funcao desenhar_asteroides(jogo: Jogo) {
     }
 }
 
+// Uma bolha da bola de fogo: centro deslocado do ponto da explosão.
+funcao bolha(x: inteiro, y: inteiro, angulo: real, distancia: real, raio: inteiro) {
+    seja bx: inteiro = x + Tipos.real_para_inteiro(Matematica.cosseno(angulo) * distancia);
+    seja by: inteiro = y + Tipos.real_para_inteiro(Matematica.seno(angulo) * distancia);
+    Graficos.desenhar_elipse(bx - raio, by - raio, 2 * raio, 2 * raio, verdadeiro);
+}
+
+// Bola de fogo: bolhas vermelhas, laranja e amarelas, de tamanhos diferentes e
+// pulsando, que crescem e somem em 0,8 segundo, com fagulhas voando para fora.
+funcao desenhar_explosao(jogo: Jogo) {
+    se (jogo.explosao_inicio < 0) {
+        retorne;
+    }
+    seja t: inteiro = Util.tempo_decorrido() - jogo.explosao_inicio;
+    se (t >= 800) {
+        retorne;
+    }
+    seja x: inteiro = jogo.explosao_x;
+    seja y: inteiro = jogo.explosao_y;
+    seja tempo: real = Tipos.inteiro_para_real(t);
+    seja tamanho_fogo: real = 10.0 + tempo / 14.0;
+    Graficos.definir_opacidade(255 - t * 255 / 800);
+    // Três camadas, de fora para dentro; cada uma com oito bolhas.
+    seja cores_r: vetor<inteiro> = [190, 255, 255];
+    seja cores_g: vetor<inteiro> = [35, 120, 225];
+    seja cores_b: vetor<inteiro> = [15, 20, 90];
+    para (seja mutavel camada = 0; camada < 3; camada += 1) {
+        Graficos.definir_cor(cor(cores_r[camada], cores_g[camada], cores_b[camada]));
+        seja escala: real = 1.0 - Tipos.inteiro_para_real(camada) * 0.3;
+        para (seja mutavel k = 0; k < 8; k += 1) {
+            seja kr: real = Tipos.inteiro_para_real(k);
+            // Seno de valores "quebrados" dá tamanhos e posições irregulares.
+            seja pulso: real = 0.75 + 0.25 * Matematica.seno(kr * 1.7 + tempo / 60.0);
+            seja angulo: real = kr * Matematica.PI / 4.0 + Tipos.inteiro_para_real(camada) * 0.4;
+            seja raio: inteiro = Tipos.real_para_inteiro(tamanho_fogo * 0.6 * escala * pulso);
+            bolha(x, y, angulo, tamanho_fogo * 0.45 * escala, raio);
+        }
+    }
+    // Fagulhas: pontos que voam para fora e esfriam.
+    Graficos.definir_cor(cor(255, 210, 80));
+    para (seja mutavel k = 0; k < 14; k += 1) {
+        seja kr: real = Tipos.inteiro_para_real(k);
+        seja angulo: real = kr * 2.0 * Matematica.PI / 14.0 + Matematica.seno(kr * 3.1) * 0.3;
+        seja distancia: real = tamanho_fogo * (1.2 + 0.4 * Matematica.seno(kr * 2.3));
+        bolha(x, y, angulo, distancia, 2);
+    }
+    Graficos.definir_opacidade(255);
+}
+
 funcao desenhar(jogo: Jogo) {
     Graficos.definir_cor(Graficos.COR_PRETO);
     Graficos.limpar();
     desenhar_estrela(jogo.estrela_x, jogo.estrela_y);
     desenhar_asteroides(jogo);
+    desenhar_explosao(jogo);
     // Invencível depois de uma batida: a nave pisca.
     seja agora: inteiro = Util.tempo_decorrido();
     se (agora >= jogo.invencivel_ate || (agora / 120) % 2 == 0) {
