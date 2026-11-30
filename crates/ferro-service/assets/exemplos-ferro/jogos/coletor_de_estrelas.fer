@@ -31,6 +31,10 @@ registro Jogo {
     explosao_x: inteiro,
     explosao_y: inteiro,
     explosao_inicio: inteiro,
+    // Pó da última estrela pega: onde e quando (-1: nenhum).
+    poeira_x: inteiro,
+    poeira_y: inteiro,
+    poeira_inicio: inteiro,
     acabou: logico
 }
 
@@ -70,6 +74,9 @@ funcao novo_jogo() -> Jogo {
         explosao_x: 0,
         explosao_y: 0,
         explosao_inicio: -1,
+        poeira_x: 0,
+        poeira_y: 0,
+        poeira_inicio: -1,
         acabou: falso
     };
 }
@@ -269,6 +276,10 @@ funcao atualizar(estado: Jogo) -> Jogo {
     seja ny: inteiro = Tipos.real_para_inteiro(jogo.y) - 20;
     se (nx < jogo.estrela_x + 24 && nx + 40 > jogo.estrela_x && ny < jogo.estrela_y + 24 && ny + 40 > jogo.estrela_y) {
         jogo.pontos += 1;
+        // A estrela vira pó no lugar onde estava.
+        jogo.poeira_x = jogo.estrela_x + 12;
+        jogo.poeira_y = jogo.estrela_y + 12;
+        jogo.poeira_inicio = Util.tempo_decorrido();
         // "Plim": duas notas agudas juntas formam um acorde.
         Sons.tocar_tom(1047, 90);
         Sons.tocar_tom(1568, 140);
@@ -487,12 +498,60 @@ funcao desenhar_explosao(jogo: Jogo) {
     Graficos.definir_opacidade(255);
 }
 
+// Pó de estrela: um clarão rápido e trinta partículas douradas e brancas que
+// se espalham, desaceleram, encolhem e somem em 1 segundo. Direção, rapidez e
+// tamanho de cada partícula vêm de senos do seu número: parecem aleatórios,
+// mas são sempre os mesmos a cada quadro.
+funcao desenhar_poeira(jogo: Jogo) {
+    se (jogo.poeira_inicio < 0) {
+        retorne;
+    }
+    seja t: inteiro = Util.tempo_decorrido() - jogo.poeira_inicio;
+    se (t >= 1000) {
+        retorne;
+    }
+    seja x: inteiro = jogo.poeira_x;
+    seja y: inteiro = jogo.poeira_y;
+    seja tempo: real = Tipos.inteiro_para_real(t) / 1000.0;
+    // Clarão: camadas transparentes, mais fortes no centro, que crescem e
+    // somem nos primeiros 0,25 s.
+    se (t < 250) {
+        seja r: inteiro = 10 + t / 8;
+        Graficos.definir_cor(cor(255, 245, 200));
+        Graficos.definir_opacidade(50 - t * 50 / 250);
+        para (seja mutavel camada = 0; camada < 4; camada += 1) {
+            seja rc: inteiro = r - camada * r / 5;
+            Graficos.desenhar_elipse(x - rc, y - rc, 2 * rc, 2 * rc, verdadeiro);
+        }
+    }
+    // Partículas: andam rápido no começo e freiam (1 - (1 - t)²).
+    seja avanco: real = 1.0 - (1.0 - tempo) * (1.0 - tempo);
+    Graficos.definir_opacidade(255 - t * 255 / 1000);
+    para (seja mutavel k = 0; k < 30; k += 1) {
+        seja kr: real = Tipos.inteiro_para_real(k);
+        seja angulo: real = kr * 2.0 * Matematica.PI / 30.0 + Matematica.seno(kr * 7.3) * 0.5;
+        seja alcance: real = 25.0 + 30.0 * (0.5 + 0.5 * Matematica.seno(kr * 3.7));
+        seja px: inteiro = x + Tipos.real_para_inteiro(Matematica.cosseno(angulo) * alcance * avanco);
+        // Um pouco de queda, como poeira.
+        seja py: inteiro = y + Tipos.real_para_inteiro(Matematica.seno(angulo) * alcance * avanco + 18.0 * tempo * tempo);
+        seja tamanho_ponto: inteiro = Matematica.maior_inteiro(1, Tipos.real_para_inteiro((2.5 + 1.5 * Matematica.seno(kr * 5.1)) * (1.0 - tempo)));
+        se (k % 3 == 0) {
+            Graficos.definir_cor(Graficos.COR_BRANCO);
+        } senao {
+            Graficos.definir_cor(cor(255, 200 + k % 5 * 10, 60));
+        }
+        Graficos.desenhar_elipse(px - tamanho_ponto, py - tamanho_ponto, 2 * tamanho_ponto, 2 * tamanho_ponto, verdadeiro);
+    }
+    Graficos.definir_opacidade(255);
+}
+
 funcao desenhar(jogo: Jogo) {
     Graficos.definir_cor(Graficos.COR_PRETO);
     Graficos.limpar();
     desenhar_estrela(jogo.estrela_x, jogo.estrela_y);
     desenhar_asteroides(jogo);
     desenhar_explosao(jogo);
+    desenhar_poeira(jogo);
     // Invencível depois de uma batida: a nave pisca.
     seja agora: inteiro = Util.tempo_decorrido();
     se (agora >= jogo.invencivel_ate || (agora / 120) % 2 == 0) {
