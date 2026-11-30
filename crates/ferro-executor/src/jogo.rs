@@ -354,21 +354,22 @@ impl InputTracker {
             shared.input.mouse_moved(x, y);
             shared.forward(Event::MouseMove(x, y));
         }
+        // Pelos eventos, não pelo estado: um clique rápido aperta e solta no
+        // mesmo quadro.
         for (index, button) in [MouseButton::Left, MouseButton::Right, MouseButton::Middle]
             .into_iter()
             .enumerate()
         {
-            let down = is_mouse_button_down(button);
-            if down != self.buttons[index] {
-                self.buttons[index] = down;
-                let code = index as i32;
-                if down {
-                    shared.input.button_pressed(code);
-                    shared.forward(Event::ButtonDown(code));
-                } else {
-                    shared.input.button_released(code);
-                    shared.forward(Event::ButtonUp(code));
-                }
+            let code = index as i32;
+            if is_mouse_button_pressed(button) && !self.buttons[index] {
+                self.buttons[index] = true;
+                shared.input.button_pressed(code);
+                shared.forward(Event::ButtonDown(code));
+            }
+            if is_mouse_button_released(button) && self.buttons[index] {
+                self.buttons[index] = false;
+                shared.input.button_released(code);
+                shared.forward(Event::ButtonUp(code));
             }
         }
     }
