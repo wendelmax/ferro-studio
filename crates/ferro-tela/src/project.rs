@@ -633,13 +633,17 @@ pub struct Template {
     pub directories: Vec<String>,
 }
 
-/// Projeto de exemplo que o aluno pode criar já pronto (tela e código).
+/// Projeto de exemplo que o aluno pode criar já pronto: um aplicativo (telas
+/// e código) ou um jogo (o `principal.fer` e a janela).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExampleProject {
     pub id: &'static str,
     /// Nome sugerido para o projeto.
     pub name: &'static str,
     pub description: &'static str,
+    pub kind: ProjectKind,
+    /// Largura e altura da `<Janela>`, num jogo.
+    pub window: (i32, i32),
     /// Arquivos da pasta do projeto, além do manifesto.
     pub files: &'static [(&'static str, &'static str)],
 }
@@ -650,6 +654,8 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
         id: "contador",
         name: "Contador",
         description: "Um botão que soma 1 e um rótulo que mostra a contagem com {dados.contagem}.",
+        kind: ProjectKind::Desktop,
+        window: (0, 0),
         files: &[
             (
                 "JanelaPrincipal.tela/JanelaPrincipal.design",
@@ -665,6 +671,8 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
         id: "estudos",
         name: "Diário de Estudos",
         description: "Projeto completo com três telas: abas, tabela, menus, seletores de data e hora, temporizador e uma tela que devolve dados.",
+        kind: ProjectKind::Desktop,
+        window: (0, 0),
         files: &[
             (
                 "JanelaPrincipal.tela/JanelaPrincipal.design",
@@ -694,6 +702,39 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
             ),
         ],
     },
+    ExampleProject {
+        id: "coletor-de-estrelas",
+        name: "Coletor de Estrelas",
+        description: "Pilote a nave, pegue estrelas (as famosas valem mais) e desvie dos asteroides: inércia, seno e cosseno, efeitos e sons sintetizados.",
+        kind: ProjectKind::Game,
+        window: (640, 480),
+        files: &[(
+            DEFAULT_GAME_ENTRY,
+            include_str!("../assets/exemplos/jogos/coletor_de_estrelas.fer"),
+        )],
+    },
+    ExampleProject {
+        id: "chuva-de-meteoros",
+        name: "Chuva de Meteoros",
+        description: "Desvie dos meteoros que caem cada vez mais rápido: vetores paralelos, vidas e dificuldade crescente.",
+        kind: ProjectKind::Game,
+        window: (480, 640),
+        files: &[(
+            DEFAULT_GAME_ENTRY,
+            include_str!("../assets/exemplos/jogos/chuva_de_meteoros.fer"),
+        )],
+    },
+    ExampleProject {
+        id: "minhoca",
+        name: "Minhoca",
+        description: "Coma as frutas e cresça sem bater: uma grade, vetores que crescem e um enum para a direção.",
+        kind: ProjectKind::Game,
+        window: (600, 470),
+        files: &[(
+            DEFAULT_GAME_ENTRY,
+            include_str!("../assets/exemplos/jogos/minhoca.fer"),
+        )],
+    },
 ];
 
 /// Modelo de um projeto de exemplo, com o nome escolhido no manifesto.
@@ -710,10 +751,20 @@ pub fn example_template(id: &str, name: &str) -> Result<Template, String> {
             )
         })?;
     let name = name.trim();
-    let manifest = format!(
-        "<Projeto Nome=\"{}\" Versao=\"0.1.0\" JanelaInicial=\"{DEFAULT_WINDOW}\" />\n",
-        escape(name, false)
-    );
+    let manifest = match example.kind {
+        ProjectKind::Desktop => format!(
+            "<Projeto Nome=\"{}\" Versao=\"0.1.0\" JanelaInicial=\"{DEFAULT_WINDOW}\" />\n",
+            escape(name, false)
+        ),
+        ProjectKind::Game => format!(
+            "<Projeto Tipo=\"Jogo\" Nome=\"{name}\" Versao=\"0.1.0\" Entrada=\"{DEFAULT_GAME_ENTRY}\" Formato=\"1\">\n\
+             <Janela Titulo=\"{name}\" Largura=\"{}\" Altura=\"{}\" Fps=\"60\" />\n\
+             </Projeto>\n",
+            example.window.0,
+            example.window.1,
+            name = escape(name, false),
+        ),
+    };
     let mut files = vec![TemplateFile {
         path: format!("{}.{MANIFEST_EXTENSION}", file_stem(name)),
         content: crate::format_source(&manifest).unwrap_or(manifest),
@@ -722,8 +773,12 @@ pub fn example_template(id: &str, name: &str) -> Result<Template, String> {
         path: (*path).to_owned(),
         content: (*content).to_owned(),
     }));
-    // A pasta de recursos e a pasta de cada tela do exemplo.
+    // A pasta de recursos (num jogo, com sprites, sons e fontes) e a pasta de
+    // cada tela do exemplo.
     let mut directories = vec![RESOURCES_DIR.to_owned()];
+    if example.kind == ProjectKind::Game {
+        directories.extend(GAME_RESOURCE_DIRS.iter().map(|dir| (*dir).to_owned()));
+    }
     for (path, _) in example.files {
         if let Some((folder, _)) = path.rsplit_once('/')
             && !directories.iter().any(|d| d == folder)

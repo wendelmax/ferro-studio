@@ -395,33 +395,6 @@ const EXAMPLES: &[FerroExample] = &[
         license: "LGPL-3.0-only",
         source: include_str!("../assets/exemplos-ferro/graficos/tocador_de_som.fer"),
     },
-    FerroExample {
-        id: "jogos-coletor-de-estrelas",
-        category: "Jogos",
-        title: "Coletor de estrelas",
-        file_name: "coletor_de_estrelas.fer",
-        description: "Pegue o máximo de estrelas em 30 segundos: estado em registro, colisão e cronômetro.",
-        license: "LGPL-3.0-only",
-        source: include_str!("../assets/exemplos-ferro/jogos/coletor_de_estrelas.fer"),
-    },
-    FerroExample {
-        id: "jogos-chuva-de-meteoros",
-        category: "Jogos",
-        title: "Chuva de meteoros",
-        file_name: "chuva_de_meteoros.fer",
-        description: "Desvie dos meteoros que caem cada vez mais rápido: vários objetos e vidas.",
-        license: "LGPL-3.0-only",
-        source: include_str!("../assets/exemplos-ferro/jogos/chuva_de_meteoros.fer"),
-    },
-    FerroExample {
-        id: "jogos-minhoca",
-        category: "Jogos",
-        title: "Minhoca",
-        file_name: "minhoca.fer",
-        description: "Coma as frutas e cresça sem bater: grade, vetores que crescem e enum de direção.",
-        license: "LGPL-3.0-only",
-        source: include_str!("../assets/exemplos-ferro/jogos/minhoca.fer"),
-    },
 ];
 
 pub fn ferro_examples() -> &'static [FerroExample] {
@@ -443,8 +416,9 @@ mod tests {
     #[test]
     fn catalog_has_only_original_ferro_examples() {
         let examples = ferro_examples();
-        // 13 destaques e 32 exemplos por tema (o contador é um projeto desktop de exemplo).
-        assert_eq!(examples.len(), 13 + 32);
+        // 13 destaques e 29 exemplos por tema. Os jogos e o contador são
+        // projetos de exemplo (`ferro_tela::project::EXAMPLE_PROJECTS`).
+        assert_eq!(examples.len(), 13 + 29);
         assert!(
             examples
                 .iter()

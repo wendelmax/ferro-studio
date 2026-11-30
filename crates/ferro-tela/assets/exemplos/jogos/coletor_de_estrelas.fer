@@ -1,4 +1,5 @@
 // Coletor de estrelas: pilote a nave, pegue o máximo de estrelas em 45 segundos
+// A janela (título e tamanho) vem do <Janela> do .ferproj do projeto.
 // e desvie dos asteroides. Você tem 3 vidas. De vez em quando aparece, por
 // pouco tempo, uma estrela famosa (Sol, Betelgeuse, Arcturo...) que vale mais.
 // Setas para os lados giram a nave; seta para cima acelera para a frente;
@@ -783,8 +784,6 @@ funcao desenhar(jogo: Jogo) {
 
 funcao inicio() {
     Graficos.iniciar_modo_grafico(verdadeiro);
-    Graficos.definir_dimensoes_janela(640, 480);
-    Graficos.definir_titulo_janela("Coletor de estrelas");
     som_de_inicio();
     seja mutavel jogo: Jogo = novo_jogo();
     enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {

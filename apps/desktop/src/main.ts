@@ -1307,7 +1307,7 @@ mountExamples(
       undefined,
       "ferro-rust",
     ),
-  (id, name) => workspaceExplorer.newDesktopProject({ id, name }),
+  (id, name, kind) => workspaceExplorer.newDesktopProject({ id, name, kind }),
 );
 activate(0);
 applyTheme(themeChoice());

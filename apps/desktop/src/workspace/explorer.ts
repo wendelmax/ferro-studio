@@ -471,16 +471,17 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   let desktopProjectExample: string | null = null;
 
   /** Diálogo "Novo projeto": tipo e nome, depois o local no seletor do sistema. */
-  function openDesktopProjectDialog(example: { id: string; name: string } | null = null) {
+  function openDesktopProjectDialog(example: { id: string; name: string; kind?: api.ProjectKind } | null = null) {
     const dialog = $<HTMLDialogElement>("desktop-project-dialog");
     $<HTMLFormElement>("desktop-project-form").reset();
     desktopProjectExample = example?.id ?? null;
-    // Os exemplos de projeto são aplicativos com janelas: o tipo já está escolhido.
+    // O tipo de um projeto de exemplo já está decidido (aplicativo ou jogo).
     $("desktop-project-kind").hidden = Boolean(example);
     if (example) {
       $<HTMLInputElement>("desktop-project-name").value = example.name;
-      const windows = document.querySelector<HTMLInputElement>('input[name="project-kind"][value="janelas"]');
-      if (windows) windows.checked = true;
+      const kind = example.kind ?? "janelas";
+      const radio = document.querySelector<HTMLInputElement>(`input[name="project-kind"][value="${kind}"]`);
+      if (radio) radio.checked = true;
     }
     showDesktopProjectError(null);
     dialog.showModal();
@@ -1367,7 +1368,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     /** Diálogo *Nova tela* (ADR 0018, Emenda 6). */
     newScreen: openScreenCreateDialog,
     /** Abre o diálogo "Novo projeto desktop" já com um projeto de exemplo. */
-    newDesktopProject(example: { id: string; name: string }) {
+    newDesktopProject(example: { id: string; name: string; kind?: api.ProjectKind }) {
       openDesktopProjectDialog(example);
     },
     /** Arquivos diretamente dentro de uma pasta do workspace aberto ("" é a raiz). */

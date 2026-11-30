@@ -420,7 +420,7 @@ export type ProjectKind = "programa" | "janelas" | "jogo";
  */
 export const createDesktopProject = (name: string, example: string | null = null, kind: ProjectKind = "janelas") =>
   invoke<DesktopProjectCreated | null>("workspace_create_desktop_project", { name, example, kind });
-export type DesktopExampleInfo = { id: string; name: string; description: string };
+export type DesktopExampleInfo = { id: string; name: string; description: string; kind?: ProjectKind };
 export const listDesktopExamples = () => invoke<DesktopExampleInfo[]>("desktop_example_projects");
 export const refreshWorkspace = (workspaceId: string) =>
   invoke<WorkspaceListing>("workspace_refresh", { workspaceId });

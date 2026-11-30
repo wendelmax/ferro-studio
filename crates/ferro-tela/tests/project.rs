@@ -524,3 +524,41 @@ fn modelo_de_jogo_cria_manifesto_entrada_e_recursos() {
     let program = ferro_frontend::lower(&entry.content).expect("principal.fer compila");
     ferro_bytecode::compile_ferro(&program).expect("principal.fer gera bytecode");
 }
+
+#[test]
+fn jogos_de_exemplo_viram_projetos_de_jogo_validos() {
+    let jogos: Vec<_> = project::EXAMPLE_PROJECTS
+        .iter()
+        .filter(|example| example.kind == ProjectKind::Game)
+        .collect();
+    assert_eq!(jogos.len(), 3);
+    for example in jogos {
+        let template = project::example_template(example.id, example.name).unwrap();
+        let analysis = analyze_manifest(&template.files[0].content);
+        assert!(
+            analysis.diagnostics.is_empty(),
+            "{}: {:?}",
+            example.id,
+            analysis.diagnostics
+        );
+        let manifest = analysis.manifest.unwrap();
+        let game = manifest.game.as_ref().expect("é um jogo");
+        assert_eq!((game.window.width, game.window.height), example.window);
+        assert_eq!(game.window.title, example.name);
+        let entry = template
+            .files
+            .iter()
+            .find(|file| file.path == game.entry)
+            .expect("o exemplo traz a entrada");
+        assert!(check_entry(&manifest, &[entry.path.as_str()]).is_none());
+        assert!(
+            !entry.content.contains("definir_dimensoes_janela"),
+            "{}: a janela vem do projeto",
+            example.id
+        );
+        let program = ferro_frontend::lower(&entry.content)
+            .unwrap_or_else(|e| panic!("{}: {e:?}", example.id));
+        ferro_bytecode::compile_ferro(&program).unwrap();
+        assert!(template.directories.iter().any(|d| d == "recursos/sons"));
+    }
+}

@@ -1,4 +1,5 @@
 // Chuva de meteoros: desvie dos meteoros que caem cada vez mais rápido.
+// A janela (título e tamanho) vem do <Janela> do .ferproj do projeto.
 // Setas (ou A e D) movem a nave; ENTER recomeça; ESC sai.
 // Mostra vetores paralelos para vários objetos e dificuldade crescente.
 
@@ -22,8 +23,6 @@ funcao sortear(minimo: inteiro, maximo: inteiro) -> inteiro {
 
 funcao inicio() {
     Graficos.iniciar_modo_grafico(verdadeiro);
-    Graficos.definir_dimensoes_janela(480, 640);
-    Graficos.definir_titulo_janela("Chuva de meteoros");
     seja mutavel partida: Partida = Partida { nave_x: 220, vidas: 3, pontos: 0, velocidade: 3 };
     seja mutavel meteoro_x: vetor<inteiro> = [];
     seja mutavel meteoro_y: vetor<inteiro> = [];

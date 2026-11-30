@@ -274,6 +274,8 @@ struct DesktopExample {
     id: &'static str,
     name: &'static str,
     description: &'static str,
+    /// `janelas` (aplicativo com telas) ou `jogo`.
+    kind: &'static str,
 }
 
 /// Projetos desktop de exemplo (o contador, por exemplo).
@@ -285,6 +287,10 @@ fn desktop_example_projects() -> Vec<DesktopExample> {
             id: example.id,
             name: example.name,
             description: example.description,
+            kind: match example.kind {
+                ferro_tela::project::ProjectKind::Desktop => "janelas",
+                ferro_tela::project::ProjectKind::Game => "jogo",
+            },
         })
         .collect()
 }

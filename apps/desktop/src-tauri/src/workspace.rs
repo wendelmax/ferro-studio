@@ -298,6 +298,18 @@ mod tests {
     }
 
     #[test]
+    fn game_example_creates_a_game_project() {
+        let temp = TempDir::new();
+        let folder =
+            super::create_desktop_project_in(&temp.0, "Coletor", Some("coletor-de-estrelas"))
+                .unwrap();
+        assert!(folder.join("principal.fer").is_file());
+        assert!(folder.join("recursos/sons").is_dir());
+        let (_, window) = crate::game_project_of(&folder).expect("é um projeto de jogo");
+        assert_eq!((window.width, window.height), (640, 480));
+    }
+
+    #[test]
     fn create_game_project_makes_manifest_entry_and_resources() {
         let temp = TempDir::new();
         let folder = super::create_game_project_in(&temp.0, "Meu Jogo").unwrap();
@@ -3140,6 +3152,13 @@ pub async fn workspace_create_desktop_project(
         Some("jogo") => (false, true),
         Some(other) => return Err(format!("Tipo de projeto desconhecido: `{other}`.")),
     };
+    // Um exemplo de jogo é criado pelo próprio exemplo (manifesto de jogo).
+    let example_is_game = example.as_deref().is_some_and(|id| {
+        ferro_tela::project::EXAMPLE_PROJECTS
+            .iter()
+            .any(|e| e.id == id && e.kind == ferro_tela::project::ProjectKind::Game)
+    });
+    let game = game && !example_is_game;
     desktop_project_folder_name(&name)?;
     let session = session.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
@@ -3185,7 +3204,7 @@ pub async fn workspace_create_desktop_project(
             },
             open_path: if program {
                 PROGRAM_FILE.to_owned()
-            } else if game {
+            } else if game || example_is_game {
                 ferro_tela::project::DEFAULT_GAME_ENTRY.to_owned()
             } else {
                 let window = ferro_tela::project::DEFAULT_WINDOW;

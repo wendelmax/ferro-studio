@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import {
   buildFerroExampleCatalog,
   buildFerroExampleCatalogFolder,
+  buildDesktopExampleFolder,
+  buildGameExampleFolder,
   formatFerroExerciseOptionValue,
   formatFerroExerciseOutcome,
   parseFerroExerciseOptionValue,
@@ -161,4 +163,18 @@ test("projetos desktop de exemplo viram a pasta Projetos desktop", async () => {
   assert.equal(folder.entries[0].file, `${DESKTOP_EXAMPLE_PREFIX}contador`);
   assert.equal(folder.entries[0].name, "Contador");
   assert.match(folder.entries[0].description, /Cria um projeto desktop/);
+});
+
+test("separa os projetos de exemplo em Jogos e Projetos desktop", () => {
+  const projetos = [
+    { id: "contador", name: "Contador", description: "Soma 1.", kind: "janelas" },
+    { id: "minhoca", name: "Minhoca", description: "Coma as frutas.", kind: "jogo" },
+  ];
+  const jogos = buildGameExampleFolder(projetos);
+  assert.equal(jogos.name, "Jogos");
+  assert.deepEqual(jogos.entries.map((entry) => entry.name), ["Minhoca"]);
+  assert.match(jogos.entries[0].description, /projeto de jogo 2D/);
+  const desktop = buildDesktopExampleFolder(projetos);
+  assert.deepEqual(desktop.entries.map((entry) => entry.name), ["Contador"]);
+  assert.equal(buildGameExampleFolder([projetos[0]]), null);
 });
