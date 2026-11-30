@@ -1,16 +1,21 @@
-// Coletor de estrelas: pegue o máximo de estrelas em 30 segundos.
-// Setas movem a nave; ENTER recomeça; ESC sai.
-// Mostra registros com o estado do jogo, colisão entre caixas e cronômetro.
+// Coletor de estrelas: pilote a nave e pegue o máximo de estrelas em 30 segundos.
+// Setas para os lados giram a nave; seta para cima acelera para a frente;
+// ENTER recomeça; ESC sai.
+// Mostra registros com o estado do jogo, seno e cosseno para girar e mover,
+// inércia e colisão entre caixas.
 
 registro Jogo {
-    x: inteiro,
-    y: inteiro,
+    x: real,
+    y: real,
+    vx: real,
+    vy: real,
+    angulo: inteiro,
+    motor: logico,
     estrela_x: inteiro,
     estrela_y: inteiro,
     pontos: inteiro,
     inicio: inteiro,
-    acabou: logico,
-    movendo: logico
+    acabou: logico
 }
 
 funcao sortear(minimo: inteiro, maximo: inteiro) -> inteiro {
@@ -26,19 +31,26 @@ funcao sortear(minimo: inteiro, maximo: inteiro) -> inteiro {
 
 funcao novo_jogo() -> Jogo {
     retorne Jogo {
-        x: 300,
-        y: 220,
+        x: 320.0,
+        y: 260.0,
+        vx: 0.0,
+        vy: 0.0,
+        angulo: 0,
+        motor: falso,
         estrela_x: sortear(20, 600),
         estrela_y: sortear(60, 440),
         pontos: 0,
         inicio: Util.tempo_decorrido(),
-        acabou: falso,
-        movendo: falso
+        acabou: falso
     };
 }
 
 funcao segundos_restantes(jogo: Jogo) -> inteiro {
     retorne Matematica.maior_inteiro(0, 30 - (Util.tempo_decorrido() - jogo.inicio) / 1000);
+}
+
+funcao radianos(graus: inteiro) -> real {
+    retorne Tipos.inteiro_para_real(graus) * Matematica.PI / 180.0;
 }
 
 funcao atualizar(estado: Jogo) -> Jogo {
@@ -49,44 +61,51 @@ funcao atualizar(estado: Jogo) -> Jogo {
         }
         retorne jogo;
     }
-    seja velocidade: inteiro = 6;
-    jogo.movendo = Teclado.tecla_pressionada(Teclado.TECLA_SETA_ESQUERDA)
-        || Teclado.tecla_pressionada(Teclado.TECLA_SETA_DIREITA)
-        || Teclado.tecla_pressionada(Teclado.TECLA_SETA_ACIMA)
-        || Teclado.tecla_pressionada(Teclado.TECLA_SETA_ABAIXO);
+    // Girar.
     se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ESQUERDA)) {
-        jogo.x -= velocidade;
+        jogo.angulo = (jogo.angulo + 355) % 360;
     }
     se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_DIREITA)) {
-        jogo.x += velocidade;
+        jogo.angulo = (jogo.angulo + 5) % 360;
     }
-    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ACIMA)) {
-        jogo.y -= velocidade;
+    // Acelerar para onde o bico aponta: com ângulo 0 o bico aponta para cima.
+    jogo.motor = Teclado.tecla_pressionada(Teclado.TECLA_SETA_ACIMA);
+    se (jogo.motor) {
+        jogo.vx = jogo.vx + Matematica.seno(radianos(jogo.angulo)) * 0.35;
+        jogo.vy = jogo.vy - Matematica.cosseno(radianos(jogo.angulo)) * 0.35;
     }
-    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ABAIXO)) {
-        jogo.y += velocidade;
+    // Inércia com um pouco de atrito, e velocidade máxima.
+    jogo.vx = jogo.vx * 0.98;
+    jogo.vy = jogo.vy * 0.98;
+    seja velocidade: real = Matematica.raiz_quadrada(jogo.vx * jogo.vx + jogo.vy * jogo.vy);
+    se (velocidade > 7.0) {
+        jogo.vx = jogo.vx * 7.0 / velocidade;
+        jogo.vy = jogo.vy * 7.0 / velocidade;
     }
-    jogo.x = Matematica.maior_inteiro(0, Matematica.menor_inteiro(600, jogo.x));
-    jogo.y = Matematica.maior_inteiro(40, Matematica.menor_inteiro(440, jogo.y));
-    // Colisão entre a caixa da nave (40x40) e a da estrela (24x24).
-    se (jogo.x < jogo.estrela_x + 24 && jogo.x + 40 > jogo.estrela_x && jogo.y < jogo.estrela_y + 24 && jogo.y + 40 > jogo.estrela_y) {
+    jogo.x = jogo.x + jogo.vx;
+    jogo.y = jogo.y + jogo.vy;
+    // Bater na borda para a nave.
+    se (jogo.x < 20.0 || jogo.x > 620.0) {
+        jogo.x = Matematica.maior_numero(20.0, Matematica.menor_numero(620.0, jogo.x));
+        jogo.vx = 0.0;
+    }
+    se (jogo.y < 60.0 || jogo.y > 460.0) {
+        jogo.y = Matematica.maior_numero(60.0, Matematica.menor_numero(460.0, jogo.y));
+        jogo.vy = 0.0;
+    }
+    // Colisão entre a caixa da nave (40x40 em volta do centro) e a da estrela (24x24).
+    seja nx: inteiro = Tipos.real_para_inteiro(jogo.x) - 20;
+    seja ny: inteiro = Tipos.real_para_inteiro(jogo.y) - 20;
+    se (nx < jogo.estrela_x + 24 && nx + 40 > jogo.estrela_x && ny < jogo.estrela_y + 24 && ny + 40 > jogo.estrela_y) {
         jogo.pontos += 1;
         jogo.estrela_x = sortear(20, 600);
         jogo.estrela_y = sortear(60, 440);
     }
     se (segundos_restantes(jogo) == 0) {
         jogo.acabou = verdadeiro;
+        jogo.motor = falso;
     }
     retorne jogo;
-}
-
-funcao desenhar_estrela(x: inteiro, y: inteiro) {
-    Graficos.definir_cor(Graficos.COR_AMARELO);
-    Graficos.desenhar_linha(x + 12, y, x + 12, y + 24);
-    Graficos.desenhar_linha(x, y + 12, x + 24, y + 12);
-    Graficos.desenhar_linha(x + 3, y + 3, x + 21, y + 21);
-    Graficos.desenhar_linha(x + 21, y + 3, x + 3, y + 21);
-    Graficos.desenhar_elipse(x + 7, y + 7, 10, 10, verdadeiro);
 }
 
 funcao cor(r: inteiro, g: inteiro, b: inteiro) -> inteiro {
@@ -100,37 +119,80 @@ funcao cor(r: inteiro, g: inteiro, b: inteiro) -> inteiro {
     }
 }
 
-// A nave ocupa uma caixa de 40x40 a partir de (x, y), com o bico para cima.
-funcao desenhar_nave(x: inteiro, y: inteiro, motor_ligado: logico) {
-    // Chama do motor: só aparece quando a nave se move e tremula a cada quadro.
-    se (motor_ligado) {
+registro Nave {
+    cx: real,
+    cy: real,
+    seno: real,
+    cosseno: real
+}
+
+// Ponto de uma peça da nave: (dx, dy) é a distância do centro da nave com o
+// bico para cima; o resultado já está girado.
+funcao peca_x(nave: Nave, dx: real, dy: real) -> inteiro {
+    retorne Tipos.real_para_inteiro(nave.cx + dx * nave.cosseno - dy * nave.seno);
+}
+
+funcao peca_y(nave: Nave, dx: real, dy: real) -> inteiro {
+    retorne Tipos.real_para_inteiro(nave.cy + dx * nave.seno + dy * nave.cosseno);
+}
+
+// Cada forma gira em torno do próprio centro: basta pôr o centro de cada peça
+// no lugar girado e girar todas pelo mesmo ângulo.
+funcao retangulo(nave: Nave, dx: real, dy: real, largura: inteiro, altura: inteiro) {
+    Graficos.desenhar_retangulo(peca_x(nave, dx, dy) - largura / 2, peca_y(nave, dx, dy) - altura / 2, largura, altura, falso, verdadeiro);
+}
+
+funcao elipse(nave: Nave, dx: real, dy: real, largura: inteiro, altura: inteiro) {
+    Graficos.desenhar_elipse(peca_x(nave, dx, dy) - largura / 2, peca_y(nave, dx, dy) - altura / 2, largura, altura, verdadeiro);
+}
+
+funcao desenhar_nave(jogo: Jogo) {
+    seja angulo: real = radianos(jogo.angulo);
+    seja nave: Nave = Nave {
+        cx: jogo.x,
+        cy: jogo.y,
+        seno: Matematica.seno(angulo),
+        cosseno: Matematica.cosseno(angulo)
+    };
+    Graficos.definir_rotacao(jogo.angulo);
+    // Chama do motor, tremulando, atrás da nave.
+    se (jogo.motor) {
         seja tremor: inteiro = (Util.tempo_decorrido() / 60) % 3;
         Graficos.definir_cor(cor(255, 140, 30));
-        Graficos.desenhar_elipse(x + 14, y + 30, 12, 12 + tremor * 3, verdadeiro);
+        elipse(nave, 0.0, 18.0 + Tipos.inteiro_para_real(tremor), 12, 14 + tremor * 3);
         Graficos.definir_cor(Graficos.COR_AMARELO);
-        Graficos.desenhar_elipse(x + 17, y + 31, 6, 7 + tremor * 2, verdadeiro);
+        elipse(nave, 0.0, 17.0 + Tipos.inteiro_para_real(tremor), 6, 8 + tremor * 2);
     }
-    // Asas: um triângulo feito de faixas que se sobrepõem, sem frestas.
+    // Asas: faixas que se sobrepõem formando um triângulo.
     Graficos.definir_cor(cor(90, 120, 200));
     para (seja mutavel k = 0; k <= 18; k += 1) {
-        Graficos.desenhar_retangulo(x + 20 - k, y + 14 + k, 2 * k + 1, 2, falso, verdadeiro);
+        retangulo(nave, 0.0, Tipos.inteiro_para_real(k) - 5.0, 2 * k + 1, 2);
     }
-    // Casco e cabine.
+    // Casco, cabine e pontas das asas.
     Graficos.definir_cor(cor(225, 230, 240));
-    Graficos.desenhar_elipse(x + 12, y, 16, 36, verdadeiro);
+    elipse(nave, 0.0, -2.0, 16, 36);
     Graficos.definir_cor(cor(80, 200, 255));
-    Graficos.desenhar_elipse(x + 15, y + 7, 10, 11, verdadeiro);
-    // Pontas das asas.
+    elipse(nave, 0.0, -7.5, 10, 11);
     Graficos.definir_cor(Graficos.COR_VERMELHO);
-    Graficos.desenhar_retangulo(x + 1, y + 30, 4, 4, falso, verdadeiro);
-    Graficos.desenhar_retangulo(x + 35, y + 30, 4, 4, falso, verdadeiro);
+    retangulo(nave, -17.0, 12.0, 4, 4);
+    retangulo(nave, 17.0, 12.0, 4, 4);
+    Graficos.definir_rotacao(0);
+}
+
+funcao desenhar_estrela(x: inteiro, y: inteiro) {
+    Graficos.definir_cor(Graficos.COR_AMARELO);
+    Graficos.desenhar_linha(x + 12, y, x + 12, y + 24);
+    Graficos.desenhar_linha(x, y + 12, x + 24, y + 12);
+    Graficos.desenhar_linha(x + 3, y + 3, x + 21, y + 21);
+    Graficos.desenhar_linha(x + 21, y + 3, x + 3, y + 21);
+    Graficos.desenhar_elipse(x + 7, y + 7, 10, 10, verdadeiro);
 }
 
 funcao desenhar(jogo: Jogo) {
     Graficos.definir_cor(Graficos.COR_PRETO);
     Graficos.limpar();
     desenhar_estrela(jogo.estrela_x, jogo.estrela_y);
-    desenhar_nave(jogo.x, jogo.y, jogo.movendo && !jogo.acabou);
+    desenhar_nave(jogo);
     Graficos.definir_cor(Graficos.COR_BRANCO);
     Graficos.definir_tamanho_texto(18.0);
     Graficos.desenhar_texto(10, 24, "Estrelas: " + Tipos.inteiro_para_cadeia(jogo.pontos));
