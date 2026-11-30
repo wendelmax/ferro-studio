@@ -343,12 +343,7 @@ impl Loader {
         let mut found: Vec<PathBuf> = match fs::read_dir(root) {
             Ok(entries) => entries
                 .flatten()
-                .filter(|entry| {
-                    entry
-                        .file_type()
-                        .is_ok_and(|kind| kind.is_file() && !kind.is_symlink())
-                        && has_extension(&entry.path(), Kind::Programa)
-                })
+                .filter(is_programa_manifest_entry)
                 .map(|entry| entry.path())
                 .collect(),
             Err(error) => {
@@ -773,10 +768,9 @@ impl Loader {
                 if project_dirs.contains(path.as_path())
                     || path.file_name().and_then(|name| name.to_str()) == Some(RESOURCES_DIR)
                     || std::fs::read_dir(&path).is_ok_and(|entries| {
-                        entries.flatten().any(|entry| {
-                            has_extension(&entry.path(), Kind::Programa)
-                                && entry.file_type().is_ok_and(|kind| kind.is_file())
-                        })
+                        entries
+                            .flatten()
+                            .any(|entry| is_programa_manifest_entry(&entry))
                     })
                 {
                     continue;
@@ -1027,6 +1021,13 @@ fn has_extension(path: &Path, kind: Kind) -> bool {
 /// recursos referenciados explicitamente são tratados à parte.
 pub fn is_implicit_tree_excluded(name: &std::ffi::OsStr) -> bool {
     name.to_string_lossy().starts_with('.') || name == "target" || name == "dist"
+}
+
+/// Um manifesto regular marca uma fronteira de descoberta de fontes, mesmo
+/// se seu nome começar com ponto. Atalhos não definem uma fronteira.
+pub fn is_programa_manifest_entry(entry: &fs::DirEntry) -> bool {
+    has_extension(&entry.path(), Kind::Programa)
+        && entry.file_type().is_ok_and(|kind| kind.is_file())
 }
 
 fn project_start_span(text: &str) -> Span {

@@ -170,13 +170,17 @@ fn media_path<'a>(
 }
 
 fn confined_media_path(ctx: &NativeContext, raw: &str, writing: bool) -> Result<PathBuf, String> {
+    use crate::path_guard::is_strict_component;
+    use std::path::Component;
+
+    let outside = || "Caminho de recurso fora da raiz do programa não é permitido.".to_owned();
     let path = Path::new(raw);
     if raw.is_empty()
         || path
             .components()
-            .any(|part| !matches!(part, std::path::Component::Normal(_)))
+            .any(|part| !matches!(part, Component::Normal(name) if is_strict_component(name)))
     {
-        return Err("Caminho de recurso fora da raiz do programa não é permitido.".into());
+        return Err(outside());
     }
     let root = ctx
         .work_dir
@@ -187,12 +191,19 @@ fn confined_media_path(ctx: &NativeContext, raw: &str, writing: bool) -> Result<
     let mut components = path.components().peekable();
     while let Some(component) = components.next() {
         target.push(component.as_os_str());
+        if !target.starts_with(&root) {
+            return Err(outside());
+        }
         let kind = match target.symlink_metadata() {
             Ok(metadata) => metadata.file_type(),
             Err(error) if writing && error.kind() == std::io::ErrorKind::NotFound => {
                 // Todos os ancestrais existentes já foram verificados.
                 target.extend(components.map(|component| component.as_os_str()));
-                return Ok(target);
+                return if target.starts_with(&root) {
+                    Ok(target)
+                } else {
+                    Err(outside())
+                };
             }
             Err(_) => return Err(format!("Recurso '{raw}' não encontrado.")),
         };
@@ -208,12 +219,12 @@ fn confined_media_path(ctx: &NativeContext, raw: &str, writing: bool) -> Result<
         } else if !kind.is_file() {
             return Err(format!("O recurso '{raw}' deve ser um arquivo regular."));
         }
-    }
-    let target = target
-        .canonicalize()
-        .map_err(|_| format!("Recurso '{raw}' não encontrado."))?;
-    if !target.starts_with(&root) {
-        return Err("Caminho de recurso fora da raiz do programa não é permitido.".into());
+        target = target
+            .canonicalize()
+            .map_err(|_| format!("Recurso '{raw}' não encontrado."))?;
+        if !target.starts_with(&root) {
+            return Err(outside());
+        }
     }
     Ok(target)
 }

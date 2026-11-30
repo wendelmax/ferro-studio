@@ -15,7 +15,9 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use ferro_service::programa::{Programa, analyze_programa_screen, is_implicit_tree_excluded};
+use ferro_service::programa::{
+    Programa, analyze_programa_screen, is_implicit_tree_excluded, is_programa_manifest_entry,
+};
 use ferro_service::{Host, ScreenEvent, ScreenOpen, ScreenRun, ScreenStep};
 use i_slint_core::model::{Model, ModelRc, VecModel};
 use serde_json::{Map, Value as Json, json};
@@ -182,13 +184,7 @@ fn programa_manifest_in(dir: &Path) -> Result<Option<PathBuf>, String> {
     Ok(std::fs::read_dir(dir)
         .map_err(|error| format!("Não foi possível abrir o projeto: {error}"))?
         .flatten()
-        .find(|entry| {
-            entry.file_type().is_ok_and(|kind| kind.is_file())
-                && entry
-                    .path()
-                    .extension()
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case("programa"))
-        })
+        .find(is_programa_manifest_entry)
         .map(|entry| entry.path()))
 }
 
@@ -284,7 +280,12 @@ fn collect_package(
                 .unwrap_or_default();
             let excluded = parent_excluded || is_implicit_tree_excluded(&entry.file_name());
             if let Some((_, needed)) = programa {
-                if excluded && !needed.contains(&path) {
+                // Se uma pasta entrou na cópia, sua fronteira deve entrar
+                // também: sem o manifesto, o loader adotaria suas fontes.
+                if excluded
+                    && !needed.contains(&path)
+                    && !(folder != dir && is_programa_manifest_entry(&entry))
+                {
                     continue;
                 }
             } else if name.starts_with('.') {
@@ -1088,6 +1089,59 @@ pub(crate) fn run_programa_screen(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn programa_package_preserves_hidden_nested_root_boundary_and_declared_asset() {
+        let root = crate::programa::tests::fixture();
+        let dir = root.path();
+        let nested = dir.join("Telas/App/Interno");
+        std::fs::create_dir_all(nested.join(".imagens")).unwrap();
+        std::fs::write(nested.join(".interno.programa"), r#"<Programa Nome="Interno" Formato="1" ProjetoInicial="Interno"><Projeto Nome="Interno" Caminho="interno.projeto" /></Programa>"#).unwrap();
+        std::fs::write(nested.join("interno.projeto"), r#"<Projeto Nome="Interno" Tipo="Jogo" Entrada="principal.fer"><Janela Titulo="Interno" Largura="640" Altura="480" Fps="60" /></Projeto>"#).unwrap();
+        std::fs::write(nested.join("principal.fer"), "funcao inicio() {}").unwrap();
+        std::fs::copy(
+            dir.join("Bibliotecas/Arte/recursos/jogador.gif"),
+            nested.join(".imagens/jogador.gif"),
+        )
+        .unwrap();
+        std::fs::write(dir.join("Telas/App/Principal.design"), r#"<Janela Nome="Principal" Titulo="Teste" Largura="640" Altura="480" AoAbrir="abrir">
+            <Imagem Nome="foto" Arquivo="Interno/.imagens/jogador.gif" X="0" Y="0" Largura="20" Altura="20" />
+        </Janela>"#).unwrap();
+
+        let sources_at = |root: &Path| {
+            let programa = ferro_service::programa::load_programa(root).unwrap();
+            programa
+                .sources
+                .iter()
+                .map(|source| {
+                    (
+                        source.project.clone(),
+                        source
+                            .path
+                            .strip_prefix(&programa.root)
+                            .unwrap()
+                            .to_path_buf(),
+                    )
+                })
+                .collect::<BTreeSet<_>>()
+        };
+        let original = sources_at(dir);
+        assert!(
+            !original
+                .iter()
+                .any(|(_, source)| source.ends_with("Interno/principal.fer"))
+        );
+        let package = project_package(dir).unwrap();
+        let staged = tempfile::tempdir().unwrap();
+        package.write_to(staged.path()).unwrap();
+        assert!(
+            staged
+                .path()
+                .join("Telas/App/Interno/.imagens/jogador.gif")
+                .is_file()
+        );
+        assert_eq!(sources_at(staged.path()), original);
+    }
 
     #[test]
     fn programa_package_public_check_accepts_a_programa_root() {

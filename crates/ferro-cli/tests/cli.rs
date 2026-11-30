@@ -116,6 +116,56 @@ fn validates_directory_program_graph_without_revalidating_members_as_standalone(
 }
 
 #[test]
+fn validates_unpaired_desktop_sources_without_relowering_linked_code_behind() {
+    let dir = TempDir::new();
+    for (path, text) in [
+        (
+            "app.programa",
+            r#"<Programa Nome="Demo" Formato="1" ProjetoInicial="App"><Projeto Nome="App" Caminho="App/app.projeto" /><Projeto Nome="Regras" Caminho="Regras/regras.projeto" /></Programa>"#,
+        ),
+        (
+            "App/app.projeto",
+            r#"<Projeto Nome="Demo" JanelaInicial="Principal"><Referencia Projeto="Regras" /></Projeto>"#,
+        ),
+        (
+            "App/Principal.design",
+            r#"<Janela Nome="Principal" Titulo="Demo" Largura="300" Altura="200" AoAbrir="abrir" />"#,
+        ),
+        (
+            "App/Principal.fer",
+            "funcao abrir(janela: Principal) -> Principal { escreva(Regras.pontos()); retorne janela; }",
+        ),
+        (
+            "Regras/regras.projeto",
+            r#"<Projeto Nome="Regras" Tipo="Biblioteca" Finalidade="Logica" />"#,
+        ),
+        (
+            "Regras/regras.fer",
+            "funcao pontos() -> inteiro { retorne 20; }",
+        ),
+    ] {
+        let path = dir.0.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    let valid = cli().arg("validar").arg(&dir.0).output().unwrap();
+    assert!(valid.status.success(), "{valid:?}");
+
+    fs::write(dir.0.join("App/avulso.fer"), "funcao inicio() { seja").unwrap();
+    let invalid = cli().arg("validar").arg(&dir.0).output().unwrap();
+    assert!(!invalid.status.success(), "{invalid:?}");
+    let report = String::from_utf8_lossy(&invalid.stdout);
+    assert!(
+        report.contains("avulso.fer") && report.contains("1 com erro(s)"),
+        "{invalid:?}"
+    );
+    assert!(
+        !report.contains("Principal.fer") && invalid.stderr.is_empty(),
+        "{invalid:?}"
+    );
+}
+
+#[test]
 fn creates_validates_runs_and_exports_a_programa() {
     let dir = TempDir::new();
     let app = dir.0.join("app");

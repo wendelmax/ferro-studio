@@ -226,6 +226,65 @@ fn loads_a_typed_resource_constant_and_keeps_string_paths() {
     );
 }
 
+#[cfg(all(feature = "stdlib", not(target_arch = "wasm32")))]
+#[test]
+fn strict_programa_paths_reject_interior_drive_prefixes_before_creating_files() {
+    let root = std::env::temp_dir().join(format!("ferro-strict-prefixes-{}", std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let root = root.canonicalize().unwrap();
+    std::fs::create_dir(root.join("existente")).unwrap();
+    image::RgbImage::new(2, 2)
+        .save(root.join("imagem.png"))
+        .unwrap();
+    let module = compile_ferro_source(
+        r#"
+        funcao salvar() -> Resultado<logico, cadeia> {
+            seja imagem = Graficos.carregar_imagem("imagem.png")?;
+            retorne Graficos.salvar_imagem(imagem, "ausente/C:captura.png");
+        }
+        funcao inicio() {
+            escolha salvar() {
+                caso Resultado::Ok(_) => { escreval("mídia gravada"); }
+                caso Resultado::Erro(e) => { escreval(e); }
+            }
+            escolha Graficos.carregar_imagem("existente/Z:/imagem.png") {
+                caso Resultado::Ok(_) => { escreval("mídia lida"); }
+                caso Resultado::Erro(e) => { escreval(e); }
+            }
+            escolha Arquivos.escrever_texto("ausente/d:nota.txt", "texto") {
+                caso Resultado::Ok(_) => { escreval("arquivo gravado"); }
+                caso Resultado::Erro(e) => { escreval(e); }
+            }
+            escolha Arquivos.ler_texto("existente/Z:nota.txt") {
+                caso Resultado::Ok(_) => { escreval("arquivo lido"); }
+                caso Resultado::Erro(e) => { escreval(e); }
+            }
+        }
+    "#,
+    );
+    let mut io = BufferIo::default();
+    Vm::new(&module, &mut io)
+        .with_confined_media_root(&root)
+        .with_confined_ferro_workspace_dir(&root)
+        .run()
+        .unwrap();
+    let created = root.join("ausente").exists();
+    std::fs::remove_dir_all(&root).unwrap();
+    assert_eq!(
+        io.output.matches("fora da raiz").count(),
+        2,
+        "{}",
+        io.output
+    );
+    assert_eq!(
+        io.output.matches("fora do workspace").count(),
+        2,
+        "{}",
+        io.output
+    );
+    assert!(!created, "não deve criar nem mesmo o primeiro diretório");
+}
+
 #[cfg(not(feature = "stdlib"))]
 #[test]
 fn reports_unavailable_native_libraries_when_stdlib_feature_is_disabled() {

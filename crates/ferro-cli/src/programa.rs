@@ -27,14 +27,19 @@ pub(crate) fn validation_files(files: Vec<(PathBuf, bool)>) -> Vec<PathBuf> {
         programs.push(path.clone());
         match load_programa(&root) {
             Ok(programa) => {
-                members.extend(programa.sources.into_iter().map(|source| source.path));
+                members.extend(programa.sources.into_iter().filter_map(|source| {
+                    // Só as fontes pareadas são analisadas com a tela abaixo.
+                    // Os outros .fer de Desktop mantêm a validação avulsa.
+                    (programa.projects[&source.project].manifest.kind != ProjectKind::Desktop)
+                        .then_some(source.path)
+                }));
                 for project in programa.projects.into_values() {
                     members.insert(project.path);
                     if project.manifest.kind == ProjectKind::Desktop {
                         members.extend(
                             list_screens(&project.dir)
                                 .into_iter()
-                                .map(|screen| screen.design),
+                                .flat_map(|screen| [screen.design, screen.code]),
                         );
                     }
                 }
