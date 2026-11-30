@@ -124,7 +124,9 @@ pub(crate) fn start(
         )?;
     }
 
-    let mut child = Command::new(&executor)
+    let mut command = Command::new(&executor);
+    ferro_executor::remoto::no_console_window(&mut command);
+    let mut child = command
         .arg("--projeto")
         .arg(&temp)
         .arg("--tela")

@@ -19,6 +19,7 @@ use tauri::{
 };
 
 use super::Runs;
+use ferro_executor::remoto::{RemoteWindow, Request as WindowRequest};
 use ferro_executor::som::AudioOutput;
 
 const POLL: Duration = Duration::from_millis(50);
@@ -174,6 +175,12 @@ pub struct DesktopHost {
     size: (i32, i32),
     windowed_size: Option<(i32, i32)>,
     audio: AudioOutput,
+    /// A janela Slint do executor (a mesma do app gerado). Sem o executor
+    /// nesta instalação, a janela WebView da IDE.
+    remote: Option<RemoteWindow>,
+    /// A janela do executor já respondeu um pedido.
+    remote_answered: bool,
+    webview_only: bool,
 }
 
 impl DesktopHost {
@@ -192,7 +199,56 @@ impl DesktopHost {
             size: (640, 480),
             windowed_size: None,
             audio: AudioOutput::default(),
+            remote: None,
+            remote_answered: false,
+            webview_only: false,
         }
+    }
+
+    /// A janela do executor, aberta no primeiro uso.
+    fn remote(&mut self) -> Option<&mut RemoteWindow> {
+        if self.remote.is_none() && !self.webview_only {
+            let spawned = crate::executables::host_executor(&self.app).and_then(|executor| {
+                let app = self.app.clone();
+                let id = self.id;
+                RemoteWindow::spawn(&executor, move || {
+                    app.state::<Runs>().with_current(id, |handle| handle.stop());
+                })
+                .ok()
+            });
+            match spawned {
+                Some(remote) => self.remote = Some(remote),
+                None => self.webview_only = true,
+            }
+        }
+        self.remote.as_mut()
+    }
+
+    /// Manda o pedido à janela do executor. Sem ela, devolve o pedido para a
+    /// janela WebView atender.
+    fn remote_request(
+        &mut self,
+        request: WindowRequest,
+    ) -> Result<Result<Vec<u8>, String>, WindowRequest> {
+        let interrupt = Arc::clone(&self.interrupt);
+        let Some(remote) = self.remote() else {
+            return Err(request);
+        };
+        if matches!(request, WindowRequest::Open { .. }) {
+            remote.input().reopen();
+        }
+        let result = remote.request(&request, &interrupt);
+        let exited = remote.exited();
+        if result.is_ok() {
+            self.remote_answered = true;
+        } else if !self.remote_answered && exited {
+            // Um executor antigo (sem `--janela-grafica`) sai na hora: fica a
+            // janela WebView.
+            self.remote = None;
+            self.webview_only = true;
+            return Err(request);
+        }
+        Ok(result)
     }
 
     fn ensure_window(&mut self) -> Result<&(WebviewWindow, Arc<Session>), String> {
@@ -271,6 +327,9 @@ impl Host for DesktopHost {
 
     fn graphics_open(&mut self, width: i32, height: i32) -> Result<(), String> {
         self.size = (width, height);
+        if let Ok(result) = self.remote_request(WindowRequest::Open { width, height }) {
+            return result.map(|_| ());
+        }
         let (window, session) = self.ensure_window()?;
         session.input.reopen();
         window.show().map_err(|error| error.to_string())?;
@@ -278,6 +337,9 @@ impl Host for DesktopHost {
     }
 
     fn graphics_close(&mut self) {
+        if self.remote.is_some() {
+            let _ = self.remote_request(WindowRequest::Close);
+        }
         if let Some((window, session)) = self.window.take() {
             session.close();
             self.app
@@ -292,7 +354,11 @@ impl Host for DesktopHost {
     }
 
     fn graphics_present(&mut self, frame: Vec<u8>) -> Result<(), String> {
-        self.frame(1, self.size, frame).map(|_| ())
+        match self.remote_request(WindowRequest::Present(frame)) {
+            Ok(result) => result.map(|_| ()),
+            Err(WindowRequest::Present(frame)) => self.frame(1, self.size, frame).map(|_| ()),
+            Err(_) => unreachable!("devolve o mesmo pedido"),
+        }
     }
 
     fn graphics_snapshot(
@@ -301,10 +367,23 @@ impl Host for DesktopHost {
         width: i32,
         height: i32,
     ) -> Result<Vec<u8>, String> {
-        self.frame(2, (width, height), frame)
+        match self.remote_request(WindowRequest::Snapshot {
+            frame,
+            width,
+            height,
+        }) {
+            Ok(result) => result,
+            Err(WindowRequest::Snapshot { frame, .. }) => self.frame(2, (width, height), frame),
+            Err(_) => unreachable!("devolve o mesmo pedido"),
+        }
     }
 
     fn graphics_window(&mut self, command: WindowCommand) -> Result<(), String> {
+        let command = match self.remote_request(WindowRequest::Window(command)) {
+            Ok(result) => return result.map(|_| ()),
+            Err(WindowRequest::Window(command)) => command,
+            Err(_) => unreachable!("devolve o mesmo pedido"),
+        };
         let window = self.ensure_window()?.0.clone();
         let result = match command {
             WindowCommand::Resize { width, height } => {
@@ -339,6 +418,9 @@ impl Host for DesktopHost {
     }
 
     fn screen_size(&mut self) -> Result<(i32, i32), String> {
+        if let Ok(result) = self.remote_request(WindowRequest::ScreenSize) {
+            return ferro_executor::remoto::screen_size(&result?);
+        }
         let monitor = self
             .app
             .primary_monitor()
@@ -349,6 +431,9 @@ impl Host for DesktopHost {
     }
 
     fn input(&mut self) -> Option<Arc<InputState>> {
+        if let Some(remote) = &self.remote {
+            return Some(remote.input());
+        }
         self.window
             .as_ref()
             .map(|(_, session)| Arc::clone(&session.input))

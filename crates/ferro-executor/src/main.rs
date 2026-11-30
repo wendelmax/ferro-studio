@@ -16,6 +16,11 @@ fn main() -> ExitCode {
     if args.first().map(String::as_str) == Some("--projeto") {
         return run_project_args(&args[1..]);
     }
+    // A janela gráfica a serviço da IDE, que roda a VM (e o depurador).
+    #[cfg(feature = "janelas")]
+    if args.first().map(String::as_str) == Some(ferro_executor::remoto::SERVE_FLAG) {
+        return report(ferro_executor::grafico::serve_stdio());
+    }
 
     let exe = match std::env::current_exe() {
         Ok(path) => path,
