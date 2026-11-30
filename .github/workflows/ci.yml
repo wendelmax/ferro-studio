@@ -117,6 +117,10 @@ jobs:
           cargo build --release --locked -p ferro-cli
           mkdir -p apps/desktop/src-tauri/binaries
           cp target/release/ferro apps/desktop/src-tauri/binaries/ferro
+      - name: Executor das telas e da janela gráfica
+        # A IDE acha o executor em target/release; a verificação da janela
+        # gráfica usa a janela Slint dele.
+        run: cargo build --release --locked -p ferro-executor
       - name: Frontend
         working-directory: apps/desktop
         run: |
