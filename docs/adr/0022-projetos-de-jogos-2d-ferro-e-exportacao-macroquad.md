@@ -1,6 +1,6 @@
 # ADR 0022: Projetos de jogos 2D FERRO com ciclo estruturado e exportação Macroquad
 
-- **Status:** Aceita; Fase 1 em andamento (manifesto, modelo e `ferro novo --jogo` implementados)
+- **Status:** Aceita; Fase 1 implementada (manifesto, modelo, IDE, execução e executável)
 - **Data:** 2026-11-27
 - **Responsável:** mantenedor do produto
 - **Emendas:** Emenda 1 (2026-11-27)
@@ -257,8 +257,15 @@ Slint e Macroquad.
   `iniciar`/`atualizar`/`desenhar` na VM com `dt` limitado e orçamento por
   quadro. *Estado:* o manifesto (`Tipo`, `Entrada`, `<Janela>`), a validação
   da entrada, o modelo *Jogo 2D* (com o ciclo em `principal.fer`, que limita
-  `dt` a 0,05 s) e `ferro novo --jogo` estão implementados; falta a IDE criar e
-  executar o projeto de jogo usando a `<Janela>` do manifesto.
+  `dt` a 0,05 s) e `ferro novo --jogo` estão implementados. A IDE cria o
+  projeto (Novo projeto → Jogo 2D) e o executa e depura com a pasta do projeto
+  como base dos caminhos e a `<Janela>` do manifesto (`Vm::with_game_window`);
+  o Gerar executável e os instaladores empacotam o projeto com `recursos/`, e
+  o executor roda a `Entrada` na janela gráfica. Os jogos de exemplo (Coletor
+  de Estrelas, Chuva de Meteoros e Minhoca) são projetos de jogo, na pasta
+  *Jogos* dos exemplos. A *Biblioteca de recursos* do Explorador copia para
+  `recursos/` sprites e sons feitos para o Ferro Studio
+  (`scripts/gerar_biblioteca.py`).
 - **Fase 2 (IDE para jogos):** reconhecimento de `recursos/` no Explorador com
   prévia de sprites e sons, botão *Avançar 1 quadro (Step Frame)*, medidor de
   FPS e histórico circular de quadros no depurador.

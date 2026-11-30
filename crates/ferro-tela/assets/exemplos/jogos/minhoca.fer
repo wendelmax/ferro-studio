@@ -1,4 +1,5 @@
 // Minhoca: coma as frutas e cresça sem bater em você mesma nem nas bordas.
+// A janela (título e tamanho) vem do <Janela> do .ferproj do projeto.
 // Setas mudam a direção; ENTER recomeça; ESC sai.
 // Mostra uma grade, vetores que crescem e um enum para a direção.
 
@@ -34,8 +35,6 @@ funcao inicio() {
     seja colunas: inteiro = 30;
     seja linhas: inteiro = 22;
     Graficos.iniciar_modo_grafico(verdadeiro);
-    Graficos.definir_dimensoes_janela(colunas * celula, linhas * celula + 30);
-    Graficos.definir_titulo_janela("Minhoca");
 
     seja mutavel xs: vetor<inteiro> = [5, 4, 3];
     seja mutavel ys: vetor<inteiro> = [10, 10, 10];

@@ -50,7 +50,7 @@ fn main() -> ExitCode {
     #[cfg(feature = "janelas")]
     if package.is_window_app() {
         hide_own_console();
-        return report(run_window_app(&package, &exe_dir));
+        return run_window_app(&package, &exe_dir);
     }
 
     let code = match package.console_program() {
@@ -87,6 +87,9 @@ fn run_project_args(args: &[String]) -> ExitCode {
             }
         }
     }
+    if is_game_project(&dir) {
+        return run_game_project(&dir);
+    }
     report(ferro_executor::janela::run_screen(
         &dir,
         screen.as_deref(),
@@ -107,7 +110,7 @@ fn report(result: Result<(), String>) -> ExitCode {
 /// O app com janelas: os arquivos do projeto vão para uma pasta temporária
 /// (uma por versão do app), de onde o Slint lê as telas e as imagens.
 #[cfg(feature = "janelas")]
-fn run_window_app(package: &ferro_executor::Package, exe_dir: &Path) -> Result<(), String> {
+fn run_window_app(package: &ferro_executor::Package, exe_dir: &Path) -> ExitCode {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for (path, bytes) in &package.files {
         for byte in path.as_bytes().iter().chain(bytes) {
@@ -116,8 +119,74 @@ fn run_window_app(package: &ferro_executor::Package, exe_dir: &Path) -> Result<(
         }
     }
     let dir = std::env::temp_dir().join(format!("ferro-app-{hash:016x}"));
-    package.write_to(&dir)?;
-    ferro_executor::janela::run(&dir, exe_dir)
+    if let Err(message) = package.write_to(&dir) {
+        eprintln!("{message}");
+        return ExitCode::FAILURE;
+    }
+    if is_game_project(&dir) {
+        return run_game_project(&dir);
+    }
+    report(ferro_executor::janela::run(&dir, exe_dir))
+}
+
+/// A pasta tem um `.ferproj` com `Tipo="Jogo"`?
+#[cfg(feature = "janelas")]
+fn is_game_project(dir: &Path) -> bool {
+    ferro_executor::janela::load_project(dir).is_ok_and(|project| project.game.is_some())
+}
+
+/// Um projeto de jogo: a `Entrada` roda na janela gráfica com a `<Janela>` do
+/// manifesto, e os caminhos (`recursos/...`) partem da pasta do projeto.
+#[cfg(feature = "janelas")]
+fn run_game_project(dir: &Path) -> ExitCode {
+    let project = match ferro_executor::janela::load_project(dir) {
+        Ok(project) => project,
+        Err(message) => {
+            eprintln!("{message}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let Some(game) = project.game else {
+        eprintln!("O projeto não é um jogo.");
+        return ExitCode::FAILURE;
+    };
+    let source = match std::fs::read_to_string(dir.join(&game.entry)) {
+        Ok(source) => source,
+        Err(error) => {
+            eprintln!("Não foi possível ler {}: {error}", game.entry);
+            return ExitCode::FAILURE;
+        }
+    };
+    let program = ferro_executor::EmbeddedProgram {
+        name: game.entry.clone(),
+        source,
+    };
+    let module = match ferro_executor::compile(&program.name, &program.source) {
+        Ok(module) => module,
+        Err(message) => {
+            eprintln!("{message}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let dir = dir.to_path_buf();
+    let window = game.window;
+    let run = ferro_executor::grafico::run(move |host, interrupt| {
+        let mut io = StdIo;
+        Vm::new(&module, &mut io)
+            .with_working_dir(dir)
+            .with_game_window(window.title, window.width, window.height)
+            .with_host(host)
+            .with_interrupt(interrupt)
+            .run()
+    });
+    match run {
+        Ok((_, true)) => ExitCode::SUCCESS,
+        Ok((result, false)) => report_run(&program, result),
+        Err(message) => {
+            eprintln!("{message}");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 fn run_console(

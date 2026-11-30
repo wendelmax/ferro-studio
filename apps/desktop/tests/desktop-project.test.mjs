@@ -24,15 +24,18 @@ test("novo projeto na tela inicial, no editor, no Explorador e em Ctrl+Shift+N",
   assert.deepEqual(calls, ["newProject"]);
 });
 
-test("o diálogo oferece programa de console ou aplicativo com janelas", () => {
+test("o diálogo oferece programa de console, aplicativo com janelas ou jogo 2D", () => {
   const dialog = html.match(/<dialog id="desktop-project-dialog"[\s\S]*?<\/dialog>/)?.[0] ?? "";
   assert.match(dialog, /name="project-kind" value="programa" checked/);
   assert.match(dialog, /name="project-kind" value="janelas"/);
+  assert.match(dialog, /name="project-kind" value="jogo"/);
   const open = ideSource().match(/function openDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
   assert.match(open, /\$\("desktop-project-kind"\)\.hidden = Boolean\(example\);/);
   // `$` só acha por id: o seletor do tipo precisa de querySelector (o exemplo dava "null").
   assert.doesNotMatch(open, /\$<HTMLInputElement>\('input\[/);
-  assert.match(open, /document\.querySelector<HTMLInputElement>\('input\[name="project-kind"\]\[value="janelas"\]'\)/);
+  // O exemplo marca o próprio tipo (aplicativo ou jogo).
+  assert.match(open, /const kind = example\.kind \?\? "janelas";/);
+  assert.match(open, /document\.querySelector<HTMLInputElement>\(`input\[name="project-kind"\]\[value="\$\{kind\}"\]`\)/);
 });
 
 test("the dialog asks for the name before the system folder picker", () => {
@@ -54,9 +57,9 @@ test("a created project opens as workspace with its first screen", () => {
 
 test("projetos de exemplo abrem o mesmo diálogo, com o nome já preenchido", () => {
   const source = ideSource();
-  assert.match(source, /function openDesktopProjectDialog\(example: \{ id: string; name: string \} \| null = null\)/);
+  assert.match(source, /function openDesktopProjectDialog\(example: \{ id: string; name: string; kind\?: api\.ProjectKind \} \| null = null\)/);
   assert.match(source, /desktopProjectExample = example\?\.id \?\? null;/);
-  assert.match(source, /\(id, name\) => workspaceExplorer\.newDesktopProject\(\{ id, name \}\)/);
+  assert.match(source, /\(id, name, kind\) => workspaceExplorer\.newDesktopProject\(\{ id, name, kind \}\)/);
   assert.match(tauri, /desktop_example_projects,/);
 });
 
@@ -92,4 +95,19 @@ test("renomear tela: botão em cada nó de tela, salva antes e recarrega as abas
   assert.match(submit, /await saveOpenFiles\(workspace\.id, affected,/);
   assert.match(submit, /applyWorkspaceRenameToTabs\(tabs, move\.from, move\.to\)/);
   assert.match(submit, /host\.reloadTab\(tab, file\.source\);/);
+});
+
+test("biblioteca de recursos: botão no Explorador, diálogo e comandos do Tauri", () => {
+  assert.match(html, /id="workspace-library" title="Biblioteca de recursos/);
+  const dialog = html.match(/<dialog id="library-dialog"[\s\S]*?<\/dialog>/)?.[0] ?? "";
+  assert.match(dialog, /id="library-sprites"/);
+  assert.match(dialog, /id="library-sounds"/);
+  assert.match(dialog, /recursos\/sprites\//);
+  assert.match(api, /invoke<LibraryItem\[\]>\("library_items"\)/);
+  assert.match(api, /invoke<string\[\]>\("library_add", \{ workspaceId, paths \}\)/);
+  assert.match(tauri, /biblioteca::library_items,/);
+  assert.match(tauri, /biblioteca::library_add,/);
+  const source = ideSource();
+  assert.match(source, /\$\("workspace-library"\)\.onclick = \(\) => void openLibraryDialog\(\);/);
+  assert.match(source, /await api\.addLibraryItems\(workspace\.id, paths\);/);
 });

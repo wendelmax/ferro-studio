@@ -115,16 +115,34 @@ export function formatFerroExerciseOutcome(
 export const DESKTOP_EXAMPLE_PREFIX = "desktop:";
 
 /** Pasta "Projetos desktop": cada exemplo cria um projeto com tela e código. */
-export function buildDesktopExampleFolder(examples: readonly { id: string; name: string; description: string }[]): CatalogEntry | null {
-  if (examples.length === 0) return null;
+export function buildDesktopExampleFolder(examples: readonly { id: string; name: string; description: string; kind?: string }[]): CatalogEntry | null {
+  const apps = examples.filter((example) => (example.kind ?? "janelas") !== "jogo");
+  if (apps.length === 0) return null;
   return {
     kind: "folder",
     name: "Projetos desktop",
-    entries: examples.map((example) => ({
+    entries: apps.map((example) => ({
       kind: "file",
       name: example.name,
       file: `${DESKTOP_EXAMPLE_PREFIX}${example.id}`,
       description: `${example.description} Cria um projeto desktop com a tela e o código.`,
+      preview: null,
+    })),
+  };
+}
+
+/** Pasta "Jogos": cada exemplo cria um projeto de jogo 2D (manifesto, código e recursos). */
+export function buildGameExampleFolder(examples: readonly { id: string; name: string; description: string; kind?: string }[]): CatalogEntry | null {
+  const games = examples.filter((example) => example.kind === "jogo");
+  if (games.length === 0) return null;
+  return {
+    kind: "folder",
+    name: "Jogos",
+    entries: games.map((example) => ({
+      kind: "file",
+      name: example.name,
+      file: `${DESKTOP_EXAMPLE_PREFIX}${example.id}`,
+      description: `${example.description} Cria um projeto de jogo 2D.`,
       preview: null,
     })),
   };

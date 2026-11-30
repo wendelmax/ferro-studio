@@ -1,6 +1,6 @@
 import * as api from "./api";
 import { icon } from "./icons";
-import { buildDesktopExampleFolder, buildFerroExampleCatalog, DESKTOP_EXAMPLE_PREFIX, FERRO_EXAMPLE_PREFIX } from "./ferro-catalog";
+import { buildDesktopExampleFolder, buildFerroExampleCatalog, buildGameExampleFolder, DESKTOP_EXAMPLE_PREFIX, FERRO_EXAMPLE_PREFIX } from "./ferro-catalog";
 
 const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
 
@@ -8,7 +8,7 @@ type Example = Extract<api.CatalogEntry, { kind: "file" }>;
 
 export function mountExamples(
   openExample: (source: string, file: string, workPath: string) => void,
-  openDesktopExample: (id: string, name: string) => void = () => {},
+  openDesktopExample: (id: string, name: string, kind: api.ProjectKind) => void = () => {},
 ) {
   const search = document.querySelector<HTMLInputElement>("#example-search")!;
   const container = document.querySelector("#examples")!;
@@ -22,6 +22,8 @@ export function mountExamples(
   const expanded = new Set<string>();
   let catalog: api.CatalogEntry[] = [];
   const ferroExamplesById = new Map<string, api.FerroExampleInfo>();
+  /** Tipo de cada projeto de exemplo (aplicativo com janelas ou jogo). */
+  const projectExampleKinds = new Map<string, api.ProjectKind>();
   let selected: Example | null = null;
   let imageUrl: string | null = null;
 
@@ -94,7 +96,8 @@ export function mountExamples(
     error.hidden = true;
     try {
       if (example.file.startsWith(DESKTOP_EXAMPLE_PREFIX)) {
-        openDesktopExample(example.file.slice(DESKTOP_EXAMPLE_PREFIX.length), example.name);
+        const id = example.file.slice(DESKTOP_EXAMPLE_PREFIX.length);
+        openDesktopExample(id, example.name, projectExampleKinds.get(id) ?? "janelas");
         return;
       }
       if (!example.file.startsWith(FERRO_EXAMPLE_PREFIX)) {
@@ -121,10 +124,12 @@ export function mountExamples(
       ferroExamplesById.set(item.id, item);
     }
     catalog = buildFerroExampleCatalog(items);
-    void api.listDesktopExamples().then((desktop) => {
-      const folder = buildDesktopExampleFolder(desktop);
-      if (!folder) return;
-      catalog = [folder, ...catalog];
+    void api.listDesktopExamples().then((projects) => {
+      for (const project of projects) projectExampleKinds.set(project.id, project.kind ?? "janelas");
+      const folders = [buildGameExampleFolder(projects), buildDesktopExampleFolder(projects)]
+        .filter((folder): folder is api.CatalogEntry => folder !== null);
+      if (folders.length === 0) return;
+      catalog = [...folders, ...catalog];
       render();
     }).catch(() => undefined);
     search.disabled = false;

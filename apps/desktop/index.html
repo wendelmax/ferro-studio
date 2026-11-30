@@ -60,6 +60,7 @@
             <button id="workspace-export" title="Copiar arquivos do projeto para outra pasta" aria-label="Copiar arquivos do projeto" disabled>⧉</button>
             <button id="workspace-new-file" title="Novo arquivo .fer ou .rs" aria-label="Novo arquivo" disabled>＋</button>
             <button id="workspace-new-screen" title="Nova tela: uma janela com desenho e código" aria-label="Nova tela" disabled><span data-icon="layout"></span></button>
+            <button id="workspace-library" title="Biblioteca de recursos: sprites e sons para o projeto" aria-label="Biblioteca de recursos" disabled><span data-icon="library"></span></button>
             <button id="workspace-new-project" title="Novo projeto (Ctrl+Shift+N)" aria-label="Novo projeto"><span data-icon="folder-plus"></span></button>
             <button id="workspace-open-folder" title="Abrir outra pasta" aria-label="Abrir outra pasta"><span data-icon="folder"></span></button>
           </div>
@@ -554,6 +555,23 @@
       </form>
     </dialog>
 
+    <dialog id="library-dialog" aria-labelledby="library-title" aria-describedby="library-description">
+      <h2 id="library-title">Biblioteca de recursos</h2>
+      <p id="library-description">Sprites e sons feitos para o Ferro Studio. Marque os que quiser: eles são copiados para <code>recursos/</code> do projeto.</p>
+      <form id="library-form">
+        <h3>Sprites</h3>
+        <div id="library-sprites" class="library-grid"></div>
+        <h3>Sons</h3>
+        <div id="library-sounds" class="library-sounds"></div>
+        <p class="library-hint">No código: <code>Graficos.carregar_imagem("recursos/sprites/nave_azul.png")</code> e <code>Sons.carregar_som("recursos/sons/moeda.wav")</code>.</p>
+        <p id="library-error" role="status" aria-live="polite" hidden></p>
+        <div class="dialog-actions">
+          <button id="library-submit" type="submit">Adicionar ao projeto</button>
+          <button id="library-cancel" type="button">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="screen-rename-dialog" aria-labelledby="screen-rename-title" aria-describedby="screen-rename-description">
       <h2 id="screen-rename-title">Renomear tela</h2>
       <p id="screen-rename-description">Troca o nome da pasta, dos dois arquivos, da janela no código, dos <code>Telas.abrir</code> das outras telas e da janela inicial do projeto.</p>
@@ -576,6 +594,7 @@
           <legend>Tipo de projeto</legend>
           <label><input type="radio" name="project-kind" value="programa" checked /><span><b>Programa</b>Escreve e lê no Console, a partir da função <code>inicio</code>.</span></label>
           <label><input type="radio" name="project-kind" value="janelas" /><span><b>Aplicativo com janelas</b>Uma tela montada no designer, arrastando botões e campos.</span></label>
+          <label><input type="radio" name="project-kind" value="jogo" /><span><b>Jogo 2D</b>Janela gráfica com teclado, mouse e sons, no ciclo <code>iniciar</code>, <code>atualizar</code> e <code>desenhar</code>.</span></label>
         </fieldset>
         <label for="desktop-project-name">Nome do projeto</label>
         <input id="desktop-project-name" type="text" required maxlength="64" autocomplete="off" spellcheck="false" placeholder="ex.: Calculadora" aria-describedby="desktop-project-error" />

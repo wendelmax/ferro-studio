@@ -413,14 +413,14 @@ export interface DesktopProjectCreated {
   openPath: string;
 }
 /** `programa`: console, com `principal.fer`; `janelas`: projeto desktop com designer. */
-export type ProjectKind = "programa" | "janelas";
+export type ProjectKind = "programa" | "janelas" | "jogo";
 /**
  * Pede o local ao usuário e cria o projeto; `null` se a escolha for cancelada.
  * Com `example`, cria a partir de um projeto de exemplo (sempre com janelas).
  */
 export const createDesktopProject = (name: string, example: string | null = null, kind: ProjectKind = "janelas") =>
   invoke<DesktopProjectCreated | null>("workspace_create_desktop_project", { name, example, kind });
-export type DesktopExampleInfo = { id: string; name: string; description: string };
+export type DesktopExampleInfo = { id: string; name: string; description: string; kind?: ProjectKind };
 export const listDesktopExamples = () => invoke<DesktopExampleInfo[]>("desktop_example_projects");
 export const refreshWorkspace = (workspaceId: string) =>
   invoke<WorkspaceListing>("workspace_refresh", { workspaceId });
@@ -573,3 +573,17 @@ export const revealFolder = (path: string) => invoke<void>("reveal_folder", { pa
 /** Um instalador por sistema (Linux .deb/.tar.gz, macOS .app), com conferência de requisitos. */
 export const createInstallers = (source: string, name: string, version: string, targets: string[], location: ProgramLocation) =>
   invoke<{ folder: string; files: string[]; skipped: string[] } | null>("create_installers", { source, name, version, targets, location });
+
+/** Sprite ou som da biblioteca de recursos, com a prévia em `data:`. */
+export type LibraryItem = {
+  path: string;
+  kind: "sprite" | "som";
+  name: string;
+  description: string;
+  projectPath: string;
+  dataUrl: string;
+};
+export const listLibrary = () => invoke<LibraryItem[]>("library_items");
+/** Copia itens da biblioteca para `recursos/` do projeto; devolve os caminhos copiados. */
+export const addLibraryItems = (workspaceId: string, paths: string[]) =>
+  invoke<string[]>("library_add", { workspaceId, paths });
