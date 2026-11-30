@@ -1689,6 +1689,7 @@ name = "ferro-cli"
 version = "0.7.0"
 dependencies = [
  "ferro-bytecode",
+ "ferro-executor",
  "ferro-formatos",
  "ferro-frontend",
  "ferro-hir",

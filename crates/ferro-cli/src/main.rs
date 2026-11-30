@@ -320,7 +320,9 @@ fn help_command(args: &[String]) -> ExitCode {
     }
     let usage = match args[0].as_str() {
         "valida" | "validar" => "uso: ferro valida [--quiet] [<arquivo.fer | diretório>...]",
-        "executar" => "uso: ferro executar [--bytecode] <arquivo.fer>",
+        "executar" => {
+            "uso: ferro executar [--bytecode] <arquivo.fer | arquivo.programa | pasta> [--projeto <chave>]"
+        }
         "depurar" => "uso: ferro depurar [--ponto <linha>]... <arquivo.fer>",
         "novo" => {
             "uso: ferro novo <arquivo.fer> | --desktop <pasta> [--nome <nome>] | --jogo <pasta> [--nome <nome>]"
@@ -693,6 +695,7 @@ fn print_usage() {
            ferro exportar-cargo <tela.design> <pasta>         gera um projeto Cargo com a tela em Slint\n\
            ferro exportar-cargo <pasta do .programa> <pasta>  gera um jogo Rust com Macroquad\n\
            ferro executar [--bytecode] <arquivo.fer>          executa um programa na VM\n\
+           ferro executar <pasta do .programa>               executa o projeto de partida do programa\n\
            ferro depurar [--ponto <linha>]... <arquivo.fer>   depura um programa interativamente\n\
            ferro sintaxe                                     mostra uma referência da linguagem Ferro\n\
            ferro --version                                   mostra a versão instalada\n\

@@ -594,3 +594,71 @@ fn exports_a_game_programa_as_a_macroquad_project() {
     );
     assert!(target.join("fontes/LiberationSans-Regular.ttf").is_file());
 }
+
+#[test]
+fn runs_the_initial_project_of_a_programa() {
+    let dir = TempDir::new();
+    let root = dir.0.join("contas");
+    let write = |path: &str, text: &str| {
+        let file = root.join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
+    };
+    write(
+        "contas.programa",
+        "<Programa Nome=\"Contas\" Formato=\"1\" ProjetoInicial=\"App\">\n    <Projeto Nome=\"App\" Caminho=\"App/app.projeto\" />\n    <Projeto Nome=\"Regras\" Caminho=\"Regras/regras.projeto\" />\n</Programa>\n",
+    );
+    write(
+        "App/app.projeto",
+        "<Projeto Nome=\"App\" JanelaInicial=\"J\"><Referencia Projeto=\"Regras\" /></Projeto>\n",
+    );
+    write(
+        "App/app.fer",
+        "funcao inicio() {\n    escreva(Regras.dobro(21));\n}\n",
+    );
+    write(
+        "Regras/regras.projeto",
+        "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />\n",
+    );
+    write(
+        "Regras/regras.fer",
+        "funcao dobro(n: inteiro) -> inteiro {\n    retorne n * 2;\n}\n",
+    );
+
+    // A pasta e o arquivo .programa rodam o projeto de partida.
+    for target in [root.clone(), root.join("contas.programa")] {
+        let output = cli().arg("executar").arg(&target).output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(String::from_utf8_lossy(&output.stdout), "42");
+    }
+
+    // --projeto recusa biblioteca e projeto que não existe.
+    let library = cli()
+        .arg("executar")
+        .arg(&root)
+        .args(["--projeto", "Regras"])
+        .output()
+        .unwrap();
+    assert!(!library.status.success());
+    assert!(String::from_utf8_lossy(&library.stderr).contains("biblioteca"));
+    let missing = cli()
+        .arg("executar")
+        .arg(&root)
+        .args(["--projeto", "Nada"])
+        .output()
+        .unwrap();
+    assert!(!missing.status.success());
+    assert!(String::from_utf8_lossy(&missing.stderr).contains("App, Regras"));
+
+    // Erro de execução numa biblioteca aponta o arquivo dela.
+    write(
+        "Regras/regras.fer",
+        "funcao dobro(n: inteiro) -> inteiro {\n    seja v: vetor<inteiro> = [];\n    retorne v[n];\n}\n",
+    );
+    let failed = cli().arg("executar").arg(&root).output().unwrap();
+    assert!(!failed.status.success());
+    assert!(
+        String::from_utf8_lossy(&failed.stderr).contains("regras.fer"),
+        "{failed:?}"
+    );
+}
