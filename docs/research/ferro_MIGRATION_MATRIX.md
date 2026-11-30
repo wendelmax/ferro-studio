@@ -92,7 +92,6 @@ Não considerar uma biblioteca portada por implementar apenas o nome do módulo.
 | Sobre, licença, atualização, relatos e alertas | ✅ funções de produto/desktop | Manter identidade e atribuições corretas; verificar que links/créditos não alegam suporte clássico |
 | Dicas, ajuda de atalhos e referência de sintaxe | 🟡 ajuda F1 abre em Ferro (FERRO) com guias executáveis, referência das 13 bibliotecas FERRO e todos os 77 exemplos dos tópicos de ajuda portados para `.fer` (`apps/desktop/src/help-assets/recursos/exemplos-ferro/`) | Atualizar dicas iniciais e retirar referências de bibliotecas clássicas apenas no gate final |
 | Plugins Java | ➖ implementação atual usa classes Java | Avaliar modelo de extensão Rust/WASM como feature própria; não portar bytecode/classe Java literalmente |
-| Cursos/carrossel e coletor UNIVALI | ➖ dependem de serviços externos específicos | Verificar disponibilidade, privacidade e autorização; não simular integração inexistente |
 | Distribuição/OS | 🟡 instaladores Tauri existem e associam `.por`/`.pex` | Manter pacotes; registrar só `.fer`/`.rs` e novo formato de exercício após os gates |
 
 ## Gate final de `.por`/`.pex`

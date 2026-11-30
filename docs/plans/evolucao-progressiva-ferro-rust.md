@@ -31,7 +31,7 @@ A pessoa aprende um conceito em Ferro, vê a tradução equivalente e gradualmen
 
 **Objetivo:** remover fricção educacional antes de introduzir outra linguagem.
 
-1. Revisar o `Sobre`: nomes e links de autores/mantenedores, UNIVALI/LITE, licença do app e créditos/licenças dos recursos. Atribuir separadamente fontes originais e inspiração de UX.
+1. Revisar o `Sobre`: nomes e links de autores/mantenedores, licença do app e créditos/licenças dos recursos. Atribuir separadamente fontes originais e inspiração de UX.
 2. Reutilizar os símbolos semânticos para tooltip de declaração/comentário, F12 e Ctrl/Cmd+clique até a declaração.
 3. Comparar os 54 exercícios locais com os 75 do benchmark e decidir quais conteúdos faltam após deduplicação e validação de correção.
 4. Projetar autoria local de `.pex`: enunciado, código inicial, solução privada, exemplos, testes, entradas, critérios de texto/valor/função e geração de resultados pela VM.

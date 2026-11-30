@@ -27,7 +27,7 @@ O Ferro Webstudio serve de referência de experiência. A interface pública dem
 5. Gerar código Rust semanticamente correto e tratar construções não suportadas com diagnósticos explícitos. Não apresentar uma tradução aproximada como código correto.
 6. Manter exercícios, progresso e rascunhos local/offline por padrão. Publicação em link requer decisão separada sobre serviço, retenção, revogação e aviso de dados.
 7. Reimplementar os fluxos de forma independente com os crates do projeto. Não copiar código ou assets GPL-3.0 do Webstudio para este repositório sem revisão de licença e decisão de relicenciamento.
-8. Dar crédito visível e preciso às origens UNIVALI/LITE, aos autores de recursos licenciados e aos mantenedores do projeto, respeitando o escopo de cada licença.
+8. Dar crédito visível e preciso aos autores de recursos licenciados e aos mantenedores do projeto, respeitando o escopo de cada licença.
 
 ## Alternativas consideradas
 
