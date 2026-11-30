@@ -1790,6 +1790,7 @@ dependencies = [
  "ferro-formatos",
  "ferro-frontend",
  "ferro-hir",
+ "serde_json",
 ]
 
 [[package]]

@@ -1,0 +1,273 @@
+// Quebra-tijolos: rebata a bola com a raquete e quebre todos os tijolos.
+// A janela (título e tamanho) vem do <Janela> do .ferproj do projeto.
+// Setas movem a raquete; ESPAÇO lança a bola; ENTER recomeça; ESC sai.
+// Mostra imagens e sons da biblioteca do Ferro Studio, que o projeto guarda
+// em recursos/sprites e recursos/sons.
+
+funcao cor(r: inteiro, g: inteiro, b: inteiro) -> inteiro {
+    escolha Graficos.criar_cor(r, g, b) {
+        caso Resultado::Ok(c) => {
+            retorne c;
+        }
+        caso Resultado::Erro(_) => {
+            retorne Graficos.COR_BRANCO;
+        }
+    }
+}
+
+// Carrega uma imagem de recursos/sprites; -1 se o arquivo não estiver lá.
+funcao imagem(arquivo: cadeia) -> inteiro {
+    escolha Graficos.carregar_imagem("recursos/sprites/" + arquivo) {
+        caso Resultado::Ok(id) => {
+            retorne id;
+        }
+        caso Resultado::Erro(_) => {
+            retorne -1;
+        }
+    }
+}
+
+// Carrega um som de recursos/sons; -1 se o arquivo não estiver lá.
+funcao som(arquivo: cadeia) -> inteiro {
+    escolha Sons.carregar_som("recursos/sons/" + arquivo) {
+        caso Resultado::Ok(id) => {
+            retorne id;
+        }
+        caso Resultado::Erro(_) => {
+            retorne -1;
+        }
+    }
+}
+
+funcao tocar(id: inteiro) {
+    se (id >= 0) {
+        escolha Sons.reproduzir_som(id, falso) {
+            caso Resultado::Ok(_) => {}
+            caso Resultado::Erro(_) => {}
+        }
+    }
+}
+
+// Desenha a imagem; sem ela, um retângulo da cor dada no mesmo lugar.
+funcao figura(id: inteiro, x: inteiro, y: inteiro, largura: inteiro, altura: inteiro, reserva: inteiro) {
+    se (id >= 0) {
+        Graficos.desenhar_imagem(x, y, id);
+    } senao {
+        Graficos.definir_cor(reserva);
+        Graficos.desenhar_retangulo(x, y, largura, altura, verdadeiro, verdadeiro);
+    }
+}
+
+funcao restantes(tijolos: vetor<logico>) -> inteiro {
+    seja mutavel n = 0;
+    para (seja mutavel i = 0; i < tamanho(tijolos); i += 1) {
+        se (tijolos[i]) {
+            n += 1;
+        }
+    }
+    retorne n;
+}
+
+funcao texto_centralizado(y: inteiro, texto: cadeia, largura_janela: inteiro) {
+    Graficos.desenhar_texto(largura_janela / 2 - Graficos.largura_texto(texto) / 2, y, texto);
+}
+
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    seja largura: inteiro = Graficos.largura_janela();
+    seja altura: inteiro = Graficos.altura_janela();
+
+    // Tamanhos dos sprites da biblioteca.
+    seja raquete_l: inteiro = 96;
+    seja raquete_a: inteiro = 16;
+    seja bola_t: inteiro = 24;
+    seja tijolo_l: inteiro = 48;
+    seja tijolo_a: inteiro = 20;
+    seja colunas: inteiro = 8;
+    seja linhas: inteiro = 5;
+    seja vao: inteiro = 4;
+    seja topo: inteiro = 64;
+    seja margem: inteiro = (largura - colunas * (tijolo_l + vao) + vao) / 2;
+
+    seja img_raquete: inteiro = imagem("raquete.png");
+    seja img_bola: inteiro = imagem("bola.png");
+    seja img_tijolo: inteiro = imagem("tijolo.png");
+    seja img_coracao: inteiro = imagem("coracao.png");
+    seja som_bipe: inteiro = som("bipe.wav");
+    seja som_tijolo: inteiro = som("moeda.wav");
+    seja som_dano: inteiro = som("dano.wav");
+    seja som_fim: inteiro = som("fim_de_jogo.wav");
+    seja som_vitoria: inteiro = som("vitoria.wav");
+    seja fundo: inteiro = cor(16, 18, 40);
+    seja faixa: inteiro = cor(30, 34, 70);
+
+    seja mutavel tijolos: vetor<logico> = [];
+    para (seja mutavel i = 0; i < colunas * linhas; i += 1) {
+        adicionar(tijolos, verdadeiro);
+    }
+    seja mutavel raquete_x: real = Tipos.inteiro_para_real((largura - raquete_l) / 2);
+    seja raquete_y: inteiro = altura - 48;
+    seja mutavel bola_x: real = 0.0;
+    seja mutavel bola_y: real = 0.0;
+    seja mutavel vel_x: real = 0.0;
+    seja mutavel vel_y: real = 0.0;
+    seja mutavel presa: logico = verdadeiro;
+    seja mutavel vidas: inteiro = 3;
+    seja mutavel pontos: inteiro = 0;
+    seja mutavel acabou: logico = falso;
+    seja mutavel venceu: logico = falso;
+    seja mutavel antes: inteiro = Util.tempo_decorrido();
+
+    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+        seja agora: inteiro = Util.tempo_decorrido();
+        seja dt: real = Matematica.menor_numero(0.05, Tipos.inteiro_para_real(agora - antes) / 1000.0);
+        antes = agora;
+
+        se (acabou) {
+            se (Teclado.tecla_pressionada(Teclado.TECLA_ENTER)) {
+                para (seja mutavel i = 0; i < tamanho(tijolos); i += 1) {
+                    tijolos[i] = verdadeiro;
+                }
+                vidas = 3;
+                pontos = 0;
+                presa = verdadeiro;
+                acabou = falso;
+                venceu = falso;
+            }
+        } senao {
+            // Raquete.
+            seja passo: real = 420.0 * dt;
+            se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ESQUERDA)) {
+                raquete_x = Matematica.maior_numero(0.0, raquete_x - passo);
+            }
+            se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_DIREITA)) {
+                raquete_x = Matematica.menor_numero(Tipos.inteiro_para_real(largura - raquete_l), raquete_x + passo);
+            }
+
+            se (presa) {
+                // A bola fica em cima da raquete até o ESPAÇO.
+                bola_x = raquete_x + Tipos.inteiro_para_real((raquete_l - bola_t) / 2);
+                bola_y = Tipos.inteiro_para_real(raquete_y - bola_t);
+                se (Teclado.tecla_pressionada(Teclado.TECLA_ESPACO)) {
+                    presa = falso;
+                    vel_x = 150.0;
+                    vel_y = -320.0;
+                    tocar(som_bipe);
+                }
+            } senao {
+                bola_x = bola_x + vel_x * dt;
+                bola_y = bola_y + vel_y * dt;
+
+                // Paredes.
+                se (bola_x < 0.0) {
+                    bola_x = 0.0;
+                    vel_x = -vel_x;
+                    tocar(som_bipe);
+                }
+                se (bola_x > Tipos.inteiro_para_real(largura - bola_t)) {
+                    bola_x = Tipos.inteiro_para_real(largura - bola_t);
+                    vel_x = -vel_x;
+                    tocar(som_bipe);
+                }
+                se (bola_y < 32.0) {
+                    bola_y = 32.0;
+                    vel_y = -vel_y;
+                    tocar(som_bipe);
+                }
+
+                // Raquete: o ponto onde a bola bate decide o ângulo da volta.
+                seja centro: real = bola_x + Tipos.inteiro_para_real(bola_t / 2);
+                se (vel_y > 0.0
+                && bola_y + Tipos.inteiro_para_real(bola_t) >= Tipos.inteiro_para_real(raquete_y)
+                && bola_y < Tipos.inteiro_para_real(raquete_y + raquete_a)
+                && centro >= raquete_x
+                && centro <= raquete_x + Tipos.inteiro_para_real(raquete_l)) {
+                    seja desvio: real = (centro - raquete_x) / Tipos.inteiro_para_real(raquete_l) - 0.5;
+                    vel_x = desvio * 600.0;
+                    vel_y = -vel_y * 1.02;
+                    bola_y = Tipos.inteiro_para_real(raquete_y - bola_t);
+                    tocar(som_bipe);
+                }
+
+                // Tijolos: no máximo um por quadro, e a bola volta para cima ou para baixo.
+                seja cx: inteiro = Tipos.real_para_inteiro(centro);
+                seja cy: inteiro = Tipos.real_para_inteiro(bola_y) + bola_t / 2;
+                seja mutavel quebrou: logico = falso;
+                para (seja mutavel i = 0; i < tamanho(tijolos) && !quebrou; i += 1) {
+                    se (tijolos[i]) {
+                        seja tx: inteiro = margem + (i % colunas) * (tijolo_l + vao);
+                        seja ty: inteiro = topo + (i / colunas) * (tijolo_a + vao);
+                        se (cx + bola_t / 2 > tx && cx - bola_t / 2 < tx + tijolo_l
+                        && cy + bola_t / 2 > ty && cy - bola_t / 2 < ty + tijolo_a) {
+                            tijolos[i] = falso;
+                            quebrou = verdadeiro;
+                            vel_y = -vel_y;
+                            pontos += 10 * (linhas - i / colunas);
+                            tocar(som_tijolo);
+                        }
+                    }
+                }
+                se (quebrou && restantes(tijolos) == 0) {
+                    acabou = verdadeiro;
+                    venceu = verdadeiro;
+                    tocar(som_vitoria);
+                }
+
+                // Caiu.
+                se (bola_y > Tipos.inteiro_para_real(altura)) {
+                    vidas -= 1;
+                    presa = verdadeiro;
+                    se (vidas == 0) {
+                        acabou = verdadeiro;
+                        tocar(som_fim);
+                    } senao {
+                        tocar(som_dano);
+                    }
+                }
+            }
+        }
+
+        // Desenho.
+        Graficos.definir_cor(fundo);
+        Graficos.limpar();
+        Graficos.definir_cor(faixa);
+        Graficos.desenhar_retangulo(0, 0, largura, 32, falso, verdadeiro);
+        Graficos.definir_cor(Graficos.COR_BRANCO);
+        Graficos.definir_tamanho_texto(16.0);
+        Graficos.desenhar_texto(12, 8, "Pontos: " + Tipos.inteiro_para_cadeia(pontos));
+        para (seja mutavel v = 0; v < vidas; v += 1) {
+            figura(img_coracao, largura - 32 - v * 28, 2, 28, 28, Graficos.COR_VERMELHO);
+        }
+        para (seja mutavel i = 0; i < tamanho(tijolos); i += 1) {
+            se (tijolos[i]) {
+                seja tx: inteiro = margem + (i % colunas) * (tijolo_l + vao);
+                seja ty: inteiro = topo + (i / colunas) * (tijolo_a + vao);
+                figura(img_tijolo, tx, ty, tijolo_l, tijolo_a, Graficos.COR_VERMELHO);
+            }
+        }
+        figura(img_raquete, Tipos.real_para_inteiro(raquete_x), raquete_y, raquete_l, raquete_a, Graficos.COR_AZUL);
+        se (!acabou) {
+            figura(img_bola, Tipos.real_para_inteiro(bola_x), Tipos.real_para_inteiro(bola_y), bola_t, bola_t, Graficos.COR_BRANCO);
+        }
+        Graficos.definir_cor(Graficos.COR_BRANCO);
+        se (presa && !acabou) {
+            texto_centralizado(altura / 2 + 40, "ESPAÇO lança a bola", largura);
+        }
+        se (acabou) {
+            Graficos.definir_tamanho_texto(28.0);
+            se (venceu) {
+                Graficos.definir_cor(Graficos.COR_AMARELO);
+                texto_centralizado(altura / 2, "Você venceu!", largura);
+            } senao {
+                Graficos.definir_cor(Graficos.COR_VERMELHO);
+                texto_centralizado(altura / 2, "Fim de jogo", largura);
+            }
+            Graficos.definir_tamanho_texto(16.0);
+            Graficos.definir_cor(Graficos.COR_BRANCO);
+            texto_centralizado(altura / 2 + 40, "ENTER recomeça", largura);
+        }
+        Graficos.renderizar();
+        Util.aguarde(16);
+    }
+    Graficos.encerrar_modo_grafico();
+}

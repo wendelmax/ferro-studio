@@ -1,140 +1,15 @@
 //! Biblioteca de recursos: sprites e sons feitos para o Ferro Studio
 //! (`scripts/gerar_biblioteca.py`), que o aluno copia para `recursos/` do
-//! projeto. Os arquivos vêm embutidos na IDE; o índice com nome e descrição de
-//! cada um está em `biblioteca/biblioteca.json`.
+//! projeto. Os arquivos e o índice vêm de `ferro_tela::biblioteca`.
 
 use std::fs;
 
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
+use ferro_tela::biblioteca::INDEX;
+
 use crate::workspace::WorkspaceSession;
-
-/// Arquivo da biblioteca: caminho (`sprites/nave_azul.png`) e conteúdo.
-const FILES: &[(&str, &[u8])] = &[
-    (
-        "sprites/nave_azul.png",
-        include_bytes!("../biblioteca/sprites/nave_azul.png"),
-    ),
-    (
-        "sprites/nave_vermelha.png",
-        include_bytes!("../biblioteca/sprites/nave_vermelha.png"),
-    ),
-    (
-        "sprites/asteroide_grande.png",
-        include_bytes!("../biblioteca/sprites/asteroide_grande.png"),
-    ),
-    (
-        "sprites/asteroide_pequeno.png",
-        include_bytes!("../biblioteca/sprites/asteroide_pequeno.png"),
-    ),
-    (
-        "sprites/estrela.png",
-        include_bytes!("../biblioteca/sprites/estrela.png"),
-    ),
-    (
-        "sprites/moeda.png",
-        include_bytes!("../biblioteca/sprites/moeda.png"),
-    ),
-    (
-        "sprites/coracao.png",
-        include_bytes!("../biblioteca/sprites/coracao.png"),
-    ),
-    (
-        "sprites/alien.png",
-        include_bytes!("../biblioteca/sprites/alien.png"),
-    ),
-    (
-        "sprites/bola.png",
-        include_bytes!("../biblioteca/sprites/bola.png"),
-    ),
-    (
-        "sprites/raquete.png",
-        include_bytes!("../biblioteca/sprites/raquete.png"),
-    ),
-    (
-        "sprites/tijolo.png",
-        include_bytes!("../biblioteca/sprites/tijolo.png"),
-    ),
-    (
-        "sprites/personagem.png",
-        include_bytes!("../biblioteca/sprites/personagem.png"),
-    ),
-    (
-        "sprites/arvore.png",
-        include_bytes!("../biblioteca/sprites/arvore.png"),
-    ),
-    (
-        "sprites/nuvem.png",
-        include_bytes!("../biblioteca/sprites/nuvem.png"),
-    ),
-    (
-        "sprites/chao.png",
-        include_bytes!("../biblioteca/sprites/chao.png"),
-    ),
-    (
-        "sprites/chave.png",
-        include_bytes!("../biblioteca/sprites/chave.png"),
-    ),
-    (
-        "sprites/bau.png",
-        include_bytes!("../biblioteca/sprites/bau.png"),
-    ),
-    (
-        "sprites/bandeira.png",
-        include_bytes!("../biblioteca/sprites/bandeira.png"),
-    ),
-    (
-        "sons/moeda.wav",
-        include_bytes!("../biblioteca/sons/moeda.wav"),
-    ),
-    (
-        "sons/pulo.wav",
-        include_bytes!("../biblioteca/sons/pulo.wav"),
-    ),
-    (
-        "sons/laser.wav",
-        include_bytes!("../biblioteca/sons/laser.wav"),
-    ),
-    (
-        "sons/explosao.wav",
-        include_bytes!("../biblioteca/sons/explosao.wav"),
-    ),
-    (
-        "sons/dano.wav",
-        include_bytes!("../biblioteca/sons/dano.wav"),
-    ),
-    (
-        "sons/power_up.wav",
-        include_bytes!("../biblioteca/sons/power_up.wav"),
-    ),
-    (
-        "sons/fim_de_jogo.wav",
-        include_bytes!("../biblioteca/sons/fim_de_jogo.wav"),
-    ),
-    (
-        "sons/vitoria.wav",
-        include_bytes!("../biblioteca/sons/vitoria.wav"),
-    ),
-    (
-        "sons/clique.wav",
-        include_bytes!("../biblioteca/sons/clique.wav"),
-    ),
-    (
-        "sons/passo.wav",
-        include_bytes!("../biblioteca/sons/passo.wav"),
-    ),
-    (
-        "sons/bipe.wav",
-        include_bytes!("../biblioteca/sons/bipe.wav"),
-    ),
-    (
-        "sons/motor.wav",
-        include_bytes!("../biblioteca/sons/motor.wav"),
-    ),
-];
-
-const INDEX: &str = include_str!("../biblioteca/biblioteca.json");
 
 #[derive(Deserialize)]
 struct IndexEntry {
@@ -161,10 +36,6 @@ pub struct LibraryItem {
     /// Caminho no projeto, para usar no código (`recursos/sprites/...`).
     project_path: String,
     data_url: String,
-}
-
-fn bytes_of(path: &str) -> Option<&'static [u8]> {
-    FILES.iter().find(|(p, _)| *p == path).map(|(_, b)| *b)
 }
 
 fn index() -> Index {
@@ -200,7 +71,7 @@ pub fn library_items() -> Vec<LibraryItem> {
     ] {
         for entry in entries {
             let path = format!("{folder}/{}", entry.arquivo);
-            let Some(bytes) = bytes_of(&path) else {
+            let Some(bytes) = ferro_tela::biblioteca::file(&path) else {
                 continue;
             };
             items.push(LibraryItem {
@@ -234,7 +105,8 @@ pub(crate) fn add_to_project(
 ) -> Result<Vec<String>, String> {
     let mut added = Vec::new();
     for path in paths {
-        let bytes = bytes_of(path).ok_or_else(|| format!("A biblioteca não tem `{path}`."))?;
+        let bytes = ferro_tela::biblioteca::file(path)
+            .ok_or_else(|| format!("A biblioteca não tem `{path}`."))?;
         let relative = format!("{}/{path}", ferro_tela::project::RESOURCES_DIR);
         let target = root.join(&relative);
         if target.exists() {
@@ -261,11 +133,11 @@ mod tests {
         let no_indice = index.sprites.len() + index.sons.len();
         assert_eq!(
             no_indice,
-            FILES.len(),
+            ferro_tela::biblioteca::FILES.len(),
             "cada arquivo embutido está no índice"
         );
         let items = library_items();
-        assert_eq!(items.len(), FILES.len());
+        assert_eq!(items.len(), ferro_tela::biblioteca::FILES.len());
         assert!(
             items.iter().any(
                 |i| i.kind == "sprite" && i.data_url.starts_with("data:image/png;base64,iVBOR")

@@ -310,6 +310,17 @@ mod tests {
     }
 
     #[test]
+    fn library_example_writes_its_sprites_and_sounds() {
+        let temp = TempDir::new();
+        let folder =
+            super::create_desktop_project_in(&temp.0, "Tijolos", Some("quebra-tijolos")).unwrap();
+        let bola = fs::read(folder.join("recursos/sprites/bola.png")).unwrap();
+        assert_eq!(&bola[1..4], b"PNG");
+        let bipe = fs::read(folder.join("recursos/sons/bipe.wav")).unwrap();
+        assert_eq!(&bipe[..4], b"RIFF");
+    }
+
+    #[test]
     fn create_game_project_makes_manifest_entry_and_resources() {
         let temp = TempDir::new();
         let folder = super::create_game_project_in(&temp.0, "Meu Jogo").unwrap();
@@ -1377,6 +1388,7 @@ const PROGRAM_FILE: &str = "principal.fer";
 /// ser escapadas.
 fn program_template(name: &str) -> ferro_tela::project::Template {
     ferro_tela::project::Template {
+        assets: Vec::new(),
         files: vec![ferro_tela::project::TemplateFile {
             path: PROGRAM_FILE.to_owned(),
             content: format!(
@@ -1468,6 +1480,14 @@ fn create_project_in(
                 .create_new(true)
                 .open(folder.join(&file.path))?
                 .write_all(file.content.as_bytes())?;
+        }
+        for asset in &template.assets {
+            use std::io::Write as _;
+            fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(folder.join(&asset.path))?
+                .write_all(asset.content)?;
         }
         Ok(())
     })();
