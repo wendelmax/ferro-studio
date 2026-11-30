@@ -267,7 +267,17 @@ Slint e Macroquad.
   `recursos/` sprites e sons feitos para o Ferro Studio
   (`scripts/gerar_biblioteca.py`, em `ferro_tela::biblioteca`); o exemplo
   Quebra-tijolos leva os itens da biblioteca que usa, e o tópico *Jogos 2D*
-  da ajuda explica o projeto de jogo.
+  da ajuda explica o projeto de jogo. A janela dos jogos no executor é do
+  Macroquad (o mesmo motor da exportação), com antisserrilhado.
+  *Jogos em `.programa`:* o modelo *Jogo 2D* cria um `.programa` com o
+  projeto Jogo (partida, `<Janela>`), a biblioteca Regras
+  (`Finalidade="Logica"`, sem `Graficos`/`Teclado`/`Mouse`/`Sons`) e a
+  biblioteca Sprites (`Finalidade="Recursos"`). Uma terceira finalidade,
+  `Jogo`, guarda componentes que desenham e leem a entrada sobre as regras e
+  os recursos; a lógica não pode referenciá-la. A IDE executa e depura o
+  projeto de partida com as bibliotecas ligadas, o executor e o Gerar
+  executável aceitam o `.programa`, e `ferro valida` confere o programa
+  inteiro. O Coletor de Estrelas é um programa com Jogo, Regras e Visual.
 - **Fase 2 (IDE para jogos):** reconhecimento de `recursos/` no Explorador com
   prévia de sprites e sons, botão *Avançar 1 quadro (Step Frame)*, medidor de
   FPS e histórico circular de quadros no depurador.
