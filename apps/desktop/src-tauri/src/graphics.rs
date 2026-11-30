@@ -18,7 +18,8 @@ use tauri::{
     ipc::{InvokeBody, Request, Response},
 };
 
-use super::{Runs, audio::AudioOutput};
+use super::Runs;
+use ferro_executor::som::AudioOutput;
 
 const POLL: Duration = Duration::from_millis(50);
 const FRAME_TIMEOUT: Duration = Duration::from_secs(15);

@@ -127,12 +127,53 @@ fn run_console(
             return ExitCode::FAILURE;
         }
     };
+    #[cfg(feature = "janelas")]
+    if ferro_executor::uses_graphics(&module) {
+        return run_graphics(program, module, args, exe_dir);
+    }
     let mut io = StdIo;
     // Como na IDE: os caminhos relativos de `Arquivos` partem da pasta do programa.
     let mut vm = Vm::new(&module, &mut io)
         .with_args(args)
         .with_working_dir(exe_dir);
-    match vm.run() {
+    report_run(program, vm.run())
+}
+
+/// Um jogo (Graficos, Teclado, Mouse, Sons): a VM numa thread e a janela
+/// gráfica na principal.
+#[cfg(feature = "janelas")]
+fn run_graphics(
+    program: &ferro_executor::EmbeddedProgram,
+    module: ferro_bytecode::Module,
+    args: Vec<String>,
+    exe_dir: &Path,
+) -> ExitCode {
+    let exe_dir = exe_dir.to_path_buf();
+    let run = ferro_executor::grafico::run(move |host, interrupt| {
+        let mut io = StdIo;
+        Vm::new(&module, &mut io)
+            .with_args(args)
+            .with_working_dir(exe_dir)
+            .with_host(host)
+            .with_interrupt(interrupt)
+            .run()
+    });
+    match run {
+        // Fechar a janela encerra o jogo: não é um erro.
+        Ok((_, true)) => ExitCode::SUCCESS,
+        Ok((result, false)) => report_run(program, result),
+        Err(message) => {
+            eprintln!("{message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn report_run(
+    program: &ferro_executor::EmbeddedProgram,
+    result: Result<(), ferro_vm::RuntimeError>,
+) -> ExitCode {
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             println!();

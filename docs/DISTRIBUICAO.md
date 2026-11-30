@@ -12,9 +12,11 @@ Os instaladores do **Ferro Studio** são gerados pelo workflow
 
 Todos os instaladores também levam, em `executores/` nos recursos, o
 `ferro-executor` dos seis sistemas (Windows, Linux e macOS, em x64 e ARM64).
-O executor tem a VM e o Slint: um programa de console roda no terminal (no
-Linux depende só da libc, porque as bibliotecas gráficas só são carregadas ao
-abrir uma janela) e um projeto com `.ferproj` abre as telas. No Linux, ele é
+O executor tem a VM e o Slint: um programa de console roda no terminal, um
+jogo (`Graficos`, `Teclado`, `Mouse`, `Sons`) abre a janela gráfica e um
+projeto com `.ferproj` abre as telas. No Linux, ele depende só da libc e da
+ALSA (`libasound.so.2`, do som); as bibliotecas gráficas só são carregadas ao
+abrir uma janela. No Linux, ele é
 compilado no Ubuntu 22.04 (glibc 2.35). Com eles a IDE gera executáveis e releases de
 programas `.fer` para qualquer sistema, sem Rust instalado (Compilar ▾ →
 Gerar executável / Lançar release). O job `executores` do workflow de release

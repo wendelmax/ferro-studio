@@ -22,10 +22,16 @@ use std::path::Path;
 
 use ferro_bytecode::Module;
 
+#[cfg(feature = "janelas")]
+pub mod grafico;
 pub mod ico;
 #[cfg(feature = "janelas")]
 pub mod janela;
 pub mod msi;
+#[cfg(feature = "janelas")]
+pub mod quadro;
+#[cfg(feature = "janelas")]
+pub mod som;
 
 const MAGIC: &[u8; 8] = b"FERROEXE";
 const FORMAT_VERSION: u32 = 2;
@@ -294,16 +300,33 @@ pub fn window_libraries(module: &Module) -> Vec<&'static str> {
     used
 }
 
-/// Confere se o programa pode virar executável: compila e não usa bibliotecas de janela.
-pub fn check_packageable(name: &str, source: &str) -> Result<(), String> {
+/// Bibliotecas que o executor atende fora de uma tela: a janela gráfica, o
+/// teclado, o mouse e os sons.
+pub const GRAPHICS_LIBRARIES: &[&str] = &["Graficos", "Teclado", "Mouse", "Sons"];
+
+/// Se o programa abre a janela gráfica (ou toca sons): roda com o laço de
+/// eventos da janela, e a VM numa thread própria.
+pub fn uses_graphics(module: &Module) -> bool {
+    window_libraries(module)
+        .iter()
+        .any(|library| GRAPHICS_LIBRARIES.contains(library))
+}
+
+/// Confere se o programa pode virar executável: compila e não usa as
+/// bibliotecas que só existem numa tela (`Dialogo`, `Telas`...). Devolve se
+/// ele usa a janela gráfica.
+pub fn check_packageable(name: &str, source: &str) -> Result<bool, String> {
     let module = compile(name, source)?;
-    let libraries = window_libraries(&module);
-    if libraries.is_empty() {
-        return Ok(());
+    let screen_only: Vec<&str> = window_libraries(&module)
+        .into_iter()
+        .filter(|library| !GRAPHICS_LIBRARIES.contains(library))
+        .collect();
+    if screen_only.is_empty() {
+        return Ok(uses_graphics(&module));
     }
     Err(format!(
-        "O executável ainda roda só programas de console, e este usa {}. Programas com janela, gráficos ou som continuam rodando na IDE.",
-        libraries.join(", ")
+        "Este programa usa {}, que só funciona numa tela desktop (um projeto com `.design`). Crie um projeto com telas para gerar o executável.",
+        screen_only.join(", ")
     ))
 }
 
@@ -383,11 +406,17 @@ mod tests {
     }
 
     #[test]
-    fn programas_com_janela_ainda_nao() {
-        let source = "funcao inicio() {\n    Graficos.iniciar_modo_grafico(verdadeiro);\n}\n";
-        match check_packageable("jogo.fer", source) {
-            Err(message) => assert!(message.contains("Graficos"), "{message}"),
-            Ok(()) => panic!("um programa com Graficos não deveria virar executável de console"),
-        }
+    fn jogos_viram_executavel_e_telas_nao() {
+        assert_eq!(check_packageable("ola.fer", &program().source), Ok(false));
+        let jogo = "funcao inicio() {\n    Graficos.iniciar_modo_grafico(verdadeiro);\n}\n";
+        assert_eq!(check_packageable("jogo.fer", jogo), Ok(true));
+        let som = "funcao inicio() {\n    seja s = Sons.carregar_som(\"a.wav\");\n}\n";
+        assert_eq!(check_packageable("som.fer", som), Ok(true));
+        let dialogo = "funcao inicio() {\n    Dialogo.mensagem(\"oi\");\n}\n";
+        let message = check_packageable("dialogo.fer", dialogo).unwrap_err();
+        assert!(
+            message.contains("Dialogo") && message.contains(".design"),
+            "{message}"
+        );
     }
 }

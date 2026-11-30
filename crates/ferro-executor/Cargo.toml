@@ -24,6 +24,11 @@ janelas = [
     "dep:i-slint-core",
     "dep:i-slint-common",
     "dep:serde_json",
+    "dep:i-slint-backend-selector",
+    "dep:i-slint-backend-winit",
+    "dep:tiny-skia",
+    "dep:ab_glyph",
+    "dep:rodio",
 ]
 
 [dependencies]
@@ -46,6 +51,13 @@ serde_json = { version = "1", optional = true }
 slint-interpreter = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-18", "backend-winit", "renderer-software"], optional = true }
 i-slint-core = { version = "=1.19.1", optional = true }
 i-slint-common = { version = "=1.19.1", features = ["fontconfig-dlopen"], optional = true }
+i-slint-backend-selector = { version = "=1.19.1", default-features = false, optional = true }
+i-slint-backend-winit = { version = "=1.19.1", default-features = false, optional = true }
+# Janela gráfica (Graficos): os quadros da VM desenhados por software.
+tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"], optional = true }
+ab_glyph = { version = "0.2", optional = true }
+# Sons: o mesmo motor da IDE.
+rodio = { version = "0.23", default-features = false, features = ["playback", "symphonia-mp3", "symphonia-wav", "symphonia-pcm"], optional = true }
 
 [dev-dependencies]
 # Janelas sem tela nos testes (CI): o cenário de paridade roda pela ponte Slint.

@@ -68,6 +68,12 @@ jobs:
           components: rustfmt, clippy
           targets: ${{ matrix.os == 'ubuntu-latest' && 'wasm32-unknown-unknown' || '' }}
       - uses: Swatinem/rust-cache@v2
+      - name: Dependências do sistema (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          # O executor toca sons (Sons) pela ALSA.
+          sudo apt-get -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::Retries=2 install -y libasound2-dev
       - name: Formatação
         if: matrix.os == 'ubuntu-latest'
         run: cargo fmt --all --check

@@ -7,7 +7,7 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
-use ferro_service::Sound;
+use ferro_vm::Sound;
 use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source, buffer::SamplesBuffer};
 
 #[derive(Default)]
@@ -46,9 +46,12 @@ impl AudioOutput {
     fn player(&self) -> Result<Player, String> {
         let mut device = self.0.borrow_mut();
         if device.is_none() {
-            *device = Some(DeviceSinkBuilder::open_default_sink().map_err(|error| {
+            let mut sink = DeviceSinkBuilder::open_default_sink().map_err(|error| {
                 format!("Não foi possível abrir o dispositivo de áudio: {error}")
-            })?);
+            })?;
+            // O programa terminar com a saída aberta é normal: sem aviso no terminal.
+            sink.log_on_drop(false);
+            *device = Some(sink);
         }
         Ok(Player::connect_new(
             device.as_ref().expect("saída aberta").mixer(),
@@ -181,7 +184,7 @@ mod tests {
     #[test]
     fn decodes_wav_without_opening_a_device() {
         let path = std::env::temp_dir().join(format!(
-            "ferro-desktop-audio-test-{}.wav",
+            "ferro-executor-audio-test-{}.wav",
             std::process::id()
         ));
         std::fs::write(&path, synthetic_wav_bytes(16_000, 1_600)).unwrap();
