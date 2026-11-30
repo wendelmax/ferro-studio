@@ -46,6 +46,7 @@ const BUILTIN_KEYS: &[&str] = &[
 pub struct Project {
     pub key: String,
     pub dir: PathBuf,
+    pub path: PathBuf,
     pub manifest: Manifest,
     pub references: Vec<String>,
 }
@@ -308,6 +309,7 @@ impl Loader {
                 Project {
                     key: declared.key.clone(),
                     dir: path.parent().unwrap_or(&root).to_path_buf(),
+                    path,
                     manifest: project_manifest,
                     references,
                 },
@@ -687,6 +689,7 @@ impl Loader {
     ) -> Vec<SourceFile> {
         let mut sources = Vec::new();
         let source_extension = ferro_formatos::extension(Kind::Source);
+        let project_dirs: BTreeSet<&Path> = projects.values().map(|p| p.dir.as_path()).collect();
         for key in order {
             let project = &projects[key];
             if project.manifest.kind == ProjectKind::Game {
@@ -702,7 +705,7 @@ impl Loader {
                 continue;
             }
             let mut files = Vec::new();
-            self.collect_fer_files(root, &project.dir, &project.dir, &mut files);
+            self.collect_fer_files(root, &project.dir, &project.dir, &project_dirs, &mut files);
             files.sort();
             for path in files {
                 if path
@@ -721,6 +724,7 @@ impl Loader {
         root: &Path,
         base: &Path,
         dir: &Path,
+        project_dirs: &BTreeSet<&Path>,
         files: &mut Vec<PathBuf>,
     ) {
         let entries = match fs::read_dir(dir) {
@@ -739,6 +743,9 @@ impl Loader {
                 }
             };
             let path = entry.path();
+            if is_implicit_tree_excluded(&entry.file_name()) {
+                continue;
+            }
             let metadata = match fs::symlink_metadata(&path) {
                 Ok(metadata) => metadata,
                 Err(error) => {
@@ -763,10 +770,18 @@ impl Loader {
                 continue;
             }
             if metadata.is_dir() {
-                if path.file_name().and_then(|name| name.to_str()) == Some(RESOURCES_DIR) {
+                if project_dirs.contains(path.as_path())
+                    || path.file_name().and_then(|name| name.to_str()) == Some(RESOURCES_DIR)
+                    || std::fs::read_dir(&path).is_ok_and(|entries| {
+                        entries.flatten().any(|entry| {
+                            has_extension(&entry.path(), Kind::Programa)
+                                && entry.file_type().is_ok_and(|kind| kind.is_file())
+                        })
+                    })
+                {
                     continue;
                 }
-                self.collect_fer_files(root, base, &path, files);
+                self.collect_fer_files(root, base, &path, project_dirs, files);
             } else if metadata.is_file() {
                 let relative = path.strip_prefix(base).unwrap_or(&path);
                 let as_text = relative.to_string_lossy().replace('\\', "/");
@@ -1008,6 +1023,12 @@ fn has_extension(path: &Path, kind: Kind) -> bool {
     })
 }
 
+/// Itens que não entram por descoberta implícita. Manifestos, entradas e
+/// recursos referenciados explicitamente são tratados à parte.
+pub fn is_implicit_tree_excluded(name: &std::ffi::OsStr) -> bool {
+    name.to_string_lossy().starts_with('.') || name == "target" || name == "dist"
+}
+
 fn project_start_span(text: &str) -> Span {
     match text.find("<Projeto") {
         Some(at) => Span::new(at as u32, (at + "<Projeto".len()).min(text.len()) as u32),
@@ -1114,6 +1135,7 @@ fn analyze_entry(
         sources.push(code);
     }
     let namespaces = project_namespaces(programa, &reachable, &sources);
+    let initial_kind = programa.initial_project().manifest.kind;
 
     let mut errors = Vec::new();
     let mut libraries: Vec<(String, Program)> = Vec::new();
@@ -1122,8 +1144,7 @@ fn analyze_entry(
         let code_behind = screen.filter(|_| source.project == programa.initial);
         let options = LowerOptions {
             source_id: source.id,
-            require_entry: source.project == programa.initial
-                && programa.initial_project().manifest.kind == ProjectKind::Game,
+            require_entry: source.project == programa.initial && initial_kind == ProjectKind::Game,
             namespaces: namespaces.clone(),
             ..code_behind.map_or_else(LowerOptions::default, |(_, design, _)| {
                 ferro_tela::codebehind::lower_options(design)
@@ -1138,7 +1159,10 @@ fn analyze_entry(
                     );
                     errors.extend(check.design.into_iter().chain(check.code));
                     main = Some(program);
-                } else if source.project == programa.initial && has_entry(&source.text) {
+                } else if source.project == programa.initial
+                    && initial_kind != ProjectKind::Library
+                    && has_entry(&source.text)
+                {
                     if main.is_some() {
                         errors.push(Diagnostic::error(
                             "ferro.link-duplicate-symbol",

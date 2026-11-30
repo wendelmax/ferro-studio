@@ -357,7 +357,7 @@ impl ScreenRun {
         design_source: &str,
         code_source: &str,
     ) -> Result<(Self, ScreenStep), ScreenStartError> {
-        Self::start_inner(design_source, code_source, None, None, &|_| {})
+        Self::start_inner(design_source, code_source, None, None, |_| {})
     }
 
     /// Inicia uma tela cujo code-behind já foi ligado às bibliotecas.
@@ -367,10 +367,12 @@ impl ScreenRun {
         permissions: Vec<String>,
         files_dir: std::path::PathBuf,
         resource_root: std::path::PathBuf,
+        host: ScreenHostFactory,
     ) -> Result<(Self, ScreenStep), ScreenStartError> {
-        Self::start_inner(design_source, "", Some(program), None, &|run| {
-            run.set_project(permissions.clone(), Some(files_dir.clone()));
-            run.resource_root = Some(resource_root.clone());
+        Self::start_inner(design_source, "", Some(program), None, |run| {
+            run.set_project(permissions, Some(files_dir));
+            run.resource_root = Some(resource_root);
+            run.set_host(host);
         })
     }
 
@@ -384,7 +386,7 @@ impl ScreenRun {
         design_source: &str,
         code_source: &str,
     ) -> Result<(Self, ScreenStep), ScreenStartError> {
-        self.open_inner(request, design_source, code_source, None)
+        self.open_inner(request, design_source, code_source, None, None)
     }
 
     pub fn open_analyzed(
@@ -392,8 +394,9 @@ impl ScreenRun {
         request: &ScreenOpen,
         design_source: &str,
         program: &hir::Program,
+        host: ScreenHostFactory,
     ) -> Result<(Self, ScreenStep), ScreenStartError> {
-        self.open_inner(request, design_source, "", Some(program))
+        self.open_inner(request, design_source, "", Some(program), Some(host))
     }
 
     fn open_inner(
@@ -402,15 +405,19 @@ impl ScreenRun {
         design_source: &str,
         code_source: &str,
         program: Option<&hir::Program>,
+        host: Option<ScreenHostFactory>,
     ) -> Result<(Self, ScreenStep), ScreenStartError> {
         let data = request
             .data
             .as_ref()
             .map(|(value, shape)| (value, shape.as_str(), request.screen.as_str()));
-        let (run, step) = Self::start_inner(design_source, code_source, program, data, &|run| {
+        let (run, step) = Self::start_inner(design_source, code_source, program, data, |run| {
             run.permissions = self.permissions.clone();
             run.project_dir = self.project_dir.clone();
             run.resource_root = self.resource_root.clone();
+            if let Some(host) = host {
+                run.set_host(host);
+            }
         })?;
         if run.document.root.control_name().map(|n| n.value.as_str()) != Some(&request.screen) {
             return Err(ScreenStartError::Invalid(format!(
@@ -464,7 +471,7 @@ impl ScreenRun {
         code_source: &str,
         analyzed: Option<&hir::Program>,
         data: Option<(&ScreenValue, &str, &str)>,
-        configure: &dyn Fn(&mut Self),
+        configure: impl FnOnce(&mut Self),
     ) -> Result<(Self, ScreenStep), ScreenStartError> {
         let analysis = ferro_tela::analyze(design_source);
         let document = match analysis.document {
@@ -582,8 +589,7 @@ impl ScreenRun {
     }
 
     /// Host das chamadas dos eventos (a janela da tela, com os diálogos do
-    /// sistema). Sem ele, `Dialogo` dá erro. `AoAbrir` roda antes de a janela
-    /// existir, por isso usa o host só a partir dos eventos.
+    /// sistema). Para `.programa`, o host já é instalado antes de `AoAbrir`.
     pub fn set_host(&mut self, factory: ScreenHostFactory) {
         self.host = Some(factory);
     }
@@ -722,7 +728,7 @@ impl ScreenRun {
             let mut vm = Vm::new(&self.module, &mut io);
             #[cfg(all(not(target_arch = "wasm32"), feature = "stdlib"))]
             if let Some(root) = &self.resource_root {
-                vm = vm.with_working_dir(root);
+                vm = vm.with_confined_media_root(root);
             }
             let inner: Box<dyn Host> = match &self.host {
                 Some(factory) => factory(),
@@ -736,7 +742,11 @@ impl ScreenRun {
             #[cfg(not(target_arch = "wasm32"))]
             if self.allows("Arquivos") {
                 if let Some(dir) = &self.project_dir {
-                    vm = vm.with_ferro_workspace_dir(dir.clone());
+                    vm = if self.resource_root.is_some() {
+                        vm.with_confined_ferro_workspace_dir(dir.clone())
+                    } else {
+                        vm.with_ferro_workspace_dir(dir.clone())
+                    };
                 }
             } else {
                 vm = vm.with_ferro_workspace_denied(denied("Arquivos"));

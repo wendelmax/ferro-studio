@@ -1,5 +1,6 @@
 mod debug;
 mod desktop;
+mod programa;
 mod run;
 
 use std::env;
@@ -169,8 +170,13 @@ fn validate_command(args: &[String]) -> ExitCode {
         if !path.is_dir() && !is_ferro_file(&path) && !desktop::is_markup_file(&path) {
             return report_unsupported_extension(&path);
         }
-        collect_files(&path, &mut files);
+        if path.is_dir() {
+            collect_files(&path, &mut files);
+        } else {
+            files.push((path, true));
+        }
     }
+    let files = programa::validation_files(files);
 
     if files.is_empty() {
         eprintln!(
@@ -210,6 +216,14 @@ fn validate_command(args: &[String]) -> ExitCode {
                             if !quiet {
                                 println!("{name}: aviso: {}", diagnostic.message);
                             }
+                        }
+                    }
+                    if errors == 0
+                        && let Ok(loaded) = ferro_service::programa::load_programa(root)
+                    {
+                        for error in programa::source_errors(&loaded) {
+                            eprintln!("{error}");
+                            errors += 1;
                         }
                     }
                     total_errors += errors;
@@ -727,16 +741,22 @@ fn print_syntax() {
     );
 }
 
-fn collect_files(path: &Path, files: &mut Vec<PathBuf>) {
-    if path.is_dir() {
-        let Ok(entries) = fs::read_dir(path) else {
-            return;
+fn collect_files(path: &Path, files: &mut Vec<(PathBuf, bool)>) {
+    let Ok(entries) = fs::read_dir(path) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let Ok(kind) = entry.file_type() else {
+            continue;
         };
-        for entry in entries.flatten() {
-            collect_files(&entry.path(), files);
+        let path = entry.path();
+        if kind.is_dir() {
+            collect_files(&path, files);
+        } else if (kind.is_file() || (kind.is_symlink() && path.is_file()))
+            && (is_ferro_file(&path) || desktop::is_markup_file(&path))
+        {
+            files.push((path, false));
         }
-    } else if is_ferro_file(path) || desktop::is_markup_file(path) {
-        files.push(path.to_path_buf());
     }
 }
 

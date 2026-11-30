@@ -456,6 +456,14 @@ impl<'a> Vm<'a> {
         self
     }
 
+    /// Confina caminhos de multimídia das nativas à raiz de um `.programa`,
+    /// inclusive os recebidos como `cadeia`. Não muda a base de `Arquivos`.
+    #[cfg(feature = "stdlib")]
+    pub fn with_confined_media_root(mut self, root: impl Into<std::path::PathBuf>) -> Self {
+        self.ctx.confine_media(root.into());
+        self
+    }
+
     /// Janela de um projeto de jogo (`<Janela>` do `.projeto`): o modo gráfico
     /// abre com este título e tamanho, e o programa ainda pode mudá-los.
     #[cfg(feature = "stdlib")]
@@ -472,6 +480,17 @@ impl<'a> Vm<'a> {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn with_ferro_workspace_dir(mut self, dir: impl Into<std::path::PathBuf>) -> Self {
         self.ferro_runtime.set_workspace_dir(dir.into());
+        self
+    }
+
+    /// Configura `Arquivos.*` com uma raiz já canonicalizada pelo executor:
+    /// esta raiz não pode mudar de destino e seus caminhos não seguem links.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn with_confined_ferro_workspace_dir(
+        mut self,
+        root: impl Into<std::path::PathBuf>,
+    ) -> Self {
+        self.ferro_runtime.set_confined_workspace_dir(root.into());
         self
     }
 

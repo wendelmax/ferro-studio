@@ -28,6 +28,94 @@ fn cli() -> Command {
 }
 
 #[test]
+fn validates_directory_program_graph_without_revalidating_members_as_standalone() {
+    let dir = TempDir::new();
+    for (path, text) in [
+        (
+            "app.programa",
+            r#"<Programa Nome="Demo" Formato="1" ProjetoInicial="Jogo"><Projeto Nome="Jogo" Caminho="Jogo/jogo.projeto" /><Projeto Nome="Regras" Caminho="Regras/regras.projeto" /></Programa>"#,
+        ),
+        (
+            "Jogo/jogo.projeto",
+            r#"<Projeto Nome="Jogo" Tipo="Jogo" Entrada="principal.fer"><Referencia Projeto="Regras" /><Janela Titulo="Jogo" Largura="640" Altura="480" Fps="60" /></Projeto>"#,
+        ),
+        (
+            "Jogo/principal.fer",
+            "funcao inicio() { escreva(Regras.pontos()); }",
+        ),
+        (
+            "Regras/regras.projeto",
+            r#"<Projeto Nome="Regras" Tipo="Biblioteca" Finalidade="Logica" />"#,
+        ),
+        (
+            "Regras/regras.fer",
+            "funcao pontos() -> inteiro { retorne 20; }",
+        ),
+        ("independente.fer", "funcao inicio() { escreva(7); }"),
+    ] {
+        let path = dir.0.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    let nested = dir.0.join("outro");
+    assert!(
+        cli()
+            .args(["novo", "--programa"])
+            .arg(&nested)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    let result = cli()
+        .arg("validar")
+        .arg(&dir.0)
+        .arg(dir.0.join("app.programa"))
+        .output()
+        .unwrap();
+    let messages = String::from_utf8_lossy(&result.stdout);
+    assert!(result.status.success(), "{result:?}");
+    assert_eq!(messages.matches("programa válido").count(), 2, "{messages}");
+    assert!(
+        messages.contains("independente.fer: ok") && messages.contains("3 arquivo(s)"),
+        "{messages}"
+    );
+
+    fs::write(
+        dir.0.join("Jogo/principal.fer"),
+        "funcao inicio() { escreva(Regras.inexistente()); }",
+    )
+    .unwrap();
+    let invalid = cli().arg("validar").arg(&dir.0).output().unwrap();
+    assert!(!invalid.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&invalid.stderr)
+            .matches("inexistente")
+            .count(),
+        1,
+        "{invalid:?}"
+    );
+
+    fs::write(
+        dir.0.join("Jogo/avulso.fer"),
+        "funcao inicio() { escreva(1); }",
+    )
+    .unwrap();
+    let manifest = dir.0.join("Jogo/jogo.projeto");
+    let text = fs::read_to_string(&manifest).unwrap();
+    fs::write(
+        manifest,
+        text.replace(r#"Projeto="Regras""#, r#"Projeto="Ausente""#),
+    )
+    .unwrap();
+    let invalid = cli().arg("validar").arg(&dir.0).output().unwrap();
+    assert!(!invalid.status.success());
+    let messages = String::from_utf8_lossy(&invalid.stdout);
+    assert!(messages.contains("avulso.fer: ok"), "{invalid:?}");
+    assert!(!messages.contains("principal.fer"), "{invalid:?}");
+}
+
+#[test]
 fn creates_validates_runs_and_exports_a_programa() {
     let dir = TempDir::new();
     let app = dir.0.join("app");

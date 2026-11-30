@@ -87,6 +87,26 @@ pub(super) fn resolve_workspace_path(
         std::fs::canonicalize(root).map_err(|err| format!("Workspace inacessível: {err}"))?;
     let target = canonical_root.join(&clean);
 
+    if runtime.workspace_without_links {
+        if canonical_root != root {
+            return Err("A raiz de Arquivos mudou de destino (link simbólico bloqueado).".into());
+        }
+        let mut checked = canonical_root.clone();
+        for part in &clean {
+            checked.push(part);
+            match checked.symlink_metadata() {
+                Ok(info) if info.is_symlink() => {
+                    return Err("Link simbólico não é permitido em Arquivos.".into());
+                }
+                Ok(_) => {}
+                // Nem um link quebrado passa por aqui: symlink_metadata o vê.
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => break,
+                Err(error) => return Err(format!("Não foi possível validar o caminho: {error}")),
+            }
+        }
+        return Ok((canonical_root, target));
+    }
+
     // Garante que nenhum ancestral existente escape do workspace via symlink.
     let mut probe = target.as_path();
     while !probe.exists() {

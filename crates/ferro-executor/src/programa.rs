@@ -15,8 +15,12 @@ pub fn check(programa: &Path) -> Result<(), String> {
 }
 
 pub fn run(programa: &Path, project: Option<&str>, files_dir: &Path) -> Result<(), String> {
-    let Prepared { root, launch } = prepare(programa, project)?;
-    launch.run(root.path(), files_dir)
+    let Prepared {
+        root,
+        launch,
+        original_root,
+    } = prepare(programa, project)?;
+    launch.run(root.path(), &arquivos_dir(&original_root, files_dir))
 }
 
 /// Executa o manifesto que encabeça o pacote, sem depender da pasta atual.
@@ -26,10 +30,21 @@ pub fn run_package(package: &Package, files_dir: &Path) -> Result<(), String> {
     }
     let root = unpack(package)?;
     let programa = load(&root.path().join(&package.files[0].0))?;
-    Launch::new(programa, None)?.run(root.path(), files_dir)
+    let files_dir = arquivos_dir(&programa.root, files_dir);
+    Launch::new(programa, None)?.run(root.path(), &files_dir)
 }
 
-fn load(path: &Path) -> Result<Programa, String> {
+// `files_dir` pode restringir a raiz, nunca ampliá-la. Numa execução avulsa
+// do manifesto, gravar na raiz original preserva os dados entre execuções.
+fn arquivos_dir(root: &Path, files_dir: &Path) -> PathBuf {
+    files_dir
+        .canonicalize()
+        .ok()
+        .filter(|dir| dir.is_dir() && dir.starts_with(root))
+        .unwrap_or_else(|| root.to_path_buf())
+}
+
+pub(crate) fn load(path: &Path) -> Result<Programa, String> {
     if !path
         .extension()
         .is_some_and(|ext| ext.eq_ignore_ascii_case("programa"))
@@ -55,18 +70,22 @@ fn load(path: &Path) -> Result<Programa, String> {
 
 struct Prepared {
     root: tempfile::TempDir,
+    original_root: PathBuf,
     launch: Launch,
 }
 
 fn prepare(path: &Path, project: Option<&str>) -> Result<Prepared, String> {
     let programa = load(path)?;
     select(&programa, project)?;
-    let package =
-        crate::janela::programa_package(&programa.root, path.file_name().expect("manifesto"))?;
+    let package = crate::janela::programa_package(&programa, path.file_name().expect("manifesto"))?;
     let root = unpack(&package)?;
     let snapshot = load(&root.path().join(&package.files[0].0))?;
     let launch = Launch::new(snapshot, project)?;
-    Ok(Prepared { root, launch })
+    Ok(Prepared {
+        root,
+        launch,
+        original_root: programa.root,
+    })
 }
 
 fn unpack(package: &Package) -> Result<tempfile::TempDir, String> {
@@ -135,6 +154,13 @@ impl Launch {
                 module,
                 window: game.window.clone(),
                 sources,
+                programa_arquivos: Some(
+                    selected
+                        .manifest
+                        .permissions
+                        .iter()
+                        .any(|p| p == "Arquivos"),
+                ),
             }))
         } else {
             Ok(Self::Desktop {
@@ -158,20 +184,32 @@ pub(crate) struct Game {
     pub module: ferro_bytecode::Module,
     pub window: GameWindow,
     pub sources: ferro_service::Sources,
+    /// `None` mantém a política de jogos `.projeto` avulsos.
+    pub programa_arquivos: Option<bool>,
 }
 
 impl Game {
-    fn vm<'a>(&'a self, io: &'a mut dyn Io, root: &Path) -> Vm<'a> {
-        Vm::new(&self.module, io)
+    fn vm<'a>(&'a self, io: &'a mut dyn Io, root: &Path, files_dir: &Path) -> Vm<'a> {
+        let vm = Vm::new(&self.module, io)
             .with_working_dir(root)
-            .with_game_window(&self.window.title, self.window.width, self.window.height)
+            .with_game_window(&self.window.title, self.window.width, self.window.height);
+        match self.programa_arquivos {
+            Some(true) => vm
+                .with_confined_media_root(root)
+                .with_confined_ferro_workspace_dir(files_dir),
+            Some(false) => vm
+                .with_confined_media_root(root)
+                .with_ferro_workspace_denied(
+                    "Serviço não permitido: acrescente `Arquivos` em `Permissoes` no .projeto.",
+                ),
+            None => vm.with_ferro_workspace_dir(files_dir),
+        }
     }
 
     pub(crate) fn run(self, root: PathBuf, files_dir: PathBuf) -> Result<(), String> {
         let (result, closed) = crate::grafico::run(move |host, interrupt| {
             let mut io = StdIo;
-            self.vm(&mut io, &root)
-                .with_ferro_workspace_dir(files_dir)
+            self.vm(&mut io, &root, &files_dir)
                 .with_host(host)
                 .with_interrupt(interrupt)
                 .run()
@@ -206,6 +244,18 @@ fn render_diagnostics(
 pub(crate) mod tests {
     use super::*;
 
+    struct ConfirmHost;
+
+    impl ferro_service::Host for ConfirmHost {
+        fn confirm(&mut self, message: &str) -> Result<bool, String> {
+            Ok(matches!(message, "Principal?" | "Filha?"))
+        }
+    }
+
+    fn confirm_host() -> ferro_service::ScreenHostFactory {
+        Box::new(|| Box::new(ConfirmHost))
+    }
+
     pub(crate) fn fixture() -> tempfile::TempDir {
         let root = tempfile::tempdir().unwrap();
         for (path, text) in [
@@ -228,8 +278,10 @@ pub(crate) mod tests {
             (
                 "Jogos/Demo/principal.fer",
                 r#"funcao inicio() {
-                seja _ = Graficos.carregar_imagem(Sprites.jogador);
-                escreva("sprite carregado");
+                escolha Graficos.carregar_imagem(Sprites.jogador) {
+                    caso Resultado::Ok(_) => { escreva("sprite carregado"); }
+                    caso Resultado::Erro(e) => { escreva(e); }
+                }
             }"#,
             ),
             (
@@ -293,7 +345,9 @@ pub(crate) mod tests {
             ("Demo", 640, 480)
         );
         let mut io = ferro_vm::BufferIo::default();
-        game.vm(&mut io, prepared.root.path()).run().unwrap();
+        game.vm(&mut io, prepared.root.path(), prepared.root.path())
+            .run()
+            .unwrap();
         assert_eq!(io.output, "sprite carregado");
     }
 
@@ -308,6 +362,213 @@ pub(crate) mod tests {
         );
         std::fs::remove_file(root.path().join("Bibliotecas/Arte/recursos/jogador.gif")).unwrap();
         assert!(check(&path).unwrap_err().contains("jogador.gif"));
+    }
+
+    #[test]
+    fn programa_game_confines_string_media_separately_from_arquivos() {
+        let root = fixture();
+        let image = root.path().join("Bibliotecas/Arte/recursos/jogador.gif");
+        std::fs::write(
+            root.path().join("Jogos/Demo/principal.fer"),
+            format!(
+                r#"funcao inicio() {{
+                escolha Graficos.carregar_imagem({:?}) {{
+                    caso Resultado::Ok(_) => {{ escreval("absoluto aceito"); }}
+                    caso Resultado::Erro(e) => {{ escreval(e); }}
+                }}
+                escolha Graficos.carregar_imagem("../jogador.gif") {{
+                    caso Resultado::Ok(_) => {{ escreval("travessia aceita"); }}
+                    caso Resultado::Erro(e) => {{ escreval(e); }}
+                }}
+                escolha Graficos.carregar_imagem("Bibliotecas/Arte/recursos/jogador.gif") {{
+                    caso Resultado::Ok(imagem) => {{
+                        escolha Graficos.salvar_imagem(imagem, "capturas/sprite.png") {{
+                            caso Resultado::Ok(_) => {{ escreval("sprite gravado"); }}
+                            caso Resultado::Erro(e) => {{ escreval(e); }}
+                        }}
+                    }}
+                    caso Resultado::Erro(e) => {{ escreval(e); }}
+                }}
+            }}"#,
+                image.to_str().unwrap()
+            ),
+        )
+        .unwrap();
+        let prepared = prepare(&root.path().join("app.programa"), None).unwrap();
+        let Launch::Game(game) = prepared.launch else {
+            panic!("esperava um jogo")
+        };
+        let mut io = ferro_vm::BufferIo::default();
+        game.vm(&mut io, prepared.root.path(), prepared.root.path())
+            .run()
+            .unwrap();
+        assert!(io.output.contains("sprite gravado"), "{}", io.output);
+        assert_eq!(
+            io.output.matches("raiz do programa").count(),
+            2,
+            "{}",
+            io.output
+        );
+        assert!(prepared.root.path().join("capturas/sprite.png").is_file());
+    }
+
+    #[test]
+    fn programa_game_does_not_inherit_arquivos_permission_from_library() {
+        let root = fixture();
+        let library = root.path().join("Bibliotecas/Arte/sprites.projeto");
+        let src = std::fs::read_to_string(&library).unwrap().replace(
+            r#"Finalidade="Recursos""#,
+            r#"Finalidade="Recursos" Permissoes="Arquivos""#,
+        );
+        std::fs::write(library, src).unwrap();
+        std::fs::write(
+            root.path().join("Jogos/Demo/principal.fer"),
+            r#"funcao inicio() {
+                escolha Arquivos.escrever_texto("gravado.txt", "ok") {
+                    caso Resultado::Ok(_) => { escreva("gravou"); }
+                    caso Resultado::Erro(e) => { escreva(e); }
+                }
+            }"#,
+        )
+        .unwrap();
+        let prepared = prepare(&root.path().join("app.programa"), None).unwrap();
+        let Launch::Game(game) = prepared.launch else {
+            panic!("esperava um jogo")
+        };
+        let mut io = ferro_vm::BufferIo::default();
+        game.vm(&mut io, prepared.root.path(), prepared.root.path())
+            .run()
+            .unwrap();
+        assert!(io.output.contains("Permissoes"), "{}", io.output);
+        assert!(!prepared.root.path().join("gravado.txt").exists());
+
+        let manifest = root.path().join("Jogos/Demo/jogo.projeto");
+        let source = std::fs::read_to_string(&manifest)
+            .unwrap()
+            .replace("Tipo=\"Jogo\"", "Tipo=\"Jogo\" Permissoes=\"Arquivos\"");
+        std::fs::write(manifest, source).unwrap();
+        let subdir = root.path().join("dados");
+        std::fs::create_dir(&subdir).unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let prepared = prepare(&root.path().join("app.programa"), None).unwrap();
+        let Launch::Game(game) = prepared.launch else {
+            panic!("esperava um jogo")
+        };
+        for (requested, expected) in [(outside.path(), root.path()), (&subdir, subdir.as_path())] {
+            let files_dir = arquivos_dir(&prepared.original_root, requested);
+            assert_eq!(files_dir, expected.canonicalize().unwrap());
+            game.vm(&mut io, prepared.root.path(), &files_dir)
+                .run()
+                .unwrap();
+            assert_eq!(
+                std::fs::read_to_string(expected.join("gravado.txt")).unwrap(),
+                "ok"
+            );
+        }
+        assert!(!outside.path().join("gravado.txt").exists());
+        assert!(!prepared.root.path().join("gravado.txt").exists());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn programa_game_arquivos_rejects_dangling_link_to_outside() {
+        let root = fixture();
+        let outside = tempfile::tempdir().unwrap();
+        let target = outside.path().join("inexistente.txt");
+        std::os::unix::fs::symlink(&target, root.path().join("atalho.txt")).unwrap();
+        let manifest = root.path().join("Jogos/Demo/jogo.projeto");
+        let source = std::fs::read_to_string(&manifest)
+            .unwrap()
+            .replace("Tipo=\"Jogo\"", "Tipo=\"Jogo\" Permissoes=\"Arquivos\"");
+        std::fs::write(manifest, source).unwrap();
+        std::fs::write(
+            root.path().join("Jogos/Demo/principal.fer"),
+            r#"funcao inicio() {
+                escolha Arquivos.escrever_texto("atalho.txt", "ok") {
+                    caso Resultado::Ok(_) => { escreva("gravou"); }
+                    caso Resultado::Erro(e) => { escreva(e); }
+                }
+            }"#,
+        )
+        .unwrap();
+        let prepared = prepare(&root.path().join("app.programa"), None).unwrap();
+        let Launch::Game(game) = prepared.launch else {
+            panic!("esperava um jogo")
+        };
+        let mut io = ferro_vm::BufferIo::default();
+        let files_dir = arquivos_dir(&prepared.original_root, root.path());
+        game.vm(&mut io, prepared.root.path(), &files_dir)
+            .run()
+            .unwrap();
+        assert!(
+            io.output.to_lowercase().contains("link simbólico") && !target.exists(),
+            "{}",
+            io.output
+        );
+    }
+
+    #[test]
+    fn programa_desktop_ao_abrir_has_a_dialog_host() {
+        let root = fixture();
+        let manifest = root.path().join("Telas/App/telas.projeto");
+        let source = std::fs::read_to_string(&manifest).unwrap().replace(
+            r#"JanelaInicial="Principal""#,
+            r#"JanelaInicial="Principal" Permissoes="Dialogo""#,
+        );
+        std::fs::write(manifest, source).unwrap();
+        std::fs::write(
+            root.path().join("Telas/App/Principal.fer"),
+            r#"
+            funcao abrir(janela: Principal) -> Principal {
+                se (Dialogo.confirmar("Principal?")) { escreva("confirmado"); }
+                escolha Graficos.carregar_imagem("Bibliotecas/Arte/recursos/jogador.gif") {
+                    caso Resultado::Ok(_) => { escreva(":sprite"); }
+                    caso Resultado::Erro(e) => { escreva(e); }
+                }
+                Telas.abrir("Filha");
+                retorne janela;
+            }
+        "#,
+        )
+        .unwrap();
+        let child =
+            r#"<Janela Nome="Filha" Titulo="Filha" Largura="300" Altura="200" AoAbrir="abrir" />"#;
+        std::fs::write(root.path().join("Telas/App/Filha.design"), child).unwrap();
+        std::fs::write(
+            root.path().join("Telas/App/Filha.fer"),
+            r#"
+            funcao abrir(janela: Filha) -> Filha {
+                se (Dialogo.confirmar("Filha?")) { escreva("filha confirmada"); }
+                retorne janela;
+            }
+        "#,
+        )
+        .unwrap();
+        let prepared = prepare(&root.path().join("app.programa"), Some("App")).unwrap();
+        let Launch::Desktop { programa, dir } = prepared.launch else {
+            panic!("esperava desktop")
+        };
+        let path = dir.join("Principal.design");
+        let design = std::fs::read_to_string(&path).unwrap();
+        let (run, step, _) = crate::janela::start_programa_screen(
+            &programa,
+            &path,
+            &design,
+            root.path(),
+            confirm_host(),
+        )
+        .unwrap();
+        assert_eq!(step.output, "confirmado:sprite");
+        let linked = ferro_service::programa::analyze_programa_screen(
+            &programa,
+            &dir.join("Filha.design"),
+            child,
+        )
+        .unwrap();
+        let (_, step) = run
+            .open_analyzed(&step.open.unwrap(), child, &linked.program, confirm_host())
+            .unwrap();
+        assert_eq!(step.output, "filha confirmada");
     }
 
     #[test]
@@ -336,8 +597,14 @@ pub(crate) mod tests {
         };
         let path = dir.join("Principal.design");
         let design = std::fs::read_to_string(&path).unwrap();
-        let (_, step, _) =
-            crate::janela::start_programa_screen(&programa, &path, &design, root.path()).unwrap();
+        let (_, step, _) = crate::janela::start_programa_screen(
+            &programa,
+            &path,
+            &design,
+            root.path(),
+            confirm_host(),
+        )
+        .unwrap();
         assert_eq!(step.output, "42");
     }
 }

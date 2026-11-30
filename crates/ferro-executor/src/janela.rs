@@ -11,11 +11,11 @@
 //!   usuário digitou, marcou ou escolheu volta para a VM, como na IDE.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use ferro_service::programa::{Programa, analyze_programa_screen};
+use ferro_service::programa::{Programa, analyze_programa_screen, is_implicit_tree_excluded};
 use ferro_service::{Host, ScreenEvent, ScreenOpen, ScreenRun, ScreenStep};
 use i_slint_core::model::{Model, ModelRc, VecModel};
 use serde_json::{Map, Value as Json, json};
@@ -130,6 +130,9 @@ fn compile_slint(design_path: &Path, slint: String) -> Result<ComponentDefinitio
 /// Confere o app antes de gerar o executável: o `.projeto`, a tela inicial
 /// (que roda o `AoAbrir`) e a interface de todas as telas do projeto.
 pub fn check_project(dir: &Path) -> Result<(), String> {
+    if let Some(manifest) = programa_manifest_in(dir)? {
+        return crate::programa::check(&manifest);
+    }
     let project = load_project(dir)?;
     // Num jogo, basta a entrada compilar e não usar bibliotecas de tela.
     if let Some(game) = &project.game {
@@ -164,10 +167,19 @@ const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_PROJECT_BYTES: u64 = 200 * 1024 * 1024;
 
 /// Os arquivos que vão dentro do app, com o manifesto raiz primeiro:
-/// telas, código e recursos. Num `.projeto` avulso, ficam de fora `dist/`,
-/// `target/` e as pastas ocultas.
+/// telas, código e recursos. No `.programa`, arquivos de pastas ocultas ou
+/// geradas só entram se fizerem parte do grafo.
 pub fn project_package(dir: &Path) -> Result<crate::Package, String> {
-    let programa = std::fs::read_dir(dir)
+    if let Some(manifest) = programa_manifest_in(dir)? {
+        let programa = crate::programa::load(&manifest)?;
+        return programa_package(&programa, manifest.file_name().expect("manifesto"));
+    }
+    load_project(dir)?;
+    collect_package(dir, None)
+}
+
+fn programa_manifest_in(dir: &Path) -> Result<Option<PathBuf>, String> {
+    Ok(std::fs::read_dir(dir)
         .map_err(|error| format!("Não foi possível abrir o projeto: {error}"))?
         .flatten()
         .find(|entry| {
@@ -176,30 +188,90 @@ pub fn project_package(dir: &Path) -> Result<crate::Package, String> {
                     .path()
                     .extension()
                     .is_some_and(|ext| ext.eq_ignore_ascii_case("programa"))
-        });
-    if let Some(programa) = programa {
-        crate::programa::check(&programa.path())?;
-        return programa_package(dir, &programa.file_name());
-    }
-    load_project(dir)?;
-    collect_package(dir, None)
+        })
+        .map(|entry| entry.path()))
 }
 
 pub(crate) fn programa_package(
-    dir: &Path,
+    programa: &Programa,
     manifest: &std::ffi::OsStr,
 ) -> Result<crate::Package, String> {
-    collect_package(dir, Some(manifest))
+    let mut files = BTreeSet::from([programa.root.join(manifest)]);
+    files.extend(programa.sources.iter().map(|source| source.path.clone()));
+    for project in programa.projects.values() {
+        files.insert(project.path.clone());
+        for asset in project
+            .manifest
+            .resources
+            .iter()
+            .map(|r| r.path.as_str())
+            .chain(project.manifest.icon.as_deref())
+        {
+            include_asset(&mut files, &programa.root, &project.dir, asset);
+        }
+        if project.manifest.kind != ferro_tela::project::ProjectKind::Desktop {
+            continue;
+        }
+        for screen in ferro_tela::project::list_screens(&project.dir) {
+            if !screen
+                .design
+                .strip_prefix(&programa.root)
+                .is_ok_and(|relative| {
+                    let mut path = programa.root.clone();
+                    relative.components().all(|component| {
+                        path.push(component.as_os_str());
+                        path.symlink_metadata().is_ok_and(|m| !m.is_symlink())
+                    })
+                })
+            {
+                continue;
+            }
+            files.insert(screen.design.clone());
+            if let Ok(design) = std::fs::read_to_string(&screen.design)
+                && let Ok(document) = ferro_tela::parse(&design)
+            {
+                for asset in ferro_tela::slint::screen_images(&document.root) {
+                    let base = screen.design.parent().unwrap_or(&project.dir);
+                    include_asset(&mut files, &programa.root, base, &asset);
+                }
+            }
+        }
+    }
+    let needed = files
+        .iter()
+        .flat_map(|path| path.ancestors())
+        .filter(|path| path.starts_with(&programa.root))
+        .map(Path::to_path_buf)
+        .collect();
+    collect_package(&programa.root, Some((manifest, &needed)))
+}
+
+fn include_asset(files: &mut BTreeSet<PathBuf>, root: &Path, base: &Path, asset: &str) {
+    use std::path::Component;
+    let mut path = base.to_path_buf();
+    for component in Path::new(&asset.replace('\\', "/")).components() {
+        match component {
+            Component::Normal(name) => path.push(name),
+            Component::CurDir => {}
+            Component::ParentDir if path != root => {
+                path.pop();
+            }
+            _ => return,
+        }
+    }
+    if path != root && path.starts_with(root) {
+        files.insert(path);
+    }
 }
 
 fn collect_package(
     dir: &Path,
-    programa: Option<&std::ffi::OsStr>,
+    programa: Option<(&std::ffi::OsStr, &BTreeSet<PathBuf>)>,
 ) -> Result<crate::Package, String> {
     let mut files: Vec<(String, Vec<u8>)> = Vec::new();
     let mut total = 0u64;
-    let mut pending = vec![dir.to_path_buf()];
-    while let Some(folder) = pending.pop() {
+    let mut pending = vec![(dir.to_path_buf(), false)];
+    while let Some((folder, parent_excluded)) = pending.pop() {
         let entries = std::fs::read_dir(&folder)
             .map_err(|error| format!("Não foi possível ler {}: {error}", folder.display()))?;
         for entry in entries {
@@ -210,7 +282,12 @@ fn collect_package(
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            if programa.is_none() && name.starts_with('.') {
+            let excluded = parent_excluded || is_implicit_tree_excluded(&entry.file_name());
+            if let Some((_, needed)) = programa {
+                if excluded && !needed.contains(&path) {
+                    continue;
+                }
+            } else if name.starts_with('.') {
                 continue;
             }
             let kind = entry
@@ -221,7 +298,7 @@ fn collect_package(
             }
             if kind.is_dir() || (kind.is_symlink() && path.is_dir()) {
                 if programa.is_some() || folder != dir || (name != "dist" && name != "target") {
-                    pending.push(path);
+                    pending.push((path, programa.is_some() && excluded));
                 }
                 continue;
             }
@@ -255,7 +332,7 @@ fn collect_package(
     }
     files.sort_by(|(a, _), (b, _)| {
         let manifest = |path: &str| match programa {
-            Some(name) => std::ffi::OsStr::new(path) != name,
+            Some((name, _)) => std::ffi::OsStr::new(path) != name,
             None => !path.to_ascii_lowercase().ends_with(".projeto") || path.contains('/'),
         };
         manifest(a).cmp(&manifest(b)).then_with(|| a.cmp(b))
@@ -744,12 +821,16 @@ fn open_child(screens: &Shared, parent: usize, open: &ScreenOpen) -> Result<(), 
         let all = screens.borrow();
         let parent = &all[parent].run;
         match &linked {
-            Some(program) => parent.open_analyzed(open, &design, program),
+            Some(program) => {
+                parent.open_analyzed(open, &design, program, host_factory(title.clone()))
+            }
             None => parent.open(open, &design, &code),
         }
         .map_err(|error| error.to_string())?
     };
-    run.set_host(host_factory(title));
+    if linked.is_none() {
+        run.set_host(host_factory(title));
+    }
     screens.borrow_mut()[parent].blocked = true;
     show_screen(
         screens,
@@ -919,6 +1000,7 @@ pub fn run_manifest(path: &Path) -> Result<(), String> {
         module,
         window: game.window.clone(),
         sources: [(ferro_hir::SourceId::default(), (game.entry.clone(), source))].into(),
+        programa_arquivos: None,
     }
     .run(project.dir.clone(), project.dir)
 }
@@ -954,6 +1036,7 @@ pub(crate) fn start_programa_screen(
     path: &Path,
     design: &str,
     files_dir: &Path,
+    host: ferro_service::ScreenHostFactory,
 ) -> Result<(ScreenRun, ScreenStep, ferro_hir::Program), String> {
     let linked = link_screen(programa, path, design)?;
     let (run, step) = ScreenRun::start_analyzed(
@@ -962,6 +1045,7 @@ pub(crate) fn start_programa_screen(
         programa.initial_project().manifest.permissions.clone(),
         files_dir.to_path_buf(),
         programa.root.clone(),
+        host,
     )
     .map_err(|error| error.to_string())?;
     Ok((run, step, linked))
@@ -974,8 +1058,13 @@ pub(crate) fn run_programa_screen(
 ) -> Result<(), String> {
     let manifest = &programa.initial_project().manifest;
     let (path, design, code) = read_screen(dir, &manifest.start_window)?;
-    let (mut run, step, linked) = start_programa_screen(&programa, &path, &design, files_dir)?;
-    run.set_host(host_factory(manifest.name.clone()));
+    let (run, step, linked) = start_programa_screen(
+        &programa,
+        &path,
+        &design,
+        files_dir,
+        host_factory(manifest.name.clone()),
+    )?;
     PROJECT_DIR.with(|cell| *cell.borrow_mut() = dir.to_path_buf());
     PROGRAMA.with(|cell| *cell.borrow_mut() = Some(programa));
     let screens: Shared = Rc::new(RefCell::new(Vec::new()));
@@ -999,6 +1088,83 @@ pub(crate) fn run_programa_screen(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn programa_package_public_check_accepts_a_programa_root() {
+        let root = crate::programa::tests::fixture();
+        check_project(root.path()).unwrap();
+        let package = project_package(root.path()).unwrap();
+        assert!(package.is_programa());
+    }
+
+    #[test]
+    fn programa_package_preserves_declared_paths_but_not_build_or_hidden_files() {
+        let root = crate::programa::tests::fixture();
+        let dir = root.path();
+        std::fs::create_dir_all(dir.join("target")).unwrap();
+        std::fs::rename(dir.join("Bibliotecas/Arte"), dir.join("target/Arte")).unwrap();
+        let manifest = dir.join("app.programa");
+        let text = std::fs::read_to_string(&manifest)
+            .unwrap()
+            .replace("Bibliotecas/Arte", "target/Arte");
+        std::fs::write(manifest, text).unwrap();
+        let library = dir.join("target/Arte/sprites.projeto");
+        let text = std::fs::read_to_string(&library)
+            .unwrap()
+            .replace("recursos/jogador.gif", ".imagens/jogador.gif");
+        std::fs::write(library, text).unwrap();
+        std::fs::rename(
+            dir.join("target/Arte/recursos"),
+            dir.join("target/Arte/.imagens"),
+        )
+        .unwrap();
+        std::fs::create_dir_all(dir.join("Telas/App/.imagens")).unwrap();
+        std::fs::copy(
+            dir.join("target/Arte/.imagens/jogador.gif"),
+            dir.join("Telas/App/.imagens/jogador.gif"),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("Telas/App/Principal.design"),
+            r#"<Janela Nome="Principal" Titulo="Teste" Largura="640" Altura="480">
+                <Imagem Nome="foto" Arquivo=".imagens/jogador.gif" X="0" Y="0" Largura="20" Altura="20" />
+            </Janela>"#,
+        ).unwrap();
+        let unrelated = [
+            ".git/config",
+            ".privado",
+            "target/artefato",
+            "Telas/App/dist/log",
+            "Regras/.cache/ignorar.fer",
+            "target/Arte/arquivo-particular",
+        ];
+        for relative in unrelated {
+            let path = dir.join(relative);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "não empacotar").unwrap();
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(dir.join(".privado"), dir.join("link")).unwrap();
+        let package = project_package(dir).unwrap();
+        let names: Vec<_> = package
+            .files
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect();
+        assert!(names.contains(&"target/Arte/sprites.projeto"));
+        assert!(names.contains(&"target/Arte/.imagens/jogador.gif"));
+        assert!(names.contains(&"Telas/App/.imagens/jogador.gif"));
+        assert!(
+            unrelated
+                .into_iter()
+                .chain(["link"])
+                .all(|p| !names.contains(&p)),
+            "{names:?}"
+        );
+        let copy = tempfile::tempdir().unwrap();
+        package.write_to(copy.path()).unwrap();
+        crate::programa::check(&copy.path().join("app.programa")).unwrap();
+    }
 
     #[test]
     fn programa_package_starts_with_the_root_manifest() {
