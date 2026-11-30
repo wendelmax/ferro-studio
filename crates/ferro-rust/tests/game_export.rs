@@ -114,6 +114,7 @@ fn programa_ligado_leva_recursos_e_nomes_das_bibliotecas() {
                     "funcao nome(i: inteiro) -> cadeia {\n    retorne \"\";\n}\n",
                 ),
                 constants: Vec::new(),
+                types: Vec::new(),
             }],
             ..Default::default()
         },

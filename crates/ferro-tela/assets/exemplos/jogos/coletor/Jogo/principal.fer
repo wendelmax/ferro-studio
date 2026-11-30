@@ -6,7 +6,8 @@
 //
 // Um programa com três projetos, como num jogo de verdade:
 //   Jogo    (este) o estado da partida, o teclado e o ciclo;
-//   Regras  biblioteca de lógica: movimento, colisões, tempo, estrelas famosas;
+//   Regras  biblioteca de lógica: movimento, colisões, tempo e as estrelas
+//           famosas, num registro que o Jogo e o Visual usam (Regras.Famosa);
 //   Visual  biblioteca de jogo: o desenho de cada coisa e os sons.
 // A janela (título e tamanho) vem do <Janela> do jogo.projeto.
 
@@ -124,14 +125,13 @@ funcao atualizar_famosa(estado: Jogo) -> Jogo {
         Visual.som_de_chegada_famosa();
     }
     se (jogo.famosa_indice >= 0) {
-        seja indice: inteiro = jogo.famosa_indice;
-        seja alcance: real = Tipos.inteiro_para_real(Regras.raio_da_famosa(indice)) + 16.0;
+        seja estrela: Regras.Famosa = Regras.famosa(jogo.famosa_indice);
+        seja alcance: real = Tipos.inteiro_para_real(estrela.raio) + 16.0;
         seja fx: real = Tipos.inteiro_para_real(jogo.famosa_x);
         seja fy: real = Tipos.inteiro_para_real(jogo.famosa_y);
         se (Regras.circulos_se_tocam(jogo.x, jogo.y, fx, fy, alcance)) {
-            seja pontos: inteiro = Regras.pontos_da_famosa(indice);
-            jogo.pontos += pontos;
-            jogo.aviso = "+" + Tipos.inteiro_para_cadeia(pontos) + " " + Regras.nome_da_famosa(indice);
+            jogo.pontos += estrela.pontos;
+            jogo.aviso = "+" + Tipos.inteiro_para_cadeia(estrela.pontos) + " " + estrela.nome;
             jogo.aviso_x = jogo.famosa_x;
             jogo.aviso_y = jogo.famosa_y;
             jogo.aviso_inicio = agora;
@@ -312,7 +312,9 @@ funcao desenhar(jogo: Jogo) {
     Graficos.limpar();
     Visual.desenhar_estrela(jogo.estrela_x, jogo.estrela_y);
     Visual.desenhar_asteroides(jogo.ast_x, jogo.ast_y, jogo.ast_raio);
-    Visual.desenhar_famosa(jogo.famosa_indice, jogo.famosa_x, jogo.famosa_y, jogo.famosa_ate);
+    se (jogo.famosa_indice >= 0) {
+        Visual.desenhar_famosa(Regras.famosa(jogo.famosa_indice), jogo.famosa_x, jogo.famosa_y, jogo.famosa_ate);
+    }
     Visual.desenhar_explosao(jogo.explosao_x, jogo.explosao_y, jogo.explosao_inicio);
     Visual.desenhar_poeira(jogo.poeira_x, jogo.poeira_y, jogo.poeira_inicio);
     Visual.desenhar_aviso(jogo.aviso, jogo.aviso_x, jogo.aviso_y, jogo.aviso_inicio);

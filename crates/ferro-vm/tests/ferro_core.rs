@@ -118,6 +118,7 @@ fn loads_a_typed_resource_constant_and_keeps_string_paths() {
                     }),
                 })
                 .collect(),
+            types: Vec::new(),
         }],
         ..LowerOptions::default()
     };
@@ -1083,6 +1084,7 @@ funcao inicio() {
                     }),
                 })
                 .collect(),
+            types: Vec::new(),
         }],
         ..LowerOptions::default()
     };

@@ -1,6 +1,6 @@
 // Visual do Coletor de estrelas: o desenho e os sons. É uma biblioteca de
-// jogo (Finalidade="Jogo"): pode desenhar e tocar sons, e usa as Regras para
-// os dados das estrelas famosas. O Jogo chama Visual.desenhar_nave,
+// jogo (Finalidade="Jogo"): pode desenhar e tocar sons, e recebe as estrelas
+// famosas como `Regras.Famosa`. O Jogo chama Visual.desenhar_nave,
 // Visual.som_de_explosao...
 
 funcao cor(r: inteiro, g: inteiro, b: inteiro) -> inteiro {
@@ -359,24 +359,18 @@ funcao desenhar_poeira(x: inteiro, y: inteiro, comeco: inteiro) {
     Graficos.definir_opacidade(255);
 }
 
-// A estrela famosa `indice` (-1: nenhuma) em (x, y), que some em `ate` (ms):
+// A estrela famosa (um `Regras.Famosa`) em (x, y), que some em `ate` (ms):
 // uma esfera com brilho em degradê na cor dela, o nome em cima e os pontos
 // embaixo. Pisca no último segundo e meio antes de sumir.
-funcao desenhar_famosa(indice: inteiro, x: inteiro, y: inteiro, ate: inteiro) {
-    se (indice < 0) {
-        retorne;
-    }
+funcao desenhar_famosa(estrela: Regras.Famosa, x: inteiro, y: inteiro, ate: inteiro) {
     seja agora: inteiro = Util.tempo_decorrido();
     se (ate - agora < 1500 && (agora / 150) % 2 == 0) {
         retorne;
     }
-    seja r0: inteiro = Regras.vermelho_da_famosa(indice);
-    seja g0: inteiro = Regras.verde_da_famosa(indice);
-    seja b0: inteiro = Regras.azul_da_famosa(indice);
     seja pulso: real = 1.0 + 0.08 * Matematica.seno(Tipos.inteiro_para_real(agora) / 200.0);
-    seja raio: inteiro = Tipos.real_para_inteiro(Tipos.inteiro_para_real(Regras.raio_da_famosa(indice)) * pulso);
+    seja raio: inteiro = Tipos.real_para_inteiro(Tipos.inteiro_para_real(estrela.raio) * pulso);
     // Brilho em volta: círculos transparentes somados.
-    Graficos.definir_cor(cor(r0, g0, b0));
+    Graficos.definir_cor(cor(estrela.r, estrela.g, estrela.b));
     Graficos.definir_opacidade(16);
     para (seja mutavel r = raio * 2 + 8; r > raio; r -= 3) {
         Graficos.desenhar_elipse(x - r, y - r, 2 * r, 2 * r, verdadeiro);
@@ -384,15 +378,15 @@ funcao desenhar_famosa(indice: inteiro, x: inteiro, y: inteiro, ate: inteiro) {
     Graficos.definir_opacidade(255);
     // Esfera: a cor da estrela e um miolo quase branco, deslocado para a luz.
     Graficos.desenhar_elipse(x - raio, y - raio, 2 * raio, 2 * raio, verdadeiro);
-    Graficos.definir_cor(cor((r0 + 255 * 2) / 3, (g0 + 255 * 2) / 3, (b0 + 255 * 2) / 3));
+    Graficos.definir_cor(cor((estrela.r + 255 * 2) / 3, (estrela.g + 255 * 2) / 3, (estrela.b + 255 * 2) / 3));
     Graficos.desenhar_elipse(x - raio * 2 / 3, y - raio * 2 / 3, raio, raio, verdadeiro);
     // Nome e pontos.
     Graficos.definir_tamanho_texto(15.0);
-    seja texto: cadeia = Regras.nome_da_famosa(indice);
+    seja texto: cadeia = estrela.nome;
     Graficos.definir_cor(Graficos.COR_BRANCO);
     Graficos.desenhar_texto(x - Graficos.largura_texto(texto) / 2, y - raio * 2 - 10, texto);
-    seja valor: cadeia = Tipos.inteiro_para_cadeia(Regras.pontos_da_famosa(indice)) + " pontos";
-    Graficos.definir_cor(cor(r0, g0, b0));
+    seja valor: cadeia = Tipos.inteiro_para_cadeia(estrela.pontos) + " pontos";
+    Graficos.definir_cor(cor(estrela.r, estrela.g, estrela.b));
     Graficos.desenhar_texto(x - Graficos.largura_texto(valor) / 2, y + raio * 2 + 22, valor);
 }
 

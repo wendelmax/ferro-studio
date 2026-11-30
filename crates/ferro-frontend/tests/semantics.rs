@@ -533,6 +533,7 @@ fn resolves_qualified_library_function_and_checks_types() {
         namespaces: vec![Namespace {
             name: "Regras".into(),
             constants: vec![],
+            types: Vec::new(),
             functions: vec![NamespaceFunction {
                 name: "calcular".into(),
                 parameters: vec![Type::Integer],
@@ -561,6 +562,7 @@ fn builtin_namespace_wins_over_project_key() {
         namespaces: vec![Namespace {
             name: "Texto".into(),
             constants: vec![],
+            types: Vec::new(),
             functions: vec![NamespaceFunction {
                 name: "inexistente".into(),
                 parameters: vec![],
@@ -592,6 +594,7 @@ fn resolves_qualified_library_statement_call() {
         namespaces: vec![Namespace {
             name: "Regras".into(),
             constants: vec![],
+            types: Vec::new(),
             functions: vec![NamespaceFunction {
                 name: "avisar".into(),
                 parameters: vec![],
@@ -613,6 +616,7 @@ fn void_namespace_options() -> LowerOptions {
         namespaces: vec![Namespace {
             name: "Regras".into(),
             constants: vec![],
+            types: Vec::new(),
             functions: vec![NamespaceFunction {
                 name: "avisar".into(),
                 parameters: vec![],
@@ -655,6 +659,7 @@ fn builtin_statement_module_wins_over_project_key() {
         namespaces: vec![Namespace {
             name: "AreaTransferencia".into(),
             constants: vec![],
+            types: Vec::new(),
             functions: vec![NamespaceFunction {
                 name: "copiar".into(),
                 parameters: vec![Type::String],
