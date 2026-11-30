@@ -6,11 +6,11 @@ Permitir que um **programa** seja composto por vários **projetos**, com referê
 entre eles, como uma solução do Visual Studio. Um projeto de tela pode consumir
 projetos biblioteca: uns separam regras e tipos, outros agrupam sprites, sons e
 fontes. Jogos 2D já têm tipo de projeto próprio (`Tipo="Jogo"`, ADR 0022, Fase 1
-implementada na `main` atual), mas ainda não participam de um `.programa`;
-jogos simples e scripts de console continuam como `.fer` avulsos. CLI elaborada
-e o modelo multi-projeto para jogos ficam para a issue #387. O objetivo didático
-é ensinar organização e reutilização sem exigir registro de pacotes, rede ou
-ferramentas externas.
+implementada na `main` atual) e passam a participar do `.programa` nesta entrega,
+inclusive como projeto de partida, com a janela 2D e os recursos vindos das
+bibliotecas. Jogos simples e scripts de console continuam como `.fer` avulsos.
+CLI elaborada fica para a issue #387. O objetivo didático é ensinar organização
+e reutilização sem exigir registro de pacotes, rede ou ferramentas externas.
 
 Este documento registra o desenho arquitetural. Nenhuma implementação é feita
 antes da aprovação.
@@ -67,10 +67,10 @@ antes da aprovação.
 - Nova sintaxe de importação (`use`) na primeira versão: o código usa nome
   qualificado, como já faz com `Matematica` e `Texto`.
 - Suporte multi-projeto no playground web nesta entrega.
-- `Jogo` **dentro de `.programa`** e `CLI elaborado` nesta entrega: o tipo
-  `Jogo` já existe como projeto isolado (ADR 0022, Fase 1 implementada), jogos
-  simples e scripts de console continuam como `.fer` avulsos, e a integração dos
-  jogos ao modelo multi-projeto está registrada na issue #387.
+- `CLI elaborado` nesta entrega: jogos 2D passam a ser membros de primeira
+  classe do `.programa`, mantendo o funcionamento isolado; jogos simples e
+  scripts de console continuam como `.fer` avulsos. A exportação Rust/Macroquad
+  de jogos dentro do workspace e a CLI elaborada ficam para a issue #387.
 - Mesclagem de mudanças, controle de versão embutido ou edição colaborativa.
 
 ## Anti-objetivos
@@ -143,8 +143,8 @@ passa a ser `.projeto` (antes `.ferproj`).
 - `Caminho` é relativo à pasta do `.programa`, sem `..`, sem componente absoluto,
   sem symlink no manifesto nem em qualquer diretório intermediário. O arquivo
   apontado precisa existir e ter a raiz `<Projeto>`.
-- `ProjetoInicial` é a chave de um projeto executável. Bibliotecas não podem ser
-  projeto inicial.
+- `ProjetoInicial` é a chave de um projeto executável (`Desktop` ou `Jogo`).
+  Bibliotecas não podem ser projeto inicial.
 - **(Decisão técnica)** A raiz aberta contém no máximo um `.programa`. Mais de um
   arquivo `.programa` na raiz é erro de validação, com a lista dos arquivos
   encontrados; não há escolha de programa ativo por sessão.
@@ -183,11 +183,11 @@ passa a ser `.projeto` (antes `.ferproj`).
 ### 3. Tipos de projeto e bibliotecas
 
 - **(Usuário)** Nesta primeira entrega, o valor novo é `Biblioteca`. O
-  validador continua aceitando `Desktop` (padrão) e `Jogo` da Fase 1 do ADR 0022,
-  para não quebrar projetos isolados. Um `.programa` aceita somente `Desktop` e
-  `Biblioteca`: `Jogo` segue funcionando fora dele, com `Graficos`, e jogos
-  simples continuam como `.fer` avulsos.
-- `ProjetoInicial` precisa ser um projeto `Desktop` nesta entrega.
+  validador aceita `Desktop` (padrão), `Jogo` da Fase 1 do ADR 0022 e
+  `Biblioteca`. Um `.programa` aceita os três: jogos são executáveis de primeira
+  classe, com `Entrada` e `<Janela>` preservados, e podem consumir bibliotecas de
+  lógica e de recursos; jogos simples continuam como `.fer` avulsos.
+- `ProjetoInicial` pode ser `Desktop` ou `Jogo`. Biblioteca não é elegível.
 - Biblioteca exige `Finalidade`:
   - `Logica`: funções, registros, enuns e constantes em arquivos `.fer`; sem
     `inicio`, sem `JanelaInicial` e sem execução direta.
@@ -195,11 +195,11 @@ passa a ser `.projeto` (antes `.ferproj`).
     opcional para funções auxiliares.
 - Outros valores de `Finalidade` (`Audio`, `Dados`, `Telas`) ficam para depois;
   um valor desconhecido é erro, não é silenciosamente ignorado.
-- Biblioteca de lógica não pode referenciar um projeto executável.
-  Biblioteca de recursos pode referenciar biblioteca de lógica.
-- O projeto de partida de um `.programa` precisa ser `Desktop` nesta entrega;
-  quando `Jogo` e `CLI elaborado` entrarem no modelo multi-projeto, passam a ser
-  elegíveis também.
+- Biblioteca de lógica não pode referenciar um projeto executável (`Desktop`
+  ou `Jogo`). Biblioteca de recursos pode referenciar biblioteca de lógica.
+- `ProjetoInicial` do tipo `Jogo` usa `Entrada` como fonte e `<Janela>` como
+  configuração da janela 2D; as regras de referência e de recursos são iguais às
+  do projeto Desktop.
 
 ### 4. Biblioteca de recursos e constantes tipadas
 
@@ -252,12 +252,16 @@ escrito à mão.
 
 ### 6. Execução
 
-- **Programa Ferro:** Executar usa o `ProjetoInicial` e abre a `JanelaInicial`
-  do projeto Desktop.
+- **Programa Ferro:** Executar usa o `ProjetoInicial`. Se for `Desktop`, abre a
+  `JanelaInicial`; se for `Jogo`, executa `Entrada` na VM com a janela 2D
+  descrita por `<Janela>` (`RunOptions.game_window`, já usado em projeto
+  isolado).
 - **(Decisão técnica)** A execução de um `.programa` com bibliotecas é pela VM e
   pelo `ferro-executor`, sem exigir `rustc`. O comando **Executar como Rust**
-  continua disponível como opção explícita quando a toolchain existe: ele usa o
-  workspace exportado (seção 7) e mantém o consentimento Cargo atual.
+  continua disponível como opção explícita quando a toolchain existe e o
+  projeto de partida é Desktop: ele usa o workspace exportado (seção 7) e mantém
+  o consentimento Cargo atual. Para `Jogo`, a opção aparece desabilitada com a
+  mensagem de que a exportação Macroquad ainda não existe (ADR 0022, Fase 2).
 - **Programa simples:** continua usando `principal.fer` e o roteamento atual de
   `.fer` (VM ou Rust gerado).
 - **Biblioteca selecionada:** Executar mostra mensagem explicando que biblioteca
@@ -283,9 +287,11 @@ escrito à mão.
 
 - Cada projeto vira um crate. Referências de projeto viram dependências `path`
   no `Cargo.toml` do consumidor, na ordem do grafo.
-- O crate principal mantém o gerador existente: Slint para Desktop. Os geradores
-  para Jogo (Macroquad) e CLI elaborado entram quando esses tipos de projeto
-  forem adicionados.
+- O crate principal mantém o gerador existente: Slint para Desktop. Jogo entra
+  no workspace como crate de biblioteca com as fontes e os recursos copiados,
+  mas sem binário Macroquad nesta entrega; `ferro ajuda` e a IDE informam que a
+  execução Rust de jogos depende da Fase 2 do ADR 0022. CLI elaborado fica para
+  a issue #387.
 - Bibliotecas de lógica usam o gerador de `ferro-rust` em modo biblioteca.
   Bibliotecas de recursos geram constantes tipadas e copiam os arquivos.
 - O comando de execução Cargo já suporta workspaces e seleção de binário; a
@@ -345,7 +351,8 @@ escrito à mão.
 - Emendar ADR 0018 e ADR 0022: extensão `.projeto`, novos filhos `<Referencia>` e
   `<Recurso>`, `Tipo="Biblioteca"`, `Finalidade`. A ADR 0022 mantém o status
   `Aceita; Fase 1 implementada` e o `Tipo="Jogo"` com `<Janela>`; registrar que
-  a integração de jogos a `.programa` fica para a issue #387.
+  jogos agora participam de `.programa` por VM, e que a exportação Macroquad em
+  workspace e a CLI elaborada ficam para a issue #387.
 - Novo ADR para o modelo de programa multi-projeto, referenciando este desenho.
 - Atualizar README, ARQUITETURA, FERRO-RUST, UX e textos de ajuda.
 - Renomear extensão em constantes, filtros, mensagens, fixtures e testes
@@ -380,9 +387,11 @@ uma seção de projetos com artigos curtos, em português, um conceito por pági
   inventário de sprites, sons e fontes.
 - **Constante de recurso:** `Sprites.jogador` é gerada a partir do manifesto, não
   escrita como caminho; como usar com `Graficos` e `Sons`.
-- **Jogos e CLI elaborados:** texto explícito de que jogos 2D já podem ser
-  `Tipo="Jogo"` em um `.projeto` isolado, jogos simples continuam como `.fer`
-  avulsos, e o modelo multi-projeto chegará para eles depois (issue #387).
+- **Jogos e CLI elaborados:** texto explícito de que `Tipo="Jogo"` funciona em
+  projeto isolado e dentro de `.programa`, inclusive como projeto de partida,
+  com bibliotecas de lógica e recursos; jogos simples continuam como `.fer`
+  avulsos; a exportação Rust de jogos e a CLI elaborada ficam para a issue
+  #387.
 
 Cada artigo segue o padrão visual dos tópicos existentes e inclui um exemplo
 pequeno verificável. Os textos também entram em `ferro ajuda` na CLI e são
@@ -400,7 +409,8 @@ ausente e chave que colide com namespace embutido). F1 sobre termos como
 - Testes de diagnóstico com múltiplas fontes: erro em biblioteca aponta arquivo
   e projeto corretos; clique no diagnóstico abre o arquivo.
 - Testes de VM: chamada a função de biblioteca, uso de `Sprites.jogador`,
-  breakpoint em arquivo de biblioteca, erro de recurso sem referência.
+  breakpoint em arquivo de biblioteca, erro de recurso sem referência, jogo como
+  `ProjetoInicial` com `<Janela>` e sprite vindo de biblioteca.
 - Testes de exportação: workspace Cargo com três crates, dependências `path`,
   constantes e arquivos copiados; execução do binário principal.
 - Testes Tauri/frontend: abrir `.programa`, expandir projetos, adicionar
@@ -442,11 +452,15 @@ A revisão levantou seis pontos que mudariam o plano. Cinco foram decididos aqui
 5. **Vários `.programa` na mesma raiz:** erro de validação; uma raiz, um
    programa (seção 1).
 
-6. **Tipo Jogo:** **(Usuário)** fica fora do `.programa` nesta entrega. Na
-   `main` atual o ADR 0022 já está Aceito com Fase 1 implementada, então o
-   validador preserva `Tipo="Jogo"` e `<Janela>` em projeto isolado; jogos
-   simples e CLI seguem como `.fer` avulsos. A seção de ajuda explica a
-   distinção.
+6. **Tipo Jogo:** **(Usuário)** entra no `.programa` nesta entrega, inclusive
+   como projeto de partida. A exclusão anterior do desenho veio apenas do fato
+   de a implementação da Fase 1 do ADR 0022 ainda não estar mesclada; como já
+   está, `Tipo="Jogo"`, `Entrada` e `<Janela>` são preservados e integrados ao
+   grafo. A exportação Rust/Macroquad segue para a issue #387.
+
+7. **Jogo como projeto de partida:** **(Usuário)** o executor usa a VM com a
+   janela 2D e os limites de raiz do `.programa`; a opção “Executar como Rust”
+   fica indisponível para jogos até existir o gerador Macroquad.
 
 Não restam perguntas em aberto para o implementador.
 
