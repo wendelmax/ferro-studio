@@ -50,6 +50,10 @@ export interface WorkspaceExplorerHost {
   /** Troca o texto de uma aba pelo que está no disco, sem marcar alteração. */
   reloadTab(tab: Tab, text: string): void;
   save(): Promise<boolean>;
+  saveAs(): Promise<boolean>;
+  saveTab(tabId: number): Promise<boolean>;
+  flushAutoSave(tabId: number): Promise<boolean>;
+  cancelAutoSave(tabId: number): void;
   renderTabs(): void;
   setExplorerVisible(visible: boolean): void;
   /** O nó de uma tela foi aberto: a aba ativa é o `.design` dela e deve ir para o modo visual. */
@@ -583,6 +587,50 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     }
   }
 
+  async function closeWorkspace(): Promise<boolean> {
+    const selected = workspaceState;
+    if (!selected || workspaceLoading) return false;
+    const closingTabs = host.tabs().filter((tab) => tab.workspaceId === selected.id);
+    const closingIds = new Set(closingTabs.map((tab) => tab.id));
+    workspaceLoading = true;
+    workspaceError = null;
+    renderWorkspaceExplorer();
+    try {
+      for (const tab of closingTabs) {
+        if (!(await host.flushAutoSave(tab.id))) return false;
+        if (!host.isDirty(tab)) continue;
+        host.activate(tab.id);
+        const saved = tab.workspacePath
+          ? await host.saveTab(tab.id)
+          : await host.saveAs();
+        if (!saved) return false;
+      }
+
+      await api.closeWorkspace(selected.id);
+      for (const tab of closingTabs) host.cancelAutoSave(tab.id);
+      workspaceState = null;
+      selectedWorkspacePath = null;
+      selectedWorkspaceFolder = null;
+      expandedWorkspaceFolders.clear();
+      rootProjectCollapsed = false;
+      const remaining = host.tabs().filter((tab) => tab.workspaceId !== selected.id && !closingIds.has(tab.id));
+      host.replaceTabs(remaining);
+      const next = remaining.find((tab) => tab.id === host.activeId()) ?? remaining[remaining.length - 1];
+      host.activate(next?.id ?? host.homeId);
+      host.setExplorerVisible(true);
+      host.renderTabs();
+      setStatus(`Trabalho fechado: ${selected.name}`, "ok");
+      return true;
+    } catch (error) {
+      workspaceError = String(error);
+      setStatus(String(error), "error");
+      return false;
+    } finally {
+      workspaceLoading = false;
+      renderWorkspaceExplorer();
+    }
+  }
+
   /** A aba de visualização do arquivo vira uma aba comum. */
   function keepOpen(path: string) {
     const tab = host.tabs().find((candidate) => candidate.workspaceId === workspaceState?.id && candidate.workspacePath === path);
@@ -861,6 +909,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       workspaceState = deleted.listing;
       workspaceError = null;
       if (selectedWorkspacePath === target.path) selectedWorkspacePath = null;
+      for (const tab of result.deletedTabs) host.cancelAutoSave(tab.id);
       host.replaceTabs(result.remainingTabs);
       const activeWasDeleted = result.deletedTabs.some((tab) => tab.id === host.activeId());
       renderWorkspaceExplorer();
@@ -1472,6 +1521,11 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     render: renderWorkspaceExplorer,
     restore: restoreWorkspaceOnStartup,
     openFolder: openWorkspaceFolder,
+    close: closeWorkspace,
+    kind(): "folder" | "project" | null {
+      if (!workspaceState || workspaceLoading) return null;
+      return workspaceHasManifest(workspaceState.entries) ? "project" : "folder";
+    },
     openRecent,
     toggleExplorer,
     reveal,

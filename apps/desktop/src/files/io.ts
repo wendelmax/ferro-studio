@@ -121,5 +121,34 @@ export function createFileIO(dependencies: FileIODependencies) {
     return true;
   }
 
-  return { openFile, openFiles, save };
+  /** Grava uma aba com destino conhecido, mesmo quando ela não está ativa. */
+  async function saveTab(tabId: number): Promise<boolean> {
+    const tab = dependencies.tabs().find((candidate) => candidate.id === tabId);
+    if (!tab) return false;
+    const workspaceFile = Boolean(tab.workspaceId && tab.workspacePath);
+    if (!workspaceFile && !tab.path) return true;
+
+    const text = tab.id === dependencies.activeTab()?.id
+      ? dependencies.currentText()
+      : tab.state.doc.toString();
+    if (text === tab.saved) return true;
+    try {
+      if (workspaceFile && tab.workspaceId && tab.workspacePath) {
+        await dependencies.writeWorkspaceFile(tab.workspaceId, tab.workspacePath, text);
+      } else if (tab.path) {
+        await dependencies.writeFile(tab.path, text);
+      }
+    } catch (error) {
+      dependencies.setStatus(String(error), "error");
+      return false;
+    }
+
+    tab.saved = text;
+    if (tab.path) dependencies.rememberRecent(tab.path);
+    dependencies.renderTabs();
+    dependencies.setStatus(`Salvo em ${tab.path ?? tab.workspacePath}`, "ok");
+    return true;
+  }
+
+  return { openFile, openFiles, save, saveTab };
 }

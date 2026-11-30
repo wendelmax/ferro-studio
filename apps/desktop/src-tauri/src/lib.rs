@@ -1084,6 +1084,7 @@ pub fn run_app() {
             workspace::workspace_write_file,
             workspace::workspace_create_file,
             workspace::workspace_restore,
+            workspace::workspace_close,
             workspace::workspace_rename_file,
             workspace::workspace_delete_file,
             workspace::workspace_export,

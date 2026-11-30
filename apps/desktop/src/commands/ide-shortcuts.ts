@@ -55,6 +55,10 @@ export function createIdeShortcuts(actions: IdeShortcutActions): Shortcut[] {
     { label: "via paleta de comandos", command: "Alternar prévia Rust", matches: () => false, action: actions.toggleRustPreview },
     { label: "via paleta de comandos", command: "Abrir tela no designer", matches: () => false, action: actions.toggleUiPreview },
     { label: "via paleta de comandos", command: "Abrir pasta de projeto", matches: () => false, action: actions.openFolder },
+    { label: "via paleta de comandos", command: "Fechar pasta", matches: () => false, action: actions.closeFolder },
+    { label: "via paleta de comandos", command: "Fechar projeto", matches: () => false, action: actions.closeProject },
+    { label: "via paleta de comandos", command: "Fechar workspace", matches: () => false, action: actions.closeWorkspace },
+    { label: "via paleta de comandos", command: "Fechar solução", matches: () => false, action: actions.closeSolution },
     // No editor, Ctrl+. é tratado pelo próprio CodeMirror; aqui fica para a paleta e a lista de atalhos.
     { label: "Ctrl+.", command: "Correção rápida", matches: () => false, action: actions.quickFix },
     { label: "via paleta de comandos", command: "Nova tela", matches: () => false, action: actions.newScreen },
