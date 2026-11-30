@@ -1,0 +1,338 @@
+// Coletor de estrelas: pilote a nave, pegue o máximo de estrelas em 45 segundos
+// e desvie dos asteroides. Você tem 3 vidas. De vez em quando aparece, por
+// pouco tempo, uma estrela famosa (Sol, Betelgeuse, Arcturo...) que vale mais.
+// Setas para os lados giram a nave; seta para cima acelera para a frente;
+// ENTER recomeça; ESC sai. Quem sai por uma borda volta pela do lado oposto.
+//
+// Um programa com três projetos, como num jogo de verdade:
+//   Jogo    (este) o estado da partida, o teclado e o ciclo;
+//   Regras  biblioteca de lógica: movimento, colisões, tempo, estrelas famosas;
+//   Visual  biblioteca de jogo: o desenho de cada coisa e os sons.
+// A janela (título e tamanho) vem do <Janela> do jogo.projeto.
+
+registro Jogo {
+    x: real,
+    y: real,
+    vx: real,
+    vy: real,
+    angulo: inteiro,
+    motor: logico,
+    estrela_x: inteiro,
+    estrela_y: inteiro,
+    pontos: inteiro,
+    inicio: inteiro,
+    ultimo_segundo: inteiro,
+    proximo_som_motor: inteiro,
+    vidas: inteiro,
+    invencivel_ate: inteiro,
+    // Asteroides: a posição, a velocidade e o raio de cada um, no mesmo índice.
+    ast_x: vetor<real>,
+    ast_y: vetor<real>,
+    ast_vx: vetor<real>,
+    ast_vy: vetor<real>,
+    ast_raio: vetor<inteiro>,
+    proximo_asteroide: inteiro,
+    // Bola de fogo da última batida: onde e quando começou (-1: nenhuma).
+    explosao_x: inteiro,
+    explosao_y: inteiro,
+    explosao_inicio: inteiro,
+    // Pó da última estrela pega: onde e quando (-1: nenhum).
+    poeira_x: inteiro,
+    poeira_y: inteiro,
+    poeira_inicio: inteiro,
+    // Estrela famosa na tela (-1: nenhuma), onde está, até quando fica e
+    // quando aparece a próxima.
+    famosa_indice: inteiro,
+    famosa_x: inteiro,
+    famosa_y: inteiro,
+    famosa_ate: inteiro,
+    proxima_famosa: inteiro,
+    // Aviso que sobe e some depois de pegar uma famosa ("+10 Betelgeuse").
+    aviso: cadeia,
+    aviso_x: inteiro,
+    aviso_y: inteiro,
+    aviso_inicio: inteiro,
+    acabou: logico
+}
+
+funcao sortear(minimo: inteiro, maximo: inteiro) -> inteiro {
+    escolha Util.sorteia(minimo, maximo) {
+        caso Resultado::Ok(n) => {
+            retorne n;
+        }
+        caso Resultado::Erro(_) => {
+            retorne minimo;
+        }
+    }
+}
+
+funcao novo_jogo() -> Jogo {
+    retorne Jogo {
+        x: 320.0,
+        y: 260.0,
+        vx: 0.0,
+        vy: 0.0,
+        angulo: 0,
+        motor: falso,
+        estrela_x: sortear(20, 600),
+        estrela_y: sortear(60, 440),
+        pontos: 0,
+        inicio: Util.tempo_decorrido(),
+        ultimo_segundo: Regras.duracao_da_partida(),
+        proximo_som_motor: 0,
+        vidas: 3,
+        invencivel_ate: Util.tempo_decorrido() + 2000,
+        ast_x: [],
+        ast_y: [],
+        ast_vx: [],
+        ast_vy: [],
+        ast_raio: [],
+        proximo_asteroide: Util.tempo_decorrido() + 1500,
+        explosao_x: 0,
+        explosao_y: 0,
+        explosao_inicio: -1,
+        poeira_x: 0,
+        poeira_y: 0,
+        poeira_inicio: -1,
+        famosa_indice: -1,
+        famosa_x: 0,
+        famosa_y: 0,
+        famosa_ate: 0,
+        proxima_famosa: Util.tempo_decorrido() + sortear(6000, 10000),
+        aviso: "",
+        aviso_x: 0,
+        aviso_y: 0,
+        aviso_inicio: -1,
+        acabou: falso
+    };
+}
+
+funcao segundos_restantes(jogo: Jogo) -> inteiro {
+    retorne Regras.segundos_restantes(jogo.inicio, Util.tempo_decorrido());
+}
+
+// Estrela famosa: aparece de 8 em 8 segundos, mais ou menos, fica 5 segundos
+// e vale os pontos dela se a nave encostar.
+funcao atualizar_famosa(estado: Jogo) -> Jogo {
+    seja mutavel jogo: Jogo = estado;
+    seja agora: inteiro = Util.tempo_decorrido();
+    se (jogo.famosa_indice < 0 && agora >= jogo.proxima_famosa) {
+        jogo.famosa_indice = sortear(0, Regras.quantidade_de_famosas() - 1);
+        jogo.famosa_x = sortear(60, 580);
+        jogo.famosa_y = sortear(90, 420);
+        jogo.famosa_ate = agora + 5000;
+        Visual.som_de_chegada_famosa();
+    }
+    se (jogo.famosa_indice >= 0) {
+        seja indice: inteiro = jogo.famosa_indice;
+        seja alcance: real = Tipos.inteiro_para_real(Regras.raio_da_famosa(indice)) + 16.0;
+        seja fx: real = Tipos.inteiro_para_real(jogo.famosa_x);
+        seja fy: real = Tipos.inteiro_para_real(jogo.famosa_y);
+        se (Regras.circulos_se_tocam(jogo.x, jogo.y, fx, fy, alcance)) {
+            seja pontos: inteiro = Regras.pontos_da_famosa(indice);
+            jogo.pontos += pontos;
+            jogo.aviso = "+" + Tipos.inteiro_para_cadeia(pontos) + " " + Regras.nome_da_famosa(indice);
+            jogo.aviso_x = jogo.famosa_x;
+            jogo.aviso_y = jogo.famosa_y;
+            jogo.aviso_inicio = agora;
+            jogo.poeira_x = jogo.famosa_x;
+            jogo.poeira_y = jogo.famosa_y;
+            jogo.poeira_inicio = agora;
+            jogo.famosa_indice = -1;
+            jogo.proxima_famosa = agora + sortear(6000, 10000);
+            Visual.som_de_famosa();
+        } senao se (agora >= jogo.famosa_ate) {
+            jogo.famosa_indice = -1;
+            jogo.proxima_famosa = agora + sortear(6000, 10000);
+        }
+    }
+    retorne jogo;
+}
+
+// Cria, move e testa a batida dos asteroides. `adicionar` e `tamanho` pedem
+// o nome de um vetor: os campos vão para variáveis, mudam e voltam ao jogo.
+funcao atualizar_asteroides(estado: Jogo) -> Jogo {
+    seja mutavel jogo: Jogo = estado;
+    seja mutavel xs: vetor<real> = jogo.ast_x;
+    seja mutavel ys: vetor<real> = jogo.ast_y;
+    seja mutavel vxs: vetor<real> = jogo.ast_vx;
+    seja mutavel vys: vetor<real> = jogo.ast_vy;
+    seja mutavel raios: vetor<inteiro> = jogo.ast_raio;
+    seja agora: inteiro = Util.tempo_decorrido();
+    seja passados: inteiro = (agora - jogo.inicio) / 1000;
+
+    // Um novo asteroide de tempos em tempos, vindo de uma borda.
+    se (agora >= jogo.proximo_asteroide && tamanho(xs) < Regras.limite_de_asteroides(passados)) {
+        seja mutavel x: real = 0.0;
+        seja mutavel y: real = 0.0;
+        seja lado: inteiro = sortear(0, 3);
+        se (lado == 0) {
+            x = Tipos.inteiro_para_real(sortear(0, 640));
+            y = -30.0;
+        } senao se (lado == 1) {
+            x = 670.0;
+            y = Tipos.inteiro_para_real(sortear(0, 480));
+        } senao se (lado == 2) {
+            x = Tipos.inteiro_para_real(sortear(0, 640));
+            y = 510.0;
+        } senao {
+            x = -30.0;
+            y = Tipos.inteiro_para_real(sortear(0, 480));
+        }
+        // Mira num ponto perto do centro, para cruzar a tela.
+        seja alvo_x: real = Tipos.inteiro_para_real(sortear(160, 480));
+        seja alvo_y: real = Tipos.inteiro_para_real(sortear(120, 360));
+        seja distancia: real = Matematica.raiz_quadrada((alvo_x - x) * (alvo_x - x) + (alvo_y - y) * (alvo_y - y));
+        seja rapidez: real = Regras.rapidez_do_asteroide(sortear(4, 9), passados);
+        adicionar(xs, x);
+        adicionar(ys, y);
+        adicionar(vxs, (alvo_x - x) / distancia * rapidez);
+        adicionar(vys, (alvo_y - y) / distancia * rapidez);
+        adicionar(raios, sortear(14, 30));
+        jogo.proximo_asteroide = agora + Regras.intervalo_entre_asteroides(passados);
+    }
+
+    // Mover, dar a volta e testar a batida com a nave.
+    para (seja mutavel i = 0; i < tamanho(xs); i += 1) {
+        xs[i] = Regras.dar_a_volta(xs[i] + vxs[i], 640.0);
+        ys[i] = Regras.dar_a_volta(ys[i] + vys[i], 480.0);
+        seja alcance: real = Tipos.inteiro_para_real(raios[i]) + 14.0;
+        se (agora >= jogo.invencivel_ate && Regras.circulos_se_tocam(jogo.x, jogo.y, xs[i], ys[i], alcance)) {
+            jogo.vidas -= 1;
+            Visual.som_de_explosao();
+            jogo.explosao_x = Tipos.real_para_inteiro(jogo.x);
+            jogo.explosao_y = Tipos.real_para_inteiro(jogo.y);
+            jogo.explosao_inicio = agora;
+            // A nave volta ao centro, parada, e fica 2 segundos invencível.
+            jogo.x = 320.0;
+            jogo.y = 260.0;
+            jogo.vx = 0.0;
+            jogo.vy = 0.0;
+            jogo.invencivel_ate = agora + 2000;
+            // O asteroide que bateu vai para longe, fora da tela.
+            xs[i] = -200.0;
+            ys[i] = -200.0;
+            vxs[i] = 0.0;
+            vys[i] = 0.0;
+        }
+    }
+    // Tira os asteroides parados fora da tela (os que bateram), do fim para o começo.
+    para (seja mutavel i = tamanho(xs) - 1; i >= 0; i -= 1) {
+        se (xs[i] < -100.0) {
+            xs[i] = xs[tamanho(xs) - 1];
+            ys[i] = ys[tamanho(ys) - 1];
+            vxs[i] = vxs[tamanho(vxs) - 1];
+            vys[i] = vys[tamanho(vys) - 1];
+            raios[i] = raios[tamanho(raios) - 1];
+            remover(xs);
+            remover(ys);
+            remover(vxs);
+            remover(vys);
+            remover(raios);
+        }
+    }
+    jogo.ast_x = xs;
+    jogo.ast_y = ys;
+    jogo.ast_vx = vxs;
+    jogo.ast_vy = vys;
+    jogo.ast_raio = raios;
+    retorne jogo;
+}
+
+funcao atualizar(estado: Jogo) -> Jogo {
+    seja mutavel jogo: Jogo = estado;
+    se (jogo.acabou) {
+        se (Teclado.tecla_pressionada(Teclado.TECLA_ENTER)) {
+            Visual.som_de_inicio();
+            retorne novo_jogo();
+        }
+        retorne jogo;
+    }
+    // Girar.
+    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ESQUERDA)) {
+        jogo.angulo = Regras.girar(jogo.angulo, -1);
+    }
+    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_DIREITA)) {
+        jogo.angulo = Regras.girar(jogo.angulo, 1);
+    }
+    // Acelerar para onde o bico aponta.
+    jogo.motor = Teclado.tecla_pressionada(Teclado.TECLA_SETA_ACIMA);
+    se (jogo.motor) {
+        jogo.vx = jogo.vx + Regras.empurrao_x(jogo.angulo);
+        jogo.vy = jogo.vy + Regras.empurrao_y(jogo.angulo);
+    }
+    // Inércia com um pouco de atrito, e velocidade máxima.
+    seja fator: real = Regras.fator_de_velocidade(jogo.vx, jogo.vy);
+    jogo.vx = jogo.vx * fator;
+    jogo.vy = jogo.vy * fator;
+    jogo.x = jogo.x + jogo.vx;
+    jogo.y = jogo.y + jogo.vy;
+    // Som do motor a cada 150 ms: os chiados se sobrepõem e o som fica contínuo.
+    seja agora: inteiro = Util.tempo_decorrido();
+    se (agora >= jogo.proximo_som_motor) {
+        Visual.som_do_motor(Regras.rapidez(jogo.vx, jogo.vy), jogo.motor);
+        jogo.proximo_som_motor = agora + 150;
+    }
+    // Saiu por uma borda, volta pela do lado oposto.
+    jogo.x = Regras.dar_a_volta(jogo.x, 640.0);
+    jogo.y = Regras.dar_a_volta(jogo.y, 480.0);
+    // Colisão entre a caixa da nave (40x40 em volta do centro) e a da estrela (24x24).
+    seja nx: inteiro = Tipos.real_para_inteiro(jogo.x) - 20;
+    seja ny: inteiro = Tipos.real_para_inteiro(jogo.y) - 20;
+    se (Regras.caixas_se_tocam(nx, ny, 40, 40, jogo.estrela_x, jogo.estrela_y, 24, 24)) {
+        jogo.pontos += 1;
+        // A estrela vira pó no lugar onde estava.
+        jogo.poeira_x = jogo.estrela_x + 12;
+        jogo.poeira_y = jogo.estrela_y + 12;
+        jogo.poeira_inicio = agora;
+        Visual.som_de_estrela();
+        jogo.estrela_x = sortear(20, 600);
+        jogo.estrela_y = sortear(60, 440);
+    }
+    // Tique a cada segundo nos últimos 5 segundos.
+    seja segundos: inteiro = segundos_restantes(jogo);
+    se (segundos != jogo.ultimo_segundo) {
+        jogo.ultimo_segundo = segundos;
+        se (segundos > 0 && segundos <= 5) {
+            Visual.som_de_tique();
+        }
+    }
+    jogo = atualizar_famosa(jogo);
+    jogo = atualizar_asteroides(jogo);
+    se (segundos == 0 || jogo.vidas == 0) {
+        jogo.acabou = verdadeiro;
+        jogo.motor = falso;
+        Visual.som_de_fim();
+    }
+    retorne jogo;
+}
+
+funcao desenhar(jogo: Jogo) {
+    Graficos.definir_cor(Graficos.COR_PRETO);
+    Graficos.limpar();
+    Visual.desenhar_estrela(jogo.estrela_x, jogo.estrela_y);
+    Visual.desenhar_asteroides(jogo.ast_x, jogo.ast_y, jogo.ast_raio);
+    Visual.desenhar_famosa(jogo.famosa_indice, jogo.famosa_x, jogo.famosa_y, jogo.famosa_ate);
+    Visual.desenhar_explosao(jogo.explosao_x, jogo.explosao_y, jogo.explosao_inicio);
+    Visual.desenhar_poeira(jogo.poeira_x, jogo.poeira_y, jogo.poeira_inicio);
+    Visual.desenhar_aviso(jogo.aviso, jogo.aviso_x, jogo.aviso_y, jogo.aviso_inicio);
+    // Invencível depois de uma batida: a nave pisca.
+    seja agora: inteiro = Util.tempo_decorrido();
+    se (agora >= jogo.invencivel_ate || (agora / 120) % 2 == 0) {
+        Visual.desenhar_nave(jogo.x, jogo.y, jogo.angulo, jogo.motor);
+    }
+    Visual.desenhar_placar(jogo.pontos, jogo.vidas, segundos_restantes(jogo), jogo.acabou);
+    Graficos.renderizar();
+}
+
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    Visual.som_de_inicio();
+    seja mutavel jogo: Jogo = novo_jogo();
+    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+        jogo = atualizar(jogo);
+        desenhar(jogo);
+        Util.aguarde(16);
+    }
+    Graficos.encerrar_modo_grafico();
+}

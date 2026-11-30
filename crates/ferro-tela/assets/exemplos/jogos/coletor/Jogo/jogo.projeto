@@ -1,0 +1,5 @@
+<Projeto Tipo="Jogo" Nome="Coletor de estrelas" Versao="0.1.0" Entrada="principal.fer" Formato="1">
+    <Referencia Projeto="Regras" />
+    <Referencia Projeto="Visual" />
+    <Janela Titulo="Coletor de estrelas" Largura="640" Altura="480" Fps="60" />
+</Projeto>
