@@ -131,6 +131,9 @@ pub fn run_with_events<R: Send + 'static>(
             window_height: height,
             high_dpi: true,
             window_resizable: false,
+            // Bordas suaves nas formas (o Macroquad desenha triângulos sem
+            // antisserrilhado): estrelas, naves e círculos sem degraus.
+            sample_count: 4,
             // Wayland nativo, quando houver: a escala da tela vem certa (pelo
             // XWayland a janela sai sem HiDPI).
             platform: miniquad::conf::Platform {
