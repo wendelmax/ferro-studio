@@ -1,0 +1,5 @@
+funcao inicio() {
+    se (1 < 2) {
+        escreva("sim");
+    }
+}

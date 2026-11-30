@@ -1,0 +1,6 @@
+funcao inicio() {
+    seja mutavel numeros: vetor<inteiro> = [];
+    escreva(tamanho(numeros));
+    adicionar(numeros, 7);
+    escreva(tamanho(numeros));
+}

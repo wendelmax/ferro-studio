@@ -1,0 +1,4 @@
+funcao inicio() {
+    seja nome = "Ada";
+    escreva("Olá, { nome }!"); // interpolação com cadeia
+}

@@ -1,0 +1,4 @@
+funcao inicio() {
+    seja numeros: vetor<inteiro> = [10, 20, 30];
+    escreva(numeros[0], ", ", numeros[2]);
+}

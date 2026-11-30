@@ -1,0 +1,20 @@
+registro Conta {
+    nome: cadeia,
+}
+
+funcao editar(tela: Conta) -> Conta {
+    Telas.abrir("EditarConta", tela, "edicao_terminou");
+    retorne tela;
+}
+
+funcao edicao_terminou(tela: Conta, resposta: Opcao<Conta>) -> Conta {
+    escolha resposta {
+        caso Opcao::Algum(conta) => { retorne conta; }
+        caso Opcao::Nenhum => { retorne tela; }
+    }
+}
+
+funcao inicio() {
+    seja conta: Conta = Conta { nome: "Ana" };
+    escreva(editar(conta).nome);
+}

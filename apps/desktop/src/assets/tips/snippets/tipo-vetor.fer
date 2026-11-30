@@ -1,0 +1,4 @@
+funcao inicio() {
+    seja numeros: vetor<inteiro> = [1, 2, 3];
+    escreva(tamanho(numeros));
+}

@@ -1,0 +1,5 @@
+funcao inicio() {
+    /* Comentário de bloco:
+       pode ocupar várias linhas. */
+    escreva("oi");
+}

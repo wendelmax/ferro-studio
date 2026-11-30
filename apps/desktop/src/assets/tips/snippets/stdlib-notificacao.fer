@@ -1,0 +1,4 @@
+funcao inicio() {
+    Notificacao.mostrar("Backup", "As notas foram salvas.");
+    escreva("Aviso enviado.");
+}

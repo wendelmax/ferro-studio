@@ -1,0 +1,4 @@
+funcao inicio() {
+    seja ok: logico = verdadeiro;
+    escreva(ok);
+}

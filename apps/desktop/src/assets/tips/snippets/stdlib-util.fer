@@ -1,0 +1,7 @@
+funcao inicio() {
+    Util.definir_semente(42);
+    escolha Util.sorteia(1, 6) {
+        caso Resultado::Ok(dado) => { escreva("Dado: ", dado); }
+        caso Resultado::Erro(e) => { escreva("Erro: ", e); }
+    }
+}

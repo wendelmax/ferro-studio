@@ -1,0 +1,6 @@
+funcao inicio() {
+    seja mutavel notas: vetor<inteiro> = [];
+    adicionar(notas, 8);
+    adicionar(notas, 10);
+    escreva(notas[0], ", ", notas[1]);
+}

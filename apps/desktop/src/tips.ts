@@ -1,16 +1,17 @@
-import tips from "./assets/tips/index.json";
+import { tokenizeFerroCode } from "./help-navigation.ts";
+import { TIP_IDS_BY_CATEGORY, TIP_ITEMS, TIP_SNIPPETS } from "./syntax-tips.ts";
+import type { TipCategory, TipItem } from "./tips-catalog.ts";
+import type { TipsStateV1 } from "./tips-selection.ts";
+import {
+  loadTipsState,
+  pickRandomTip,
+  saveTipsState,
+  setTipsCategory,
+} from "./tips-selection.ts";
 
 const startupKey = "ferro.tips.showOnStartup";
+const stateKey = "ferro.tips.state.v1";
 const SVG_NS = "http://www.w3.org/2000/svg";
-
-type TipItem = {
-  id: string;
-  badge: string;
-  title: string;
-  shortcut: string;
-  visual: string;
-  description: string;
-};
 
 function el(tag: string, attrs: Record<string, string>, text?: string): SVGElement {
   const node = document.createElementNS(SVG_NS, tag);
@@ -151,7 +152,10 @@ function renderTipVisual(kind: string): SVGSVGElement {
   return svg;
 }
 
-export function mountTips(toggleTheme: () => void) {
+export function mountTips(
+  toggleTheme: () => void,
+  openHelp?: (topicId?: string) => void,
+): { open: () => void } {
   const dialog = document.querySelector<HTMLDialogElement>("#tips")!;
   const title = document.querySelector<HTMLElement>("#tips-title")!;
   const description = document.querySelector<HTMLElement>("#tips-description")!;
@@ -159,26 +163,136 @@ export function mountTips(toggleTheme: () => void) {
   const badge = document.querySelector<HTMLElement>("#tips-badge")!;
   const shortcut = document.querySelector<HTMLElement>("#tips-shortcut")!;
   const startup = document.querySelector<HTMLInputElement>("#tips-startup")!;
-  const items = tips as TipItem[];
+  const randomButton = document.querySelector<HTMLButtonElement>("#tips-random")!;
+  const helpButton = document.querySelector<HTMLButtonElement>("#tips-help")!;
+  const tabs = document.querySelectorAll<HTMLButtonElement>("[data-tips-category]");
   let index = 0;
 
+  function readState(): TipsStateV1 {
+    try {
+      return loadTipsState(localStorage.getItem(stateKey), TIP_IDS_BY_CATEGORY);
+    } catch {
+      return loadTipsState(null, TIP_IDS_BY_CATEGORY);
+    }
+  }
+
+  let state = readState();
+
+  function persist() {
+    try {
+      localStorage.setItem(stateKey, saveTipsState(state));
+    } catch {
+      // Sem armazenamento, o sorteio e a categoria valem nesta sessão.
+    }
+  }
+
+  function categoryItems(): readonly TipItem[] {
+    return TIP_ITEMS.filter((item) => item.category === state.category);
+  }
+
+  function helpLabel(topic: string): string {
+    if (topic.startsWith("ferro-lib:")) {
+      return topic.slice("ferro-lib:".length);
+    }
+    if (topic.startsWith("ferro:")) {
+      return topic.slice("ferro:".length);
+    }
+    const last = topic.split("/").pop() ?? topic;
+    return last.replace(/\.html$/, "");
+  }
+
+  function renderVisual(tip: TipItem): SVGElement | HTMLElement {
+    if (tip.category === "ide") {
+      return renderTipVisual(tip.visual);
+    }
+    const pre = document.createElement("pre");
+    pre.className = "tip-code-preview";
+    const code = document.createElement("code");
+    const source = TIP_SNIPPETS.get(tip.snippet) ?? "";
+    for (const token of tokenizeFerroCode(source.trimEnd())) {
+      const span = document.createElement("span");
+      span.className = `hl-${token.kind}`;
+      span.textContent = token.text;
+      code.append(span);
+    }
+    pre.append(code);
+    return pre;
+  }
+
+  function renderTip(tip: TipItem, position: number, total: number) {
+    title.textContent = `${position + 1}/${total} — ${tip.title}`;
+    badge.textContent = tip.badge;
+    description.textContent = tip.description;
+    visual.replaceChildren(renderVisual(tip));
+    if (tip.category === "ide") {
+      shortcut.hidden = false;
+      shortcut.textContent = tip.shortcut;
+    } else if (tip.helpTopic) {
+      shortcut.hidden = false;
+      shortcut.textContent = helpLabel(tip.helpTopic);
+    } else {
+      shortcut.hidden = true;
+      shortcut.textContent = "";
+    }
+    helpButton.hidden = !(tip.category === "syntax" && tip.helpTopic);
+    helpButton.onclick = () => {
+      if (tip.category !== "syntax" || !tip.helpTopic) return;
+      dialog.close();
+      openHelp?.(tip.helpTopic);
+    };
+    for (const tab of tabs) {
+      tab.setAttribute(
+        "aria-selected",
+        String(tab.dataset.tipsCategory === state.category),
+      );
+    }
+  }
+
+  function showPicked(tip: TipItem) {
+    const items = categoryItems();
+    index = Math.max(0, items.findIndex((item) => item.id === tip.id));
+    renderTip(tip, index, items.length);
+  }
+
+  function drawRandom() {
+    const result = pickRandomTip(TIP_ITEMS, state);
+    state = result.state;
+    showPicked(result.tip);
+    persist();
+  }
+
   function showTip(offset: number) {
+    const items = categoryItems();
     index = (index + offset + items.length) % items.length;
     const tip = items[index];
-    title.textContent = `${index + 1}/${items.length} — ${tip.title}`;
-    badge.textContent = tip.badge;
-    shortcut.textContent = tip.shortcut;
-    description.textContent = tip.description;
-    visual.replaceChildren(renderTipVisual(tip.visual));
+    const nextTipState = { ...state[tip.category], lastId: tip.id };
+    state = tip.category === "ide"
+      ? { ...state, ide: nextTipState }
+      : { ...state, syntax: nextTipState };
+    renderTip(tip, index, items.length);
+    persist();
+  }
+
+  function selectCategory(category: TipCategory) {
+    if (state.category === category) return;
+    state = setTipsCategory(state, category);
+    drawRandom();
   }
 
   function open() {
-    showTip(0);
+    const result = pickRandomTip(TIP_ITEMS, state);
+    state = result.state;
+    showPicked(result.tip);
+    persist();
     dialog.showModal();
   }
 
   document.querySelector<HTMLButtonElement>("#tips-previous")!.onclick = () => showTip(-1);
   document.querySelector<HTMLButtonElement>("#tips-next")!.onclick = () => showTip(1);
+  randomButton.onclick = drawRandom;
+  for (const tab of tabs) {
+    tab.onclick = () => selectCategory(tab.dataset.tipsCategory as TipCategory);
+  }
   document.querySelector<HTMLButtonElement>("#tips-theme")!.onclick = toggleTheme;
   dialog.addEventListener("keydown", (event) => {
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {

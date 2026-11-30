@@ -1,0 +1,13 @@
+enum Dia {
+    Segunda,
+    Terca,
+    Quarta,
+}
+
+funcao inicio() {
+    seja dia = Dia::Quarta;
+    escolha dia {
+        caso Dia::Segunda => { escreva("segunda"); }
+        caso _ => { escreva("outro dia"); } // coringa: pega o restante
+    }
+}

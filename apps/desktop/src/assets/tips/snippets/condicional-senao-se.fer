@@ -1,0 +1,10 @@
+funcao inicio() {
+    seja nota = 7;
+    se (nota >= 9) {
+        escreva("A");
+    } senao se (nota >= 7) {
+        escreva("B");
+    } senao {
+        escreva("C");
+    }
+}

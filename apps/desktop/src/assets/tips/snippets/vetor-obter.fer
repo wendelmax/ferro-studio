@@ -1,0 +1,7 @@
+funcao inicio() {
+    seja notas: vetor<inteiro> = [8, 10];
+    escolha obter(notas, 1) {
+        caso Opcao::Algum(nota) => { escreva("Nota: ", nota); }
+        caso Opcao::Nenhum => { escreva("Índice fora do vetor"); }
+    }
+}

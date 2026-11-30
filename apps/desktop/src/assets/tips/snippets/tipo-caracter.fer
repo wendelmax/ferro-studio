@@ -1,0 +1,4 @@
+funcao inicio() {
+    seja letra: caracter = 'a';
+    escreva(letra);
+}

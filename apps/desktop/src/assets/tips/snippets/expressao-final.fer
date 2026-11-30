@@ -1,0 +1,7 @@
+funcao dobro(n: inteiro) -> inteiro {
+    n * 2 // expressão final, sem retorne e sem ;
+}
+
+funcao inicio() {
+    escreva(dobro(4));
+}

@@ -1,0 +1,4 @@
+funcao inicio() {
+    seja numero: inteiro = 42;
+    escreva(numero);
+}

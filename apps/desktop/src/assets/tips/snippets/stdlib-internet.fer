@@ -1,0 +1,7 @@
+funcao inicio() {
+    Internet.definir_tempo_limite(3000);
+    escolha Internet.endereco_disponivel("https://example.com") {
+        caso Resultado::Ok(ok) => { escreva("Disponível: ", ok); }
+        caso Resultado::Erro(e) => { escreva("Bloqueado ou indisponível: ", e); }
+    }
+}

@@ -1,0 +1,4 @@
+funcao inicio() {
+    seja ok: Resultado<inteiro, cadeia> = Resultado::Ok(1);
+    seja falha: Resultado<inteiro, cadeia> = Resultado::Erro("ops");
+}

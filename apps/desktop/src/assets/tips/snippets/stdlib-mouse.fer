@@ -1,0 +1,4 @@
+funcao inicio() {
+    escreva("Mouse: ", Mouse.posicao_x(), ", ", Mouse.posicao_y());
+    escreva("Botão esquerdo: ", Mouse.botao_pressionado(Mouse.BOTAO_ESQUERDO));
+}

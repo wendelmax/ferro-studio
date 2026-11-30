@@ -1,0 +1,4 @@
+funcao inicio() {
+    seja numeros = [10, 20, 30];
+    escreva(numeros[1]); // índice base zero
+}

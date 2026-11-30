@@ -1,0 +1,11 @@
+funcao dobro(v: Opcao<inteiro>) -> Opcao<inteiro> {
+    seja x = v?; // propaga Opcao::Nenhum ao chamador
+    retorne Opcao::Algum(x * 2);
+}
+
+funcao inicio() {
+    escolha dobro(Opcao::Algum(3)) {
+        caso Opcao::Algum(n) => { escreva(n); }
+        caso Opcao::Nenhum => { escreva("nada"); }
+    }
+}

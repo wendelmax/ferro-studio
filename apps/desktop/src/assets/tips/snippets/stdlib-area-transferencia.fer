@@ -1,0 +1,7 @@
+funcao inicio() {
+    AreaTransferencia.copiar("42");
+    escolha AreaTransferencia.colar() {
+        caso Opcao::Algum(texto) => { escreva("Área: ", texto); }
+        caso Opcao::Nenhum => { escreva("Área vazia"); }
+    }
+}

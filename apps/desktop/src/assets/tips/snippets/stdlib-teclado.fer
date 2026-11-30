@@ -1,0 +1,5 @@
+funcao inicio() {
+    seja esc: logico = Teclado.tecla_pressionada(Teclado.TECLA_ESC);
+    seja letra: caracter = Teclado.caracter_tecla(Teclado.TECLA_A);
+    escreva("ESC: ", esc, " letra: ", letra);
+}

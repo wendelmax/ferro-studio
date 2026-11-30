@@ -1,0 +1,7 @@
+funcao inicio() {
+    seja mutavel notas: vetor<inteiro> = [8, 10];
+    escolha remover(notas) {
+        caso Opcao::Algum(ultima) => { escreva("Removeu ", ultima); }
+        caso Opcao::Nenhum => { escreva("Vetor vazio"); }
+    }
+}

@@ -1,0 +1,12 @@
+funcao montar() -> Resultado<cadeia, cadeia> {
+    seja base: cadeia = Json.definir_cadeia("{}", "linguagem", "Ferro")?;
+    seja completo: cadeia = Json.definir_inteiro(base, "versao", 1)?;
+    retorne Json.formatar(completo);
+}
+
+funcao inicio() {
+    escolha montar() {
+        caso Resultado::Ok(saida) => { escreva(saida); }
+        caso Resultado::Erro(e) => { escreva("Erro: ", e); }
+    }
+}

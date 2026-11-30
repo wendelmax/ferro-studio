@@ -1,0 +1,12 @@
+enum Dia {
+    Segunda,
+    Terca,
+}
+
+funcao inicio() {
+    seja dia = Dia::Segunda;
+    escolha dia {
+        caso Dia::Segunda => { escreva("segunda"); }
+        caso Dia::Terca => { escreva("terça"); }
+    }
+}

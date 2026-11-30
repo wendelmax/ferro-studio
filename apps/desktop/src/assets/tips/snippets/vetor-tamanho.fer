@@ -1,0 +1,4 @@
+funcao inicio() {
+    seja palavras: vetor<cadeia> = ["Ferro", "Rust"];
+    escreva("Quantidade: ", tamanho(palavras));
+}

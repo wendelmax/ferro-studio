@@ -1,0 +1,6 @@
+funcao inicio() {
+    enquanto (verdadeiro) {
+        escreva("uma vez");
+        pare; // sai do laço
+    }
+}

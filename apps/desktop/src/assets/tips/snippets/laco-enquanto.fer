@@ -1,0 +1,7 @@
+funcao inicio() {
+    seja mutavel i = 0;
+    enquanto (i < 3) {
+        escreva(i);
+        i += 1;
+    }
+}

@@ -1,0 +1,7 @@
+funcao triplo(valor: inteiro) -> inteiro {
+    retorne valor * 3;
+}
+
+funcao inicio() {
+    escreva(triplo(4));
+}

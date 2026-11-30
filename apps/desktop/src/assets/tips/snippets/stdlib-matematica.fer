@@ -1,0 +1,5 @@
+funcao inicio() {
+    seja hipotenusa: real = Matematica.raiz_quadrada(Matematica.potencia(3.0, 2.0) + Matematica.potencia(4.0, 2.0));
+    escreval("Hipotenusa: ", Matematica.arredondar(hipotenusa, 2));
+    escreva("PI: ", Matematica.arredondar(Matematica.PI, 4));
+}

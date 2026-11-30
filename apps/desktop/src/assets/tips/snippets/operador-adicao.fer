@@ -1,0 +1,4 @@
+funcao inicio() {
+    seja total = 2 + 3;
+    escreva(total);
+}

@@ -1,0 +1,6 @@
+funcao inicio() {
+    seja frase: cadeia = Texto.aparar("  Ferro e Rust  ");
+    seja partes: vetor<cadeia> = Texto.dividir(frase, " ");
+    escreval("Maiúsculas: ", Texto.caixa_alta(frase));
+    escreva("Palavras: ", tamanho(partes));
+}

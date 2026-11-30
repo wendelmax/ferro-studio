@@ -1,0 +1,5 @@
+funcao inicio() {
+    se (Dialogo.confirmar("Salvar as notas?")) {
+        Dialogo.mensagem("Notas salvas.");
+    }
+}
