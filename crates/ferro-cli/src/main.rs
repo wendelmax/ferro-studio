@@ -192,14 +192,14 @@ fn new_command(args: &[String]) -> ExitCode {
         return help_command(&["novo".to_owned()]);
     }
     if args.first().is_some_and(|arg| arg == "--desktop") {
-        return desktop::new_project(&args[1..]);
+        return desktop::new_project(&args[1..], false);
     }
     if args.first().is_some_and(|arg| arg == "--jogo") {
-        return desktop::new_game_project();
+        return desktop::new_project(&args[1..], true);
     }
     if args.len() != 1 || args[0] == "-h" || args[0] == "--help" {
         eprintln!(
-            "uso: ferro novo <arquivo.fer>\n     ferro novo --desktop <pasta> [--nome \"Nome do aplicativo\"] [--exemplo contador]\n     ferro novo --jogo <pasta> (indisponível neste build)"
+            "uso: ferro novo <arquivo.fer>\n     ferro novo --desktop <pasta> [--nome \"Nome do aplicativo\"] [--exemplo contador]\n     ferro novo --jogo <pasta> [--nome \"Nome do jogo\"]"
         );
         return ExitCode::FAILURE;
     }
@@ -252,7 +252,7 @@ fn help_command(args: &[String]) -> ExitCode {
         "executar" => "uso: ferro executar [--bytecode] <arquivo.fer>",
         "depurar" => "uso: ferro depurar [--ponto <linha>]... <arquivo.fer>",
         "novo" => {
-            "uso: ferro novo <arquivo.fer> | --desktop <pasta> [--nome <nome>] (novo --jogo requer suporte a Tipo=Jogo no validador .ferproj)"
+            "uso: ferro novo <arquivo.fer> | --desktop <pasta> [--nome <nome>] | --jogo <pasta> [--nome <nome>]"
         }
         "formatar" => "uso: ferro formatar [--check] <arquivo.fer | .design | .ferproj>",
         "exportar-rust" => "uso: ferro exportar-rust <arquivo.fer>",
@@ -544,6 +544,7 @@ fn print_usage() {
            ferro novo <arquivo.fer>                           cria um modelo .fer\n\
            ferro novo --desktop <pasta> [--nome <nome>]       cria um projeto desktop\n\
            ferro novo --desktop <pasta> --exemplo contador    cria o projeto de exemplo\n\
+           ferro novo --jogo <pasta> [--nome <nome>]          cria um projeto de jogo 2D\n\
            ferro formatar [--check] <arquivo>                 formata .fer, .design ou .ferproj\n\
            ferro exportar-rust <arquivo.fer>                  imprime o Rust gerado\n\
            ferro exportar-cargo <arquivo.fer> <pasta>         gera um projeto Cargo pronto\n\

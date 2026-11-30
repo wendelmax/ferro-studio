@@ -1,11 +1,19 @@
-//! Projeto desktop Ferro: o manifesto `.ferproj` e o modelo *Aplicativo
-//! Desktop FERRO* (ADR 0018, seção 1).
+//! Projetos Ferro: o manifesto `.ferproj` e os modelos *Aplicativo Desktop
+//! FERRO* (ADR 0018, seção 1) e *Jogo 2D FERRO* (ADR 0022, seção 1).
 //!
 //! O manifesto usa a mesma marcação do `.design`, como o `.csproj` do Visual
-//! Studio:
+//! Studio. Um aplicativo desktop abre uma tela:
 //!
 //! ```xml
 //! <Projeto Nome="Meu App" Versao="0.1.0" JanelaInicial="JanelaPrincipal" Formato="1" />
+//! ```
+//!
+//! Um jogo roda o `.fer` de `Entrada`, com a janela descrita em `<Janela>`:
+//!
+//! ```xml
+//! <Projeto Tipo="Jogo" Nome="Meu Jogo" Versao="0.1.0" Entrada="principal.fer" Formato="1">
+//!     <Janela Titulo="Meu Primeiro Jogo" Largura="800" Altura="600" Fps="60" />
+//! </Projeto>
 //! ```
 
 use std::collections::HashSet;
@@ -29,13 +37,50 @@ pub const SCREEN_FOLDER_EXTENSION: &str = "tela";
 pub const MAX_NAME_CHARS: usize = 64;
 
 const ATTRIBUTES: &[&str] = &[
+    "Tipo",
     "Nome",
     "Versao",
     "JanelaInicial",
+    "Entrada",
     "Icone",
     "Permissoes",
     "Formato",
 ];
+
+const WINDOW_ATTRIBUTES: &[&str] = &["Titulo", "Largura", "Altura", "Fps"];
+
+/// Pastas de recursos de um jogo (ADR 0022): imagens, sons e fontes.
+pub const GAME_RESOURCE_DIRS: &[&str] = &["recursos/sprites", "recursos/sons", "recursos/fontes"];
+/// Arquivo com o ciclo do jogo criado pelo modelo.
+pub const DEFAULT_GAME_ENTRY: &str = "principal.fer";
+
+/// O tipo do projeto, em `Tipo`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProjectKind {
+    /// Aplicativo com telas (o padrão): abre a `JanelaInicial`.
+    Desktop,
+    /// Jogo 2D: roda o `.fer` de `Entrada` com a janela de `<Janela>`.
+    Game,
+}
+
+/// A janela de um jogo, do elemento `<Janela>` (com os valores padrão para o
+/// que faltar).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GameWindow {
+    pub title: String,
+    pub width: i32,
+    pub height: i32,
+    pub fps: i32,
+}
+
+/// O que só um jogo tem.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GameProject {
+    /// O `.fer` com o ciclo do jogo, relativo à pasta do projeto.
+    pub entry: String,
+    pub entry_span: Span,
+    pub window: GameWindow,
+}
 
 /// Serviços do sistema que um projeto desktop pode pedir em `Permissoes`
 /// (ADR 0018, Fase 5). Uma tela só usa os serviços que o projeto declara.
@@ -44,14 +89,18 @@ pub const PERMISSIONS: &[&str] = &["Arquivos", "Dialogo", "AreaTransferencia", "
 /// Conteúdo de um `.ferproj` válido.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Manifest {
+    pub kind: ProjectKind,
     pub name: String,
     pub version: String,
-    /// Nome da janela aberta ao executar: o arquivo `<JanelaInicial>.design`.
+    /// Num aplicativo desktop, a janela aberta ao executar: o arquivo
+    /// `<JanelaInicial>.design`. Vazio num jogo.
     pub start_window: String,
     pub start_window_span: Span,
     pub icon: Option<String>,
     /// Serviços do sistema declarados em `Permissoes`, na ordem do arquivo.
     pub permissions: Vec<String>,
+    /// Entrada e janela, num jogo.
+    pub game: Option<GameProject>,
 }
 
 #[derive(Debug, Clone)]
@@ -96,12 +145,53 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
         ));
         return None;
     }
-    if let Some(child) = root.elements().next() {
-        diagnostics.push(Diagnostic::error(
-            "projeto.children-not-allowed",
-            "`<Projeto>` não contém outros elementos nesta versão",
-            child.name.span,
-        ));
+    let kind = match root.attribute("Tipo") {
+        None => ProjectKind::Desktop,
+        Some(attribute) => match attribute.value.trim() {
+            "Desktop" => ProjectKind::Desktop,
+            "Jogo" => ProjectKind::Game,
+            other => {
+                diagnostics.push(
+                    Diagnostic::error(
+                        "projeto.invalid-kind",
+                        format!("Tipo de projeto desconhecido: \"{other}\""),
+                        attribute.value_span,
+                    )
+                    .with_help("Use `Tipo=\"Desktop\"` (o padrão) ou `Tipo=\"Jogo\"`."),
+                );
+                ProjectKind::Desktop
+            }
+        },
+    };
+    let mut window_element = None;
+    for child in root.elements() {
+        if child.name.text == "Janela" && kind == ProjectKind::Game && window_element.is_none() {
+            window_element = Some(child);
+        } else if child.name.text == "Janela" && kind == ProjectKind::Game {
+            diagnostics.push(Diagnostic::error(
+                "projeto.duplicate-window",
+                "Um jogo tem um só `<Janela>`",
+                child.name.span,
+            ));
+        } else if child.name.text == "Janela" {
+            diagnostics.push(
+                Diagnostic::error(
+                    "projeto.window-not-allowed",
+                    "`<Janela>` só existe em projetos de jogo",
+                    child.name.span,
+                )
+                .with_help("Num aplicativo desktop, cada janela é uma tela (`.design`)."),
+            );
+        } else {
+            diagnostics.push(Diagnostic::error(
+                "projeto.children-not-allowed",
+                format!(
+                    "`<Projeto>` não contém `<{}>`; num jogo, só `<Janela>`",
+                    child.name.text
+                ),
+                child.name.span,
+            ));
+        }
     }
     if let Some(text) = root.texts().next() {
         diagnostics.push(Diagnostic::error(
@@ -167,12 +257,35 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
         None => "0.1.0".to_owned(),
     };
 
-    let start = required(
-        root.attribute("JanelaInicial"),
-        "JanelaInicial",
-        root.name.span,
-        diagnostics,
-    )
+    // Atributos de um tipo usados no outro.
+    let misplaced = match kind {
+        ProjectKind::Desktop => [("Entrada", "um projeto de jogo (`Tipo=\"Jogo\"`)")],
+        ProjectKind::Game => [("JanelaInicial", "um aplicativo desktop")],
+    };
+    for (attribute, owner) in misplaced {
+        if let Some(found) = root.attribute(attribute) {
+            diagnostics.push(Diagnostic::error(
+                "projeto.attribute-for-other-kind",
+                format!("`{attribute}` só vale em {owner}"),
+                found.name.span,
+            ));
+        }
+    }
+
+    let game = (kind == ProjectKind::Game)
+        .then(|| game(root, window_element, name.as_deref(), diagnostics))
+        .flatten();
+
+    let start = if kind == ProjectKind::Game {
+        None
+    } else {
+        required(
+            root.attribute("JanelaInicial"),
+            "JanelaInicial",
+            root.name.span,
+            diagnostics,
+        )
+    }
     .and_then(|attribute| {
         if value::is_identifier(&attribute.value) {
             Some(attribute)
@@ -209,14 +322,133 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
         .map(|attribute| permissions(attribute, diagnostics))
         .unwrap_or_default();
 
+    let (start_window, start_window_span) = match kind {
+        ProjectKind::Desktop => (start?.value.clone(), start?.value_span),
+        ProjectKind::Game => (String::new(), root.name.span),
+    };
+    if kind == ProjectKind::Game && game.is_none() {
+        return None;
+    }
     Some(Manifest {
+        kind,
         name: name?,
         version,
-        start_window: start?.value.clone(),
-        start_window_span: start?.value_span,
+        start_window,
+        start_window_span,
         icon,
         permissions,
+        game,
     })
+}
+
+/// `Entrada` e `<Janela>` de um jogo.
+fn game(
+    root: &crate::ast::Element,
+    window: Option<&crate::ast::Element>,
+    name: Option<&str>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Option<GameProject> {
+    let entry = required(
+        root.attribute("Entrada"),
+        "Entrada",
+        root.name.span,
+        diagnostics,
+    )?;
+    let path = entry.value.trim();
+    if !is_resource_path(path) || !path.ends_with(".fer") {
+        diagnostics.push(
+            Diagnostic::error(
+                "projeto.invalid-entry",
+                format!("Entrada inválida: \"{}\"", entry.value),
+                entry.value_span,
+            )
+            .with_help("Use o caminho de um arquivo .fer dentro da pasta do projeto, como \"principal.fer\"."),
+        );
+        return None;
+    }
+    let mut game_window = GameWindow {
+        title: name.unwrap_or("Jogo").to_owned(),
+        width: 800,
+        height: 600,
+        fps: 60,
+    };
+    if let Some(window) = window {
+        let mut seen = HashSet::new();
+        for attribute in &window.attributes {
+            let attr = attribute.name.text.as_str();
+            if !WINDOW_ATTRIBUTES.contains(&attr) {
+                diagnostics.push(
+                    Diagnostic::error(
+                        "projeto.unknown-window-attribute",
+                        format!("`<Janela>` não tem o atributo `{attr}`"),
+                        attribute.name.span,
+                    )
+                    .with_help(format!("Atributos: {}.", WINDOW_ATTRIBUTES.join(", "))),
+                );
+            } else if !seen.insert(attr) {
+                diagnostics.push(Diagnostic::error(
+                    "projeto.duplicate-attribute",
+                    format!("O atributo `{attr}` aparece mais de uma vez"),
+                    attribute.name.span,
+                ));
+            }
+        }
+        if let Some(title) = window.attribute("Titulo") {
+            game_window.title = title.value.clone();
+        }
+        let number = |attr: &str, min: i32, max: i32, diagnostics: &mut Vec<Diagnostic>| {
+            let attribute = window.attribute(attr)?;
+            match attribute.value.trim().parse::<i32>() {
+                Ok(n) if (min..=max).contains(&n) => Some(n),
+                _ => {
+                    diagnostics.push(Diagnostic::error(
+                        "projeto.invalid-window-value",
+                        format!(
+                            "`{attr}` precisa ser um número inteiro de {min} a {max} (recebeu \"{}\")",
+                            attribute.value
+                        ),
+                        attribute.value_span,
+                    ));
+                    None
+                }
+            }
+        };
+        if let Some(width) = number("Largura", 100, 3840, diagnostics) {
+            game_window.width = width;
+        }
+        if let Some(height) = number("Altura", 100, 2160, diagnostics) {
+            game_window.height = height;
+        }
+        if let Some(fps) = number("Fps", 1, 240, diagnostics) {
+            game_window.fps = fps;
+        }
+    }
+    Some(GameProject {
+        entry: path.to_owned(),
+        entry_span: entry.value_span,
+        window: game_window,
+    })
+}
+
+/// Confere se a `Entrada` de um jogo está entre os arquivos do projeto
+/// (caminhos relativos à pasta do projeto, com `/`).
+pub fn check_entry(manifest: &Manifest, files: &[&str]) -> Option<Diagnostic> {
+    let game = manifest.game.as_ref()?;
+    let entry = game.entry.replace('\\', "/");
+    if files.iter().any(|file| file.replace('\\', "/") == entry) {
+        return None;
+    }
+    Some(
+        Diagnostic::error(
+            "projeto.missing-entry",
+            format!(
+                "O arquivo de entrada `{}` não existe na pasta do projeto",
+                game.entry
+            ),
+            game.entry_span,
+        )
+        .with_help("Crie o arquivo ou aponte `Entrada` para um .fer que já exista."),
+    )
 }
 
 /// `Permissoes="Dialogo,AreaTransferencia"`: serviços conhecidos, sem
@@ -293,6 +525,9 @@ fn check_name(attribute: &Attribute, diagnostics: &mut Vec<Diagnostic>) -> Optio
 /// (caminhos relativos à pasta do projeto, como `JanelaPrincipal.design` ou
 /// `JanelaPrincipal.tela/JanelaPrincipal.design`).
 pub fn check_start_window(manifest: &Manifest, design_files: &[&str]) -> Option<Diagnostic> {
+    if manifest.kind == ProjectKind::Game {
+        return None;
+    }
     let start = manifest.start_window.as_str();
     let found = design_files.iter().any(|path| {
         let path = Path::new(path);
@@ -526,6 +761,41 @@ pub fn desktop_template(name: &str) -> Result<Template, String> {
         ],
     })
 }
+
+/// Monta o modelo *Jogo 2D FERRO* (ADR 0022) para um projeto com este nome:
+/// o manifesto com `<Janela>`, o `principal.fer` com o ciclo iniciar /
+/// atualizar / desenhar e as pastas de recursos.
+pub fn game_template(name: &str) -> Result<Template, String> {
+    validate_project_name(name)?;
+    let name = name.trim();
+    let manifest = format!(
+        "<Projeto Tipo=\"Jogo\" Nome=\"{name}\" Versao=\"0.1.0\" Entrada=\"{DEFAULT_GAME_ENTRY}\" Formato=\"1\">\n\
+         <Janela Titulo=\"{title}\" Largura=\"800\" Altura=\"600\" Fps=\"60\" />\n\
+         </Projeto>\n",
+        name = escape(name, false),
+        title = escape(name, false),
+    );
+    let manifest =
+        crate::format_source(&manifest).map_err(|d| format!("modelo inválido: {}", d.message))?;
+    let mut directories = vec![RESOURCES_DIR.to_owned()];
+    directories.extend(GAME_RESOURCE_DIRS.iter().map(|dir| (*dir).to_owned()));
+    Ok(Template {
+        files: vec![
+            TemplateFile {
+                path: format!("{}.{MANIFEST_EXTENSION}", file_stem(name)),
+                content: manifest,
+            },
+            TemplateFile {
+                path: DEFAULT_GAME_ENTRY.to_owned(),
+                content: GAME_ENTRY_TEMPLATE.to_owned(),
+            },
+        ],
+        directories,
+    })
+}
+
+/// O `principal.fer` do modelo de jogo.
+const GAME_ENTRY_TEMPLATE: &str = include_str!("../assets/modelos/jogo/principal.fer");
 
 /// O `.ferproj` com `module` acrescentado em `Permissoes`, no fim da lista.
 /// Sem mudança se o serviço já está lá; erro se o serviço não existe ou se o

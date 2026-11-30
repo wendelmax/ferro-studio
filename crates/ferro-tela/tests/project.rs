@@ -1,6 +1,6 @@
 use ferro_tela::project::{
-    self, DEFAULT_WINDOW, MANIFEST_EXTENSION, analyze_manifest, check_start_window,
-    desktop_template, file_stem,
+    self, DEFAULT_WINDOW, MANIFEST_EXTENSION, ProjectKind, analyze_manifest, check_entry,
+    check_start_window, desktop_template, file_stem, game_template,
 };
 use ferro_tela::{analyze, format_source};
 
@@ -71,6 +71,10 @@ fn erros_do_manifesto() {
         ),
         (
             "<Projeto Nome=\"A\" JanelaInicial=\"J\"><Janela /></Projeto>",
+            "projeto.window-not-allowed",
+        ),
+        (
+            "<Projeto Nome=\"A\" JanelaInicial=\"J\"><Tela /></Projeto>",
             "projeto.children-not-allowed",
         ),
         (
@@ -391,4 +395,132 @@ fn exemplo_diario_de_estudos_tem_tres_telas_validas() {
         .manifest
         .unwrap();
     assert_eq!(manifest.start_window, "JanelaPrincipal");
+}
+
+#[test]
+fn projeto_de_jogo_tem_entrada_e_janela() {
+    let source = "<Projeto Tipo=\"Jogo\" Nome=\"Meu Jogo\" Versao=\"0.2.0\" Entrada=\"principal.fer\" Formato=\"1\">\n    <Janela Titulo=\"Aventura\" Largura=\"1024\" Altura=\"768\" Fps=\"30\" />\n</Projeto>\n";
+    let analysis = analyze_manifest(source);
+    assert!(
+        analysis.diagnostics.is_empty(),
+        "{:?}",
+        analysis.diagnostics
+    );
+    let manifest = analysis.manifest.unwrap();
+    assert_eq!(manifest.kind, ProjectKind::Game);
+    let game = manifest.game.as_ref().unwrap();
+    assert_eq!(game.entry, "principal.fer");
+    assert_eq!(
+        (
+            game.window.title.as_str(),
+            game.window.width,
+            game.window.height,
+            game.window.fps
+        ),
+        ("Aventura", 1024, 768, 30)
+    );
+    assert!(
+        check_start_window(&manifest, &[]).is_none(),
+        "jogo não tem janela inicial"
+    );
+    assert!(check_entry(&manifest, &["principal.fer"]).is_none());
+    assert_eq!(
+        check_entry(&manifest, &["outro.fer"]).unwrap().code,
+        "projeto.missing-entry"
+    );
+}
+
+#[test]
+fn jogo_sem_janela_usa_os_padroes() {
+    let manifest = analyze_manifest("<Projeto Tipo=\"Jogo\" Nome=\"Pong\" Entrada=\"jogo.fer\" />")
+        .manifest
+        .unwrap();
+    let window = &manifest.game.unwrap().window;
+    assert_eq!(
+        (
+            window.title.as_str(),
+            window.width,
+            window.height,
+            window.fps
+        ),
+        ("Pong", 800, 600, 60)
+    );
+}
+
+#[test]
+fn erros_de_projeto_de_jogo() {
+    assert!(codes("<Projeto Tipo=\"Jogo\" Nome=\"A\" />").contains(&"projeto.missing-attribute"));
+    assert!(
+        codes("<Projeto Tipo=\"Jogo\" Nome=\"A\" Entrada=\"../fora.fer\" />")
+            .contains(&"projeto.invalid-entry")
+    );
+    assert!(
+        codes("<Projeto Tipo=\"Jogo\" Nome=\"A\" Entrada=\"leia.txt\" />")
+            .contains(&"projeto.invalid-entry")
+    );
+    assert!(
+        codes("<Projeto Tipo=\"Jogo\" Nome=\"A\" Entrada=\"a.fer\" JanelaInicial=\"J\" />")
+            .contains(&"projeto.attribute-for-other-kind")
+    );
+    assert!(
+        codes("<Projeto Nome=\"A\" JanelaInicial=\"J\" Entrada=\"a.fer\" />")
+            .contains(&"projeto.attribute-for-other-kind")
+    );
+    assert!(
+        codes("<Projeto Tipo=\"Corrida\" Nome=\"A\" JanelaInicial=\"J\" />")
+            .contains(&"projeto.invalid-kind")
+    );
+    assert!(
+        codes("<Projeto Nome=\"A\" JanelaInicial=\"J\">\n<Janela Largura=\"800\" />\n</Projeto>")
+            .contains(&"projeto.window-not-allowed")
+    );
+    assert!(codes("<Projeto Tipo=\"Jogo\" Nome=\"A\" Entrada=\"a.fer\">\n<Janela Largura=\"50\" />\n</Projeto>").contains(&"projeto.invalid-window-value"));
+    assert!(codes("<Projeto Tipo=\"Jogo\" Nome=\"A\" Entrada=\"a.fer\">\n<Janela Cor=\"azul\" />\n</Projeto>").contains(&"projeto.unknown-window-attribute"));
+    assert!(
+        codes(
+            "<Projeto Tipo=\"Jogo\" Nome=\"A\" Entrada=\"a.fer\">\n<Janela /><Janela />\n</Projeto>"
+        )
+        .contains(&"projeto.duplicate-window")
+    );
+}
+
+#[test]
+fn desktop_explicito_continua_valido() {
+    let manifest = analyze_manifest("<Projeto Tipo=\"Desktop\" Nome=\"A\" JanelaInicial=\"J\" />")
+        .manifest
+        .unwrap();
+    assert_eq!(manifest.kind, ProjectKind::Desktop);
+    assert!(manifest.game.is_none());
+}
+
+#[test]
+fn modelo_de_jogo_cria_manifesto_entrada_e_recursos() {
+    let template = game_template("Meu Jogo").unwrap();
+    assert_eq!(
+        template.files[0].path,
+        format!("meu-jogo.{MANIFEST_EXTENSION}")
+    );
+    let manifest = analyze_manifest(&template.files[0].content);
+    assert!(
+        manifest.diagnostics.is_empty(),
+        "{:?}",
+        manifest.diagnostics
+    );
+    let manifest = manifest.manifest.unwrap();
+    assert_eq!(manifest.kind, ProjectKind::Game);
+    assert_eq!(manifest.game.as_ref().unwrap().window.title, "Meu Jogo");
+    let entry = &template.files[1];
+    assert_eq!(entry.path, "principal.fer");
+    assert!(check_entry(&manifest, &[entry.path.as_str()]).is_none());
+    for folder in [
+        "recursos",
+        "recursos/sprites",
+        "recursos/sons",
+        "recursos/fontes",
+    ] {
+        assert!(template.directories.iter().any(|d| d == folder), "{folder}");
+    }
+    // O ciclo do modelo compila.
+    let program = ferro_frontend::lower(&entry.content).expect("principal.fer compila");
+    ferro_bytecode::compile_ferro(&program).expect("principal.fer gera bytecode");
 }

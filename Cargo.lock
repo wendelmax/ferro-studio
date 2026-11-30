@@ -1786,6 +1786,7 @@ dependencies = [
 name = "ferro-tela"
 version = "0.7.0"
 dependencies = [
+ "ferro-bytecode",
  "ferro-formatos",
  "ferro-frontend",
  "ferro-hir",

@@ -117,17 +117,39 @@ fn cli_has_portuguese_help_syntax_and_version_commands() {
 }
 
 #[test]
-fn game_project_creation_reports_that_manifest_type_is_not_supported_yet() {
+fn creates_a_game_project_that_validates() {
     let dir = TempDir::new();
     let target = dir.0.join("meu-jogo");
     let result = cli()
         .args(["novo", "--jogo"])
         .arg(&target)
+        .args(["--nome", "Meu Jogo"])
         .output()
         .unwrap();
-    assert!(!result.status.success());
-    assert!(String::from_utf8_lossy(&result.stderr).contains("só aceita projetos desktop"));
-    assert!(!target.exists());
+    assert!(result.status.success(), "{result:?}");
+    assert!(target.join("meu-jogo.ferproj").is_file());
+    assert!(target.join("principal.fer").is_file());
+    for folder in ["recursos/sprites", "recursos/sons", "recursos/fontes"] {
+        assert!(target.join(folder).is_dir(), "{folder}");
+    }
+    let manifest = fs::read_to_string(target.join("meu-jogo.ferproj")).unwrap();
+    assert!(manifest.contains("Tipo=\"Jogo\""), "{manifest}");
+
+    let valid = cli().arg("valida").arg(&target).output().unwrap();
+    assert!(valid.status.success(), "{valid:?}");
+
+    // Sem o arquivo de entrada, a validação aponta o problema.
+    fs::remove_file(target.join("principal.fer")).unwrap();
+    let invalid = cli()
+        .arg("valida")
+        .arg(target.join("meu-jogo.ferproj"))
+        .output()
+        .unwrap();
+    assert!(!invalid.status.success());
+    assert!(
+        String::from_utf8_lossy(&invalid.stdout).contains("principal.fer"),
+        "{invalid:?}"
+    );
 }
 
 #[test]

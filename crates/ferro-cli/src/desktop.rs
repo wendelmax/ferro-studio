@@ -30,7 +30,8 @@ pub(crate) fn code_behind_design(path: &Path) -> Option<String> {
 }
 
 /// Diagnósticos de um `.design` ou `.ferproj`. No manifesto, também confere
-/// se a janela inicial existe na pasta dele.
+/// se a janela inicial (num aplicativo) ou a entrada (num jogo) existe na
+/// pasta dele.
 pub(crate) fn diagnose(path: &Path, source: &str) -> Vec<Diagnostic> {
     if is_design_file(path) {
         return ferro_tela::analyze(source).diagnostics;
@@ -42,6 +43,11 @@ pub(crate) fn diagnose(path: &Path, source: &str) -> Vec<Diagnostic> {
         let designs = design_files(folder.unwrap_or(Path::new(".")));
         let names: Vec<&str> = designs.iter().map(String::as_str).collect();
         diagnostics.extend(project::check_start_window(&manifest, &names));
+        if let Some(game) = &manifest.game {
+            let entry = folder.unwrap_or(Path::new(".")).join(&game.entry);
+            let found = entry.is_file().then_some(game.entry.as_str());
+            diagnostics.extend(project::check_entry(&manifest, found.as_slice()));
+        }
     }
     diagnostics
 }
@@ -58,12 +64,17 @@ fn design_files(folder: &Path) -> Vec<String> {
         .collect()
 }
 
-/// `ferro novo --desktop <pasta> [--nome "Nome do App"]`
-pub(crate) fn new_project(args: &[String]) -> ExitCode {
+/// `ferro novo --desktop <pasta> [--nome "Nome do App"]` e
+/// `ferro novo --jogo <pasta> [--nome "Nome do Jogo"]`.
+pub(crate) fn new_project(args: &[String], game: bool) -> ExitCode {
     let usage = || {
-        eprintln!(
-            "uso: ferro novo --desktop <pasta> [--nome \"Nome do aplicativo\"] [--exemplo contador]"
-        );
+        if game {
+            eprintln!("uso: ferro novo --jogo <pasta> [--nome \"Nome do jogo\"]");
+        } else {
+            eprintln!(
+                "uso: ferro novo --desktop <pasta> [--nome \"Nome do aplicativo\"] [--exemplo contador]"
+            );
+        }
         ExitCode::FAILURE
     };
     let mut folder: Option<&str> = None;
@@ -109,9 +120,11 @@ pub(crate) fn new_project(args: &[String]) -> ExitCode {
         },
     };
 
-    let template = match example {
-        Some(id) => project::example_template(id, &name),
-        None => project::desktop_template(&name),
+    let template = match (game, example) {
+        (true, Some(_)) => return usage(),
+        (true, None) => project::game_template(&name),
+        (false, Some(id)) => project::example_template(id, &name),
+        (false, None) => project::desktop_template(&name),
     };
     let template = match template {
         Ok(template) => template,
@@ -161,14 +174,6 @@ pub(crate) fn new_project(args: &[String]) -> ExitCode {
             ExitCode::FAILURE
         }
     }
-}
-
-/// `ferro novo --jogo <pasta> [--nome "Nome do jogo"]`
-pub(crate) fn new_game_project() -> ExitCode {
-    eprintln!(
-        "`ferro novo --jogo` ainda não está disponível neste build: o validador .ferproj atual só aceita projetos desktop."
-    );
-    ExitCode::FAILURE
 }
 
 /// Formata um `.design` ou `.ferproj`.

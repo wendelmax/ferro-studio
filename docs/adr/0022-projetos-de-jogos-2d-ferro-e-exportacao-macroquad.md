@@ -1,6 +1,6 @@
 # ADR 0022: Projetos de jogos 2D FERRO com ciclo estruturado e exportação Macroquad
 
-- **Status:** Proposta
+- **Status:** Aceita; Fase 1 em andamento (manifesto, modelo e `ferro novo --jogo` implementados)
 - **Data:** 2026-11-27
 - **Responsável:** mantenedor do produto
 - **Emendas:** Emenda 1 (2026-11-27)
@@ -255,7 +255,10 @@ Slint e Macroquad.
 - **Fase 1 (manifesto e ciclo de jogo):** suporte a `Tipo="Jogo"` no
   `.ferproj` (compartilhando o parser com o ADR 0018), execução do ciclo
   `iniciar`/`atualizar`/`desenhar` na VM com `dt` limitado e orçamento por
-  quadro.
+  quadro. *Estado:* o manifesto (`Tipo`, `Entrada`, `<Janela>`), a validação
+  da entrada, o modelo *Jogo 2D* (com o ciclo em `principal.fer`, que limita
+  `dt` a 0,05 s) e `ferro novo --jogo` estão implementados; falta a IDE criar e
+  executar o projeto de jogo usando a `<Janela>` do manifesto.
 - **Fase 2 (IDE para jogos):** reconhecimento de `recursos/` no Explorador com
   prévia de sprites e sons, botão *Avançar 1 quadro (Step Frame)*, medidor de
   FPS e histórico circular de quadros no depurador.

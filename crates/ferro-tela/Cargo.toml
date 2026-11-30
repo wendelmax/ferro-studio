@@ -14,3 +14,8 @@ ferro-frontend = { path = "../ferro-frontend", optional = true }
 # Converte os tipos da tela para os registros externos do frontend FERRO,
 # usados ao analisar o code-behind.
 frontend = ["dep:ferro-frontend"]
+
+[dev-dependencies]
+# O modelo de jogo traz um `principal.fer`: os testes conferem que ele compila.
+ferro-frontend = { path = "../ferro-frontend" }
+ferro-bytecode = { path = "../ferro-bytecode" }
