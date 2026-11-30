@@ -3,7 +3,8 @@
 //! temporária com o que está no editor (mesmo sem salvar), abre a tela pedida
 //! e manda a saída de `escreva` e os erros para o console.
 //!
-//! Sem o executor nesta instalação, quem chama volta à janela da IDE.
+//! Sem o executor nesta instalação, a tela não roda (os instaladores sempre
+//! o trazem; em desenvolvimento, `cargo build -p ferro-executor`).
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -16,6 +17,9 @@ use tauri::{AppHandle, Emitter};
 use crate::workspace::WorkspaceSession;
 
 static NEXT: AtomicU32 = AtomicU32::new(1);
+
+/// Mensagem quando a instalação não tem o executor do sistema atual.
+pub(crate) const MISSING_EXECUTOR: &str = "Esta instalação da IDE não tem o executor (ferro-executor) que roda as telas e os jogos. Reinstale o Ferro Studio; em desenvolvimento, rode `cargo build -p ferro-executor`.";
 
 #[derive(Clone, Serialize)]
 struct ScreenOutput {
@@ -81,7 +85,7 @@ fn forward(app: AppHandle, label: String, mut stream: impl Read + Send + 'static
 }
 
 /// Roda a tela pelo executor. `Ok(None)` quando a instalação não tem o
-/// executor (quem chama usa a janela da IDE).
+/// executor.
 pub(crate) fn start(
     app: &AppHandle,
     session: &WorkspaceSession,

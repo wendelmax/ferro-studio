@@ -944,13 +944,9 @@ fn inspect_ferro_exercise(raw_json: String) -> Result<ferro_service::FerroExerci
 pub fn run_app() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_clipboard_manager::init())
-        .plugin(tauri_plugin_notification::init())
         .manage(Runs::default())
         .manage(workspace::WorkspaceSession::default())
         .manage(open_files::PendingFiles::from_args())
-        .manage(graphics::GraphicsWindows::default())
-        .manage(screen_window::ScreenWindows::default())
         .invoke_handler(tauri::generate_handler![
             inspect_ferro_rs,
             inspect_markup,
@@ -999,11 +995,6 @@ pub fn run_app() {
             debug_set_breakpoints,
             screen_window::screen_run_start,
             screen_window::screen_export_cargo,
-            screen_window::screen_run_state,
-            screen_window::screen_run_dispatch,
-            graphics::graphics_next,
-            graphics::graphics_reply,
-            graphics::graphics_input,
             read_file,
             open_files::pending_files,
             write_file,

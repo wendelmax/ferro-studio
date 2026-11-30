@@ -100,7 +100,7 @@ jobs:
         timeout-minutes: 45
         run: |
           sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
-          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y libwebkit2gtk-4.1-dev libasound2-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb xdotool xclip imagemagick x11-utils dbus-x11
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y libwebkit2gtk-4.1-dev libasound2-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb xdotool xclip imagemagick x11-utils dbus-x11 libxkbcommon-x11-0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -117,6 +117,10 @@ jobs:
           cargo build --release --locked -p ferro-cli
           mkdir -p apps/desktop/src-tauri/binaries
           cp target/release/ferro apps/desktop/src-tauri/binaries/ferro
+      - name: Executor das telas e da janela gráfica
+        # A IDE acha o executor em target/release; a verificação da janela
+        # gráfica usa a janela Slint dele.
+        run: cargo build --release --locked -p ferro-executor
       - name: Frontend
         working-directory: apps/desktop
         run: |

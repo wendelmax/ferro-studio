@@ -10,6 +10,7 @@ depends=(
   'webkit2gtk-4.1'
   'gtk3'
   'alsa-lib'
+  'libxkbcommon-x11'
   'hicolor-icon-theme'
   'cairo'
   'gdk-pixbuf2'

@@ -84,8 +84,12 @@ pub(crate) fn linux_dependencies(window: bool) -> (String, String) {
         return (base, String::new());
     }
     (
-        format!("{base}, libfontconfig1, libxkbcommon0, libwayland-client0 | libx11-6"),
-        "libwayland-cursor0, libx11-6, libxcursor1, libxrandr2, libxi6, libxkbcommon-x11-0, libxcb1".into(),
+        // Numa sessão X11, o winit carrega a libxkbcommon-x11 e não abre a
+        // janela sem ela.
+        format!(
+            "{base}, libfontconfig1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0 | libx11-6"
+        ),
+        "libwayland-cursor0, libx11-6, libxcursor1, libxrandr2, libxi6, libxcb1".into(),
     )
 }
 
@@ -251,11 +255,12 @@ pub(crate) fn install_script(app: &AppSource, package: &str, arm: bool) -> Strin
             r#"tem libfontconfig.so.1 || faltando="$faltando fontconfig"
 tem libxkbcommon.so.0 || faltando="$faltando xkbcommon"
 if ! tem libwayland-client.so.0 && ! tem libX11.so.6; then faltando="$faltando janela(wayland/x11)"; fi
+tem libxkbcommon-x11.so.0 || faltando="$faltando xkbcommon-x11"
 "#,
-            "libasound2 libfontconfig1 libxkbcommon0 libwayland-client0 libx11-6 libxcursor1 libxrandr2 libxi6",
-            "alsa-lib fontconfig libxkbcommon libwayland-client libX11 libXcursor libXrandr libXi",
-            "alsa-lib fontconfig libxkbcommon wayland libx11 libxcursor libxrandr libxi",
-            "libasound2 fontconfig libxkbcommon0 libwayland-client0 libX11-6 libXcursor1 libXrandr2 libXi6",
+            "libasound2 libfontconfig1 libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 libx11-6 libxcursor1 libxrandr2 libxi6",
+            "alsa-lib fontconfig libxkbcommon libxkbcommon-x11 libwayland-client libX11 libXcursor libXrandr libXi",
+            "alsa-lib fontconfig libxkbcommon libxkbcommon-x11 wayland libx11 libxcursor libxrandr libxi",
+            "libasound2 fontconfig libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 libX11-6 libXcursor1 libXrandr2 libXi6",
         )
     } else {
         ("", "libasound2", "alsa-lib", "alsa-lib", "libasound2")
@@ -619,7 +624,8 @@ mod tests {
         assert!(
             depends.contains("libfontconfig1") && depends.contains("libwayland-client0 | libx11-6")
         );
-        assert!(recommends.contains("libxkbcommon-x11-0"));
+        assert!(depends.contains("libxkbcommon-x11-0"));
+        assert!(recommends.contains("libxcursor1"));
     }
 
     #[test]

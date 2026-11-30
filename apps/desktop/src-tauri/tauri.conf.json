@@ -89,11 +89,13 @@
     "linux": {
       "deb": {
         "section": "education",
+        "depends": ["libxkbcommon-x11-0"],
         "files": {
           "/usr/bin/ferro": "src-tauri/binaries/ferro"
         }
       },
       "rpm": {
+        "depends": ["libxkbcommon-x11"],
         "files": {
           "/usr/bin/ferro": "src-tauri/binaries/ferro"
         }
