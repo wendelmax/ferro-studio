@@ -70,7 +70,7 @@ export component JanelaGrafica inherits Window {
                 width: parent.width;
                 height: parent.height;
                 image-fit: fill;
-                image-rendering: pixelated;
+                image-rendering: smooth;
             }
         }
     }
@@ -358,6 +358,8 @@ struct GameHost {
     opened: bool,
     windowed_size: Option<(i32, i32)>,
     last_frame: Option<Instant>,
+    /// Escala da tela onde a janela está, para desenhar nítido.
+    scale: f32,
 }
 
 impl GameHost {
@@ -369,6 +371,7 @@ impl GameHost {
             opened: false,
             windowed_size: None,
             last_frame: None,
+            scale: 1.0,
         }
     }
 
@@ -403,10 +406,12 @@ impl Host for GameHost {
         self.shared.input.reopen();
         self.opened = true;
         self.set_size(width, height)?;
-        on_ui(&self.shared, |ui| {
+        self.scale = on_ui(&self.shared, |ui| {
             ui.show()
-                .map_err(|error| format!("A janela gráfica não abriu: {error}"))
-        })
+                .map_err(|error| format!("A janela gráfica não abriu: {error}"))?;
+            Ok(ui.window().scale_factor())
+        })?;
+        Ok(())
     }
 
     fn graphics_close(&mut self) {
@@ -426,7 +431,7 @@ impl Host for GameHost {
             return Err(CLOSED.into());
         }
         let (width, height) = self.shared.size();
-        let pixmap = self.renderer.present(&frame, width, height)?;
+        let pixmap = self.renderer.present(&frame, width, height, self.scale)?;
         self.pace();
         let (w, h) = (pixmap.width(), pixmap.height());
         let pixels = pixmap.take();
@@ -436,8 +441,12 @@ impl Host for GameHost {
                 ui,
                 "quadro",
                 Value::Image(Image::from_rgba8_premultiplied(buffer)),
-            )
+            )?;
+            // A janela pode ter ido para outra tela: o próximo quadro usa a
+            // escala nova.
+            Ok(ui.window().scale_factor())
         })
+        .map(|scale| self.scale = scale)
     }
 
     fn graphics_snapshot(
