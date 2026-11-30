@@ -15,6 +15,7 @@ mod ferro_run;
 mod markup;
 mod outline;
 mod position;
+pub mod programa;
 mod rename;
 mod run;
 mod screen_bindings;
@@ -90,6 +91,9 @@ pub struct DiagnosticInfo {
     /// Arquivo de origem quando o diagnóstico vem de um programa multi-fonte.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
+    /// Artigo da ajuda contextual aberto pela IDE a partir do diagnóstico.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub help_topic: Option<String>,
     /// Correção que a IDE aplica com Ctrl+. (ou pelo botão no aviso).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fix: Option<QuickFix>,
@@ -101,6 +105,8 @@ pub struct DiagnosticInfo {
 pub enum QuickFix {
     /// Acrescenta o serviço em `Permissoes` no `.projeto` do projeto.
     AddPermission { module: String },
+    /// Acrescenta `<Referencia Projeto="..."/>` no `.projeto` do consumidor.
+    AddReference { project: String },
 }
 
 #[derive(Serialize)]
@@ -452,6 +458,7 @@ pub fn describe_with(
         start: index.position(diagnostic.span.start),
         end: index.position(diagnostic.span.end.max(diagnostic.span.start)),
         file: file.map(str::to_owned),
+        help_topic: None,
         fix: None,
     }
 }

@@ -1,0 +1,465 @@
+use std::fs;
+
+use ferro_hir::SourceId;
+use ferro_service::QuickFix;
+use ferro_service::programa::{diagnose_programa, load_programa};
+use ferro_tela::project::ProjectKind;
+use tempfile::TempDir;
+
+fn fixture(files: &[(&str, &str)]) -> TempDir {
+    let root = TempDir::new().unwrap();
+    for (path, content) in files {
+        let file = root.path().join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, content).unwrap();
+    }
+    root
+}
+
+#[test]
+fn resolves_transitive_references_in_topological_order() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"Aventura\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Regras\" Caminho=\"Regras/regras.projeto\" /><Projeto Nome=\"TextoUtil\" Caminho=\"TextoUtil/texto.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\"><Referencia Projeto=\"Regras\" /></Projeto>",
+        ),
+        (
+            "Regras/regras.projeto",
+            "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\"><Referencia Projeto=\"TextoUtil\" /></Projeto>",
+        ),
+        (
+            "TextoUtil/texto.projeto",
+            "<Projeto Nome=\"Texto Util\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />",
+        ),
+        // O teste verifica uma fonte real da biblioteca, não uma fonte sintética.
+        ("TextoUtil/texto.fer", "funcao ajudar() -> inteiro { 1 }"),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    assert_eq!(programa.order, ["TextoUtil", "Regras", "App"]);
+    assert_eq!(
+        programa
+            .sources
+            .iter()
+            .filter(|s| s.project == "TextoUtil")
+            .count(),
+        1
+    );
+    assert_eq!(programa.sources[0].id, SourceId(0));
+}
+
+#[test]
+fn rejects_cycles_with_the_cycle_path() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"A\"><Projeto Nome=\"A\" Caminho=\"A/a.projeto\" /><Projeto Nome=\"B\" Caminho=\"B/b.projeto\" /></Programa>",
+        ),
+        (
+            "A/a.projeto",
+            "<Projeto Nome=\"A\" JanelaInicial=\"J\"><Referencia Projeto=\"B\" /></Projeto>",
+        ),
+        (
+            "B/b.projeto",
+            "<Projeto Nome=\"B\" Tipo=\"Biblioteca\" Finalidade=\"Logica\"><Referencia Projeto=\"A\" /></Projeto>",
+        ),
+    ]);
+    let errors = load_programa(root.path()).unwrap_err();
+    assert_eq!(errors[0].code, "programa.cycle");
+    assert!(errors[0].message.contains("A -> B -> A"));
+}
+
+#[test]
+fn loads_a_shared_library_only_once() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Regras\" Caminho=\"Regras/regras.projeto\" /><Projeto Nome=\"Comum\" Caminho=\"Comum/comum.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\"><Referencia Projeto=\"Regras\" /><Referencia Projeto=\"Comum\" /></Projeto>",
+        ),
+        (
+            "Regras/regras.projeto",
+            "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\"><Referencia Projeto=\"Comum\" /></Projeto>",
+        ),
+        (
+            "Comum/comum.projeto",
+            "<Projeto Nome=\"Comum\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />",
+        ),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    assert_eq!(programa.order.iter().filter(|k| **k == "Comum").count(), 1);
+}
+
+#[test]
+fn rejects_unsafe_manifest_paths() {
+    let root = fixture(&[(
+        "app.programa",
+        "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"../fora/app.projeto\" /></Programa>",
+    )]);
+    let errors = load_programa(root.path()).unwrap_err();
+    assert!(errors.iter().any(|d| d.code == "programa.invalid-path"));
+}
+
+#[test]
+#[cfg(unix)]
+fn rejects_symlinked_project_path_even_inside_the_root() {
+    use std::os::unix::fs::symlink;
+
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/atajo/app.projeto\" /></Programa>",
+        ),
+        (
+            "Real/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+        ),
+    ]);
+    symlink(root.path().join("Real"), root.path().join("App/atajo")).unwrap();
+    let errors = load_programa(root.path()).unwrap_err();
+    assert!(errors.iter().any(|d| d.code == "programa.invalid-path"));
+}
+
+#[test]
+fn rejects_builtin_namespace_keys() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Texto\" Caminho=\"Texto/texto.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+        ),
+        (
+            "Texto/texto.projeto",
+            "<Projeto Nome=\"Texto\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />",
+        ),
+    ]);
+    let errors = load_programa(root.path()).unwrap_err();
+    assert!(errors.iter().any(|d| d.code == "programa.builtin-key"
+        && d.help.as_deref().is_some_and(|h| h.contains("TextoUtil"))));
+}
+
+#[test]
+fn rejects_multiple_programa_files_and_library_initial() {
+    let two = fixture(&[
+        (
+            "a.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /></Programa>",
+        ),
+        (
+            "b.programa",
+            "<Programa Nome=\"B\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /></Programa>",
+        ),
+    ]);
+    let errors = load_programa(two.path()).unwrap_err();
+    assert_eq!(errors[0].code, "programa.multiple");
+    assert!(errors[0].message.contains("a.programa") && errors[0].message.contains("b.programa"));
+
+    let library = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"Regras\"><Projeto Nome=\"Regras\" Caminho=\"Regras/regras.projeto\" /></Programa>",
+        ),
+        (
+            "Regras/regras.projeto",
+            "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />",
+        ),
+    ]);
+    let errors = load_programa(library.path()).unwrap_err();
+    assert_eq!(errors[0].code, "programa.initial-not-executable");
+}
+
+#[test]
+fn reports_a_missing_programa_file() {
+    let root = fixture(&[(
+        "App/app.projeto",
+        "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+    )]);
+    let errors = load_programa(root.path()).unwrap_err();
+    assert_eq!(errors[0].code, "programa.not-found");
+}
+
+#[test]
+fn accepts_game_as_initial_project() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"Aventura\" Formato=\"1\" ProjetoInicial=\"Jogo\"><Projeto Nome=\"Jogo\" Caminho=\"Jogo/jogo.projeto\" /><Projeto Nome=\"Sprites\" Caminho=\"Sprites/sprites.projeto\" /></Programa>",
+        ),
+        (
+            "Jogo/jogo.projeto",
+            "<Projeto Nome=\"Jogo\" Tipo=\"Jogo\" Entrada=\"principal.fer\"><Referencia Projeto=\"Sprites\" /><Janela Titulo=\"Jogo\" Largura=\"800\" Altura=\"600\" Fps=\"60\" /></Projeto>",
+        ),
+        (
+            "Jogo/principal.fer",
+            "funcao inicio() { seja img = Sprites.jogador; }",
+        ),
+        ("Jogo/outro.fer", "funcao inicio() {}"),
+        (
+            "Sprites/sprites.projeto",
+            "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\" />",
+        ),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    assert_eq!(programa.initial_project().manifest.kind, ProjectKind::Game);
+    assert_eq!(
+        programa
+            .initial_project()
+            .manifest
+            .game
+            .as_ref()
+            .unwrap()
+            .window
+            .title,
+        "Jogo"
+    );
+    assert_eq!(
+        programa
+            .sources
+            .iter()
+            .filter(|s| s.project == "Jogo")
+            .count(),
+        1
+    );
+    assert!(
+        programa
+            .sources
+            .iter()
+            .any(|s| s.path.ends_with("principal.fer"))
+    );
+}
+
+#[test]
+fn rejects_game_initial_without_entry_file() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"Aventura\" Formato=\"1\" ProjetoInicial=\"Jogo\"><Projeto Nome=\"Jogo\" Caminho=\"Jogo/jogo.projeto\" /></Programa>",
+        ),
+        (
+            "Jogo/jogo.projeto",
+            "<Projeto Nome=\"Jogo\" Tipo=\"Jogo\" Entrada=\"principal.fer\"><Janela Titulo=\"Jogo\" Largura=\"800\" Altura=\"600\" Fps=\"60\" /></Projeto>",
+        ),
+    ]);
+    let errors = load_programa(root.path()).unwrap_err();
+    assert!(errors.iter().any(|d| d.code == "projeto.missing-entry"));
+}
+
+#[test]
+fn rejects_unknown_initial_project() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"Inexistente\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+        ),
+    ]);
+    let errors = load_programa(root.path()).unwrap_err();
+    assert_eq!(errors[0].code, "programa.unknown-initial");
+    assert!(errors[0].help.as_deref().is_some_and(|h| h.contains("App")));
+}
+
+#[test]
+fn unknown_reference_suggests_a_close_key() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Regras\" Caminho=\"Regras/regras.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\"><Referencia Projeto=\"Regra\" /></Projeto>",
+        ),
+        (
+            "Regras/regras.projeto",
+            "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />",
+        ),
+    ]);
+    let errors = load_programa(root.path()).unwrap_err();
+    assert_eq!(errors[0].code, "programa.unknown-reference");
+    assert!(
+        errors[0]
+            .help
+            .as_deref()
+            .is_some_and(|h| h.contains("Regras"))
+    );
+}
+
+#[test]
+fn rejects_library_reference_to_an_executable() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Regras\" Caminho=\"Regras/regras.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+        ),
+        (
+            "Regras/regras.projeto",
+            "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\"><Referencia Projeto=\"App\" /></Projeto>",
+        ),
+    ]);
+    let errors = load_programa(root.path()).unwrap_err();
+    assert!(
+        errors
+            .iter()
+            .any(|d| d.code == "programa.library-reference")
+    );
+}
+
+#[test]
+fn rejects_resource_library_reference_to_resource_library() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Sprites\" Caminho=\"Sprites/sprites.projeto\" /><Projeto Nome=\"Sons\" Caminho=\"Sons/sons.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+        ),
+        (
+            "Sprites/sprites.projeto",
+            "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\"><Referencia Projeto=\"Sons\" /></Projeto>",
+        ),
+        (
+            "Sons/sons.projeto",
+            "<Projeto Nome=\"Sons\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\" />",
+        ),
+    ]);
+    let errors = load_programa(root.path()).unwrap_err();
+    assert!(
+        errors
+            .iter()
+            .any(|d| d.code == "programa.library-reference")
+    );
+}
+
+#[test]
+fn rejects_unsafe_resource_paths() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Sprites\" Caminho=\"Sprites/sprites.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+        ),
+        (
+            "Sprites/sprites.projeto",
+            "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\"><Recurso Nome=\"segredo\" Arquivo=\"../segredo.png\" Tipo=\"Imagem\" /></Projeto>",
+        ),
+        ("segredo.png", "png"),
+    ]);
+    let errors = load_programa(root.path()).unwrap_err();
+    assert!(
+        errors
+            .iter()
+            .any(|d| d.code == "programa.invalid-resource-path")
+    );
+}
+
+#[test]
+fn exposes_resources_of_a_referenced_library() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Sprites\" Caminho=\"Sprites/sprites.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\"><Referencia Projeto=\"Sprites\" /></Projeto>",
+        ),
+        (
+            "Sprites/sprites.projeto",
+            "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\"><Recurso Nome=\"jogador\" Arquivo=\"recursos/jogador.png\" Tipo=\"Imagem\" /></Projeto>",
+        ),
+        ("Sprites/recursos/jogador.png", "png"),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    assert_eq!(programa.resources_for("Sprites")[0].name, "jogador");
+    assert!(programa.resources_for("App").is_empty());
+}
+
+#[test]
+#[cfg(unix)]
+fn rejects_symlinked_resource_path() {
+    use std::os::unix::fs::symlink;
+
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Sprites\" Caminho=\"Sprites/sprites.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+        ),
+        (
+            "Sprites/sprites.projeto",
+            "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\"><Recurso Nome=\"jogador\" Arquivo=\"recursos/atajo/jogador.png\" Tipo=\"Imagem\" /></Projeto>",
+        ),
+        ("Sprites/recursos/jogador.png", "png"),
+        ("Sprites/recursos/real", "png"),
+    ]);
+    symlink(
+        root.path().join("Sprites/recursos"),
+        root.path().join("Sprites/recursos/atajo"),
+    )
+    .unwrap();
+    let errors = load_programa(root.path()).unwrap_err();
+    assert!(
+        errors
+            .iter()
+            .any(|d| d.code == "programa.invalid-resource-path")
+    );
+}
+
+#[test]
+fn reports_missing_reference_with_quick_fix() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            "<Programa Nome=\"A\" Formato=\"1\" ProjetoInicial=\"App\"><Projeto Nome=\"App\" Caminho=\"App/app.projeto\" /><Projeto Nome=\"Sprites\" Caminho=\"Sprites/sprites.projeto\" /></Programa>",
+        ),
+        (
+            "App/app.projeto",
+            "<Projeto Nome=\"App\" JanelaInicial=\"J\" />",
+        ),
+        (
+            "Sprites/sprites.projeto",
+            "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\"><Recurso Nome=\"jogador\" Arquivo=\"recursos/jogador.png\" Tipo=\"Imagem\" /></Projeto>",
+        ),
+        ("Sprites/recursos/jogador.png", "png"),
+        (
+            "App/app.fer",
+            "funcao inicio() { seja img = Sprites.jogador; }",
+        ),
+    ]);
+    let diagnostics = diagnose_programa(root.path());
+    let missing = diagnostics
+        .iter()
+        .find(|d| d.code == "programa.missing-reference")
+        .unwrap();
+    assert_eq!(missing.file.as_deref(), Some("App/app.projeto"));
+    assert_eq!(missing.help_topic.as_deref(), Some("ferro:referencia"));
+    assert!(matches!(missing.fix, Some(QuickFix::AddReference { .. })));
+}
