@@ -581,6 +581,7 @@ export const FERRO_STDLIB_CATALOG: readonly FerroStdlibModule[] = [
       fn("definir_volume_reproducao", "Sons.definir_volume_reproducao(som: inteiro, volume: inteiro)", "Define o volume individual de um som carregado (0 a 100)."),
       fn("obter_volume", "Sons.obter_volume() -> inteiro", "Retorna o volume mestre atual (0 a 100)."),
       fn("obter_volume_reproducao", "Sons.obter_volume_reproducao(som: inteiro) -> inteiro", "Retorna o volume individual do som informado."),
+      fn("tocar_chiado", "Sons.tocar_chiado(duracao_ms: inteiro, brilho: inteiro, volume: inteiro)", "Toca um chiado (ruído filtrado), como vento, vapor ou um jato: brilho de 0 (abafado, \"uuu\") a 100 (agudo, \"shhh\"), volume de 0 a 100 e duração de 1 a 10000 ms. Não espera terminar; sem saída de áudio, é ignorado."),
       fn("tocar_tom", "Sons.tocar_tom(frequencia: inteiro, duracao_ms: inteiro)", "Toca um tom puro sintetizado na hora, sem arquivo: frequência de 20 a 20000 Hz (440 é a nota lá) e duração de 1 a 10000 ms. Não espera o tom terminar; sem saída de áudio, o tom é ignorado."),
     ],
   },

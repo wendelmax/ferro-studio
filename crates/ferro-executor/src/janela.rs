@@ -422,6 +422,15 @@ impl Host for AppHost {
         self.audio.tone(frequency, duration, gain)
     }
 
+    fn play_noise(
+        &mut self,
+        duration: std::time::Duration,
+        brightness: f32,
+        gain: f32,
+    ) -> Result<(), String> {
+        self.audio.noise(duration, brightness, gain)
+    }
+
     fn show_message(&mut self, text: &str) -> Result<(), String> {
         let result = block_on(
             Compiler::default()
