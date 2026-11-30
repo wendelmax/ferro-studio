@@ -2,8 +2,7 @@ use std::fs;
 use std::path::Path;
 
 fn snippets_dir() -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../apps/desktop/src/assets/tips/snippets")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/desktop/src/assets/tips/snippets")
 }
 
 #[test]
