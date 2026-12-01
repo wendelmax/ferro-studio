@@ -23,6 +23,16 @@ export type FerroHelpLibrary = FerroStdlibModule;
 
 export const FERRO_HELP_DEFAULT_TOPIC = "ferro:visao-geral";
 
+export const FERRO_HELP_PROGRAM_ASSETS = {
+  "ferro:arquivo-ferro-avulso": "topicos/programas/arquivo-ferro-avulso.html",
+  "ferro:programa": "topicos/programas/programa.html",
+  "ferro:projeto": "topicos/programas/projeto.html",
+  "ferro:referencia": "topicos/programas/referencia.html",
+  "ferro:bibliotecas": "topicos/programas/bibliotecas.html",
+  "ferro:constante-recurso": "topicos/programas/constante-recurso.html",
+  "ferro:jogos-e-cli": "topicos/programas/jogos-e-cli.html",
+} as const;
+
 export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
   {
     id: "ferro:visao-geral",

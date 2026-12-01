@@ -1,6 +1,46 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { FERRO_SYNTAX_ENTRIES, completeFerro, wordRangeAt } from "../../web-playground/ferro-language.mjs";
+import { EditorState } from "@codemirror/state";
+import { CompletionContext } from "@codemirror/autocomplete";
+import { ferroRust } from "../src/ferro-language.ts";
+import * as workspace from "../src/workspace-explorer.ts";
+
+test("nomes para completar vêm das bibliotecas alcançáveis pelo projeto da aba", () => {
+  const library = (name, references = [], constants = []) => ({
+    key: name, kind: "library", references, namespace: { name, functions: [], constants },
+  });
+  const projects = [
+    { key: "Jogo", kind: "game", references: ["Componentes"] },
+    library("Componentes", ["Sprites"]),
+    library("Sprites", [], ["jogador"]),
+    library("NaoReferenciada"),
+  ];
+  assert.deepEqual(workspace.programaNamespaces({ projects }, "Jogo").map(({ name }) => name), ["Componentes", "Sprites"]);
+  assert.deepEqual(workspace.programaNamespaces({ projects }, "Nenhum"), []);
+});
+
+test("CodeMirror completa membros das bibliotecas do programa aberto sem sobrepor builtins", () => {
+  let namespaces = [
+    { name: "Sprites", functions: [], constants: ["jogador"] },
+    { name: "Regras", functions: ["calcular"], constants: [] },
+    { name: "Texto", functions: [], constants: ["nao_existe"] },
+  ];
+  const language = ferroRust(() => namespaces);
+  const complete = (doc) => {
+    const state = EditorState.create({ doc, extensions: [language] });
+    const [source] = state.languageDataAt("autocomplete", doc.length);
+    return source(new CompletionContext(state, doc.length, false));
+  };
+  assert.deepEqual(complete("Sprites.")?.options.map(({ label, type }) => [label, type]), [["jogador", "constant"]]);
+  assert.equal(complete("Regras.ca").from, "Regras.".length);
+  assert.equal(complete("Regras.ca").options[0].apply, "calcular(");
+  assert.ok(complete("Texto.").options.some(({ label }) => label === "dividir"));
+  assert.ok(!complete("Texto.").options.some(({ label }) => label === "nao_existe"));
+  namespaces = [{ name: "Arte", functions: [], constants: ["retrato"] }];
+  assert.equal(complete("Sprites."), null);
+  assert.ok(complete("Arte.").options.some(({ label }) => label === "retrato"));
+});
 
 const labels = (source) => completeFerro(source, source.length).map((entry) => entry.label);
 

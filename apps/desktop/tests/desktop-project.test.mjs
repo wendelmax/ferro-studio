@@ -29,6 +29,7 @@ test("o diálogo oferece programa de console, aplicativo com janelas ou jogo 2D"
   assert.match(dialog, /name="project-kind" value="programa" checked/);
   assert.match(dialog, /name="project-kind" value="janelas"/);
   assert.match(dialog, /name="project-kind" value="jogo"/);
+  assert.match(dialog, /name="project-kind" value="programa-com-projetos"/);
   const open = ideSource().match(/function openDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
   assert.match(open, /\$\("desktop-project-kind"\)\.hidden = Boolean\(example\);/);
   // `$` só acha por id: o seletor do tipo precisa de querySelector (o exemplo dava "null").
@@ -41,13 +42,13 @@ test("o diálogo oferece programa de console, aplicativo com janelas ou jogo 2D"
 test("the dialog asks for the name before the system folder picker", () => {
   assert.match(html, /<dialog id="desktop-project-dialog"[\s\S]*id="desktop-project-name"[\s\S]*Escolher local e criar[\s\S]*<\/dialog>/);
   assert.match(html, /id="desktop-project-name" type="text" required maxlength="64"/);
-  assert.match(api, /invoke<DesktopProjectCreated \| null>\("workspace_create_desktop_project", \{ name, example, kind \}\)/);
+  assert.match(api, /invoke<DesktopProjectCreated \| null>\("workspace_create_desktop_project", \{ name, example, kind, programa \}\)/);
   assert.match(tauri, /workspace::workspace_create_desktop_project,/);
 });
 
 test("a created project opens as workspace with its first screen", () => {
   const submit = ideSource().match(/async function submitDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
-  assert.match(submit, /api\.createDesktopProject\(name, desktopProjectExample, kind\)/);
+  assert.match(submit, /api\.createDesktopProject\(name, desktopProjectExample, kind, options\)/);
   assert.match(submit, /if \(request !== workspaceRequest \|\| !created\) return;/);
   assert.match(submit, /workspaceState = created\.listing;/);
   assert.match(submit, /selectedWorkspacePath = created\.openPath;/);

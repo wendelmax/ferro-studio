@@ -1531,13 +1531,11 @@ fn export_screen_with(
 
     header.push('\n');
     header.push_str(&writer.out);
-    let mut images = Vec::new();
-    collect_images(root, &mut images);
     SlintScreen {
         slint: header,
         callbacks,
         on_open,
-        images,
+        images: screen_images(root),
         structs: definitions,
     }
 }
@@ -1553,6 +1551,13 @@ fn control_tag<'a>(root: &'a Element, screen: &ScreenType, name: &str) -> Option
             }
             _ => None,
         })
+}
+
+/// Arquivos de imagem declarados na árvore da tela.
+pub fn screen_images(element: &Element) -> Vec<String> {
+    let mut images = Vec::new();
+    collect_images(element, &mut images);
+    images
 }
 
 fn collect_images(element: &Element, out: &mut Vec<String>) {

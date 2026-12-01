@@ -26,28 +26,38 @@ pub struct ScreenCheck {
 /// `None` quando a tela ainda não tem `.fer`. Com erro no `.design` ou no
 /// código, não há o que conferir: esses erros já aparecem por conta própria.
 pub fn check_screen(design_source: &str, code: Option<&str>) -> ScreenCheck {
+    let Ok(document) = ferro_tela::parse(design_source) else {
+        return ScreenCheck::default();
+    };
+    let program = match code {
+        Some(source) => {
+            match ferro_frontend::lower_with(source, &code_behind_options(design_source)) {
+                Ok(program) => Some((source, program)),
+                Err(_) => return ScreenCheck::default(),
+            }
+        }
+        None => None,
+    };
+    check_lowered_screen(
+        &document,
+        program.as_ref().map(|(source, program)| (*source, program)),
+    )
+}
+
+pub(crate) fn check_lowered_screen(
+    document: &ferro_tela::Document,
+    program: Option<(&str, &ferro_hir::Program)>,
+) -> ScreenCheck {
     use ferro_hir::Diagnostic;
     let mut check = ScreenCheck::default();
-    let Ok(document) = ferro_tela::parse(design_source) else {
-        return check;
-    };
     let window = document
         .root
         .control_name()
         .map_or("Janela".to_owned(), |name| name.value.clone());
     let mut events = Vec::new();
     collect_events(&document.root, &mut events);
-    let program = match code {
-        Some(source) => {
-            match ferro_frontend::lower_with(source, &code_behind_options(design_source)) {
-                Ok(program) => Some((source, program)),
-                Err(_) => return check,
-            }
-        }
-        None => None,
-    };
-    if let Some((_, program)) = &program {
-        let (screen, _) = ferro_tela::codebehind::screen_type(&document);
+    if let Some((_, program)) = program {
+        let (screen, _) = ferro_tela::codebehind::screen_type(document);
         let data = screen.data.as_ref().and_then(|(name, _)| {
             program
                 .record_types
@@ -56,10 +66,10 @@ pub fn check_screen(design_source: &str, code: Option<&str>) -> ScreenCheck {
                 .map(|record| ferro_hir::Type::Record(record.id))
         });
         check.design.extend(crate::screen_bindings::check_bindings(
-            &document, program, data,
+            document, program, data,
         ));
         check.code.extend(crate::screen_bindings::check_read_only(
-            &document, &screen, program,
+            document, &screen, program,
         ));
     }
     let window_type = program.as_ref().and_then(|(_, program)| {

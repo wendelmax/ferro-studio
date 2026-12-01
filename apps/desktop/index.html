@@ -65,6 +65,15 @@
           </div>
         </header>
         <p id="workspace-name" class="workspace-name" hidden></p>
+        <div id="programa-controls" hidden>
+          <label for="programa-initial">Projeto de partida</label>
+          <select id="programa-initial"></select>
+          <button id="programa-run" type="button">Executar programa</button>
+          <button id="programa-run-rust" type="button" aria-describedby="programa-rust-hint">Executar como Rust</button>
+          <small id="programa-rust-hint" role="status"></small>
+          <label id="programa-reopen-label" hidden>Mostrar projeto fechado <select id="programa-reopen"></select></label>
+        </div>
+        <button id="workspace-close" class="workspace-name" type="button" hidden>Fechar pasta</button>
         <ul id="workspace-tree" role="tree" aria-label="Arquivos do projeto" data-testid="project-tree"></ul>
         <p id="workspace-tree-state" class="workspace-tree-state" role="status" aria-live="polite">Nenhum projeto aberto.</p>
         <section id="workspace-tree-guidance" class="workspace-tree-guidance" aria-label="Dica do Explorador" hidden>
@@ -121,9 +130,9 @@
                     </div>
                   </details>
                 </div>
-                <button id="home-open-project" class="home-action" type="button" data-testid="home-open-project" title="Abrir um projeto pelo arquivo .projeto (Ctrl+Shift+O)">
+                <button id="home-open-project" class="home-action" type="button" data-testid="home-open-project" title="Abrir programa/projeto (Ctrl+Shift+O)">
                   <span data-icon="package"></span>
-                  <span class="home-action-text"><strong>Abrir Projeto</strong><small>Escolha o .projeto: abre o projeto com as telas e programas dele.</small></span>
+                  <span class="home-action-text"><strong>Abrir programa/projeto</strong><small>Escolha um arquivo .programa ou .projeto.</small></span>
                 </button>
                 <button id="home-open-folder" class="home-action" type="button" title="Abrir pasta de projeto">
                   <span data-icon="folder"></span>
@@ -612,15 +621,34 @@
       </form>
     </dialog>
 
+    <dialog id="programa-reference-dialog" aria-labelledby="programa-reference-title">
+      <h2 id="programa-reference-title">Adicionar referência</h2>
+      <form id="programa-reference-form">
+        <label for="programa-reference-target">Biblioteca</label>
+        <select id="programa-reference-target" required></select>
+        <div class="dialog-actions">
+          <button type="submit">Adicionar</button>
+          <button id="programa-reference-cancel" type="button">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="desktop-project-dialog" aria-labelledby="desktop-project-title" aria-describedby="desktop-project-description">
       <h2 id="desktop-project-title">Novo projeto</h2>
       <p id="desktop-project-description">Cria uma pasta para o projeto e abre no Explorador. Depois de dar o nome, escolha onde a pasta será criada.</p>
       <form id="desktop-project-form">
         <fieldset id="desktop-project-kind" class="project-kind">
           <legend>Tipo de projeto</legend>
-          <label><input type="radio" name="project-kind" value="programa" checked /><span><b>Programa</b>Escreve e lê no Console, a partir da função <code>inicio</code>.</span></label>
+          <label><input type="radio" name="project-kind" value="programa" checked /><span><b>Programa simples (um arquivo)</b>Escreve e lê no Console, a partir da função <code>inicio</code>.</span></label>
           <label><input type="radio" name="project-kind" value="janelas" /><span><b>Aplicativo com janelas</b>Uma tela montada no designer, arrastando botões e campos.</span></label>
           <label><input type="radio" name="project-kind" value="jogo" /><span><b>Jogo 2D</b>Janela gráfica com teclado, mouse e sons, no ciclo <code>iniciar</code>, <code>atualizar</code> e <code>desenhar</code>.</span></label>
+          <label><input type="radio" name="project-kind" value="programa-com-projetos" /><span><b>Novo programa com projetos</b>Um aplicativo ou jogo organizado em projetos e bibliotecas.</span></label>
+        </fieldset>
+        <fieldset id="desktop-programa-options" hidden>
+          <legend>Projetos do programa</legend>
+          <label>Projeto de partida <select id="desktop-programa-initial"><option value="desktop">Aplicativo com janelas</option><option value="game">Jogo 2D</option></select></label>
+          <label><input id="desktop-programa-logic" type="checkbox" /> Biblioteca de lógica</label>
+          <label><input id="desktop-programa-resources" type="checkbox" /> Biblioteca de recursos</label>
         </fieldset>
         <label for="desktop-project-name">Nome do projeto</label>
         <input id="desktop-project-name" type="text" required maxlength="64" autocomplete="off" spellcheck="false" placeholder="ex.: Calculadora" aria-describedby="desktop-project-error" />

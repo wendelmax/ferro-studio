@@ -1678,7 +1678,7 @@ dependencies = [
 
 [[package]]
 name = "ferro-bytecode"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "ferro-frontend",
  "ferro-hir",
@@ -1686,7 +1686,7 @@ dependencies = [
 
 [[package]]
 name = "ferro-cli"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "ferro-bytecode",
  "ferro-executor",
@@ -1701,7 +1701,7 @@ dependencies = [
 
 [[package]]
 name = "ferro-desktop"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "cab",
  "cap-std",
@@ -1721,13 +1721,14 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
+ "tempfile",
  "ureq",
  "zip",
 ]
 
 [[package]]
 name = "ferro-executor"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "ab_glyph",
  "cab",
@@ -1749,37 +1750,40 @@ dependencies = [
  "rodio",
  "serde_json",
  "slint-interpreter",
+ "tempfile",
  "tiny-skia 0.11.4",
  "uuid",
 ]
 
 [[package]]
 name = "ferro-formatos"
-version = "0.7.0"
+version = "0.8.0"
 
 [[package]]
 name = "ferro-frontend"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "ferro-hir",
 ]
 
 [[package]]
 name = "ferro-hir"
-version = "0.7.0"
+version = "0.8.0"
 
 [[package]]
 name = "ferro-rust"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "ferro-frontend",
  "ferro-hir",
  "ferro-tela",
+ "serde",
+ "tempfile",
 ]
 
 [[package]]
 name = "ferro-service"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "ferro-bytecode",
  "ferro-formatos",
@@ -1797,7 +1801,7 @@ dependencies = [
 
 [[package]]
 name = "ferro-tela"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "ferro-bytecode",
  "ferro-formatos",
@@ -1808,7 +1812,7 @@ dependencies = [
 
 [[package]]
 name = "ferro-vm"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "ab_glyph",
  "ferro-bytecode",
@@ -1821,7 +1825,7 @@ dependencies = [
 
 [[package]]
 name = "ferro-wasm"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "ferro-bytecode",
  "ferro-frontend",

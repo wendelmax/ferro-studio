@@ -34,6 +34,7 @@ jogo = [
     "dep:tiny-skia",
     "dep:ab_glyph",
     "dep:rodio",
+    "dep:tempfile",
     "dep:macroquad",
 ]
 
@@ -64,6 +65,7 @@ tiny-skia = { version = "0.11", default-features = false, features = ["std", "si
 ab_glyph = { version = "0.2", optional = true }
 # Sons: o mesmo motor da IDE.
 rodio = { version = "0.23", default-features = false, features = ["playback", "symphonia-mp3", "symphonia-wav", "symphonia-pcm"], optional = true }
+tempfile = { version = "3", optional = true }
 
 # Janela dos jogos (Graficos, Teclado, Mouse): desenho, entrada e janela pelo
 # Macroquad, o mesmo motor da exportação Rust de jogos (ADR 0022).

@@ -1,6 +1,7 @@
 import type { SourceLanguage } from "../document-language";
 import type { Tab } from "../state/tab";
 import { acceptedExtensions, classifyFile, fileExtension, fileFormat, stripFileExtension, type FileKind } from "../file-formats.ts";
+import { createFileEdits, sameFile } from "./file-edits.ts";
 
 export interface FileDialogFilter {
   name: string;
@@ -39,7 +40,12 @@ export interface FileIODependencies {
 
 /** Coordena diálogos e persistência sem acoplar o shell aos detalhes de E/S. */
 export function createFileIO(dependencies: FileIODependencies) {
+  const fileEdits = createFileEdits();
   async function openFile(path: string): Promise<void> {
+    await fileEdits.run({ path }, () => openAvailableFile(path));
+  }
+
+  async function openAvailableFile(path: string): Promise<void> {
     const existing = dependencies.tabs().find((tab) => tab.path === path);
     if (existing) {
       dependencies.activate(existing.id);
@@ -70,6 +76,10 @@ export function createFileIO(dependencies: FileIODependencies) {
   async function save(as = false): Promise<boolean> {
     const tab = dependencies.activeTab();
     if (!tab) return false;
+    return await fileEdits.run(tab, () => saveAvailableTab(tab, as)) ?? false;
+  }
+
+  async function saveAvailableTab(tab: Tab, as: boolean): Promise<boolean> {
     let path = tab.path;
     let workspaceFile = Boolean(tab.workspaceId && tab.workspacePath);
     if (!path || as) {
@@ -97,7 +107,15 @@ export function createFileIO(dependencies: FileIODependencies) {
       if (workspaceFile && tab.workspaceId && tab.workspacePath) {
         await dependencies.writeWorkspaceFile(tab.workspaceId, tab.workspacePath, text);
       } else {
-        await dependencies.writeFile(path, text);
+        const destination = path;
+        if (sameFile(tab, { path: destination })) {
+          await dependencies.writeFile(destination, text);
+        } else if (!await fileEdits.run({ path: destination }, async () => {
+          await dependencies.writeFile(destination, text);
+          return true;
+        })) {
+          return false;
+        }
       }
     } catch (error) {
       dependencies.setStatus(String(error), "error");
@@ -107,6 +125,7 @@ export function createFileIO(dependencies: FileIODependencies) {
     tab.path = path;
     if (!workspaceFile) {
       tab.workspaceId = undefined;
+      tab.projectKey = undefined;
       tab.workspacePath = undefined;
       tab.workspaceExercisePath = undefined;
     }
@@ -125,6 +144,10 @@ export function createFileIO(dependencies: FileIODependencies) {
   async function saveTab(tabId: number): Promise<boolean> {
     const tab = dependencies.tabs().find((candidate) => candidate.id === tabId);
     if (!tab) return false;
+    return await fileEdits.run(tab, () => saveKnownTab(tab)) ?? false;
+  }
+
+  async function saveKnownTab(tab: Tab): Promise<boolean> {
     const workspaceFile = Boolean(tab.workspaceId && tab.workspacePath);
     if (!workspaceFile && !tab.path) return true;
 
@@ -150,5 +173,5 @@ export function createFileIO(dependencies: FileIODependencies) {
     return true;
   }
 
-  return { openFile, openFiles, save, saveTab };
+  return { openFile, openFiles, save, saveTab, fileEdits };
 }

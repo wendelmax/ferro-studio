@@ -23,7 +23,7 @@ test("Rust export API exposes generated and source editor ranges", () => {
 
 test("FERRO run API distinguishes execution, compiler diagnostics, limits and cancellation", () => {
   assert.match(api, /status: "executed"[\s\S]*status: "compile_error"[\s\S]*diagnostics: FerroRustCompileDiagnostic\[\][\s\S]*status: "compile_limit"[\s\S]*status: "runtime_limit"[\s\S]*reason: "time" \| "output" \| "string_memory"[\s\S]*status: "cancelled"/);
-  assert.match(api, /runFerroRust = \(id: number, source: string\)[\s\S]*\{ id, source \}/);
+  assert.match(api, /runFerroRust = \(id: number, source: string, workspaceId\?: string, relativeSource\?: string\)[\s\S]*"run_ferro_rs", \{ id, source, workspaceId, relativeSource \}/);
 });
 
 test("FERRO execution uses the shared registered cancellation token", () => {
@@ -31,7 +31,7 @@ test("FERRO execution uses the shared registered cancellation token", () => {
   const ferroExecution = readFileSync(new URL("../src/run/ferro-execution.ts", import.meta.url), "utf8");
   assert.match(tauri, /async fn run_ferro_rs\([\s\S]*id: u32,[\s\S]*run_ferro_rs_with_io[\s\S]*remove\(&id\)/);
   assert.match(main, /registerRun: api\.registerFerroRustRun/);
-  assert.match(ferroExecution, /registeredId = await dependencies\.registerRun\(\)[\s\S]*dependencies\.setRunId\(registeredId\)[\s\S]*dependencies\.runGeneratedRust\(registeredId, source\)/);
+  assert.match(ferroExecution, /registeredId = await dependencies\.registerRun\(\)[\s\S]*dependencies\.setRunId\(registeredId\)[\s\S]*dependencies\.runGeneratedRust\(registeredId, source\b/);
   assert.match(ferroExecution, /result\.status === "cancelled"[\s\S]*Execução Ferro cancelada durante/);
 });
 
@@ -184,8 +184,9 @@ test("Rust editor keeps the per-tab artifact marked stale until current translat
   assert.match(fileIO, /const languageChanged = tab\.language !== previousLanguage/);
   assert.match(main, /if \(languageChanged && tab\.rustPreview\?\.artifact\)/);
   assert.match(main, /if \(learningMode === "bridge" && tab\.language === "ferro-rust"\) rustPreview\.schedule\(\)/);
-  const save = fileIO.match(/async function save\(as = false\): Promise<boolean> \{([\s\S]*?)\n  \}/)?.[1] ?? "";
-  assert.match(save, /await dependencies\.writeFile\(path, text\)[\s\S]*const previousLanguage = tab\.language[\s\S]*tab\.language = dependencies\.detectSourceLanguage\(path\)/);
+  // Salvar passa pela fila de edições da aba: o corpo fica em saveAvailableTab.
+  const save = fileIO.match(/async function saveAvailableTab\(tab: Tab, as: boolean\): Promise<boolean> \{([\s\S]*?)\n  \}/)?.[1] ?? "";
+  assert.match(save, /await dependencies\.writeFile\((?:path|destination), text\)[\s\S]*const previousLanguage = tab\.language[\s\S]*tab\.language = dependencies\.detectSourceLanguage\(path\)/);
   const schedule = main.match(/\n( *)function scheduleRustExport\(\) \{([\s\S]*?)\n\1\}\n\n\1function renderRustPreview/)?.[2] ?? "";
   assert.ok(schedule, "agendamento deve estar separado da renderização do artefato");
   assert.doesNotMatch(schedule, /\$<HTMLElement>\("rust-output"\)\.textContent = ""/);

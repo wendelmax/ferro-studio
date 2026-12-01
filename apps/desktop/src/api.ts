@@ -2,7 +2,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { WorkspaceEntry } from "./workspace-explorer";
+import type { ProgramaInfo, WorkspaceEntry } from "./workspace-explorer";
 
 export interface Position {
   /** Offset em unidades UTF-16, o mesmo do CodeMirror. */
@@ -18,6 +18,8 @@ export interface DiagnosticInfo {
   help: string | null;
   start: Position;
   end: Position;
+  file?: string;
+  help_topic?: string;
   /** Correção que Ctrl+. aplica (ou o botão no aviso). */
   fix?: QuickFix;
 }
@@ -310,8 +312,8 @@ export const formatRustSource = (source: string) => invoke<string>("format_rust_
 export const checkRustSource = (source: string) =>
   invoke<RustSourceCompileDiagnostic[]>("check_rust_source", { source });
 export const registerFerroRustRun = () => invoke<number>("register_ferro_rs_run");
-export const runFerroRust = (id: number, source: string) =>
-  invoke<FerroRustRunResult>("run_ferro_rs", { id, source });
+export const runFerroRust = (id: number, source: string, workspaceId?: string, relativeSource?: string) =>
+  invoke<FerroRustRunResult>("run_ferro_rs", { id, source, workspaceId, relativeSource });
 
 export interface RustSourceCompileDiagnostic {
   severity: string;
@@ -334,12 +336,14 @@ export const runRustSource = (id: number, source: string, args: string[] = []) =
   invoke<RustSourceRunResult>("run_rust_source", { id, source, args });
 
 /** Executa Ferro na VM educacional; não depende de `rustc`. */
+export type ProgramaVmContext = { workspaceId: string; manifestPath: string; relativeSource: string };
 export const startFerroRustVm = (
   source: string,
   breakpoints: number[] = [],
   pauseOnStart = false,
   path: string | null = null,
-) => invoke<number>("debug_ferro_rs", { source, breakpoints, pauseOnStart, path });
+  programa?: ProgramaVmContext,
+) => invoke<number>("debug_ferro_rs", { source, breakpoints, pauseOnStart, path, programa });
 
 export const sendInput = (id: number, line: string) => invoke<void>("send_input", { id, line });
 
@@ -406,6 +410,28 @@ export const openRecentWorkspace = (path: string, project: boolean) =>
 /** Abre o projeto pelo `.projeto`: a pasta dele vira o workspace. */
 export const openProject = () =>
   invoke<{ workspace: WorkspaceListing; manifestPath: string } | null>("workspace_open_project");
+export const openPrograma = () =>
+  invoke<{ workspace: WorkspaceListing; manifestPath: string } | null>("workspace_open_programa");
+export const workspaceProgramaInfo = (workspaceId: string) =>
+  invoke<ProgramaInfo | null>("workspace_programa_info", { workspaceId });
+export const addProgramaReference = (workspaceId: string, projectKey: string, reference: string, manifestPath: string) =>
+  invoke<{ info: ProgramaInfo; source: string }>("workspace_add_reference", { workspaceId, projectKey, reference, manifestPath });
+export const removeProgramaReference = (workspaceId: string, projectKey: string, reference: string, manifestPath: string) =>
+  invoke<{ info: ProgramaInfo; source: string }>("workspace_remove_reference", { workspaceId, projectKey, reference, manifestPath });
+export const setProgramaInitial = (workspaceId: string, projectKey: string) =>
+  invoke<ProgramaInfo>("workspace_set_initial", { workspaceId, projectKey });
+export const closeProgramaProject = (workspaceId: string, projectKey: string) =>
+  invoke<ProgramaInfo>("workspace_close_project", { workspaceId, projectKey });
+export const showProgramaProject = (workspaceId: string, projectKey: string) =>
+  invoke<ProgramaInfo>("workspace_show_project", { workspaceId, projectKey });
+export const startProgramaRun = (workspaceId: string, programaPath: string) =>
+  invoke<string>("programa_run_start", { workspaceId, programaPath });
+export const runProgramaCargo = (id: number, workspaceId: string, programaPath: string, confirmed: boolean) =>
+  invoke<CargoProjectRunResult>("programa_run_cargo", { id, workspaceId, programaPath, confirmed });
+export const exportProgramaCargo = (workspaceId: string, programaPath: string) =>
+  invoke<{ files: [string, string][] } | null>("programa_export_cargo", { workspaceId, programaPath });
+export const inspectPrograma = (workspaceId: string, relativePath: string, source: string) =>
+  invoke<Inspection | null>("workspace_inspect_programa", { workspaceId, relativePath, source });
 /** Projeto Ferro criado pelo modelo e já aberto como workspace (ADR 0018). */
 export interface DesktopProjectCreated {
   listing: WorkspaceListing;
@@ -413,13 +439,14 @@ export interface DesktopProjectCreated {
   openPath: string;
 }
 /** `programa`: console, com `principal.fer`; `janelas`: projeto desktop com designer. */
-export type ProjectKind = "programa" | "janelas" | "jogo" | "biblioteca";
+export type ProjectKind = "programa" | "janelas" | "jogo" | "biblioteca" | "programa-com-projetos";
+export type ProgramaTemplateOptions = { game: boolean; logic: boolean; resources: boolean };
 /**
  * Pede o local ao usuário e cria o projeto; `null` se a escolha for cancelada.
  * Com `example`, cria a partir de um projeto de exemplo (sempre com janelas).
  */
-export const createDesktopProject = (name: string, example: string | null = null, kind: ProjectKind = "janelas") =>
-  invoke<DesktopProjectCreated | null>("workspace_create_desktop_project", { name, example, kind });
+export const createDesktopProject = (name: string, example: string | null = null, kind: ProjectKind = "janelas", programa?: ProgramaTemplateOptions) =>
+  invoke<DesktopProjectCreated | null>("workspace_create_desktop_project", { name, example, kind, programa });
 export type DesktopExampleInfo = { id: string; name: string; description: string; kind?: ProjectKind };
 export const listDesktopExamples = () => invoke<DesktopExampleInfo[]>("desktop_example_projects");
 export const refreshWorkspace = (workspaceId: string) =>
@@ -450,8 +477,10 @@ export const createWorkspaceScreen = (workspaceId: string, name: string, folder:
 export const renameWorkspaceScreen = (workspaceId: string, designPath: string, newName: string) =>
   invoke<WorkspaceScreenResult & { changed: string[] }>("workspace_rename_screen", { workspaceId, designPath, newName });
 /** Correção rápida: acrescenta o serviço em `Permissoes` no `.projeto` do projeto da tela. */
-export const addWorkspacePermission = (workspaceId: string, designPath: string, module: string) =>
-  invoke<{ manifestPath: string; source: string }>("workspace_add_permission", { workspaceId, designPath, module });
+export const workspacePermissionTarget = (workspaceId: string, designPath: string) =>
+  invoke<{ path: string; relativePath: string }>("workspace_permission_target", { workspaceId, designPath });
+export const addWorkspacePermission = (workspaceId: string, designPath: string, module: string, manifestPath: string) =>
+  invoke<{ manifestPath: string; source: string }>("workspace_add_permission", { workspaceId, designPath, module, manifestPath });
 /** Põe uma tela solta na pasta `Nome.tela`. */
 export const convertWorkspaceScreen = (workspaceId: string, designPath: string) =>
   invoke<WorkspaceScreenResult>("workspace_convert_screen", { workspaceId, designPath });
@@ -474,8 +503,8 @@ export type GameExport =
   | { kind: "cancelado" }
   | { kind: "exportado"; packageName: string; projectDir: string };
 
-export const exportGameCargo = (path: string | null, source: string, packageName: string) =>
-  invoke<GameExport>("export_game_cargo", { path, source, packageName });
+export const exportGameCargo = (path: string | null, source: string, packageName: string, workspaceId?: string, programaPath?: string) =>
+  invoke<GameExport>("export_game_cargo", { path, source, packageName, workspaceId, programaPath });
 
 export type CatalogEntry =
   | { kind: "folder"; name: string; entries: CatalogEntry[] }

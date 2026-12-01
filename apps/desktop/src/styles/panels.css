@@ -220,6 +220,11 @@
   opacity: 0.8;
 }
 
+#diagnostic-table .diagnostic-topic {
+  width: auto;
+  text-decoration: underline;
+}
+
 .diagnostic-explanation {
   display: block;
   overflow-wrap: anywhere;

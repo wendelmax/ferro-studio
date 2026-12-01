@@ -18,6 +18,7 @@ import { hoverTooltip, type Tooltip } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { FERRO_STDLIB_CATALOG, FERRO_STDLIB_MODULES } from "./ferro-stdlib-catalog.ts";
 import { resolveHelpTopicForEditor } from "./help-navigation.ts";
+import type { ProgramaNamespace } from "./workspace-explorer.ts";
 
 export interface FerroDocEntry {
   readonly label: string;
@@ -450,7 +451,9 @@ function toMemberCompletion(entry: FerroDocEntry): Completion {
   };
 }
 
-function completeFerro(context: CompletionContext): CompletionResult | null {
+function completeFerro(
+  context: CompletionContext, programNamespaces: () => readonly ProgramaNamespace[],
+): CompletionResult | null {
   const text = context.state.doc.toString();
 
   // Membro de biblioteca padrão Ferro: `Matematica.`, `Texto.`, `Tipos.`
@@ -462,6 +465,17 @@ function completeFerro(context: CompletionContext): CompletionResult | null {
       return {
         from: member.from + scope.length + 1,
         options: entries.map(toMemberCompletion),
+        validFor: /^\w*$/,
+      };
+    }
+    const namespace = programNamespaces().find(({ name }) => name === scope);
+    if (namespace) {
+      return {
+        from: member.from + scope.length + 1,
+        options: [
+          ...namespace.functions.map((label) => ({ label, type: "function", apply: `${label}(` })),
+          ...namespace.constants.map((label) => ({ label, type: "constant" })),
+        ],
         validFor: /^\w*$/,
       };
     }
@@ -503,7 +517,10 @@ function completeFerro(context: CompletionContext): CompletionResult | null {
   if (!word && !context.explicit) return null;
   const from = word?.from ?? context.pos;
   const locals = ferroDeclaredSymbols(text);
-  return { from, options: [...FERRO_SNIPPETS, ...FERRO_WORDS, ...locals], validFor: /^\w*$/ };
+  const namespaces = programNamespaces()
+    .filter(({ name }) => !ferroModules.has(name))
+    .map(({ name }) => ({ label: name, type: "namespace" }));
+  return { from, options: [...FERRO_SNIPPETS, ...FERRO_WORDS, ...locals, ...namespaces], validFor: /^\w*$/ };
 }
 
 /** Resolve documentação contextual para hover sobre símbolos Ferro. */
@@ -612,10 +629,10 @@ const ferroHoverExtension = hoverTooltip((view, pos): Tooltip | null => {
 });
 
 /** Suporte de edição para o dialeto Ferro (realce, snippets, autocompletar e hover). */
-export function ferroRust(): LanguageSupport {
+export function ferroRust(programNamespaces: () => readonly ProgramaNamespace[] = () => []): LanguageSupport {
   return new LanguageSupport(ferroLanguage, [
     indentUnit.of("    "),
-    ferroLanguage.data.of({ autocomplete: completeFerro }),
+    ferroLanguage.data.of({ autocomplete: (context: CompletionContext) => completeFerro(context, programNamespaces) }),
     ferroHoverExtension,
   ]);
 }

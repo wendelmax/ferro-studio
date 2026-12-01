@@ -134,6 +134,134 @@ pub(crate) fn new_project(args: &[String], game: bool) -> ExitCode {
         }
     };
 
+    write_template(folder, &name, "projeto", template)
+}
+
+pub(crate) fn new_programa(args: &[String]) -> ExitCode {
+    let (folder, game) = match args {
+        [folder] if !folder.starts_with('-') => (Path::new(folder), false),
+        [folder, flag] if !folder.starts_with('-') && flag == "--jogo" => (Path::new(folder), true),
+        _ => {
+            eprintln!("uso: ferro novo --programa <pasta> [--jogo]");
+            return ExitCode::FAILURE;
+        }
+    };
+    let built = (|| {
+        let name = folder_name(folder)?;
+        if game {
+            return Ok((name, project::game_template(name)?));
+        }
+        let key = "App";
+        let mut template = project::desktop_template(key)?;
+        let prefix = |path: &str| format!("{key}/{path}");
+        for directory in &mut template.directories {
+            *directory = prefix(directory);
+        }
+        for file in &mut template.files {
+            file.path = prefix(&file.path);
+        }
+        for asset in &mut template.assets {
+            asset.path = prefix(&asset.path);
+        }
+        let manifest = format!(
+            "<Programa Nome=\"{}\" Formato=\"1\" ProjetoInicial=\"{key}\">\n\
+             <Projeto Nome=\"{key}\" Caminho=\"{key}/{}.projeto\" />\n\
+             </Programa>\n",
+            escape_name(name),
+            project::file_stem(key),
+        );
+        template
+            .files
+            .insert(0, manifest_file(name, Kind::Programa, &manifest)?);
+        Ok((name, template))
+    })();
+    write_new(folder, "programa", built)
+}
+
+pub(crate) fn new_library(args: &[String]) -> ExitCode {
+    let (folder, purpose) = match args {
+        [folder] if !folder.starts_with('-') => (Path::new(folder), "Logica"),
+        [folder, flag, purpose] if !folder.starts_with('-') && flag == "--finalidade" => {
+            let purpose = match purpose.as_str() {
+                "logica" => "Logica",
+                "recursos" => "Recursos",
+                _ => {
+                    eprintln!("finalidade inválida: use logica ou recursos");
+                    return ExitCode::FAILURE;
+                }
+            };
+            (Path::new(folder), purpose)
+        }
+        _ => {
+            eprintln!("uso: ferro novo --biblioteca <pasta> [--finalidade logica|recursos]");
+            return ExitCode::FAILURE;
+        }
+    };
+    let built = (|| {
+        let name = folder_name(folder)?;
+        let source = format!(
+            "<Projeto Nome=\"{}\" Tipo=\"Biblioteca\" Versao=\"0.1.0\" Finalidade=\"{purpose}\" />\n",
+            escape_name(name),
+        );
+        Ok((
+            name,
+            project::Template {
+                files: vec![manifest_file(name, Kind::Manifest, &source)?],
+                assets: Vec::new(),
+                directories: if purpose == "Recursos" {
+                    vec![project::RESOURCES_DIR.to_owned()]
+                } else {
+                    Vec::new()
+                },
+            },
+        ))
+    })();
+    write_new(folder, "biblioteca", built)
+}
+
+fn folder_name(folder: &Path) -> Result<&str, String> {
+    let name = folder
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| format!("{}: a pasta precisa ter um nome", folder.display()))?;
+    project::validate_project_name(name)?;
+    Ok(name.trim())
+}
+
+fn escape_name(name: &str) -> String {
+    name.replace('&', "&amp;")
+        .replace('"', "&quot;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+fn manifest_file(name: &str, kind: Kind, source: &str) -> Result<project::TemplateFile, String> {
+    Ok(project::TemplateFile {
+        path: format!(
+            "{}.{}",
+            project::file_stem(name),
+            ferro_formatos::extension(kind)
+        ),
+        content: ferro_tela::format_source(source)
+            .map_err(|d| format!("modelo inválido: {}", d.message))?,
+    })
+}
+
+fn write_new(
+    folder: &Path,
+    label: &str,
+    built: Result<(&str, project::Template), String>,
+) -> ExitCode {
+    match built {
+        Ok((name, template)) => write_template(folder, name, label, template),
+        Err(message) => {
+            eprintln!("{message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn write_template(folder: &Path, name: &str, label: &str, template: project::Template) -> ExitCode {
     if folder.exists() {
         let empty = fs::read_dir(folder).is_ok_and(|mut entries| entries.next().is_none());
         if !folder.is_dir() || !empty {
@@ -160,7 +288,7 @@ pub(crate) fn new_project(args: &[String], game: bool) -> ExitCode {
     })();
     match result {
         Ok(()) => {
-            println!("{}: projeto \"{}\" criado", folder.display(), name.trim());
+            println!("{}: {label} \"{}\" criado", folder.display(), name.trim());
             for file in &template.files {
                 println!("  {}", file.path);
             }
@@ -174,7 +302,7 @@ pub(crate) fn new_project(args: &[String], game: bool) -> ExitCode {
         }
         Err(error) => {
             eprintln!(
-                "{}: não foi possível criar o projeto: {error}",
+                "{}: não foi possível criar {label}: {error}",
                 folder.display()
             );
             ExitCode::FAILURE
@@ -182,7 +310,7 @@ pub(crate) fn new_project(args: &[String], game: bool) -> ExitCode {
     }
 }
 
-/// Formata um `.design` ou `.projeto`.
+/// Formata um `.design`, `.programa` ou `.projeto`.
 pub(crate) fn format_markup(path: &Path, source: &str, check_only: bool) -> ExitCode {
     let file = path.display();
     let formatted = match ferro_tela::format_source(source) {

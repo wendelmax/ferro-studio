@@ -16,7 +16,7 @@ test("Ferro routes leia through the console input IPC", async () => {
   ]);
 
   assert.match(shell, /runGeneratedRust: api\.runFerroRust/);
-  assert.match(execution, /await dependencies\.runListeners[\s\S]*dependencies\.runGeneratedRust\(registeredId, source\)/);
+  assert.match(execution, /await dependencies\.runListeners[\s\S]*dependencies\.runGeneratedRust\(registeredId, source\b/);
   assert.match(runEvents, /input\(id, expected\)[\s\S]*dependencies\.setInputHint[\s\S]*dependencies\.showInput/);
   assert.match(main, /sendInput: api\.sendInput/);
   assert.match(toolbar, /dependencies\.sendInput\(id, line\)/);

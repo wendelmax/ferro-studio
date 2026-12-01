@@ -28,6 +28,298 @@ fn cli() -> Command {
 }
 
 #[test]
+fn help_explains_the_program_model() {
+    for (topic, fragment) in [
+        ("arquivo-ferro-avulso", "funcao inicio"),
+        ("programa", "ProjetoInicial"),
+        ("projeto", ".projeto"),
+        ("referencia", "<Referencia"),
+        ("bibliotecas", "Finalidade"),
+        ("constante-recurso", "<Recurso"),
+        ("jogos-e-cli", "Macroquad"),
+    ] {
+        let out = cli().args(["ajuda", topic]).output().unwrap();
+        assert!(out.status.success(), "{topic}: {:?}", out.stderr);
+        let text = String::from_utf8(out.stdout).unwrap();
+        assert!(text.contains(fragment), "{topic}: {text}");
+    }
+}
+
+#[test]
+fn validating_a_directory_with_principal_fer_still_works() {
+    let dir = TempDir::new();
+    fs::write(dir.0.join("principal.fer"), "funcao inicio() {}").unwrap();
+    let out = cli().arg("validar").arg(&dir.0).output().unwrap();
+    assert!(out.status.success(), "{:?}", out.stderr);
+}
+
+#[test]
+fn validates_directory_program_graph_without_revalidating_members_as_standalone() {
+    let dir = TempDir::new();
+    for (path, text) in [
+        (
+            "app.programa",
+            r#"<Programa Nome="Demo" Formato="1" ProjetoInicial="Jogo"><Projeto Nome="Jogo" Caminho="Jogo/jogo.projeto" /><Projeto Nome="Regras" Caminho="Regras/regras.projeto" /></Programa>"#,
+        ),
+        (
+            "Jogo/jogo.projeto",
+            r#"<Projeto Nome="Jogo" Tipo="Jogo" Entrada="principal.fer"><Referencia Projeto="Regras" /><Janela Titulo="Jogo" Largura="640" Altura="480" Fps="60" /></Projeto>"#,
+        ),
+        (
+            "Jogo/principal.fer",
+            "funcao inicio() { escreva(Regras.pontos()); }",
+        ),
+        (
+            "Regras/regras.projeto",
+            r#"<Projeto Nome="Regras" Tipo="Biblioteca" Finalidade="Logica" />"#,
+        ),
+        (
+            "Regras/regras.fer",
+            "funcao pontos() -> inteiro { retorne 20; }",
+        ),
+        ("independente.fer", "funcao inicio() { escreva(7); }"),
+    ] {
+        let path = dir.0.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    let nested = dir.0.join("outro");
+    assert!(
+        cli()
+            .args(["novo", "--programa"])
+            .arg(&nested)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    let result = cli()
+        .arg("validar")
+        .arg(&dir.0)
+        .arg(dir.0.join("app.programa"))
+        .output()
+        .unwrap();
+    let messages = String::from_utf8_lossy(&result.stdout);
+    assert!(result.status.success(), "{result:?}");
+    assert_eq!(messages.matches("programa válido").count(), 2, "{messages}");
+    assert!(
+        messages.contains("independente.fer: ok") && messages.contains("3 arquivo(s)"),
+        "{messages}"
+    );
+
+    fs::write(
+        dir.0.join("Jogo/principal.fer"),
+        "funcao inicio() { escreva(Regras.inexistente()); }",
+    )
+    .unwrap();
+    let invalid = cli().arg("validar").arg(&dir.0).output().unwrap();
+    assert!(!invalid.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&invalid.stderr)
+            .matches("inexistente")
+            .count(),
+        1,
+        "{invalid:?}"
+    );
+
+    fs::write(
+        dir.0.join("Jogo/avulso.fer"),
+        "funcao inicio() { escreva(1); }",
+    )
+    .unwrap();
+    let manifest = dir.0.join("Jogo/jogo.projeto");
+    let text = fs::read_to_string(&manifest).unwrap();
+    fs::write(
+        manifest,
+        text.replace(r#"Projeto="Regras""#, r#"Projeto="Ausente""#),
+    )
+    .unwrap();
+    let invalid = cli().arg("validar").arg(&dir.0).output().unwrap();
+    assert!(!invalid.status.success());
+    let messages = String::from_utf8_lossy(&invalid.stdout);
+    assert!(messages.contains("avulso.fer: ok"), "{invalid:?}");
+    assert!(!messages.contains("principal.fer"), "{invalid:?}");
+}
+
+#[test]
+fn validates_unpaired_desktop_sources_without_relowering_linked_code_behind() {
+    let dir = TempDir::new();
+    for (path, text) in [
+        (
+            "app.programa",
+            r#"<Programa Nome="Demo" Formato="1" ProjetoInicial="App"><Projeto Nome="App" Caminho="App/app.projeto" /><Projeto Nome="Regras" Caminho="Regras/regras.projeto" /></Programa>"#,
+        ),
+        (
+            "App/app.projeto",
+            r#"<Projeto Nome="Demo" JanelaInicial="Principal"><Referencia Projeto="Regras" /></Projeto>"#,
+        ),
+        (
+            "App/Principal.design",
+            r#"<Janela Nome="Principal" Titulo="Demo" Largura="300" Altura="200" AoAbrir="abrir" />"#,
+        ),
+        (
+            "App/Principal.fer",
+            "funcao abrir(janela: Principal) -> Principal { escreva(Regras.pontos()); retorne janela; }",
+        ),
+        (
+            "Regras/regras.projeto",
+            r#"<Projeto Nome="Regras" Tipo="Biblioteca" Finalidade="Logica" />"#,
+        ),
+        (
+            "Regras/regras.fer",
+            "funcao pontos() -> inteiro { retorne 20; }",
+        ),
+    ] {
+        let path = dir.0.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    let valid = cli().arg("validar").arg(&dir.0).output().unwrap();
+    assert!(valid.status.success(), "{valid:?}");
+
+    fs::write(dir.0.join("App/avulso.fer"), "funcao inicio() { seja").unwrap();
+    let invalid = cli().arg("validar").arg(&dir.0).output().unwrap();
+    assert!(!invalid.status.success(), "{invalid:?}");
+    let report = String::from_utf8_lossy(&invalid.stdout);
+    assert!(
+        report.contains("avulso.fer") && report.contains("1 com erro(s)"),
+        "{invalid:?}"
+    );
+    assert!(
+        !report.contains("Principal.fer") && invalid.stderr.is_empty(),
+        "{invalid:?}"
+    );
+}
+
+#[test]
+fn creates_validates_runs_and_exports_a_programa() {
+    let dir = TempDir::new();
+    let app = dir.0.join("app");
+    let created = cli()
+        .args(["novo", "--programa"])
+        .arg(&app)
+        .output()
+        .unwrap();
+    assert!(created.status.success(), "{created:?}");
+    assert!(String::from_utf8_lossy(&created.stdout).contains("App/app.projeto"));
+    let manifest = app.join("app.programa");
+    let valid = cli().arg("validar").arg(&manifest).output().unwrap();
+    assert!(valid.status.success(), "{valid:?}");
+    assert!(String::from_utf8_lossy(&valid.stdout).contains("programa válido"));
+    assert!(String::from_utf8_lossy(&valid.stdout).contains("0 erro(s), 0 aviso(s)"));
+
+    // Exercita o despacho real sem abrir uma janela.
+    let invalid = cli()
+        .arg("executar")
+        .arg(&manifest)
+        .args(["--projeto", "Ausente"])
+        .output()
+        .unwrap();
+    assert!(!invalid.status.success());
+    assert!(invalid.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&invalid.stderr).contains("Ausente"));
+
+    let target = dir.0.join("cargo");
+    let exported = cli()
+        .arg("exportar-cargo")
+        .arg(&manifest)
+        .arg(&target)
+        .output()
+        .unwrap();
+    assert!(exported.status.success(), "{exported:?}");
+    assert!(
+        fs::read_to_string(target.join("Cargo.toml"))
+            .unwrap()
+            .contains("[workspace]")
+    );
+    assert!(target.join("App/Cargo.toml").is_file());
+}
+
+#[test]
+fn creates_a_library_project_and_formats_both_manifests() {
+    let dir = TempDir::new();
+    let library = dir.0.join("base");
+    let created = cli()
+        .args(["novo", "--biblioteca"])
+        .arg(&library)
+        .args(["--finalidade", "logica"])
+        .output()
+        .unwrap();
+    assert!(created.status.success(), "{created:?}");
+    let project = library.join("base.projeto");
+    let text = fs::read_to_string(&project).unwrap();
+    assert!(text.contains("Tipo=\"Biblioteca\""));
+    assert!(text.contains("Finalidade=\"Logica\""));
+    let app = dir.0.join("app");
+    let created = cli()
+        .args(["novo", "--programa"])
+        .arg(&app)
+        .output()
+        .unwrap();
+    assert!(created.status.success(), "{created:?}");
+    for path in [
+        project,
+        app.join("app.programa"),
+        app.join("App/app.projeto"),
+    ] {
+        let checked = cli()
+            .args(["formatar", "--check"])
+            .arg(path)
+            .output()
+            .unwrap();
+        assert!(checked.status.success(), "{checked:?}");
+    }
+}
+
+#[test]
+fn creates_a_game_programa_and_exports_it_as_a_macroquad_game() {
+    let dir = TempDir::new();
+    let app = dir.0.join("app");
+    let created = cli()
+        .args(["novo", "--programa"])
+        .arg(&app)
+        .arg("--jogo")
+        .output()
+        .unwrap();
+    assert!(created.status.success(), "{created:?}");
+    let manifest = app.join("app.programa");
+    assert!(
+        fs::read_to_string(&manifest)
+            .unwrap()
+            .contains("ProjetoInicial=\"Jogo\"")
+    );
+    assert!(
+        fs::read_to_string(app.join("Jogo/jogo.projeto"))
+            .unwrap()
+            .contains("<Janela")
+    );
+    let valid = cli().arg("validar").arg(&manifest).output().unwrap();
+    assert!(valid.status.success(), "{valid:?}");
+    let target = dir.0.join("cargo");
+    let exported = cli()
+        .arg("exportar-cargo")
+        .arg(&manifest)
+        .arg(&target)
+        .output()
+        .unwrap();
+    assert!(exported.status.success(), "{exported:?}");
+    // Um programa com jogo de partida vira o jogo Rust com Macroquad.
+    let cargo = fs::read_to_string(target.join("Cargo.toml")).unwrap();
+    assert!(cargo.contains("macroquad"), "{cargo}");
+    assert!(
+        fs::read_to_string(target.join("src/main.rs"))
+            .unwrap()
+            .contains("#[macroquad::main")
+    );
+
+    fs::remove_file(app.join("Jogo/principal.fer")).unwrap();
+    let invalid = cli().arg("validar").arg(&manifest).output().unwrap();
+    assert!(!invalid.status.success());
+    assert!(String::from_utf8_lossy(&invalid.stderr).contains("principal.fer"));
+    assert!(String::from_utf8_lossy(&invalid.stdout).contains("erro(s)"));
+}
+
+#[test]
 fn creates_validates_formats_exports_and_executes_ferro_files() {
     let dir = TempDir::new();
     let starter = dir.0.join("ola.fer");
@@ -100,6 +392,7 @@ fn cli_has_portuguese_help_syntax_and_version_commands() {
     let help = cli().arg("ajuda").output().unwrap();
     assert!(help.status.success(), "{help:?}");
     assert!(String::from_utf8_lossy(&help.stdout).contains("ferro valida"));
+    assert!(String::from_utf8_lossy(&help.stdout).contains("exportação Macroquad"));
 
     let command_help = cli().args(["ajuda", "executar"]).output().unwrap();
     assert!(command_help.status.success(), "{command_help:?}");
@@ -131,6 +424,7 @@ fn creates_a_game_project_that_validates() {
     assert!(target.join("meu-jogo.programa").is_file());
     let manifest = fs::read_to_string(target.join("Jogo/jogo.projeto")).unwrap();
     assert!(manifest.contains("Tipo=\"Jogo\""), "{manifest}");
+    assert!(manifest.contains("<Janela"), "{manifest}");
     assert!(target.join("Jogo/principal.fer").is_file());
     assert!(target.join("Regras/regras.fer").is_file());
     assert!(
@@ -141,7 +435,7 @@ fn creates_a_game_project_that_validates() {
 
     let valid = cli().arg("valida").arg(&target).output().unwrap();
     assert!(valid.status.success(), "{valid:?}");
-    assert!(String::from_utf8_lossy(&valid.stdout).contains("(programa): ok"));
+    assert!(String::from_utf8_lossy(&valid.stdout).contains("programa válido"));
 
     // Desenho numa biblioteca de lógica: a validação aponta a separação.
     let rules = target.join("Regras/regras.fer");
@@ -151,9 +445,19 @@ fn creates_a_game_project_that_validates() {
     let invalid = cli().arg("valida").arg(&target).output().unwrap();
     assert!(!invalid.status.success());
     assert!(
-        String::from_utf8_lossy(&invalid.stdout).contains("programa.logic-multimedia"),
+        String::from_utf8_lossy(&invalid.stderr).contains("programa.logic-multimedia"),
         "{invalid:?}"
     );
+
+    fs::remove_file(target.join("Jogo/principal.fer")).unwrap();
+    let executed = cli()
+        .arg("executar")
+        .arg(target.join("meu-jogo.programa"))
+        .output()
+        .unwrap();
+    assert!(!executed.status.success());
+    assert!(executed.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&executed.stderr).contains("principal.fer"));
 }
 
 #[test]
@@ -593,72 +897,4 @@ fn exports_a_game_programa_as_a_macroquad_project() {
             .is_file()
     );
     assert!(target.join("fontes/LiberationSans-Regular.ttf").is_file());
-}
-
-#[test]
-fn runs_the_initial_project_of_a_programa() {
-    let dir = TempDir::new();
-    let root = dir.0.join("contas");
-    let write = |path: &str, text: &str| {
-        let file = root.join(path);
-        fs::create_dir_all(file.parent().unwrap()).unwrap();
-        fs::write(file, text).unwrap();
-    };
-    write(
-        "contas.programa",
-        "<Programa Nome=\"Contas\" Formato=\"1\" ProjetoInicial=\"App\">\n    <Projeto Nome=\"App\" Caminho=\"App/app.projeto\" />\n    <Projeto Nome=\"Regras\" Caminho=\"Regras/regras.projeto\" />\n</Programa>\n",
-    );
-    write(
-        "App/app.projeto",
-        "<Projeto Nome=\"App\" JanelaInicial=\"J\"><Referencia Projeto=\"Regras\" /></Projeto>\n",
-    );
-    write(
-        "App/app.fer",
-        "funcao inicio() {\n    escreva(Regras.dobro(21));\n}\n",
-    );
-    write(
-        "Regras/regras.projeto",
-        "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />\n",
-    );
-    write(
-        "Regras/regras.fer",
-        "funcao dobro(n: inteiro) -> inteiro {\n    retorne n * 2;\n}\n",
-    );
-
-    // A pasta e o arquivo .programa rodam o projeto de partida.
-    for target in [root.clone(), root.join("contas.programa")] {
-        let output = cli().arg("executar").arg(&target).output().unwrap();
-        assert!(output.status.success(), "{output:?}");
-        assert_eq!(String::from_utf8_lossy(&output.stdout), "42");
-    }
-
-    // --projeto recusa biblioteca e projeto que não existe.
-    let library = cli()
-        .arg("executar")
-        .arg(&root)
-        .args(["--projeto", "Regras"])
-        .output()
-        .unwrap();
-    assert!(!library.status.success());
-    assert!(String::from_utf8_lossy(&library.stderr).contains("biblioteca"));
-    let missing = cli()
-        .arg("executar")
-        .arg(&root)
-        .args(["--projeto", "Nada"])
-        .output()
-        .unwrap();
-    assert!(!missing.status.success());
-    assert!(String::from_utf8_lossy(&missing.stderr).contains("App, Regras"));
-
-    // Erro de execução numa biblioteca aponta o arquivo dela.
-    write(
-        "Regras/regras.fer",
-        "funcao dobro(n: inteiro) -> inteiro {\n    seja v: vetor<inteiro> = [];\n    retorne v[n];\n}\n",
-    );
-    let failed = cli().arg("executar").arg(&root).output().unwrap();
-    assert!(!failed.status.success());
-    assert!(
-        String::from_utf8_lossy(&failed.stderr).contains("regras.fer"),
-        "{failed:?}"
-    );
 }

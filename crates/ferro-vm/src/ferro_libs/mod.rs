@@ -54,6 +54,8 @@ pub(crate) struct FerroRuntime {
     clock: FerroClock,
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) workspace_dir: Option<PathBuf>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) workspace_without_links: bool,
     /// Mensagem de `Arquivos` quando não há pasta porque o host a negou (por
     /// exemplo, um projeto sem a permissão `Arquivos`).
     #[cfg(not(target_arch = "wasm32"))]
@@ -86,6 +88,8 @@ impl FerroRuntime {
             #[cfg(not(target_arch = "wasm32"))]
             workspace_dir: None,
             #[cfg(not(target_arch = "wasm32"))]
+            workspace_without_links: false,
+            #[cfg(not(target_arch = "wasm32"))]
             workspace_denied: None,
             #[cfg(not(target_arch = "wasm32"))]
             network_enabled: false,
@@ -97,6 +101,13 @@ impl FerroRuntime {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn set_workspace_dir(&mut self, dir: PathBuf) {
         self.workspace_dir = Some(dir);
+        self.workspace_without_links = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn set_confined_workspace_dir(&mut self, dir: PathBuf) {
+        self.workspace_dir = Some(dir);
+        self.workspace_without_links = true;
     }
 
     #[cfg(not(target_arch = "wasm32"))]

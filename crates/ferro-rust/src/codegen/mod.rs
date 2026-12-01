@@ -44,7 +44,11 @@ use types::{
 };
 
 pub(crate) fn render_ferro_with_map(program: &Program) -> GeneratedRust {
-    render(program, true, None)
+    render(program, true, None, false)
+}
+
+pub(crate) fn render_library(program: &Program) -> String {
+    render(program, true, None, true).code
 }
 
 /// Como [`render_ferro_with_map`], com a janela do jogo (num projeto de jogo,
@@ -53,11 +57,17 @@ pub(crate) fn render_game_with_map(
     program: &Program,
     window: Option<&GameWindow>,
 ) -> GeneratedRust {
-    render(program, true, window)
+    render(program, true, window, false)
 }
 
-fn render(program: &Program, ferro: bool, window: Option<&GameWindow>) -> GeneratedRust {
-    let game = ferro && uses_game_modules(program);
+fn render(
+    program: &Program,
+    ferro: bool,
+    window: Option<&GameWindow>,
+    library: bool,
+) -> GeneratedRust {
+    let public = if library { "pub " } else { "" };
+    let game = !library && ferro && uses_game_modules(program);
     let uses_matematica = ferro && program_uses_host_module(program, "Matematica");
     let uses_texto = ferro && program_uses_host_module(program, "Texto");
     let uses_tipos = ferro && program_uses_host_module(program, "Tipos");
@@ -99,12 +109,12 @@ fn render(program: &Program, ferro: bool, window: Option<&GameWindow>) -> Genera
     }
     for definition in &program.record_types {
         output.push_str(&format!(
-            "\n#[derive(Clone)]\nstruct {} {{\n",
+            "\n#[derive(Clone)]\n{public}struct {} {{\n",
             rust_ident(&definition.name)
         ));
         for field in &definition.fields {
             output.push_str(&format!(
-                "    {}: {},\n",
+                "    {public}{}: {},\n",
                 rust_ident(&field.name),
                 rust_type(field.ty, program)
             ));
@@ -153,7 +163,7 @@ fn render(program: &Program, ferro: bool, window: Option<&GameWindow>) -> Genera
     for definition in &program.enum_types {
         if definition.builtin.is_none() {
             output.push_str(&format!(
-                "\n#[derive(Clone)]\nenum {} {{\n",
+                "\n#[derive(Clone)]\n{public}enum {} {{\n",
                 rust_ident(&definition.name)
             ));
             for variant in &definition.variants {
@@ -226,7 +236,7 @@ fn render(program: &Program, ferro: bool, window: Option<&GameWindow>) -> Genera
             .collect::<Vec<_>>()
             .join(", ");
         output.push_str(&format!(
-            "\nfn {}({params}){} {{\n",
+            "\n{public}fn {}({params}){} {{\n",
             rust_ident(&function.source_name),
             function
                 .return_type
@@ -256,24 +266,30 @@ fn render(program: &Program, ferro: bool, window: Option<&GameWindow>) -> Genera
         }
         output.push_str("}\n");
     }
-    // Num jogo, `inicio` roda numa thread e o `main` é o laço do Macroquad.
-    output.push_str(if game {
-        "\nfn __ferro_inicio() {\n"
-    } else {
-        "\nfn main() {\n"
-    });
+    if !library {
+        // Num jogo, `inicio` roda numa thread e o `main` é o laço do Macroquad.
+        output.push_str(if game {
+            "\nfn __ferro_inicio() {\n"
+        } else {
+            "\nfn main() {\n"
+        });
+    }
     let body_start = output.len();
-    render_statements(
-        &program.body,
-        program,
-        1,
-        &mut output,
-        &mut mappings,
-        ferro,
-        None,
-    );
+    if !library {
+        render_statements(
+            &program.body,
+            program,
+            1,
+            &mut output,
+            &mut mappings,
+            ferro,
+            None,
+        );
+    }
     let body_end = output.len();
-    output.push_str("}\n");
+    if !library {
+        output.push_str("}\n");
+    }
     if game {
         let window = window.cloned().unwrap_or_else(|| default_window(program));
         output.push_str(&format!(

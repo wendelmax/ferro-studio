@@ -14,7 +14,10 @@ Todos os instaladores também levam, em `executores/` nos recursos, o
 `ferro-executor` dos seis sistemas (Windows, Linux e macOS, em x64 e ARM64).
 O executor tem a VM e o Slint: um programa de console roda no terminal, um
 jogo (`Graficos`, `Teclado`, `Mouse`, `Sons`) abre a janela gráfica e um
-projeto com `.ferproj` abre as telas. No Linux, ele depende só da libc e da
+projeto Desktop com `.projeto` abre as telas. Um `.programa` empacota o
+projeto de partida, suas fontes e os recursos alcançáveis na mesma raiz;
+por exemplo, o jogo e suas bibliotecas do
+[programa Arcade](adr/0025-programa-multi-projeto.md). No Linux, o executor depende só da libc e da
 ALSA (`libasound.so.2`, do som); as bibliotecas gráficas só são carregadas ao
 abrir uma janela. No Linux, ele é
 compilado no Ubuntu 22.04 (glibc 2.35). Com eles a IDE gera executáveis e releases de
@@ -23,6 +26,11 @@ Gerar executável / Lançar release). O job `executores` do workflow de release
 compila os seis e os entrega aos jobs dos instaladores. Executáveis gerados
 para macOS não são assinados: na primeira vez, o usuário abre com o botão
 direito → Abrir.
+
+A exportação Rust não é esse empacotamento: passar a pasta do programa à
+CLI exporta um jogo nativo Macroquad, e passar o arquivo `.programa`
+exporta o workspace Cargo completo sem o binário Macroquad integrado.
+Compilar o código exportado exige a toolchain Rust/Cargo.
 
 ### Requisitos dos instaladores do Ferro Studio
 

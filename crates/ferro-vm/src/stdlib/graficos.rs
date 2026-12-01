@@ -631,7 +631,7 @@ fn definir_estilo_texto(ctx: &mut NativeContext, args: &[Value]) -> Result<Value
 fn carregar_fonte(ctx: &mut NativeContext, args: &[Value]) -> Result<Value, String> {
     arity(args, 1, "carregar_fonte")?;
     let raw = text(&args[0])?;
-    let path = super::resolve_path(ctx, raw);
+    let path = super::string_media_path(ctx, raw, false)?;
     if !path.exists() {
         return Err(format!("A fonte '{raw}' não foi encontrada"));
     }
@@ -1042,7 +1042,7 @@ fn redimensionar_imagem(ctx: &mut NativeContext, args: &[Value]) -> Result<Value
 fn salvar_imagem(ctx: &mut NativeContext, args: &[Value]) -> Result<Value, String> {
     arity(args, 2, "salvar_imagem")?;
     let pixels = current_pixels(ctx, int(&args[0])?)?;
-    let path = super::resolve_path(ctx, text(&args[1])?);
+    let path = super::string_media_path(ctx, text(&args[1])?, true)?;
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }

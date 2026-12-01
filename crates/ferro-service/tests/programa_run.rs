@@ -8,6 +8,83 @@ use ferro_service::{prepare_programa, programa_root_of};
 use ferro_tela::project::Template;
 use tempfile::TempDir;
 
+#[cfg(feature = "stdlib")]
+#[test]
+fn partida_preparada_usa_as_permissoes_do_executavel_na_raiz_do_programa() {
+    use ferro_service::{RunObserver, RunOptions, RunOutcome, start_prepared_programa};
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Default)]
+    struct Output(Mutex<String>);
+    impl RunObserver for Output {
+        fn output(&self, text: &str) {
+            self.0.lock().unwrap().push_str(text);
+        }
+        fn clear(&self) {}
+        fn input_requested(&self, _: &'static str) {}
+        fn finished(&self, _: RunOutcome) {}
+    }
+    struct Host;
+    impl ferro_vm::Host for Host {}
+    let root = fixture(&[
+        (
+            "a.programa",
+            r#"<Programa Nome="A" Formato="1" ProjetoInicial="App"><Projeto Nome="App" Caminho="App/app.projeto" /><Projeto Nome="Dados" Caminho="Dados/dados.projeto" /></Programa>"#,
+        ),
+        (
+            "App/app.projeto",
+            r#"<Projeto Nome="App" Tipo="Jogo" Entrada="principal.fer"><Referencia Projeto="Dados" /><Janela Titulo="J" Largura="320" Altura="200" /></Projeto>"#,
+        ),
+        (
+            "App/principal.fer",
+            r#"funcao inicio() { Dados.gravar(); }"#,
+        ),
+        (
+            "Dados/dados.projeto",
+            r#"<Projeto Nome="Dados" Tipo="Biblioteca" Finalidade="Logica" Permissoes="Arquivos" />"#,
+        ),
+        (
+            "Dados/dados.fer",
+            r#"funcao gravar() {
+            escolha Arquivos.escrever_texto("gravado.txt", "ok") {
+                caso Resultado::Ok(_) => { escreva("gravou"); }
+                caso Resultado::Erro(e) => { escreva(e); }
+            }
+        }"#,
+        ),
+    ]);
+    let run = || {
+        let prepared = prepare_programa(root.path(), None).unwrap().unwrap();
+        let output = Arc::new(Output::default());
+        start_prepared_programa(
+            &prepared,
+            &[],
+            RunOptions::default(),
+            output.clone(),
+            |_| Box::new(Host),
+        )
+        .unwrap()
+        .join();
+        std::mem::take(&mut *output.0.lock().unwrap())
+    };
+    let first = run();
+    assert!(first.contains("Permissoes"), "{first}");
+    assert!(!root.path().join("gravado.txt").exists());
+    let path = root.path().join("App/app.projeto");
+    let manifest = fs::read_to_string(&path).unwrap();
+    fs::write(
+        &path,
+        manifest.replace("Tipo=\"Jogo\"", "Tipo=\"Jogo\" Permissoes=\"Arquivos\""),
+    )
+    .unwrap();
+    assert_eq!(run(), "gravou");
+    assert_eq!(
+        fs::read_to_string(root.path().join("gravado.txt")).unwrap(),
+        "ok"
+    );
+    assert!(!root.path().join("App/gravado.txt").exists());
+}
+
 fn write_template(root: &Path, template: &Template) {
     for folder in &template.directories {
         fs::create_dir_all(root.join(folder)).unwrap();
@@ -35,6 +112,35 @@ fn codes(root: &Path) -> Vec<String> {
         Ok(_) => Vec::new(),
         Err(diagnostics) => diagnostics.into_iter().map(|d| d.code).collect(),
     }
+}
+
+#[test]
+fn diagnosticos_de_ligacao_abrem_a_ajuda_de_bibliotecas() {
+    let root = fixture(&[
+        (
+            "a.programa",
+            r#"<Programa Nome="A" Formato="1" ProjetoInicial="App"><Projeto Nome="App" Caminho="App/app.projeto" /><Projeto Nome="Dados" Caminho="Dados/dados.projeto" /></Programa>"#,
+        ),
+        (
+            "App/app.projeto",
+            r#"<Projeto Nome="App" Tipo="Jogo" Entrada="principal.fer"><Referencia Projeto="Dados" /><Janela Titulo="J" Largura="320" Altura="200" /></Projeto>"#,
+        ),
+        ("App/principal.fer", "funcao inicio() {}"),
+        (
+            "Dados/dados.projeto",
+            r#"<Projeto Nome="Dados" Tipo="Biblioteca" Finalidade="Logica" />"#,
+        ),
+        ("Dados/um.fer", "funcao duplicada() {}"),
+        ("Dados/dois.fer", "funcao duplicada() {}"),
+    ]);
+    let Err(errors) = prepare_programa(root.path(), None) else {
+        panic!("esperava diagnóstico de ligação");
+    };
+    let diagnostic = errors
+        .iter()
+        .find(|diagnostic| diagnostic.code == "ferro.link-duplicate-symbol")
+        .expect("símbolo duplicado");
+    assert_eq!(diagnostic.help_topic.as_deref(), Some("ferro:bibliotecas"));
 }
 
 #[test]

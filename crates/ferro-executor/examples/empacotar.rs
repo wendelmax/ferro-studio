@@ -1,4 +1,4 @@
-//! Gera um app como o Compilar da IDE: `empacotar <executor> <projeto ou .fer> <saída>`.
+//! Gera um app: `empacotar <executor> <pasta com .programa/.projeto ou .fer> <saída>`.
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();

@@ -39,6 +39,7 @@ export interface ExecutionControllerShellDependencies {
   appendConsole: (text: string) => void;
   /** Execução das telas desktop numa janela própria (ADR 0018). */
   screenExecution?: import("./dispatcher").RunDispatcherDependencies["screenExecution"];
+  programaExecution?: import("./dispatcher").RunDispatcherDependencies["programaExecution"];
   appendProcessOutput: (result: api.FerroRustRunResult | api.CargoProjectRunResult | api.RustSourceRunResult) => void;
   renderMessages: () => void;
   renderExerciseTests: () => void;
@@ -73,7 +74,7 @@ export function createExecutionControllerShell(dependencies: ExecutionController
       : hasRustExecutionConsent(sessionStorage),
     askConsent: (consent) => ask(
       consent === "cargo"
-        ? "Cargo pode acessar a rede e executar scripts de build, macros procedurais e dependências no seu usuário local. Esta execução não possui sandbox. Execute apenas projetos em que você confia. Deseja continuar?"
+        ? "Ao executar um programa Ferro como Rust, o comando compila o workspace gerado. Cargo pode acessar a rede e executar scripts de build, macros procedurais e dependências no seu usuário local. Esta execução não possui sandbox. Execute apenas projetos em que você confia. Deseja continuar?"
         : "Arquivos Rust compilados e executados podem acessar arquivos, processos e recursos permitidos à sua conta. Esta execução não possui sandbox. Execute apenas código em que você confia. Deseja continuar?",
       {
         title: consent === "cargo" ? "Executar projeto Cargo sem sandbox" : "Executar código Rust sem sandbox",
@@ -123,6 +124,7 @@ export function createExecutionControllerShell(dependencies: ExecutionController
     hideInput: () => { $<HTMLFormElement>("console-form").hidden = true; },
     runListeners: dependencies.runListeners,
     startVm: api.startFerroRustVm,
+    editorProgramaVm: dependencies.programaExecution?.editorVm,
     registerRun: api.registerFerroRustRun,
     runGeneratedRust: api.runFerroRust,
     setStatus: dependencies.setStatus,
@@ -165,6 +167,7 @@ export function createExecutionControllerShell(dependencies: ExecutionController
     debugStepOver: () => runPresentation.debugCommand(api.debugStepOver),
     stop: () => runPresentation.debuggerCommands.stopProgram(),
     screenExecution: dependencies.screenExecution,
+    programaExecution: dependencies.programaExecution,
   });
 
   const cargoProjectController = createCargoProjectController({

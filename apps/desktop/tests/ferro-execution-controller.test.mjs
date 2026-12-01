@@ -96,6 +96,39 @@ test("generated Rust diagnostics map back to FERRO and discard generated-only en
   assert.equal(events.some(([name]) => name === "showMessages"), true);
 });
 
+for (const { name, context, expected } of [
+  {
+    name: "runs a workspace exercise buffer as standalone Rust",
+    context: {
+      path: null,
+      exercise: { name: "Variáveis", exercise: { statement: "Pratique", cases: 1 } },
+      workspaceId: "course",
+      workspaceExercisePath: "lesson/1.fer",
+    },
+    expected: [undefined, undefined],
+  },
+  {
+    name: "passes both workspace fields when running a real .fer as Rust",
+    context: { workspaceId: "project", workspacePath: "Jogo/principal.fer" },
+    expected: ["project", "Jogo/principal.fer"],
+  },
+]) {
+  test(name, async () => {
+    const calls = [];
+    const { controller, tab, document } = fixture({
+      dependencies: {
+        runGeneratedRust: async (...args) => {
+          calls.push(args);
+          return { status: "executed", stdout: "", stderr: "", exitCode: 0 };
+        },
+      },
+    });
+    Object.assign(tab, context);
+    await controller.run(tab, document, [], false, true);
+    assert.deepEqual(calls, [[21, "funcao inicio() {}", ...expected]]);
+  });
+}
+
 test("stale generated-Rust results are ignored and pending run state is cleared", async () => {
   let stale = false;
   const { controller, events, tab, document, getRunId, getPending } = fixture({
