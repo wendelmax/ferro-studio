@@ -42,6 +42,9 @@ build() {
   export CARGO_TARGET_DIR="${srcdir}/${pkgname}-${pkgver}/target"
   cargo build --release --locked -p ferro-cli
   install -Dm755 "target/release/ferro" "apps/desktop/src-tauri/binaries/ferro"
+  # O executor roda as telas e os jogos na IDE e vai dentro dos executáveis
+  # gerados: o desta máquina é compilado aqui.
+  cargo build --release --locked -p ferro-executor
   cargo build --release --locked -p ferro-desktop --features tauri/custom-protocol
 }
 
@@ -51,6 +54,27 @@ package() {
   install -Dm755 "target/release/ferro-desktop" "${pkgdir}/usr/bin/ferro-desktop"
   install -Dm755 "target/release/ferro" "${pkgdir}/usr/bin/ferro"
   ln -s ferro-desktop "${pkgdir}/usr/bin/ferro-studio"
+
+  # Recursos do app, na pasta em que a IDE os procura (a mesma do .deb):
+  # o CLI e os executores dos programas .fer, um por sistema. O desta
+  # máquina vem do build; os dos outros sistemas, quando o release os baixou
+  # para src-tauri/executores, permitem gerar executáveis para eles.
+  local resources="${pkgdir}/usr/lib/Ferro Studio"
+  local host
+  case "${CARCH}" in
+    x86_64) host="linux-x64" ;;
+    aarch64) host="linux-arm64" ;;
+    *) echo "Arquitetura sem executor: ${CARCH}" >&2; return 1 ;;
+  esac
+  install -Dm755 "target/release/ferro" "${resources}/binaries/ferro"
+  install -Dm755 "target/release/ferro-executor" \
+    "${resources}/executores/ferro-executor-${host}"
+  local executor
+  for executor in apps/desktop/src-tauri/executores/ferro-executor-*; do
+    [[ -f "${executor}" ]] || continue
+    [[ "$(basename "${executor}")" == "ferro-executor-${host}" ]] && continue
+    install -Dm755 "${executor}" "${resources}/executores/$(basename "${executor}")"
+  done
 
   install -Dm644 "packaging/arch/ferro-studio.desktop" \
     "${pkgdir}/usr/share/applications/ferro-studio.desktop"

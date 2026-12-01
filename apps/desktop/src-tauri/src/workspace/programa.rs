@@ -2,7 +2,7 @@
 //! projeto de partida não modifica o grafo no disco.
 use super::*;
 use ferro_service::programa::{Programa, Project, diagnose_programa, load_programa};
-use ferro_tela::project::{ProjectKind, Purpose, Template, TemplateFile};
+use ferro_tela::project::{ProjectKind, Purpose};
 
 #[derive(Default)]
 pub(super) struct ProgramaSession {
@@ -408,10 +408,14 @@ fn edit_reference(source: &str, reference: &str, add: bool) -> Result<String, St
 }
 
 #[derive(Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ProgramaTemplateOptions {
     pub(super) game: bool,
     pub(super) logic: bool,
     pub(super) resources: bool,
+    /// Nome do programa; vazio usa o nome do projeto (como no Visual Studio).
+    #[serde(default)]
+    pub(super) programa_name: Option<String>,
 }
 
 pub(super) fn create_multi_project_in(
@@ -419,102 +423,24 @@ pub(super) fn create_multi_project_in(
     name: &str,
     options: &ProgramaTemplateOptions,
 ) -> Result<(PathBuf, String), String> {
-    use ferro_tela::project::{TemplateAsset, desktop_template};
-    let name = desktop_project_folder_name(name)?;
-    let app = if options.game {
-        // Este modelo não depende das bibliotecas opcionais do diálogo.
-        Template {
-            directories: vec!["recursos".into()],
-            assets: vec![],
-            files: vec![
-                TemplateFile {
-                    path: "app.projeto".into(),
-                    content: "<Projeto Nome=\"App\" Tipo=\"Jogo\" Entrada=\"principal.fer\" Formato=\"1\">\n    <Janela Titulo=\"App\" Largura=\"800\" Altura=\"600\" Fps=\"60\" />\n</Projeto>\n".into(),
-                },
-                TemplateFile {
-                    path: "principal.fer".into(),
-                    content: r#"funcao inicio() {
-    Graficos.iniciar_modo_grafico(verdadeiro);
-    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
-        Graficos.definir_cor(Graficos.COR_PRETO);
-        Graficos.limpar();
-        Graficos.definir_cor(Graficos.COR_BRANCO);
-        Graficos.desenhar_texto(16, 24, "Meu jogo");
-        Graficos.renderizar();
-    }
-    Graficos.encerrar_modo_grafico();
-}
-"#.into(),
-                },
-            ],
-        }
-    } else {
-        desktop_template("App")?
+    // Como no Visual Studio: o programa (a solução) e o projeto de partida
+    // têm nomes próprios; sem nome de programa, vale o do projeto.
+    let programa_name = options
+        .programa_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|programa| !programa.is_empty())
+        .unwrap_or(name)
+        .to_owned();
+    let spec = ferro_tela::project::ProgramaSpec {
+        programa_name: programa_name.clone(),
+        project_name: name.to_owned(),
+        game: options.game,
+        logic: options.logic,
+        resources: options.resources,
     };
-    let mut template = Template {
-        directories: std::iter::once("App".into())
-            .chain(app.directories.into_iter().map(|dir| format!("App/{dir}")))
-            .collect(),
-        files: app
-            .files
-            .into_iter()
-            .map(|f| TemplateFile {
-                path: format!("App/{}", f.path),
-                content: f.content,
-            })
-            .collect(),
-        assets: app
-            .assets
-            .into_iter()
-            .map(|f| TemplateAsset {
-                path: format!("App/{}", f.path),
-                content: f.content,
-            })
-            .collect(),
-    };
-    let app_manifest = template
-        .files
-        .iter()
-        .position(|f| ferro_formatos::kind_of(Path::new(&f.path), &[Kind::Manifest]).is_some())
-        .ok_or("O modelo não contém um manifesto de projeto.")?;
-    let mut projects = format!(
-        "    <Projeto Nome=\"App\" Caminho=\"{}\" />\n",
-        template.files[app_manifest].path
-    );
-    for (enabled, key, purpose) in [
-        (options.logic, "Regras", "Logica"),
-        (options.resources, "Recursos", "Recursos"),
-    ] {
-        if !enabled {
-            continue;
-        }
-        template.directories.push(key.into());
-        let path = format!("{key}/{key}.projeto");
-        projects.push_str(&format!(
-            "    <Projeto Nome=\"{key}\" Caminho=\"{path}\" />\n"
-        ));
-        template.files[app_manifest].content =
-            edit_reference(&template.files[app_manifest].content, key, true)?;
-        template.files.push(TemplateFile {
-            path,
-            content: format!(
-                "<Projeto Nome=\"{key}\" Tipo=\"Biblioteca\" Finalidade=\"{purpose}\" />\n"
-            ),
-        });
-        if purpose == "Logica" {
-            template.files.push(TemplateFile {
-                path: format!("{key}/Regras.fer"),
-                content: "funcao exemplo() -> inteiro {\n    retorne 42;\n}\n".into(),
-            });
-        } else {
-            template.directories.push(format!("{key}/recursos"));
-        }
-    }
-    let display = name.replace('&', "&amp;");
-    template.files.push(TemplateFile {
-        path: format!("{name}.programa"),
-        content: format!("<Programa Nome=\"{display}\" Formato=\"1\" ProjetoInicial=\"App\">\n{projects}</Programa>\n"),
-    });
+    let (template, open_path) = ferro_tela::project::programa_template(&spec)?;
+    let name = desktop_project_folder_name(&programa_name)?;
     let root = create_project_in(parent, &name, &template)?;
     let validated = load_workspace_programa(&root).and_then(|loaded| {
         let (_, programa) = loaded.ok_or_else(no_programa)?;
@@ -523,7 +449,8 @@ pub(super) fn create_multi_project_in(
         Ok(relative_name(&programa.root, &entry))
     });
     match validated {
-        Ok(entry) => Ok((root, entry)),
+        // O arquivo a abrir: a tela principal de um aplicativo, a entrada de um jogo.
+        Ok(_) => Ok((root, open_path)),
         Err(error) => {
             let _ = fs::remove_dir_all(&root);
             Err(error)

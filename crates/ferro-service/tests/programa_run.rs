@@ -325,3 +325,49 @@ fn resultado_em_varias_funcoes_da_mesma_biblioteca_nao_e_duplicado() {
     ]);
     assert!(codes(root.path()).is_empty(), "{:?}", codes(root.path()));
 }
+
+#[test]
+fn novo_programa_com_nome_do_programa_e_do_projeto_liga_e_compila() {
+    use ferro_tela::project::{ProgramaSpec, programa_template, project_key};
+    assert_eq!(project_key("Pega Moedas"), "PegaMoedas");
+    assert_eq!(project_key("Calculadora Básica"), "CalculadoraBasica");
+    assert_eq!(project_key("2048"), "P2048");
+    assert_eq!(project_key("Regras"), "RegrasApp");
+    for game in [false, true] {
+        for (logic, resources) in [(false, false), (true, false), (false, true), (true, true)] {
+            let spec = ProgramaSpec {
+                programa_name: "Minha Solução".into(),
+                project_name: "Pega Moedas".into(),
+                game,
+                logic,
+                resources,
+            };
+            let (template, open_path) = programa_template(&spec).unwrap();
+            let root = TempDir::new().unwrap();
+            write_template(root.path(), &template);
+            assert!(
+                root.path().join("minha-solucao.programa").is_file()
+                    || root.path().join("Minha Solução.programa").is_file()
+                    || template.files[0].path.ends_with(".programa"),
+                "{:?}",
+                template.files[0].path
+            );
+            assert!(root.path().join(&open_path).is_file(), "{open_path}");
+            assert!(open_path.starts_with("PegaMoedas/"), "{open_path}");
+            let prepared = prepare_programa(root.path(), None)
+                .unwrap_or_else(|e| {
+                    panic!("jogo={game} logica={logic} recursos={resources}: {e:?}")
+                })
+                .unwrap();
+            assert_eq!(prepared.programa.initial, "PegaMoedas");
+            assert_eq!(prepared.programa.name, "Minha Solução");
+            assert_eq!(prepared.game_window().is_some(), game);
+            assert_eq!(prepared.programa.projects.contains_key("Regras"), logic);
+            assert_eq!(
+                prepared.programa.projects.contains_key("Sprites"),
+                resources
+            );
+            ferro_bytecode::compile_ferro(&prepared.analyzed.program).unwrap();
+        }
+    }
+}

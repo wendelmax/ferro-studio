@@ -68,7 +68,9 @@ for required in \
   "usr/share/applications/ferro-studio.desktop" \
   "usr/share/mime/packages/ferro-studio.xml" \
   "usr/share/icons/hicolor/scalable/apps/ferro-studio.svg" \
-  "usr/share/licenses/ferro-studio/LICENSE"; do
+  "usr/share/licenses/ferro-studio/LICENSE" \
+  "usr/lib/Ferro Studio/binaries/ferro" \
+  "usr/lib/Ferro Studio/executores/ferro-executor-$(case "$(uname -m)" in aarch64) echo linux-arm64 ;; *) echo linux-x64 ;; esac)"; do
   if ! grep -Fxq "$required" <<<"$pkg_list"; then
     echo "Arquivo obrigatório ausente no pacote Arch: $required" >&2
     exit 1
