@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.8.5 (2026-12-01)
+
+### Novidades
+
+- **desktop:** Biblioteca cadastra sprites e sons na biblioteca de recursos do .programa (#409)
+
+Comparação completa: https://github.com/wendelmax/ferro-studio/compare/v0.8.1...v0.8.5
+
 ## 0.8.1 (2026-12-01)
 
 ### Novidades
