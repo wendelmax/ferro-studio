@@ -1,11 +1,57 @@
 //! Subcomando `executar`: análise completa, compilação e execução na VM
-//! para programas Ferro (`.fer`).
+//! para programas Ferro (`.fer`). Quem usa Graficos, Teclado, Mouse ou Sons
+//! roda na janela de jogo (Macroquad), a mesma do executor. Um `.programa`
+//! roda pelo executor (`ferro_executor::programa`).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use ferro_hir::{Diagnostic, Span};
 use ferro_vm::{StdIo, Vm};
+
+const USAGE: &str = "uso: ferro executar [--bytecode] <arquivo.fer>\n       ferro executar [--projeto <chave>] <arquivo.programa | pasta do programa>";
+
+/// O módulo usa a janela gráfica (Graficos, Teclado, Mouse ou Sons)?
+fn uses_window(module: &ferro_bytecode::Module) -> bool {
+    module.natives.iter().any(|native| {
+        matches!(
+            native.library.as_str(),
+            "FerroGraficos" | "FerroTeclado" | "FerroMouse" | "FerroSons"
+        )
+    })
+}
+
+/// Roda o módulo: no terminal, ou na janela de jogo quando ele a usa.
+/// `game_window` é a `<Janela>` de um projeto de jogo.
+fn execute(
+    module: ferro_bytecode::Module,
+    working_dir: Option<PathBuf>,
+    game_window: Option<(String, i32, i32)>,
+) -> Result<Result<(), ferro_vm::RuntimeError>, String> {
+    if !uses_window(&module) {
+        let mut io = StdIo;
+        let mut vm = Vm::new(&module, &mut io);
+        if let Some(dir) = working_dir {
+            vm = vm.with_working_dir(dir);
+        }
+        return Ok(vm.run());
+    }
+    ferro_executor::grafico::run(move |host, interrupt| {
+        let mut io = StdIo;
+        let mut vm = Vm::new(&module, &mut io)
+            .with_host(host)
+            .with_interrupt(interrupt);
+        if let Some(dir) = working_dir {
+            vm = vm.with_working_dir(dir);
+        }
+        if let Some((title, width, height)) = game_window {
+            vm = vm.with_game_window(title, width, height);
+        }
+        vm.run()
+    })
+    // Fechar a janela encerra o programa sem erro.
+    .map(|(result, closed)| if closed { Ok(()) } else { result })
+}
 
 use crate::{is_ferro_file, read_source, report_unsupported_extension};
 
@@ -16,9 +62,18 @@ pub fn main(args: &[String]) -> ExitCode {
     };
     let mut listing = false;
     let mut file = None;
-    for arg in args {
+    let mut project = None;
+    let mut rest = args.iter();
+    while let Some(arg) = rest.next() {
         match arg.as_str() {
             "--bytecode" => listing = true,
+            "--projeto" => match rest.next() {
+                Some(key) => project = Some(key.as_str()),
+                None => {
+                    eprintln!("{USAGE}");
+                    return ExitCode::FAILURE;
+                }
+            },
             _ if file.is_none() => file = Some(arg.as_str()),
             other => {
                 eprintln!("argumento inesperado: {other}");
@@ -27,11 +82,15 @@ pub fn main(args: &[String]) -> ExitCode {
         }
     }
     let Some(file) = file else {
-        eprintln!("uso: ferro executar [--bytecode] <arquivo.fer>");
+        eprintln!("{USAGE}");
         return ExitCode::FAILURE;
     };
 
     let path = Path::new(file);
+    if project.is_some() {
+        eprintln!("{file}: --projeto vale para um .programa");
+        return ExitCode::FAILURE;
+    }
     if !is_ferro_file(path) {
         return report_unsupported_extension(path);
     }
@@ -74,11 +133,14 @@ pub fn main(args: &[String]) -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
-    let mut io = StdIo;
-    let mut vm = Vm::new(&module, &mut io);
-    match vm.run() {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
+    // `Arquivos.*` e as imagens e sons partem da pasta do programa.
+    let working_dir = path
+        .parent()
+        .filter(|dir| !dir.as_os_str().is_empty())
+        .map(Path::to_path_buf);
+    match execute(module, working_dir, None) {
+        Ok(Ok(())) => ExitCode::SUCCESS,
+        Ok(Err(error)) => {
             println!();
             let diagnostic = Diagnostic::error("exec.error", error.message, error.span);
             eprintln!("{}", diagnostic.render(&source, file));
@@ -86,6 +148,10 @@ pub fn main(args: &[String]) -> ExitCode {
                 let (line, column) = ferro_hir::line_col(&source, span.start);
                 eprintln!("  chamado em {function} ({file}:{line}:{column})");
             }
+            ExitCode::FAILURE
+        }
+        Err(message) => {
+            eprintln!("{message}");
             ExitCode::FAILURE
         }
     }

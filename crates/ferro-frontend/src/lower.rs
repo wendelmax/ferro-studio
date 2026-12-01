@@ -33,7 +33,9 @@ pub struct ExternalRecord {
     pub fields: Vec<ExternalField>,
 }
 
-pub use ferro_hir::{Namespace, NamespaceConstant, NamespaceFunction};
+pub use ferro_hir::{
+    Namespace, NamespaceConstant, NamespaceFunction, NamespaceType, NamespaceTypeKind,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LowerOptions {
@@ -81,6 +83,24 @@ pub fn has_entry(source: &str) -> bool {
 /// Assinaturas das funções declaradas em uma fonte, para construir os
 /// namespaces antes de analisar as chamadas qualificadas. Erros de sintaxe
 /// são tratados pelo `lower_with` de cada fonte.
+/// Assinaturas e tipos (`registro`, `enum`) de uma biblioteca, lida com os
+/// namespaces das bibliotecas que ela referencia: o que vai no namespace dela.
+/// Os registros e enums do próprio arquivo vêm com o nome sem o projeto.
+pub fn declared_namespace(
+    source: &str,
+    options: &LowerOptions,
+) -> (Vec<NamespaceFunction>, Vec<NamespaceType>) {
+    let (tokens, _) = lexer::lex_in(source, options.source_id);
+    let mut parser =
+        Parser::new_in(tokens, source.to_owned(), options.source_id).with_options(&LowerOptions {
+            require_entry: false,
+            ..options.clone()
+        });
+    let functions = parser.declared_functions();
+    let types = parser.declared_types();
+    (functions, types)
+}
+
 pub fn declared_functions(source: &str) -> Vec<NamespaceFunction> {
     let (tokens, _) = lexer::lex_in(source, SourceId::DEFAULT);
     Parser::new_in(tokens, source.to_owned(), SourceId::DEFAULT)

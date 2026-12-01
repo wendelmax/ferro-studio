@@ -16,6 +16,7 @@ fn sound_namespace(sound: ResourceRef) -> LowerOptions {
                 ty: Type::Resource(sound.kind),
                 resource: Some(sound),
             }],
+            types: Vec::new(),
         }],
         ..LowerOptions::default()
     }

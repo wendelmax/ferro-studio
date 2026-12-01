@@ -275,10 +275,13 @@ fn library_namespace(project: &ProgramaCrate) -> Result<Namespace, String> {
             })
         })
         .collect::<Result<Vec<_>, String>>()?;
+    // Registros e enums de biblioteca entre crates do workspace ainda não são
+    // exportados: quem os usa recebe o erro de tipo desconhecido.
     Ok(Namespace {
         name: project.key.clone(),
         functions,
         constants,
+        types: Vec::new(),
     })
 }
 

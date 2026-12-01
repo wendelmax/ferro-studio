@@ -84,10 +84,47 @@ pub fn prepare_programa(
     root: &Path,
     edited: Option<(&Path, &str)>,
 ) -> Result<Option<PreparedPrograma>, Vec<DiagnosticInfo>> {
+    prepare_programa_with(root, edited, None)
+}
+
+/// Como [`prepare_programa`], rodando outro projeto executável no lugar do
+/// `ProjetoInicial` (`ferro executar --projeto <chave>`).
+pub fn prepare_programa_with(
+    root: &Path,
+    edited: Option<(&Path, &str)>,
+    initial: Option<&str>,
+) -> Result<Option<PreparedPrograma>, Vec<DiagnosticInfo>> {
     let mut programa = match load_programa(root) {
         Ok(programa) => programa,
         Err(_) => return Err(crate::programa::diagnose_programa(root)),
     };
+    if let Some(key) = initial {
+        let message = match programa.projects.get(key) {
+            None => {
+                let keys: Vec<&str> = programa.projects.keys().map(String::as_str).collect();
+                Some(format!(
+                    "O programa não tem o projeto `{key}`. Projetos: {}.",
+                    keys.join(", ")
+                ))
+            }
+            Some(project) if project.manifest.kind == ProjectKind::Library => Some(format!(
+                "O projeto `{key}` é uma biblioteca e não pode ser executado."
+            )),
+            Some(_) => None,
+        };
+        if let Some(message) = message {
+            return Err(vec![describe_with(
+                &LineIndex::new(""),
+                &ferro_hir::Diagnostic::error(
+                    "programa.initial-not-executable",
+                    message,
+                    ferro_hir::Span::default(),
+                ),
+                None,
+            )]);
+        }
+        programa.initial = key.to_owned();
+    }
     let mut edited_id = None;
     if let Some((path, text)) = edited {
         let wanted = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());

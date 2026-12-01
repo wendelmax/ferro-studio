@@ -246,7 +246,7 @@ fn creates_a_library_project_and_formats_both_manifests() {
 }
 
 #[test]
-fn creates_a_game_programa_and_exports_without_a_macroquad_binary() {
+fn creates_a_game_programa_and_exports_it_as_a_macroquad_game() {
     let dir = TempDir::new();
     let app = dir.0.join("app");
     let created = cli()
@@ -277,12 +277,14 @@ fn creates_a_game_programa_and_exports_without_a_macroquad_binary() {
         .output()
         .unwrap();
     assert!(exported.status.success(), "{exported:?}");
+    // Um programa com jogo de partida vira o jogo Rust com Macroquad.
+    let cargo = fs::read_to_string(target.join("Cargo.toml")).unwrap();
+    assert!(cargo.contains("macroquad"), "{cargo}");
     assert!(
-        fs::read_to_string(target.join("Cargo.toml"))
+        fs::read_to_string(target.join("src/main.rs"))
             .unwrap()
-            .contains("[workspace]")
+            .contains("#[macroquad::main")
     );
-    assert!(!target.join("Jogo/src/main.rs").exists());
 
     fs::remove_file(app.join("Jogo/principal.fer")).unwrap();
     let invalid = cli().arg("validar").arg(&manifest).output().unwrap();

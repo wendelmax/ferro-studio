@@ -40,6 +40,18 @@ impl Parser {
                 member_span,
             );
         };
+        // Registros e enums da biblioteca: os ids dela viram os deste arquivo.
+        let function = &hir::NamespaceFunction {
+            name: function.name.clone(),
+            parameters: function
+                .parameters
+                .iter()
+                .map(|ty| self.namespace_type(project, *ty))
+                .collect(),
+            return_type: function
+                .return_type
+                .map(|ty| self.namespace_type(project, ty)),
+        };
         self.expect(
             Kind::LParen,
             &format!("Esperado `(` após `{project}.{member}`"),

@@ -19,4 +19,5 @@ ferro-bytecode = { path = "../ferro-bytecode" }
 ferro-vm = { path = "../ferro-vm" }
 # Programas com vários projetos (`.programa`): validação e execução.
 ferro-service = { path = "../ferro-service" }
+# Executa programas com telas e jogos (`ferro executar`).
 ferro-executor = { path = "../ferro-executor" }

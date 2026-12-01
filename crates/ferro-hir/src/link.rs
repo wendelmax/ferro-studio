@@ -51,7 +51,12 @@ pub fn link(libraries: &[(String, Program)], main: Program) -> Result<Program, V
         let mut seen_functions = HashSet::new();
         let mut seen_types = HashSet::new();
         for mut program in files {
-            for definition in &program.record_types {
+            // Cópias importadas (`Regras.Famosa`) não são declarações do projeto.
+            for definition in program
+                .record_types
+                .iter()
+                .filter(|d| !d.name.contains('.'))
+            {
                 check_duplicate(
                     &mut seen_types,
                     &definition.name,
@@ -62,7 +67,11 @@ pub fn link(libraries: &[(String, Program)], main: Program) -> Result<Program, V
             }
             // `Resultado` e `Opcao` são gerados pelo compilador a cada uso, com
             // o mesmo nome: não são símbolos do usuário.
-            for definition in program.enum_types.iter().filter(|d| d.builtin.is_none()) {
+            for definition in program
+                .enum_types
+                .iter()
+                .filter(|d| d.builtin.is_none() && !d.name.contains('.'))
+            {
                 check_duplicate(
                     &mut seen_types,
                     &definition.name,
@@ -80,7 +89,7 @@ pub fn link(libraries: &[(String, Program)], main: Program) -> Result<Program, V
                     &mut errors,
                 );
             }
-            rebase_types(&mut program, type_offset);
+            rebase_types(&mut program, &|id| TypeId(id.0 + type_offset));
             let mut ids = FunctionMap::new();
             for function in &mut program.functions {
                 let new_id = FunctionId(next_function);
@@ -95,13 +104,36 @@ pub fn link(libraries: &[(String, Program)], main: Program) -> Result<Program, V
     }
 
     let mut main = main;
-    rebase_types(&mut main, type_offset);
+    rebase_types(&mut main, &|id| TypeId(id.0 + type_offset));
     let mut main_ids = FunctionMap::new();
     for function in &mut main.functions {
         let new_id = FunctionId(next_function);
         main_ids.insert(function.id, new_id);
         function.id = new_id;
         next_function += 1;
+    }
+    // Registros e enums importados (`Regras.Famosa`) viram a definição da
+    // biblioteca dona: um só tipo para quem cria o valor e quem o recebe.
+    let mut owners: HashMap<String, TypeId> = HashMap::new();
+    for (key, program, _) in &rebased {
+        for (name, id) in program.record_types.iter().map(|d| (&d.name, d.id)).chain(
+            program
+                .enum_types
+                .iter()
+                .filter(|d| d.builtin.is_none())
+                .map(|d| (&d.name, d.id)),
+        ) {
+            if !name.contains('.') {
+                owners.insert(format!("{key}.{name}"), id);
+            }
+        }
+    }
+    for program in rebased
+        .iter_mut()
+        .map(|(_, program, _)| program)
+        .chain(std::iter::once(&mut main))
+    {
+        unify_imported_types(program, &owners);
     }
     for (_, program, ids) in &mut rebased {
         rewrite_program(program, ids, &symbols, &mut errors);
@@ -119,11 +151,51 @@ pub fn link(libraries: &[(String, Program)], main: Program) -> Result<Program, V
         functions: Vec::new(),
         span: main.span,
     };
-    for (_, program, _) in &rebased {
+    // Registros e enums de mesmo nome em projetos diferentes ganham o nome do
+    // projeto (`Regras.Famosa`), como as funções: o Rust gerado não repete.
+    let type_names: Vec<String> = rebased
+        .iter()
+        .flat_map(|(_, program, _)| {
+            program.record_types.iter().map(|d| d.name.clone()).chain(
+                program
+                    .enum_types
+                    .iter()
+                    .filter(|d| d.builtin.is_none())
+                    .map(|d| d.name.clone()),
+            )
+        })
+        .chain(main.record_types.iter().map(|d| d.name.clone()))
+        .chain(
+            main.enum_types
+                .iter()
+                .filter(|d| d.builtin.is_none())
+                .map(|d| d.name.clone()),
+        )
+        .collect();
+    let repeated = |name: &str| {
+        type_names
+            .iter()
+            .filter(|other| other.as_str() == name)
+            .count()
+            > 1
+    };
+    for (key, program, _) in &rebased {
         merged
             .record_types
-            .extend(program.record_types.iter().cloned());
-        merged.enum_types.extend(program.enum_types.iter().cloned());
+            .extend(program.record_types.iter().cloned().map(|mut d| {
+                if repeated(&d.name) {
+                    d.name = format!("{key}.{}", d.name);
+                }
+                d
+            }));
+        merged
+            .enum_types
+            .extend(program.enum_types.iter().cloned().map(|mut d| {
+                if d.builtin.is_none() && repeated(&d.name) {
+                    d.name = format!("{key}.{}", d.name);
+                }
+                d
+            }));
     }
     merged
         .record_types
@@ -140,6 +212,30 @@ pub fn link(libraries: &[(String, Program)], main: Program) -> Result<Program, V
     }
     merged.functions.extend(main.functions.iter().cloned());
     Ok(merged)
+}
+
+/// Troca os tipos importados pela definição da biblioteca dona e tira as
+/// cópias do programa.
+fn unify_imported_types(program: &mut Program, owners: &HashMap<String, TypeId>) {
+    let mut imported: HashMap<TypeId, TypeId> = HashMap::new();
+    for (name, id) in program.record_types.iter().map(|d| (&d.name, d.id)).chain(
+        program
+            .enum_types
+            .iter()
+            .filter(|d| d.builtin.is_none())
+            .map(|d| (&d.name, d.id)),
+    ) {
+        if let Some(&owner) = owners.get(name.as_str()) {
+            imported.insert(id, owner);
+        }
+    }
+    if imported.is_empty() {
+        return;
+    }
+    let copies: HashSet<TypeId> = imported.keys().copied().collect();
+    program.record_types.retain(|d| !copies.contains(&d.id));
+    program.enum_types.retain(|d| !copies.contains(&d.id));
+    rebase_types(program, &|id| imported.get(&id).copied().unwrap_or(id));
 }
 
 fn check_duplicate(
@@ -171,112 +267,112 @@ fn duplicate_name(name: &str, rebased: &[(String, Program, FunctionMap)], main: 
     count > 1
 }
 
-fn rebase_type(ty: &mut Type, offset: u32) {
+fn rebase_type(ty: &mut Type, map: &dyn Fn(TypeId) -> TypeId) {
     match ty {
         Type::Record(id) | Type::VectorRecord(id) | Type::Enum(id) | Type::VectorEnum(id) => {
-            *id = TypeId(id.0 + offset);
+            *id = map(*id);
         }
         _ => {}
     }
 }
 
-fn rebase_builtin(builtin: &mut BuiltinEnum, offset: u32) {
+fn rebase_builtin(builtin: &mut BuiltinEnum, map: &dyn Fn(TypeId) -> TypeId) {
     match builtin {
-        BuiltinEnum::Option(inner) => rebase_type(inner, offset),
+        BuiltinEnum::Option(inner) => rebase_type(inner, map),
         BuiltinEnum::Result { ok, err } => {
-            rebase_type(ok, offset);
-            rebase_type(err, offset);
+            rebase_type(ok, map);
+            rebase_type(err, map);
         }
     }
 }
 
-fn rebase_types(program: &mut Program, offset: u32) {
+fn rebase_types(program: &mut Program, map: &dyn Fn(TypeId) -> TypeId) {
     for definition in &mut program.record_types {
-        definition.id = TypeId(definition.id.0 + offset);
+        definition.id = map(definition.id);
         for field in &mut definition.fields {
-            rebase_type(&mut field.ty, offset);
+            rebase_type(&mut field.ty, map);
         }
     }
     for definition in &mut program.enum_types {
-        definition.id = TypeId(definition.id.0 + offset);
+        definition.id = map(definition.id);
         if let Some(builtin) = &mut definition.builtin {
-            rebase_builtin(builtin, offset);
+            rebase_builtin(builtin, map);
         }
         for variant in &mut definition.variants {
             for payload in &mut variant.payload_types {
-                rebase_type(payload, offset);
+                rebase_type(payload, map);
             }
         }
     }
     for binding in &mut program.bindings {
-        rebase_type(&mut binding.ty, offset);
+        rebase_type(&mut binding.ty, map);
     }
     for function in &mut program.functions {
         if let Some(ty) = &mut function.return_type {
-            rebase_type(ty, offset);
+            rebase_type(ty, map);
         }
         for binding in &mut function.bindings {
-            rebase_type(&mut binding.ty, offset);
+            rebase_type(&mut binding.ty, map);
         }
-        rewrite_types_in_expr(function.tail_expression.as_mut(), offset);
+        rewrite_types_in_expr(function.tail_expression.as_mut(), map);
         for stmt in &mut function.body {
-            rewrite_types_in_stmt(stmt, offset);
+            rewrite_types_in_stmt(stmt, map);
         }
     }
     for stmt in &mut program.body {
-        rewrite_types_in_stmt(stmt, offset);
+        rewrite_types_in_stmt(stmt, map);
     }
 }
 
-fn rewrite_types_in_expr(expr: Option<&mut Expr>, offset: u32) {
+fn rewrite_types_in_expr(expr: Option<&mut Expr>, map: &dyn Fn(TypeId) -> TypeId) {
     let Some(expr) = expr else {
         return;
     };
-    rebase_type(&mut expr.ty, offset);
+    rebase_type(&mut expr.ty, map);
     match &mut expr.kind {
         ExprKind::Call { arguments, .. }
         | ExprKind::HostCall { arguments, .. }
         | ExprKind::LibraryCall { arguments, .. }
         | ExprKind::VectorLiteral(arguments) => {
             for argument in arguments {
-                rewrite_types_in_expr(Some(argument), offset);
+                rewrite_types_in_expr(Some(argument), map);
             }
         }
         ExprKind::RecordLiteral { type_id, fields } => {
-            *type_id = TypeId(type_id.0 + offset);
+            *type_id = map(*type_id);
             for field in fields {
-                rewrite_types_in_expr(Some(field), offset);
+                rewrite_types_in_expr(Some(field), map);
             }
         }
         ExprKind::EnumConstructor {
             type_id, payload, ..
         } => {
-            *type_id = TypeId(type_id.0 + offset);
+            *type_id = map(*type_id);
             for item in payload {
-                rewrite_types_in_expr(Some(item), offset);
+                rewrite_types_in_expr(Some(item), map);
             }
         }
         ExprKind::Field { value, .. }
         | ExprKind::Try { operand: value }
-        | ExprKind::Parenthesized(value) => rewrite_types_in_expr(Some(value), offset),
+        | ExprKind::Parenthesized(value) => rewrite_types_in_expr(Some(value), map),
         ExprKind::Index { index, .. } | ExprKind::VectorGet { index, .. } => {
-            rewrite_types_in_expr(Some(index), offset);
+            rewrite_types_in_expr(Some(index), map);
         }
         ExprKind::InterpolatedString { parts } => {
             for part in parts {
                 if let StringPart::Expression(inner, _) = part {
-                    rewrite_types_in_expr(Some(inner), offset);
+                    rewrite_types_in_expr(Some(inner), map);
                 }
             }
         }
-        ExprKind::Unary { operand, .. } => rewrite_types_in_expr(Some(operand), offset),
+        ExprKind::Unary { operand, .. } => rewrite_types_in_expr(Some(operand), map),
         ExprKind::Binary { left, right, .. } => {
-            rewrite_types_in_expr(Some(left), offset);
-            rewrite_types_in_expr(Some(right), offset);
+            rewrite_types_in_expr(Some(left), map);
+            rewrite_types_in_expr(Some(right), map);
         }
         ExprKind::Read { target } => {
             if let Some(ty) = target {
-                rebase_type(ty, offset);
+                rebase_type(ty, map);
             }
         }
         ExprKind::Binding(_)
@@ -291,20 +387,20 @@ fn rewrite_types_in_expr(expr: Option<&mut Expr>, offset: u32) {
     }
 }
 
-fn rewrite_types_in_stmt(stmt: &mut Stmt, offset: u32) {
+fn rewrite_types_in_stmt(stmt: &mut Stmt, map: &dyn Fn(TypeId) -> TypeId) {
     match &mut stmt.kind {
         StmtKind::Declare { initializer, .. } | StmtKind::Return { value: initializer } => {
-            rewrite_types_in_expr(initializer.as_mut(), offset);
+            rewrite_types_in_expr(initializer.as_mut(), map);
         }
         StmtKind::Assign { value, .. }
         | StmtKind::FieldAssign { value, .. }
         | StmtKind::IndexAssign { value, .. }
-        | StmtKind::VectorPush { value, .. } => rewrite_types_in_expr(Some(value), offset),
+        | StmtKind::VectorPush { value, .. } => rewrite_types_in_expr(Some(value), map),
         StmtKind::Choose { value, arms } => {
-            rewrite_types_in_expr(Some(value), offset);
+            rewrite_types_in_expr(Some(value), map);
             for arm in arms {
                 for stmt in &mut arm.body {
-                    rewrite_types_in_stmt(stmt, offset);
+                    rewrite_types_in_stmt(stmt, map);
                 }
             }
         }
@@ -312,12 +408,12 @@ fn rewrite_types_in_stmt(stmt: &mut Stmt, offset: u32) {
         | StmtKind::HostCall { arguments, .. }
         | StmtKind::LibraryCall { arguments, .. } => {
             for argument in arguments {
-                rewrite_types_in_expr(Some(argument), offset);
+                rewrite_types_in_expr(Some(argument), map);
             }
         }
         StmtKind::Write(values) => {
             for value in values {
-                rewrite_types_in_expr(Some(value), offset);
+                rewrite_types_in_expr(Some(value), map);
             }
         }
         StmtKind::If {
@@ -325,18 +421,18 @@ fn rewrite_types_in_stmt(stmt: &mut Stmt, offset: u32) {
             then_branch,
             else_branch,
         } => {
-            rewrite_types_in_expr(Some(condition), offset);
+            rewrite_types_in_expr(Some(condition), map);
             for stmt in then_branch
                 .iter_mut()
                 .chain(else_branch.iter_mut().flatten())
             {
-                rewrite_types_in_stmt(stmt, offset);
+                rewrite_types_in_stmt(stmt, map);
             }
         }
         StmtKind::While { condition, body } | StmtKind::DoWhile { condition, body } => {
-            rewrite_types_in_expr(Some(condition), offset);
+            rewrite_types_in_expr(Some(condition), map);
             for stmt in body {
-                rewrite_types_in_stmt(stmt, offset);
+                rewrite_types_in_stmt(stmt, map);
             }
         }
         StmtKind::For {
@@ -345,11 +441,11 @@ fn rewrite_types_in_stmt(stmt: &mut Stmt, offset: u32) {
             step,
             body,
         } => {
-            rewrite_types_in_stmt(initializer, offset);
-            rewrite_types_in_expr(Some(condition), offset);
-            rewrite_types_in_stmt(step, offset);
+            rewrite_types_in_stmt(initializer, map);
+            rewrite_types_in_expr(Some(condition), map);
+            rewrite_types_in_stmt(step, map);
             for stmt in body {
-                rewrite_types_in_stmt(stmt, offset);
+                rewrite_types_in_stmt(stmt, map);
             }
         }
         StmtKind::Read { .. } | StmtKind::LoopControl { .. } | StmtKind::VectorPop { .. } => {}

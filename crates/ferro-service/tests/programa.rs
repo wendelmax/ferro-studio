@@ -918,3 +918,101 @@ fn missing_library_statement_reports_link_error_and_native_commands_stay_valid()
     let programa = load_programa(root.path()).unwrap();
     assert!(analyze_programa_sources(&programa).is_ok());
 }
+
+#[test]
+fn library_records_and_enums_are_visible_to_referencing_projects() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            r#"<Programa Nome="A" Formato="1" ProjetoInicial="App"><Projeto Nome="App" Caminho="App/app.projeto" /><Projeto Nome="Regras" Caminho="Regras/regras.projeto" /><Projeto Nome="Visual" Caminho="Visual/visual.projeto" /></Programa>"#,
+        ),
+        (
+            "App/app.projeto",
+            r#"<Projeto Nome="App" JanelaInicial="J"><Referencia Projeto="Regras" /><Referencia Projeto="Visual" /></Projeto>"#,
+        ),
+        (
+            "App/app.fer",
+            "funcao inicio() {\n    seja sol: Regras.Famosa = Regras.famosa(0);\n    seja minha: Regras.Famosa = Regras.Famosa { nome: \"Vega\", pontos: 6 };\n    seja lista: vetor<Regras.Famosa> = [sol, minha];\n    escreva(Visual.rotulo(lista[1]), \" \", Regras.dobro(sol));\n    seja d: Regras.Direcao = Regras.Direcao::Cima;\n    escolha d {\n        caso Regras.Direcao::Cima => {\n            escreva(\" cima\");\n        }\n        caso Regras.Direcao::Baixo => {\n            escreva(\" baixo\");\n        }\n    }\n}\n",
+        ),
+        (
+            "Regras/regras.projeto",
+            r#"<Projeto Nome="Regras" Tipo="Biblioteca" Finalidade="Logica" />"#,
+        ),
+        (
+            "Regras/regras.fer",
+            "registro Famosa {\n    nome: cadeia,\n    pontos: inteiro\n}\n\nenum Direcao {\n    Cima,\n    Baixo\n}\n\nfuncao famosa(i: inteiro) -> Famosa {\n    retorne Famosa { nome: \"Sol\", pontos: 5 + i };\n}\n\nfuncao dobro(f: Famosa) -> inteiro {\n    retorne f.pontos * 2;\n}\n",
+        ),
+        (
+            "Visual/visual.projeto",
+            r#"<Projeto Nome="Visual" Tipo="Biblioteca" Finalidade="Jogo"><Referencia Projeto="Regras" /></Projeto>"#,
+        ),
+        (
+            "Visual/visual.fer",
+            "funcao rotulo(f: Regras.Famosa) -> cadeia {\n    retorne f.nome + \" (\" + Tipos.inteiro_para_cadeia(f.pontos) + \")\";\n}\n",
+        ),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    let analyzed = analyze_programa_sources(&programa).unwrap_or_else(|e| panic!("{e:?}"));
+    let module = ferro_bytecode::compile_ferro(&analyzed.program).unwrap();
+    let mut io = BufferIo::default();
+    run(&module, &mut io).unwrap();
+    assert_eq!(io.output, "Vega (6) 10 cima");
+    // Uma só definição de cada tipo depois da ligação.
+    let famosas = analyzed
+        .program
+        .record_types
+        .iter()
+        .filter(|d| d.name.ends_with("Famosa"))
+        .count();
+    assert_eq!(famosas, 1);
+}
+
+#[test]
+fn records_with_the_same_name_in_two_libraries_stay_separate() {
+    let root = fixture(&[
+        (
+            "app.programa",
+            r#"<Programa Nome="A" Formato="1" ProjetoInicial="App"><Projeto Nome="App" Caminho="App/app.projeto" /><Projeto Nome="Mapa" Caminho="Mapa/mapa.projeto" /><Projeto Nome="Tela" Caminho="Tela/tela.projeto" /></Programa>"#,
+        ),
+        (
+            "App/app.projeto",
+            r#"<Projeto Nome="App" JanelaInicial="J"><Referencia Projeto="Mapa" /><Referencia Projeto="Tela" /></Projeto>"#,
+        ),
+        (
+            "App/app.fer",
+            "funcao inicio() {\n    seja a: Mapa.Ponto = Mapa.Ponto { linha: 2, coluna: 3 };\n    seja b: Tela.Ponto = Tela.Ponto { x: 1.5, y: 2.5 };\n    escreva(Mapa.soma(a), \" \", Tela.soma(b));\n}\n",
+        ),
+        (
+            "Mapa/mapa.projeto",
+            r#"<Projeto Nome="Mapa" Tipo="Biblioteca" Finalidade="Logica" />"#,
+        ),
+        (
+            "Mapa/mapa.fer",
+            "registro Ponto {\n    linha: inteiro,\n    coluna: inteiro\n}\n\nfuncao soma(p: Ponto) -> inteiro {\n    retorne p.linha + p.coluna;\n}\n",
+        ),
+        (
+            "Tela/tela.projeto",
+            r#"<Projeto Nome="Tela" Tipo="Biblioteca" Finalidade="Logica" />"#,
+        ),
+        (
+            "Tela/tela.fer",
+            "registro Ponto {\n    x: real,\n    y: real\n}\n\nfuncao soma(p: Ponto) -> real {\n    retorne p.x + p.y;\n}\n",
+        ),
+    ]);
+    let programa = load_programa(root.path()).unwrap();
+    let analyzed = analyze_programa_sources(&programa).unwrap_or_else(|e| panic!("{e:?}"));
+    let names: Vec<&str> = analyzed
+        .program
+        .record_types
+        .iter()
+        .map(|d| d.name.as_str())
+        .collect();
+    assert!(
+        names.contains(&"Mapa.Ponto") && names.contains(&"Tela.Ponto"),
+        "{names:?}"
+    );
+    let module = ferro_bytecode::compile_ferro(&analyzed.program).unwrap();
+    let mut io = BufferIo::default();
+    run(&module, &mut io).unwrap();
+    assert_eq!(io.output, "5 4.0");
+}

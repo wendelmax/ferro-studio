@@ -11,10 +11,12 @@ use std::path::{Component, Path, PathBuf};
 
 use ferro_formatos::Kind;
 use ferro_frontend::{
-    LowerOptions, Namespace, NamespaceConstant, NamespaceFunction, declared_functions, has_entry,
-    lower_with, module_uses,
+    LowerOptions, Namespace, NamespaceConstant, NamespaceFunction, NamespaceType,
+    NamespaceTypeKind, declared_namespace, has_entry, lower_with, module_uses,
 };
-use ferro_hir::{Diagnostic, Program, ResourceKind, ResourceRef, Severity, SourceId, Span, Type};
+use ferro_hir::{
+    Diagnostic, Program, ResourceKind, ResourceRef, Severity, SourceId, Span, Type, TypeId,
+};
 use ferro_tela::programa::{ProgramaManifest, analyze_programa_manifest};
 use ferro_tela::project::{
     Manifest, ProjectKind, Purpose, RESOURCES_DIR, ResourceDecl,
@@ -1327,43 +1329,112 @@ fn project_namespaces(
     reachable: &BTreeSet<String>,
     sources: &[&SourceFile],
 ) -> Vec<Namespace> {
-    reachable
-        .iter()
-        .filter(|key| {
-            programa
+    // Em ordem de dependência: cada biblioteca é lida com os namespaces das
+    // que vêm antes, para reconhecer os tipos importados delas.
+    let mut namespaces: Vec<Namespace> = Vec::new();
+    for key in programa.order.iter().filter(|key| {
+        reachable.contains(*key)
+            && programa
                 .projects
                 .get(*key)
                 .is_some_and(|project| project.manifest.kind == ProjectKind::Library)
-        })
-        .map(|key| {
-            let mut functions: Vec<NamespaceFunction> = sources
-                .iter()
-                .filter(|source| &source.project == key)
-                .flat_map(|source| declared_functions(&source.text))
-                .collect();
-            functions.sort_by(|a, b| a.name.cmp(&b.name));
-            let project = &programa.projects[key];
-            let constants = if project.manifest.purpose == Some(Purpose::Resources) {
-                programa
-                    .resources_for(key)
-                    .iter()
-                    .map(|decl| {
-                        let resource = resource_ref(programa, project, decl);
-                        NamespaceConstant {
-                            name: decl.name.clone(),
-                            ty: Type::Resource(resource.kind),
-                            resource: Some(resource),
-                        }
-                    })
-                    .collect()
-            } else {
-                Vec::new()
+    }) {
+        let mut functions: Vec<NamespaceFunction> = Vec::new();
+        let mut types: Vec<NamespaceType> = Vec::new();
+        // Os ids de tipo de cada arquivo ganham um deslocamento próprio: um
+        // namespace junta os arquivos da biblioteca.
+        let mut base = 0u32;
+        for source in sources.iter().filter(|source| &source.project == key) {
+            let options = LowerOptions {
+                source_id: source.id,
+                require_entry: false,
+                namespaces: namespaces.clone(),
+                ..LowerOptions::default()
             };
-            Namespace {
-                name: key.clone(),
-                functions,
-                constants,
-            }
-        })
-        .collect()
+            let (file_functions, file_types) = declared_namespace(&source.text, &options);
+            let shift = |ty: Type| match ty {
+                Type::Record(id) => Type::Record(TypeId(id.0 + base)),
+                Type::VectorRecord(id) => Type::VectorRecord(TypeId(id.0 + base)),
+                Type::Enum(id) => Type::Enum(TypeId(id.0 + base)),
+                Type::VectorEnum(id) => Type::VectorEnum(TypeId(id.0 + base)),
+                other => other,
+            };
+            let next = file_types.iter().map(|ty| ty.id.0 + 1).max().unwrap_or(0);
+            functions.extend(
+                file_functions
+                    .into_iter()
+                    .map(|function| NamespaceFunction {
+                        name: function.name,
+                        parameters: function.parameters.into_iter().map(shift).collect(),
+                        return_type: function.return_type.map(shift),
+                    }),
+            );
+            types.extend(file_types.into_iter().map(|ty| {
+                NamespaceType {
+                    id: TypeId(ty.id.0 + base),
+                    // Os tipos do próprio arquivo ganham o nome do projeto.
+                    name: match ty.kind {
+                        NamespaceTypeKind::Builtin(_) => ty.name,
+                        _ if ty.name.contains('.') => ty.name,
+                        _ => format!("{key}.{}", ty.name),
+                    },
+                    kind: match ty.kind {
+                        NamespaceTypeKind::Record(fields) => NamespaceTypeKind::Record(
+                            fields
+                                .into_iter()
+                                .map(|(name, ty)| (name, shift(ty)))
+                                .collect(),
+                        ),
+                        NamespaceTypeKind::Enum(variants) => NamespaceTypeKind::Enum(
+                            variants
+                                .into_iter()
+                                .map(|(name, payload)| {
+                                    (name, payload.into_iter().map(shift).collect())
+                                })
+                                .collect(),
+                        ),
+                        NamespaceTypeKind::Builtin(builtin) => {
+                            NamespaceTypeKind::Builtin(match builtin {
+                                ferro_hir::BuiltinEnum::Option(inner) => {
+                                    ferro_hir::BuiltinEnum::Option(shift(inner))
+                                }
+                                ferro_hir::BuiltinEnum::Result { ok, err } => {
+                                    ferro_hir::BuiltinEnum::Result {
+                                        ok: shift(ok),
+                                        err: shift(err),
+                                    }
+                                }
+                            })
+                        }
+                    },
+                }
+            }));
+            base += next;
+        }
+        functions.sort_by(|a, b| a.name.cmp(&b.name));
+        let project = &programa.projects[key];
+        let constants = if project.manifest.purpose == Some(Purpose::Resources) {
+            programa
+                .resources_for(key)
+                .iter()
+                .map(|decl| {
+                    let resource = resource_ref(programa, project, decl);
+                    NamespaceConstant {
+                        name: decl.name.clone(),
+                        ty: Type::Resource(resource.kind),
+                        resource: Some(resource),
+                    }
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        namespaces.push(Namespace {
+            name: key.clone(),
+            functions,
+            constants,
+            types,
+        });
+    }
+    namespaces
 }

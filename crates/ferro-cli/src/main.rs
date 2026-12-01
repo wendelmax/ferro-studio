@@ -22,6 +22,17 @@ fn is_programa(path: &Path) -> bool {
     ferro_formatos::kind_of(path, &[Kind::Programa]).is_some()
 }
 
+/// O único `.programa` da pasta, se houver.
+fn programa_file_in(dir: &Path) -> Option<PathBuf> {
+    let mut found = fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| ferro_formatos::kind_of(path, &[Kind::Programa]).is_some());
+    let first = found.next()?;
+    found.next().is_none().then_some(first)
+}
+
 fn programa_root(path: &Path) -> Result<&Path, String> {
     if !fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_file()) {
         return Err(format!(
@@ -117,9 +128,15 @@ fn main() -> ExitCode {
 }
 
 fn execute_command(args: &[String]) -> ExitCode {
-    let Some(path) = args.first().map(Path::new) else {
+    let Some(first) = args.first() else {
         return run::main(args);
     };
+    // A pasta de um programa vale pelo `.programa` dela.
+    let programa_file = Path::new(first)
+        .is_dir()
+        .then(|| programa_file_in(Path::new(first)))
+        .flatten();
+    let path = programa_file.as_deref().unwrap_or(Path::new(first));
     let result = match ferro_formatos::kind_of(path, &[Kind::Programa, Kind::Manifest]) {
         Some(Kind::Programa) => {
             let project = match args {
@@ -378,7 +395,7 @@ fn help_command(args: &[String]) -> ExitCode {
             "uso: ferro valida [--quiet] [<arquivo.fer | .programa | .projeto | diretório>...]"
         }
         "executar" => {
-            "uso: ferro executar [--bytecode] <arquivo.fer>\n     ferro executar <arquivo.programa> [--projeto <chave>]\n     ferro executar <arquivo.projeto>"
+            "uso: ferro executar [--bytecode] <arquivo.fer>\n     ferro executar <arquivo.programa | pasta do programa> [--projeto <chave>]\n     ferro executar <arquivo.projeto>"
         }
         "depurar" => "uso: ferro depurar [--ponto <linha>]... <arquivo.fer>",
         "novo" => {
@@ -528,6 +545,13 @@ fn export_cargo_command(args: &[String]) -> ExitCode {
     let target_dir = Path::new(&args[1]);
     let path = Path::new(file);
     if is_programa(path) {
+        // Jogo de partida: o binário Macroquad, como o Exportar da IDE. Os
+        // outros programas viram o workspace Cargo com todos os membros.
+        if let Ok(root) = programa_root(path)
+            && matches!(ferro_service::export_programa_game(root), Ok(Some(_)))
+        {
+            return export_game_command(root, target_dir);
+        }
         let result = (|| {
             let root = programa_root(path)?;
             let programa = ferro_service::programa::load_programa(root).map_err(|errors| {
@@ -554,8 +578,12 @@ fn export_cargo_command(args: &[String]) -> ExitCode {
     if ferro_formatos::kind_of(path, &[Kind::Design]).is_some() {
         return export_screen_command(path, target_dir);
     }
-    // A pasta de um jogo exporta o binário Macroquad; o arquivo .programa
-    // explícito exporta o workspace e todos os seus membros.
+    // A pasta de um programa vale pelo `.programa` dela.
+    if path.is_dir()
+        && let Some(file) = programa_file_in(path)
+    {
+        return export_cargo_command(&[file.to_string_lossy().into_owned(), args[1].clone()]);
+    }
     if path.is_dir() {
         return export_game_command(path, target_dir);
     }
@@ -775,7 +803,7 @@ fn print_usage() {
            ferro exportar-cargo <arquivo.programa> <pasta>    gera um workspace Cargo\n\
            ferro exportar-cargo <pasta do jogo> <pasta>       gera um jogo Rust com Macroquad\n\
            ferro executar [--bytecode] <arquivo.fer>          executa um programa na VM\n\
-           ferro executar <arquivo.programa> [--projeto <chave>]\n\
+           ferro executar <arquivo.programa | pasta> [--projeto <chave>]\n\
            ferro executar <arquivo.projeto>                   executa um projeto na VM\n\
            ferro depurar [--ponto <linha>]... <arquivo.fer>   depura um programa interativamente\n\
            ferro sintaxe                                     mostra uma referência da linguagem Ferro\n\

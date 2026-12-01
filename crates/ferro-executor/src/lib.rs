@@ -22,20 +22,20 @@ use std::path::Path;
 
 use ferro_bytecode::Module;
 
-#[cfg(feature = "janelas")]
+#[cfg(feature = "jogo")]
 pub mod grafico;
 pub mod ico;
 #[cfg(feature = "janelas")]
 pub mod janela;
-#[cfg(feature = "janelas")]
+#[cfg(feature = "jogo")]
 pub mod jogo;
 pub mod msi;
 #[cfg(feature = "janelas")]
 pub mod programa;
-#[cfg(feature = "janelas")]
+#[cfg(feature = "jogo")]
 pub mod quadro;
 pub mod remoto;
-#[cfg(feature = "janelas")]
+#[cfg(feature = "jogo")]
 pub mod som;
 
 const MAGIC: &[u8; 8] = b"FERROEXE";

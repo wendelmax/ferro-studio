@@ -26,6 +26,11 @@ janelas = [
     "dep:serde_json",
     "dep:i-slint-backend-selector",
     "dep:i-slint-backend-winit",
+    "jogo",
+]
+# Só a janela dos jogos (Graficos, Teclado, Mouse e Sons) pelo Macroquad, sem
+# o Slint: é o que a linha de comando usa para `ferro executar`.
+jogo = [
     "dep:tiny-skia",
     "dep:ab_glyph",
     "dep:rodio",

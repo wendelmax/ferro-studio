@@ -35,6 +35,9 @@ pub(super) struct Parser {
     next_type_id: u32,
     external_records: Vec<crate::lower::ExternalRecord>,
     namespaces: Vec<crate::lower::Namespace>,
+    /// Tipo de um namespace (projeto, id na biblioteca) → id neste arquivo.
+    namespace_type_ids: HashMap<(String, u32), hir::TypeId>,
+    namespace_types_registered: bool,
     require_entry: bool,
     /// Avisos que não impedem o programa de rodar.
     warnings: Vec<Diagnostic>,
@@ -93,6 +96,8 @@ impl Parser {
             next_type_id: 0,
             external_records: Vec::new(),
             namespaces: Vec::new(),
+            namespace_type_ids: HashMap::new(),
+            namespace_types_registered: false,
             require_entry: true,
             warnings: Vec::new(),
         }
@@ -102,7 +107,74 @@ impl Parser {
         self.external_records = options.records.clone();
         self.namespaces = options.namespaces.clone();
         self.require_entry = options.require_entry;
+        self.merge_qualified_type_names();
         self
+    }
+
+    /// `Regras . Famosa`, quando `Regras` é um projeto que exporta o tipo
+    /// `Famosa`, vira um só identificador `Regras.Famosa`: o nome com que o
+    /// tipo importado é registrado. Anotações, literais de registro,
+    /// construtores de enum e padrões do `escolha` usam o nome sem mudança.
+    fn merge_qualified_type_names(&mut self) {
+        let names: std::collections::HashSet<String> = self
+            .namespaces
+            .iter()
+            .flat_map(|namespace| namespace.types.iter())
+            .filter(|ty| !matches!(ty.kind, hir::NamespaceTypeKind::Builtin(_)))
+            .map(|ty| ty.name.clone())
+            .collect();
+        if names.is_empty() {
+            return;
+        }
+        let mut merged = Vec::with_capacity(self.tokens.len());
+        let mut index = 0;
+        while index < self.tokens.len() {
+            if let (Some(first), Some(dot), Some(second)) = (
+                self.tokens.get(index),
+                self.tokens.get(index + 1),
+                self.tokens.get(index + 2),
+            ) && let (Kind::Ident(project), Kind::Dot, Kind::Ident(member)) =
+                (&first.kind, &dot.kind, &second.kind)
+                && !matches!(
+                    merged.last(),
+                    Some(Token {
+                        kind: Kind::Dot,
+                        ..
+                    })
+                )
+            {
+                let name = format!("{project}.{member}");
+                if names.contains(&name) {
+                    merged.push(Token {
+                        kind: Kind::Ident(name),
+                        span: first.span.join(second.span),
+                    });
+                    index += 3;
+                    continue;
+                }
+            }
+            merged.push(self.tokens[index].clone());
+            index += 1;
+        }
+        self.tokens = merged;
+    }
+
+    /// Um tipo de uma assinatura ou campo do namespace `project`, com o id
+    /// da biblioteca, trocado pelo id do tipo importado neste arquivo.
+    pub(super) fn namespace_type(&self, project: &str, ty: hir::Type) -> hir::Type {
+        let map = |id: hir::TypeId| {
+            self.namespace_type_ids
+                .get(&(project.to_owned(), id.0))
+                .copied()
+                .unwrap_or(id)
+        };
+        match ty {
+            hir::Type::Record(id) => hir::Type::Record(map(id)),
+            hir::Type::VectorRecord(id) => hir::Type::VectorRecord(map(id)),
+            hir::Type::Enum(id) => hir::Type::Enum(map(id)),
+            hir::Type::VectorEnum(id) => hir::Type::VectorEnum(map(id)),
+            other => other,
+        }
     }
 
     /// Assinaturas exportadas por um arquivo, sem avaliar os corpos. Usado
@@ -121,6 +193,45 @@ impl Parser {
             .collect();
         functions.sort_by(|a, b| a.name.cmp(&b.name));
         functions
+    }
+
+    /// Os tipos do arquivo, para o namespace da biblioteca: os registros e
+    /// enums dele (nome sem o projeto), os importados de outras bibliotecas
+    /// (nome qualificado) e os `Resultado`/`Opcao` usados.
+    pub(super) fn declared_types(&self) -> Vec<hir::NamespaceType> {
+        let mut types: Vec<hir::NamespaceType> = self
+            .record_types
+            .iter()
+            .map(|definition| hir::NamespaceType {
+                id: definition.id,
+                name: definition.name.clone(),
+                kind: hir::NamespaceTypeKind::Record(
+                    definition
+                        .fields
+                        .iter()
+                        .map(|field| (field.name.clone(), field.ty))
+                        .collect(),
+                ),
+            })
+            .collect();
+        types.extend(self.enum_types.iter().map(|definition| {
+            hir::NamespaceType {
+                id: definition.id,
+                name: definition.name.clone(),
+                kind: match definition.builtin {
+                    Some(builtin) => hir::NamespaceTypeKind::Builtin(builtin),
+                    None => hir::NamespaceTypeKind::Enum(
+                        definition
+                            .variants
+                            .iter()
+                            .map(|variant| (variant.name.clone(), variant.payload_types.clone()))
+                            .collect(),
+                    ),
+                },
+            }
+        }));
+        types.sort_by_key(|ty| ty.id.0);
+        types
     }
 
     pub(super) fn project_namespace(&self, name: &str) -> Option<&crate::lower::Namespace> {
