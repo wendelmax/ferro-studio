@@ -7,18 +7,19 @@ const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}
 type Example = Extract<api.CatalogEntry, { kind: "file" }>;
 
 export function mountExamples(
+  root: HTMLElement,
   openExample: (source: string, file: string, workPath: string) => void,
   openDesktopExample: (id: string, name: string, kind: api.ProjectKind) => void = () => {},
 ) {
-  const search = document.querySelector<HTMLInputElement>("#example-search")!;
-  const container = document.querySelector("#examples")!;
-  const empty = document.querySelector<HTMLElement>("#examples-empty")!;
-  const preview = document.querySelector<HTMLElement>("#home-preview")!;
-  const title = document.querySelector<HTMLElement>("#example-title")!;
-  const description = document.querySelector<HTMLElement>("#example-description")!;
-  const image = document.querySelector<HTMLImageElement>("#example-image")!;
-  const open = document.querySelector<HTMLButtonElement>("#example-open")!;
-  const error = document.querySelector<HTMLElement>("#example-error")!;
+  const search = root.querySelector<HTMLInputElement>("[data-example-search]")!;
+  const container = root.querySelector("[data-example-list]")!;
+  const empty = root.querySelector<HTMLElement>("[data-examples-empty]")!;
+  const preview = root.querySelector<HTMLElement>("[data-example-preview]")!;
+  const title = root.querySelector<HTMLElement>("[data-example-title]")!;
+  const description = root.querySelector<HTMLElement>("[data-example-description]")!;
+  const image = root.querySelector<HTMLImageElement>("[data-example-image]")!;
+  const open = root.querySelector<HTMLButtonElement>("[data-example-open]")!;
+  const error = root.querySelector<HTMLElement>("[data-example-error]")!;
   const expanded = new Set<string>();
   let catalog: api.CatalogEntry[] = [];
   const ferroExamplesById = new Map<string, api.FerroExampleInfo>();
@@ -36,7 +37,7 @@ export function mountExamples(
   function showExample(example: Example | null) {
     selected = example;
     preview.hidden = !example;
-    document.querySelector(".home-examples")?.classList.toggle("has-preview", Boolean(example));
+    root.classList.toggle("has-preview", Boolean(example));
     updateSelection();
     if (imageUrl) URL.revokeObjectURL(imageUrl);
     imageUrl = null;
@@ -117,7 +118,7 @@ export function mountExamples(
     }
   };
 
-  document.querySelector<HTMLButtonElement>("#example-back")!.onclick = () => showExample(null);
+  root.querySelector<HTMLButtonElement>("[data-example-back]")!.onclick = () => showExample(null);
   void api.listFerroExamples().then((items) => {
     ferroExamplesById.clear();
     for (const item of items) {

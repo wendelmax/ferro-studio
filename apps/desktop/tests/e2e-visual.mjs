@@ -154,7 +154,9 @@ function e2eHarnessScript(scenario, width, height, runId) {
 
     check("start-window-only-home", document.body.classList.contains("start-window")
       && !isVisible(document.querySelector(".activity-rail")) && !isVisible(document.getElementById("tabs")));
-    check("home-start-view", isVisible(document.getElementById("home-start")) && !isVisible(document.getElementById("home-learn")));
+    check("home-start-view", isVisible(document.getElementById("home-start"))
+      && !isVisible(document.getElementById("home-learn"))
+      && !isVisible(document.getElementById("home-examples")));
     check("home-continue-learning", isVisible(document.getElementById("home-continue-learning")));
 
     if (${JSON.stringify(scenario)} === "home-dark") {
@@ -180,7 +182,8 @@ function e2eHarnessScript(scenario, width, height, runId) {
       await sleep(400);
       check("lesson-bar-next", document.getElementById("lesson-bar-title").textContent === "Dobro de um número",
         document.getElementById("lesson-bar-title").textContent);
-      document.querySelector('[data-activity="learn"]').click();
+      document.querySelector('[data-activity="home"]').click();
+      document.getElementById("home-view-learn").click();
       await sleep(200);
       check("learn-continues-current", document.getElementById("learn-continue-title").textContent === "Dobro de um número"
         && document.getElementById("learn-continue").textContent === "Continuar",
@@ -198,6 +201,23 @@ function e2eHarnessScript(scenario, width, height, runId) {
       && isVisible(document.querySelector(".activity-rail")) && isVisible(document.getElementById("tabs")));
     const code = document.getElementById("code");
     check("code-workspace-visible", isVisible(code));
+    // A vista de exemplos abre por atalho com foco acessível e, ao abrir um
+    // item, cede o espaço central para a nova aba de código.
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "e", code: "KeyE", ctrlKey: true, altKey: true, bubbles: true }));
+    await sleep(180);
+    const ideExamples = document.getElementById("ide-examples-view");
+    check("ide-examples-shortcut-opens-view", isVisible(ideExamples));
+    check("ide-examples-shortcut-focuses-control", document.activeElement === document.getElementById("ide-examples-back"),
+      document.activeElement?.id || document.activeElement?.tagName || "sem foco");
+    await sleep(180);
+    const firstExample = document.querySelector("#ide-examples-browser button[data-example]");
+    check("ide-examples-catalog-loaded", Boolean(firstExample));
+    firstExample?.click();
+    await sleep(60);
+    document.querySelector("#ide-examples-browser [data-example-open]")?.click();
+    await sleep(220);
+    check("ide-examples-open-returns-to-code", !isVisible(ideExamples) && isVisible(code),
+      "view=" + isVisible(ideExamples) + " code=" + isVisible(code));
     {
       const compile = document.getElementById("btn-export");
       check("compile-button", isVisible(compile) && !compile.disabled && compile.textContent.includes("Compilar"));
@@ -273,10 +293,11 @@ function e2eHarnessScript(scenario, width, height, runId) {
     settingsDialog.close();
     await sleep(100);
 
-    // 5. Aprender (página inicial) → Conceitos ao lado do código: conceitos FERRO + Ownership Lab
-    document.querySelector('[data-activity="learn"]').click();
+    // 5. Início → Aprender → Conceitos ao lado do código: conceitos FERRO + Ownership Lab
+    document.querySelector('[data-activity="home"]').click();
+    document.getElementById("home-view-learn").click();
     await sleep(150);
-    check("learn-activity-opens-trail", isVisible(document.getElementById("home-learn")));
+    check("home-tab-opens-trail", isVisible(document.getElementById("home-learn")));
     document.getElementById("learn-concepts").click();
     await sleep(150);
     const learningPanel = document.getElementById("learning-panel");

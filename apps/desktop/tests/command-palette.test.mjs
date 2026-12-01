@@ -122,6 +122,8 @@ test("palette hides tab commands without a tab and Rust-unsupported commands in 
   assert.equal(isPaletteCommandAvailable("Salvar", idle), true);
   assert.equal(isPaletteCommandAvailable("Salvar", { ...idle, language: null }), false);
   assert.equal(isPaletteCommandAvailable("Tela inicial", { ...idle, language: null }), true);
+  assert.equal(isPaletteCommandAvailable("Abrir exemplos", { ...idle, language: null }), false);
+  assert.equal(isPaletteCommandAvailable("Abrir exemplos", idle), true);
   assert.equal(isPaletteCommandAvailable("Renomear símbolo", { ...idle, language: "rust" }), false);
   assert.equal(isPaletteCommandAvailable("Salvar", { ...idle, language: "rust" }), true);
 });

@@ -47,7 +47,7 @@ export const TAB_COMMANDS: ReadonlySet<string> = new Set([
   "Executar", "Depurar", "Interromper", "Pausar", "Continuar", "Próxima instrução",
   "Entrar na função", "Sair da função", "Renomear símbolo", "Formatar código-fonte", "Analisar projeto Cargo", "Testar projeto Cargo",
   "Executar como Rust", "Gerar executável", "Lançar release", "Criar instalador", "Exportar para Rust (Cargo)", "Alternar prévia Rust", "Abrir tela no designer",
-  "Abrir painel Aprender", "Abrir Console", "Abrir Mensagens", "Abrir Testes", "Abrir Depuração",
+  "Abrir painel Aprender", "Abrir exemplos", "Abrir Console", "Abrir Mensagens", "Abrir Testes", "Abrir Depuração",
   "Limpar console", "Copiar saída do console",
   "Salvar", "Salvar como", "Parâmetros de execução", "Fechar aba", "Fechar todas as abas", "Localizar e substituir",
   "Buscar na estrutura", "Filtrar variável", "Filtrar vetor", "Filtrar matriz", "Filtrar função",

@@ -1,16 +1,17 @@
 // Página inicial (como a janela de início do Visual Studio): "Começar" com
-// recentes e ações para criar ou abrir, e "Aprender" com a trilha de lições,
-// os exemplos e os conceitos. A barra de lição acompanha o editor enquanto uma
+// recentes e ações para criar ou abrir, "Aprender" com a trilha de lições e
+// "Exemplos" com o catálogo. A barra de lição acompanha o editor enquanto uma
 // lição da trilha está aberta, com Verificar, Dica e Próxima lição.
 
 import { $ } from "../dom";
 import { createExerciseProgress } from "../exercise-progress";
 import type { Tab } from "../state/tab";
 import { continueLesson, findLesson, flatLessons, lessonLabel, nextLesson, type Lesson } from "./lessons";
+import { nextHomeView, type HomeView } from "./home-view-state";
 import type { LearningStore } from "./progress-store";
 import { LEARNING_TRAIL } from "./trail";
 
-export type HomeView = "start" | "learn";
+export type { HomeView } from "./home-view-state";
 
 export interface StartPageDependencies {
   store: LearningStore;
@@ -20,16 +21,6 @@ export interface StartPageDependencies {
   openConcepts: () => void;
   openOwnershipLab: () => void;
   setStatus: (message: string, kind?: "error" | "ok") => void;
-}
-
-const VIEW_KEY = "ferro.home-view";
-
-function readView(): HomeView {
-  try {
-    return localStorage.getItem(VIEW_KEY) === "learn" ? "learn" : "start";
-  } catch {
-    return "start";
-  }
 }
 
 export function mountStartPage(dependencies: StartPageDependencies) {
@@ -48,11 +39,7 @@ export function mountStartPage(dependencies: StartPageDependencies) {
     }
     $("home-start").hidden = view !== "start";
     $("home-learn").hidden = view !== "learn";
-    try {
-      localStorage.setItem(VIEW_KEY, view);
-    } catch {
-      // Lembrar a vista é só conveniência.
-    }
+    $("home-examples").hidden = view !== "examples";
   }
 
   async function openLesson(lesson: Lesson) {
@@ -199,11 +186,17 @@ export function mountStartPage(dependencies: StartPageDependencies) {
   }
 
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-home-view]")) {
-    button.onclick = () => showView(button.dataset.homeView === "learn" ? "learn" : "start");
+    button.onclick = () => {
+      const view = button.dataset.homeView;
+      if (view === "start" || view === "learn" || view === "examples") showView(view);
+    };
     button.onkeydown = (event) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
-      showView(button.dataset.homeView === "learn" ? "start" : "learn", true);
+      const view = button.dataset.homeView;
+      if (view === "start" || view === "learn" || view === "examples") {
+        showView(nextHomeView(view, event.key === "ArrowRight" ? "right" : "left"), true);
+      }
     };
   }
   $<HTMLButtonElement>("learn-continue").onclick = () => {
@@ -215,7 +208,7 @@ export function mountStartPage(dependencies: StartPageDependencies) {
 
   progress.subscribe(render);
   dependencies.store.subscribe(render);
-  showView(readView());
+  showView("start");
   render();
 
   return {

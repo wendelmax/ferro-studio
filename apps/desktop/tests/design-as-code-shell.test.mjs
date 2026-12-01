@@ -18,9 +18,10 @@ test("shell tem marca, contexto de projeto, configurações dedicadas e tabs den
   assert.match(html, /<dialog id="settings-dialog" data-testid="settings-view"/);
   assert.match(html, /id="settings-reset-layout"[^>]*data-testid="reset-layout"/);
   assert.match(html, /<aside[^>]*class="activity-rail"[^>]*aria-label="Atividades"/);
-  for (const activity of ["home", "learn", "debug", "settings"]) {
+  for (const activity of ["home", "debug", "settings"]) {
     assert.match(html, new RegExp(`data-activity="${activity}"`));
   }
+  assert.doesNotMatch(html, /data-activity="learn"/);
   assert.doesNotMatch(html, /data-activity="project"/);
   assert.match(html, /data-activity="debug"[^>]*aria-label="Painel de depuração"/);
   assert.match(html, /<nav class="code-toolbar" aria-label="Comandos do editor">/);
@@ -46,5 +47,17 @@ test("aprender é servido pelo inspector; variáveis e ferramentas existentes co
   assert.match(html, /id="utilities-insert"/);
   assert.match(html, /id="outline"/);
   assert.match(html, /Simulação didática — não é execução nem trace de memória Rust\./);
-  assert.ok(activityBar.includes('dependencies.activateHome("learn");'), "Aprender leva à trilha na página inicial");
+  assert.doesNotMatch(activityBar, /activateHome\("learn"\)/, "a trilha é acessada pela página inicial");
+  assert.match(readFileSync(new URL("../src/commands/ide-shortcuts.ts", import.meta.url), "utf8"), /command: "Abrir painel Aprender"/);
+});
+
+test("vista de exemplos ocupa a área central e mantém o editor como conteúdo de retorno", () => {
+  assert.match(html, /id="ide-examples-view"[^>]*aria-labelledby="ide-examples-title"/);
+  assert.match(html, /id="ide-examples-back"[^>]*>Voltar ao código<\/button>/);
+  assert.match(main, /function openExamplesView\(\)/);
+  assert.match(main, /ideExamplesView\.hidden = false/);
+  assert.match(main, /ideExamplesView\.hidden = true/);
+  assert.match(main, /ideExamplesView\.hidden = true;[\s\S]*?view\.focus\(\)/);
+  const openView = main.match(/function openExamplesView\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
+  assert.doesNotMatch(openView, /activate\(/, "abrir exemplos não troca a aba de código ativa");
 });
