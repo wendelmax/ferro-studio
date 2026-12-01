@@ -1,7 +1,8 @@
 !include "StrFunc.nsh"
 !include "WinMessages.nsh"
 ${StrStr}
-${StrRep}
+; O desinstalador só aceita as versões "Un" das funções do StrFunc.
+${UnStrRep}
 
 !macro NSIS_HOOK_POSTINSTALL
   ReadRegStr $0 HKCU "Environment" "Path"
@@ -19,9 +20,9 @@ ferro_cli_path_install_done:
 
 !macro NSIS_HOOK_PREUNINSTALL
   ReadRegStr $0 HKCU "Environment" "Path"
-  ${StrRep} $0 "$0" ";$INSTDIR\resources\binaries" ""
-  ${StrRep} $0 "$0" "$INSTDIR\resources\binaries;" ""
-  ${StrRep} $0 "$0" "$INSTDIR\resources\binaries" ""
+  ${UnStrRep} $0 "$0" ";$INSTDIR\resources\binaries" ""
+  ${UnStrRep} $0 "$0" "$INSTDIR\resources\binaries;" ""
+  ${UnStrRep} $0 "$0" "$INSTDIR\resources\binaries" ""
   WriteRegExpandStr HKCU "Environment" "Path" $0
   SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
 !macroend
