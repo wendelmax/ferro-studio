@@ -1534,6 +1534,97 @@ const GAME_ENTRY_TEMPLATE: &str = include_str!("../assets/modelos/jogo/Jogo/prin
 /// As regras do projeto Regras do modelo.
 const GAME_RULES_TEMPLATE: &str = include_str!("../assets/modelos/jogo/Regras/regras.fer");
 
+/// Um arquivo a cadastrar numa biblioteca de recursos: o caminho dentro do
+/// projeto (`recursos/sprites/nave.png`), o tipo e o nome sugerido para a
+/// constante.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewResource {
+    pub path: String,
+    pub kind: ResourceKind,
+    pub name_hint: String,
+}
+
+/// Nome de constante a partir do nome de um arquivo: minúsculas, sem acentos,
+/// letras, dígitos e `_`, começando por letra (`Nave Azul.png` → `nave_azul`).
+pub fn resource_constant_name(hint: &str) -> String {
+    let stem = hint.rsplit(['/', '\\']).next().unwrap_or(hint);
+    let stem = stem.split('.').next().unwrap_or(stem);
+    let mut name = String::new();
+    for c in project_key(stem).chars() {
+        if c.is_ascii_uppercase() {
+            if !name.is_empty() && !name.ends_with('_') {
+                name.push('_');
+            }
+            name.push(c.to_ascii_lowercase());
+        } else {
+            name.push(c);
+        }
+    }
+    let name = name.trim_matches('_').to_owned();
+    if name.is_empty() || name.starts_with(|c: char| c.is_ascii_digit()) {
+        format!("recurso_{name}")
+    } else {
+        name
+    }
+}
+
+/// O manifesto de uma biblioteca de recursos com um `<Recurso>` para cada
+/// arquivo de `items` que ainda não está cadastrado. Devolve o manifesto e o
+/// nome da constante de cada item, na ordem (o já existente, para quem já
+/// estava cadastrado).
+pub fn add_resources(
+    manifest_source: &str,
+    items: &[NewResource],
+) -> Result<(String, Vec<String>), String> {
+    let analysis = analyze_manifest(manifest_source);
+    let manifest = analysis.manifest.ok_or_else(|| {
+        "O manifesto da biblioteca tem erro; corrija-o antes de adicionar recursos.".to_string()
+    })?;
+    if manifest.purpose != Some(Purpose::Resources) {
+        return Err("O projeto não é uma biblioteca de recursos (Finalidade=\"Recursos\").".into());
+    }
+    let mut taken: Vec<String> = manifest.resources.iter().map(|r| r.name.clone()).collect();
+    let mut lines = String::new();
+    let mut names = Vec::new();
+    for item in items {
+        if let Some(existing) = manifest.resources.iter().find(|r| r.path == item.path) {
+            names.push(existing.name.clone());
+            continue;
+        }
+        let base = resource_constant_name(&item.name_hint);
+        let mut name = base.clone();
+        let mut n = 2;
+        while taken.contains(&name) {
+            name = format!("{base}_{n}");
+            n += 1;
+        }
+        taken.push(name.clone());
+        let kind = match item.kind {
+            ResourceKind::Image => "Imagem",
+            ResourceKind::Sound => "Som",
+        };
+        lines.push_str(&format!(
+            "<Recurso Nome=\"{name}\" Arquivo=\"{}\" Tipo=\"{kind}\" />\n",
+            escape(&item.path, false)
+        ));
+        names.push(name);
+    }
+    if lines.is_empty() {
+        return Ok((manifest_source.to_owned(), names));
+    }
+    let trimmed = manifest_source.trim_end();
+    let source = if let Some(open) = trimmed.strip_suffix("/>") {
+        format!("{}>\n{lines}</Projeto>\n", open.trim_end())
+    } else if let Some(close) = trimmed.rfind("</Projeto") {
+        format!("{}{lines}{}\n", &trimmed[..close], &trimmed[close..])
+    } else {
+        return Err("Não foi possível editar o manifesto da biblioteca.".into());
+    };
+    let formatted =
+        crate::format_source(&source).map_err(|d| format!("manifesto inválido: {}", d.message))?;
+    Ok((formatted, names))
+}
+
 /// O `.projeto` com `module` acrescentado em `Permissoes`, no fim da lista.
 /// Sem mudança se o serviço já está lá; erro se o serviço não existe ou se o
 /// manifesto tem erro de sintaxe.

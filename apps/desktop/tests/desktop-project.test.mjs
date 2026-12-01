@@ -125,3 +125,13 @@ test("o Explorador tem o alternador Programa | Pastas, lembrado neste computador
   assert.match(source, /localStorage\.setItem\(EXPLORER_VIEW_KEY, view\)/);
   assert.match(source, /explorerView === "pastas"\s*\? explorerFolderTree/);
 });
+
+test("num programa, a Biblioteca cadastra os itens na biblioteca de recursos", () => {
+  assert.match(html, /<dialog id="library-dialog"[\s\S]*id="library-target-label" hidden[\s\S]*id="library-target"/);
+  assert.match(api, /invoke<LibraryProgramaAdded>\("library_add_to_programa", \{ workspaceId, libraryKey, paths, usedBy \}\)/);
+  assert.match(tauri, /workspace::programa::library_add_to_programa,/);
+  const source = ideSource();
+  assert.match(source, /project\.kind === "library" && project\.purpose === "resources"/);
+  assert.match(source, /api\.addLibraryItemsToPrograma\(workspace\.id, library, paths/);
+  assert.match(source, /Prontos para usar: \$\{constants\}/);
+});

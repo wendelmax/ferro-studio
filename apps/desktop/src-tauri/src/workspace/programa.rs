@@ -361,6 +361,135 @@ impl WorkspaceSession {
     }
 }
 
+/// Itens da biblioteca do Ferro Studio cadastrados numa biblioteca de recursos.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LibraryProgramaAdded {
+    /// As constantes para usar no código (`Sprites.moeda`), na ordem dos itens.
+    pub(super) constants: Vec<String>,
+    /// Quantos arquivos foram copiados (os que já estavam ficam como estão).
+    pub(super) copied: usize,
+    /// O projeto que vai usar ganhou a `<Referencia>` à biblioteca.
+    pub(super) reference_added: bool,
+    pub(super) info: ProgramaInfo,
+}
+
+impl WorkspaceSession {
+    /// Copia os itens da biblioteca do Ferro Studio para `recursos/` da
+    /// biblioteca de recursos `library_key`, cadastra um `<Recurso>` para cada
+    /// um e, se `used_by` ainda não referencia a biblioteca, acrescenta a
+    /// `<Referencia>`. Se o programa não carregar depois, os manifestos voltam
+    /// ao que eram.
+    pub(crate) fn add_library_to_programa(
+        &self,
+        id: &str,
+        library_key: &str,
+        paths: &[String],
+        used_by: Option<&str>,
+    ) -> Result<LibraryProgramaAdded, String> {
+        use ferro_tela::project::{NewResource, RESOURCES_DIR, ResourceKind, add_resources};
+        self.with_programa(id, |root, path, programa, state| {
+            let library = project_for_key(&programa, library_key)?;
+            if library.manifest.kind != ProjectKind::Library
+                || library.manifest.purpose != Some(Purpose::Resources)
+            {
+                return Err(format!(
+                    "`{library_key}` não é uma biblioteca de recursos (Finalidade=\"Recursos\")."
+                ));
+            }
+            let relative = |file: &Path| {
+                file.strip_prefix(&programa.root)
+                    .map(Path::to_path_buf)
+                    .map_err(|_| "Projeto fora do programa.".to_string())
+            };
+            // Os arquivos, em recursos/sprites ou recursos/sons da biblioteca.
+            let mut items = Vec::new();
+            let mut copied = 0;
+            for item in paths {
+                let bytes = ferro_tela::biblioteca::file(item)
+                    .ok_or_else(|| format!("A biblioteca não tem `{item}`."))?;
+                let file = format!("{RESOURCES_DIR}/{item}");
+                let target = library.dir.join(&file);
+                if !target.exists() {
+                    if let Some(parent) = target.parent() {
+                        fs::create_dir_all(parent).map_err(|error| {
+                            format!("Não foi possível criar {}: {error}", parent.display())
+                        })?;
+                    }
+                    fs::write(&target, bytes)
+                        .map_err(|error| format!("Não foi possível gravar {file}: {error}"))?;
+                    copied += 1;
+                }
+                items.push(NewResource {
+                    path: file,
+                    kind: if item.starts_with("sons/") {
+                        ResourceKind::Sound
+                    } else {
+                        ResourceKind::Image
+                    },
+                    name_hint: item.clone(),
+                });
+            }
+            // O inventário e a referência, guardando o que havia para voltar atrás.
+            let mut originals: Vec<(PathBuf, String)> = Vec::new();
+            let library_manifest = relative(&library.path)?;
+            let source = fs::read_to_string(checked_file(root, &library_manifest, false)?)
+                .map_err(|error| error.to_string())?;
+            let (updated, names) = add_resources(&source, &items)?;
+            if updated != source {
+                write_relative_file(root, &library_manifest, &updated)?;
+                originals.push((library_manifest, source));
+            }
+            let mut reference_added = false;
+            if let Some(user) = used_by.filter(|user| *user != library_key) {
+                let project = project_for_key(&programa, user)?;
+                if !project.references.iter().any(|key| key == library_key) {
+                    let manifest = relative(&project.path)?;
+                    let source = fs::read_to_string(checked_file(root, &manifest, false)?)
+                        .map_err(|error| error.to_string())?;
+                    write_relative_file(
+                        root,
+                        &manifest,
+                        &edit_reference(&source, library_key, true)?,
+                    )?;
+                    originals.push((manifest, source));
+                    reference_added = true;
+                }
+            }
+            match load_programa(root) {
+                Ok(programa) => Ok(LibraryProgramaAdded {
+                    constants: names
+                        .iter()
+                        .map(|name| format!("{library_key}.{name}"))
+                        .collect(),
+                    copied,
+                    reference_added,
+                    info: info(path, &programa, state),
+                }),
+                Err(_) => {
+                    let error = diagnostic_error(root);
+                    for (manifest, source) in originals {
+                        let _ = write_relative_file(root, &manifest, &source);
+                    }
+                    Err(error)
+                }
+            }
+        })?
+        .ok_or_else(no_programa)
+    }
+}
+
+#[tauri::command]
+pub fn library_add_to_programa(
+    session: State<'_, WorkspaceSession>,
+    workspace_id: String,
+    library_key: String,
+    paths: Vec<String>,
+    used_by: Option<String>,
+) -> Result<LibraryProgramaAdded, String> {
+    session.add_library_to_programa(&workspace_id, &library_key, &paths, used_by.as_deref())
+}
+
 fn no_programa() -> String {
     "Esta pasta não contém um programa multi-projeto.".into()
 }

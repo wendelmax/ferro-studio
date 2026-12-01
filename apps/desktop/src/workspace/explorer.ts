@@ -1292,6 +1292,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       return;
     }
     showLibraryError(null);
+    renderLibraryTarget();
     if (!libraryItems) {
       try {
         libraryItems = await api.listLibrary();
@@ -1353,6 +1354,31 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     error.hidden = !message;
   }
 
+  /** Bibliotecas de recursos do programa aberto: os itens viram constantes nelas. */
+  function resourceLibraries() {
+    return programa?.projects.filter((project) => project.kind === "library" && project.purpose === "resources") ?? [];
+  }
+
+  /** Num programa com biblioteca de recursos, o destino e o código com a constante. */
+  function renderLibraryTarget() {
+    const libraries = resourceLibraries();
+    const target = $<HTMLSelectElement>("library-target");
+    $("library-target-label").hidden = libraries.length === 0;
+    selectOptions(target, libraries.map((project) => ({ value: project.key, label: `${project.key} (${project.folder || "raiz"})` })), libraries[0]?.key ?? "");
+    const hint = $("library-hint");
+    const description = $("library-description");
+    if (libraries.length) {
+      const key = libraries[0].key;
+      description.textContent = "Sprites e sons feitos para o Ferro Studio. Marque os que quiser: eles vão para a biblioteca de recursos do programa e viram constantes para usar no código.";
+      hint.replaceChildren("No código: ", Object.assign(document.createElement("code"), { textContent: `Graficos.carregar_imagem(${key}.nave_azul)` }),
+        " e ", Object.assign(document.createElement("code"), { textContent: `Sons.carregar_som(${key}.moeda)` }), ".");
+    } else {
+      description.textContent = "Sprites e sons feitos para o Ferro Studio. Marque os que quiser: eles são copiados para recursos/ do projeto.";
+      hint.replaceChildren("No código: ", Object.assign(document.createElement("code"), { textContent: 'Graficos.carregar_imagem("recursos/sprites/nave_azul.png")' }),
+        " e ", Object.assign(document.createElement("code"), { textContent: 'Sons.carregar_som("recursos/sons/moeda.wav")' }), ".");
+    }
+  }
+
   async function submitLibraryDialog(event: SubmitEvent) {
     event.preventDefault();
     const workspace = workspaceState;
@@ -1366,6 +1392,22 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     const submit = $<HTMLButtonElement>("library-submit");
     submit.disabled = true;
     try {
+      const library = resourceLibraries().length ? $<HTMLSelectElement>("library-target").value : "";
+      if (library) {
+        // Num programa: a biblioteca de recursos cadastra cada item como constante.
+        const usedBy = activeProjectKey() ?? programa?.initial ?? null;
+        const result = await api.addLibraryItemsToPrograma(workspace.id, library, paths, usedBy === library ? null : usedBy);
+        libraryAudio?.pause();
+        $<HTMLDialogElement>("library-dialog").close();
+        adoptPrograma(result.info);
+        await refreshWorkspace();
+        const constants = result.constants.join(", ");
+        setStatus(
+          `Prontos para usar: ${constants}${result.referenceAdded && usedBy ? ` (${usedBy} passou a referenciar ${library})` : ""}.`,
+          "ok",
+        );
+        return;
+      }
       const added = await api.addLibraryItems(workspace.id, paths);
       libraryAudio?.pause();
       $<HTMLDialogElement>("library-dialog").close();

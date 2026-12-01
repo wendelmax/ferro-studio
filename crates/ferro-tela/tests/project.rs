@@ -712,3 +712,63 @@ fn biblioteca_tem_um_arquivo_para_cada_item_do_indice() {
     }
     assert_eq!(total, ferro_tela::biblioteca::FILES.len());
 }
+
+#[test]
+fn biblioteca_de_recursos_ganha_um_recurso_por_arquivo_novo() {
+    use ferro_tela::project::{NewResource, ResourceKind, add_resources, resource_constant_name};
+    assert_eq!(resource_constant_name("sprites/nave_azul.png"), "nave_azul");
+    assert_eq!(resource_constant_name("Nave Azul.png"), "nave_azul");
+    assert_eq!(resource_constant_name("fim_de_jogo.wav"), "fim_de_jogo");
+    assert_eq!(resource_constant_name("2048.png"), "p2048");
+
+    let manifest = "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\">\n    <Recurso Nome=\"moeda\" Arquivo=\"recursos/sprites/moeda.png\" Tipo=\"Imagem\" />\n</Projeto>\n";
+    let item = |path: &str, kind| NewResource {
+        path: path.into(),
+        kind,
+        name_hint: path.into(),
+    };
+    let (updated, names) = add_resources(
+        manifest,
+        &[
+            item("recursos/sprites/moeda.png", ResourceKind::Image),
+            item("recursos/sons/moeda.wav", ResourceKind::Sound),
+            item("recursos/sprites/nave_azul.png", ResourceKind::Image),
+        ],
+    )
+    .unwrap();
+    // O que já estava cadastrado reaproveita a constante; o nome repetido ganha sufixo.
+    assert_eq!(names, ["moeda", "moeda_2", "nave_azul"]);
+    let analysis = analyze_manifest(&updated);
+    assert!(
+        analysis.diagnostics.is_empty(),
+        "{:?}",
+        analysis.diagnostics
+    );
+    let resources = analysis.manifest.unwrap().resources;
+    assert_eq!(resources.len(), 3);
+    assert_eq!(resources[1].path, "recursos/sons/moeda.wav");
+    assert_eq!(resources[1].kind, ResourceKind::Sound);
+
+    // Manifesto sem recursos (autofechado) também recebe os novos.
+    let empty = "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\" />\n";
+    let (updated, names) = add_resources(
+        empty,
+        &[item("recursos/sons/bipe.wav", ResourceKind::Sound)],
+    )
+    .unwrap();
+    assert_eq!(names, ["bipe"]);
+    assert_eq!(
+        analyze_manifest(&updated).manifest.unwrap().resources.len(),
+        1
+    );
+
+    // Só bibliotecas de recursos.
+    let logic = "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" />\n";
+    assert!(
+        add_resources(
+            logic,
+            &[item("recursos/sons/bipe.wav", ResourceKind::Sound)]
+        )
+        .is_err()
+    );
+}

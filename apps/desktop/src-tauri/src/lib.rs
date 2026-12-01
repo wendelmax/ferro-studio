@@ -1233,6 +1233,7 @@ pub fn run_app() {
             workspace::workspace_open_programa,
             workspace::programa::workspace_programa_info,
             workspace::programa::workspace_add_reference,
+            workspace::programa::library_add_to_programa,
             workspace::programa::workspace_remove_reference,
             workspace::programa::workspace_set_initial,
             workspace::programa::workspace_close_project,
