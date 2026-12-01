@@ -28,6 +28,32 @@ fn cli() -> Command {
 }
 
 #[test]
+fn help_explains_the_program_model() {
+    for (topic, fragment) in [
+        ("arquivo-ferro-avulso", "funcao inicio"),
+        ("programa", "ProjetoInicial"),
+        ("projeto", ".projeto"),
+        ("referencia", "<Referencia"),
+        ("bibliotecas", "Finalidade"),
+        ("constante-recurso", "<Recurso"),
+        ("jogos-e-cli", "Macroquad"),
+    ] {
+        let out = cli().args(["ajuda", topic]).output().unwrap();
+        assert!(out.status.success(), "{topic}: {:?}", out.stderr);
+        let text = String::from_utf8(out.stdout).unwrap();
+        assert!(text.contains(fragment), "{topic}: {text}");
+    }
+}
+
+#[test]
+fn validating_a_directory_with_principal_fer_still_works() {
+    let dir = TempDir::new();
+    fs::write(dir.0.join("principal.fer"), "funcao inicio() {}").unwrap();
+    let out = cli().arg("validar").arg(&dir.0).output().unwrap();
+    assert!(out.status.success(), "{:?}", out.stderr);
+}
+
+#[test]
 fn validates_directory_program_graph_without_revalidating_members_as_standalone() {
     let dir = TempDir::new();
     for (path, text) in [

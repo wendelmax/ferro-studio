@@ -388,6 +388,8 @@ fn start_linked(
     )
 }
 
+// Interna: cada argumento é uma parte diferente da execução preparada.
+#[allow(clippy::too_many_arguments)]
 fn start_module(
     sources: &Sources,
     breakpoints: &[(SourceId, u32)],

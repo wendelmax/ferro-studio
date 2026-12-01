@@ -19,6 +19,7 @@ export interface DiagnosticInfo {
   start: Position;
   end: Position;
   file?: string;
+  help_topic?: string;
   /** Correção que Ctrl+. aplica (ou o botão no aviso). */
   fix?: QuickFix;
 }

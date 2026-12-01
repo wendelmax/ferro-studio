@@ -1,0 +1,12 @@
+<title>Programa (.programa)</title>
+<body>
+  <h1>Programa (.programa)</h1>
+  <p>Um <code>.programa</code> reúne projetos na mesma raiz do Explorador. Cada <code>Nome</code> de um filho <code>Projeto</code> é uma chave única, usada nas referências e como namespace no código. <code>ProjetoInicial</code> indica um projeto Desktop ou Jogo, nunca uma biblioteca.</p>
+  <code class="codigo-ferro" data-type='sintaxe' data-title="Um jogo e uma biblioteca na mesma raiz">&lt;Programa Nome="Arcade" Formato="1" ProjetoInicial="Jogo"&gt;
+    &lt;Projeto Nome="Jogo" Caminho="Jogo/jogo.projeto" /&gt;
+    &lt;Projeto Nome="Regras" Caminho="Regras/regras.projeto" /&gt;
+&lt;/Programa&gt;</code>
+  <p>Os caminhos são relativos à raiz do programa e não podem sair dela. Listar dois projetos não cria uma dependência: declare uma <a href="ferro:referencia">referência</a> no projeto consumidor. Para começar com os manifestos, fontes e recursos prontos, rode <code>ferro novo --programa Arcade --jogo</code>.</p>
+  <p>Um arquivo de código pode ser exercitado separadamente antes de entrar num projeto:</p>
+  <code class="codigo-ferro" data-type='exemplo' data-title="Experimente um jogo primeiro como .fer avulso" data-file="../../recursos/exemplos-ferro/jogos/exemplo2.fer"></code>
+</body>

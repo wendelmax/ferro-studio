@@ -868,6 +868,8 @@ struct ProgramaVmContext {
 }
 
 #[tauri::command]
+// Comando Tauri: os argumentos vêm da IDE e do estado do app.
+#[allow(clippy::too_many_arguments)]
 fn debug_ferro_rs(
     app: AppHandle,
     runs: State<'_, Runs>,

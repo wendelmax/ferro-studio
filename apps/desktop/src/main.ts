@@ -233,7 +233,7 @@ const {
     ferroExtensions: () => [ferroFolding, ferroLinter, runtimeError, breakpoints, breakpointGutter, debugLine],
     rustExtensions: () => [rustSourceLinter],
     markupExtensions: () => [markupLinter],
-    ferroRustLanguage: () => ferroRust(),
+    ferroRustLanguage: () => ferroRust(activeProgramaNamespaces),
     rustLanguage: () => rust(),
     markupLanguage: () => markup(),
     findDialog,
@@ -246,7 +246,11 @@ const {
 function languageSupportFor(language: SourceLanguage) {
   if (language === "rust") return rust();
   if (language === "markup") return markup();
-  return ferroRust();
+  return ferroRust(activeProgramaNamespaces);
+}
+
+function activeProgramaNamespaces() {
+  return workspaceExplorer.namespacesForTab(activeTab());
 }
 
 /** Linter e ferramentas de cada tipo de documento; marcação não tem depuração. */
@@ -883,6 +887,7 @@ function renderMessages() {
       }, goTo).catch((error) => setStatus(String(error), "error"));
     },
     contextualGuidance.level(),
+    openContextualHelp,
   );
   renderStatusBar();
 }
@@ -1306,8 +1311,8 @@ const filterOutlineKind = (kind: "variable" | "array" | "matrix" | "function" | 
 function openContextualHelp(explicitTopicId?: string) {
   const active = activeTab();
   const topicId = explicitTopicId
-    ?? (active?.language === "ferro-rust"
-      ? resolveHelpTopicForEditor(view.state.doc.toString(), view.state.selection.main.head) ?? undefined
+    ?? (active?.language === "ferro-rust" || active?.language === "markup"
+      ? resolveHelpTopicForEditor(view.state.doc.toString(), view.state.selection.main.head, activeProgramaNamespaces()) ?? undefined
       : undefined);
   activate(helpId);
   if (topicId) void openHelp(topicId);

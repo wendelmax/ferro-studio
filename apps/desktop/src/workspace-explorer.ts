@@ -1,5 +1,11 @@
 import { classifyFile, describeExtensions, fileExtension, isMarkupKind, stripFileExtension } from "./file-formats.ts";
 
+export interface ProgramaNamespace {
+  name: string;
+  functions: readonly string[];
+  constants: readonly string[];
+}
+
 export interface ProgramaInfoProject {
   key: string;
   displayName: string;
@@ -12,6 +18,7 @@ export interface ProgramaInfoProject {
   manifestPath: string;
   startPath: string | null;
   ownedPaths?: string[];
+  namespace?: ProgramaNamespace;
 }
 
 export interface ProgramaInfo {
@@ -19,6 +26,24 @@ export interface ProgramaInfo {
   manifestPath: string;
   initial: string;
   projects: ProgramaInfoProject[];
+}
+
+export function programaNamespaces(programa: Pick<ProgramaInfo, "projects"> | null, projectKey?: string): ProgramaNamespace[] {
+  if (!programa || !projectKey) return [];
+  const projects = new Map(programa.projects.map((project) => [project.key, project]));
+  const namespaces: ProgramaNamespace[] = [];
+  const visited = new Set<string>();
+  const pending = [projectKey];
+  while (pending.length) {
+    const key = pending.pop()!;
+    if (visited.has(key)) continue;
+    visited.add(key);
+    const project = projects.get(key);
+    if (!project) continue;
+    if (project.namespace) namespaces.push(project.namespace);
+    pending.push(...project.references);
+  }
+  return namespaces;
 }
 
 export function programaProjectForPath(programa: ProgramaInfo | null, path: string) {

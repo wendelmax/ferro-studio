@@ -146,11 +146,17 @@ ferro valida src/                              # também aceita diretórios
 ferro depurar programa.fer                     # depurador interativo no terminal
 ferro novo exercicio.fer                       # cria um arquivo inicial
 ferro novo --desktop "Meu App" --exemplo contador # cria projeto desktop de exemplo
+ferro novo --programa Arcade --jogo             # cria um .programa com jogo e bibliotecas
+ferro validar Arcade                            # valida o programa e suas referências
+ferro executar Arcade/arcade.programa            # executa o projeto de partida na VM
+ferro exportar-cargo Arcade arcade-nativo       # exporta o jogo nativo Macroquad
+ferro exportar-cargo Arcade/arcade.programa arcade-cargo # exporta o workspace Cargo
 ferro formatar programa.fer                    # formata (--check só confere)
 ferro exportar-rust programa.fer               # imprime o Rust gerado
 ferro exportar-cargo programa.fer projeto      # gera um projeto Cargo
 ferro exportar-cargo App/JanelaPrincipal.tela/JanelaPrincipal.design projeto # exporta tela em Slint
 ferro ajuda executar                           # ajuda de um comando
+ferro ajuda programa                           # ajuda sobre o modelo multi-projeto
 ferro sintaxe                                  # resumo da sintaxe Ferro
 ferro --version
 ```
@@ -158,13 +164,28 @@ ferro --version
 No repositório clonado, `cargo run -p ferro-cli -- ...` continua disponível
 para desenvolvimento; ele não é necessário para quem instalou o produto.
 
-Cada projeto desktop Ferro tem um manifesto `.ferproj` e telas em pastas
+Cada projeto desktop Ferro tem um manifesto `.projeto` e telas em pastas
 `Nome.tela`, cada uma com `Nome.design` (o desenho em pseudo-XAML) e
-`Nome.fer` (o code-behind). `formatar` também aceita `.design` e `.ferproj`.
+`Nome.fer` (o code-behind). Um `.programa` reúne projetos Desktop, Jogo e
+Biblioteca na mesma raiz e declara o projeto de partida:
+
+```xml
+<Programa Nome="Arcade" Formato="1" ProjetoInicial="Jogo">
+  <Projeto Nome="Jogo" Caminho="Jogo/jogo.projeto" />
+  <Projeto Nome="Regras" Caminho="Regras/regras.projeto" />
+</Programa>
+```
+
+O jogo declara `<Referencia Projeto="Regras" />` no próprio `.projeto` para
+usar funções como `Regras.calcular()`. Arquivos `.fer` avulsos continuam sem
+manifesto. Na IDE, a ajuda **Projetos e programas** explica esses formatos.
+Exportar o jogo nativo é uma ação separada do workspace Cargo: com partida
+Jogo, a execução pelo workspace Cargo da IDE permanece indisponível; a VM é
+o padrão. Veja o [ADR 0025](docs/adr/0025-programa-multi-projeto.md).
 
 `executar --bytecode` mostra as instruções geradas para a máquina virtual,
-útil para quem estuda compiladores. `valida --quiet` lista apenas os arquivos
-com erro. O CLI deste build ainda não cria projetos de jogo `.ferproj`.
+útil para quem estuda compiladores. `validar --quiet` lista apenas os arquivos
+com erro. `formatar` também aceita `.design`, `.projeto` e `.programa`.
 
 ## Para desenvolvedores
 
@@ -179,7 +200,7 @@ com erro. O CLI deste build ainda não cria projetos de jogo `.ferproj`.
 | `crates/ferro-rust` | geração de código Rust, projetos Cargo e source maps |
 | `crates/ferro-wasm` | núcleo do Ferro compilado para WebAssembly (`wasm32-unknown-unknown`) |
 | `crates/ferro-service` | camada usada pela IDE: verificar, executar, depurar, exemplos e exercícios `.licao` |
-| `crates/ferro-tela` | formato `.design` das telas desktop (pseudo-XAML) e manifesto `.ferproj`: parser, esquema, validação, formatação e modelo de projeto |
+| `crates/ferro-tela` | formato `.design` das telas desktop (pseudo-XAML) e manifestos `.projeto` e `.programa`: parser, esquema, validação, formatação e modelos |
 | `crates/ferro-cli` | ferramentas de linha de comando do Ferro |
 | `apps/desktop` | IDE em Tauri v2 com frontend TypeScript e CodeMirror 6 |
 | `apps/web-playground` | playground web estático sem dependências usando `ferro-wasm` (`scripts/build-web-playground.sh`) |

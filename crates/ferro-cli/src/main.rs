@@ -1,5 +1,6 @@
 mod debug;
 mod desktop;
+mod help_texts;
 mod programa;
 mod run;
 
@@ -387,8 +388,12 @@ fn help_command(args: &[String]) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     if args.len() != 1 {
-        eprintln!("uso: ferro ajuda [comando]");
+        eprintln!("uso: ferro ajuda [comando | tópico]");
         return ExitCode::FAILURE;
+    }
+    if let Some(text) = help_texts::topic(&args[0]) {
+        println!("{text}");
+        return ExitCode::SUCCESS;
     }
     let usage = match args[0].as_str() {
         "valida" | "validar" => {
@@ -406,10 +411,10 @@ fn help_command(args: &[String]) -> ExitCode {
         }
         "exportar-rust" => "uso: ferro exportar-rust <arquivo.fer>",
         "exportar-cargo" => {
-            "uso: ferro exportar-cargo <arquivo.fer | tela.design | arquivo.programa | pasta do jogo> <pasta>"
+            "uso: ferro exportar-cargo <arquivo.fer | tela.design | arquivo.programa | pasta do programa> <pasta>\n     arquivo.programa: workspace Cargo completo\n     pasta raiz do .programa com jogo de partida: jogo nativo Macroquad"
         }
         "sintaxe" => "uso: ferro sintaxe",
-        "ajuda" | "--help" | "-h" => "uso: ferro ajuda [comando]",
+        "ajuda" | "--help" | "-h" => "uso: ferro ajuda [comando | tópico]",
         "--version" | "-V" => "uso: ferro --version",
         other => {
             eprintln!("comando desconhecido: {other}");
@@ -537,7 +542,7 @@ fn export_rust_command(args: &[String]) -> ExitCode {
 fn export_cargo_command(args: &[String]) -> ExitCode {
     if args.len() != 2 || args.iter().any(|arg| arg == "-h" || arg == "--help") {
         eprintln!(
-            "uso: ferro exportar-cargo <arquivo.fer | tela.design | arquivo.programa | pasta do jogo> <pasta-destino>"
+            "uso: ferro exportar-cargo <arquivo.fer | tela.design | arquivo.programa | pasta do programa> <pasta-destino>"
         );
         return ExitCode::FAILURE;
     }
@@ -789,7 +794,7 @@ fn print_usage() {
          \n\
          Uso:\n\
            ferro <arquivo.fer>                                executa na VM\n\
-           ferro valida [<arquivo | diretório>...]            valida; sem caminho usa a pasta atual\n\
+           ferro validar [--quiet] [<arquivo | diretório>...] valida .fer, .projeto ou .programa; padrão: pasta atual\n\
            ferro novo <arquivo.fer>                           cria um modelo .fer\n\
            ferro novo --desktop <pasta> [--nome <nome>]       cria um projeto desktop\n\
            ferro novo --desktop <pasta> --exemplo contador    cria o projeto de exemplo\n\
@@ -801,12 +806,14 @@ fn print_usage() {
            ferro exportar-cargo <arquivo.fer> <pasta>         gera um projeto Cargo pronto\n\
            ferro exportar-cargo <tela.design> <pasta>         gera um projeto Cargo com a tela em Slint\n\
            ferro exportar-cargo <arquivo.programa> <pasta>    gera um workspace Cargo\n\
-           ferro exportar-cargo <pasta do jogo> <pasta>       gera um jogo Rust com Macroquad\n\
+           ferro exportar-cargo <pasta do programa> <pasta>  gera jogo nativo Macroquad se a partida for Jogo\n\
            ferro executar [--bytecode] <arquivo.fer>          executa um programa na VM\n\
            ferro executar <arquivo.programa | pasta> [--projeto <chave>]\n\
            ferro executar <arquivo.projeto>                   executa um projeto na VM\n\
            ferro depurar [--ponto <linha>]... <arquivo.fer>   depura um programa interativamente\n\
            ferro sintaxe                                     mostra uma referência da linguagem Ferro\n\
+           ferro ajuda [comando | tópico]                    tópicos: arquivo-ferro-avulso, programa, projeto,\n\
+                                                             referencia, bibliotecas, constante-recurso, jogos-e-cli\n\
            ferro --version                                   mostra a versão instalada\n\
          \n\
          Opções da validação:\n\

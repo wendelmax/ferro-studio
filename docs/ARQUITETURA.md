@@ -57,6 +57,21 @@ apps/
     src/                 # frontend (Vite + TypeScript + CodeMirror 6)
 ```
 
+### Programas e projetos Ferro
+
+O `.programa` registra as chaves dos projetos `.projeto` da raiz e o
+`ProjetoInicial`. O `.projeto` declara o tipo, seus filhos `<Referencia>` e,
+quando aplicável, `<Janela>` ou `<Recurso>`. O
+[ADR 0025](adr/0025-programa-multi-projeto.md) inclui um exemplo de manifesto.
+Um `.fer` avulso não precisa de nenhum dos dois formatos.
+
+`ferro-tela` lê a marcação; `ferro-service` valida caminhos e ciclos,
+carrega o grafo e expõe os namespaces das bibliotecas. A HIR liga as fontes
+alcançáveis e conserva o `SourceId` de cada diagnóstico. A IDE mantém uma
+raiz no Explorador, inclusive quando muda o projeto de partida da sessão.
+A VM é o padrão; `ferro-rust` exporta o `.programa` como workspace Cargo ou,
+em fluxo separado, liga jogo e bibliotecas num único projeto nativo Macroquad.
+
 ## 3. Núcleo da linguagem
 
 ### Lexer/parser

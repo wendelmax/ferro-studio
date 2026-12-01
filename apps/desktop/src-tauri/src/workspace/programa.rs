@@ -33,6 +33,15 @@ pub(super) struct ProgramaInfoProject {
     manifest_path: String,
     start_path: Option<String>,
     owned_paths: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    namespace: Option<ProgramaNamespace>,
+}
+
+#[derive(Serialize)]
+struct ProgramaNamespace {
+    name: String,
+    functions: Vec<String>,
+    constants: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -209,6 +218,23 @@ fn info(path: &Path, programa: &Programa, session: &ProgramaSession) -> Programa
                         .filter(|source| source.project == project.key)
                         .map(|source| relative_name(&programa.root, &source.path))
                         .collect(),
+                    namespace: programa.library_namespace(&project.key).map(|namespace| {
+                        let mut functions: Vec<_> = namespace
+                            .functions
+                            .into_iter()
+                            .map(|function| function.name)
+                            .collect();
+                        functions.dedup();
+                        ProgramaNamespace {
+                            name: namespace.name,
+                            functions,
+                            constants: namespace
+                                .constants
+                                .into_iter()
+                                .map(|constant| constant.name)
+                                .collect(),
+                        }
+                    }),
                 }
             })
             .collect(),
@@ -343,7 +369,7 @@ impl WorkspaceSession {
     pub(crate) fn programa_for_cargo(&self, id: &str, relative: &str) -> Result<Programa, String> {
         let (_, programa) = self.programa_for_run(id, relative)?;
         if programa.initial_project().manifest.kind == ProjectKind::Game {
-            return Err("Executar como Rust pelo workspace Cargo não está disponível para jogos. A exportação nativa Macroquad (Fase 2 do ADR 0022) é uma ação separada.".into());
+            return Err("Executar como Rust pelo workspace Cargo não está disponível quando a partida é Jogo. Use a VM ou exporte o jogo nativo para Macroquad.".into());
         }
         Ok(programa)
     }

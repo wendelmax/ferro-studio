@@ -34,6 +34,7 @@ import {
   closeWorkspaceTabs,
   type ScreenEntry,
   type ProgramaInfo,
+  programaNamespaces,
   projectStartFile,
   type WorkspaceEntry,
 } from "../workspace-explorer";
@@ -42,7 +43,7 @@ import { projectFolderOf } from "../designer/screen-files";
 import type { ContextualHelpLevel } from "../contextual-guidance";
 
 type WorkspaceFile = Extract<WorkspaceEntry, { kind: "file" }>;
-export const GAME_CARGO_RUN_HINT = "Executar como Rust pelo workspace Cargo não está disponível para jogos. A exportação nativa Macroquad (Fase 2 do ADR 0022) é separada.";
+export const GAME_CARGO_RUN_HINT = "Executar como Rust pelo workspace Cargo não está disponível quando a partida é Jogo. Use a VM ou exporte o jogo nativo para Macroquad.";
 
 /** O que o explorador precisa das abas e do resto da IDE. */
 export interface WorkspaceExplorerHost {
@@ -1804,6 +1805,11 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     currentPrograma() {
       const initial = programaStart();
       return workspaceState && programa && initial ? { workspaceId: workspaceState.id, programa, initial } : null;
+    },
+    namespacesForTab(tab: Tab | undefined) {
+      if (!workspaceState || !tab || tab.workspaceId !== workspaceState.id) return [];
+      const project = tab.workspacePath && programaProjectForPath(programa, tab.workspacePath);
+      return programaNamespaces(programa, project ? project.key : undefined);
     },
     handlesPrograma(tab: Tab) {
       if (tab.exercise || tab.language === "rust") return false;

@@ -37,9 +37,9 @@ test("help-assets ships all 79 ported .fer examples without classic .por boilerp
   }
 });
 
-test("all 49 HTML help topics and help.ts reference .fer examples with zero broken links", () => {
+test("HTML help topics and help.ts reference .fer examples with zero broken links", () => {
   const htmlFiles = walk(topicosDir, ".html");
-  assert.equal(htmlFiles.length, 49, `esperava 49 arquivos HTML de topicos, encontrou ${htmlFiles.length}`);
+  assert.equal(htmlFiles.length, 56, `esperava 56 arquivos HTML de topicos, encontrou ${htmlFiles.length}`);
 
   const resolvedFiles = new Set();
   let exemploCount = 0;
@@ -55,12 +55,18 @@ test("all 49 HTML help topics and help.ts reference .fer examples with zero brok
       `${relHtml} ainda contem referencia .por em data-file`,
     );
 
-    const blocks = content.matchAll(/<div\b[^>]*class="[^"]*codigo-ferro[^"]*"[^>]*>/gs);
+    const blocks = content.matchAll(/<(?:div|code)\b[^>]*class="[^"]*codigo-ferro[^"]*"[^>]*>/gs);
+    const types = new Set();
     for (const [tag] of blocks) {
       const fileMatch = tag.match(/data-file=["']([^"']+)["']/);
-      assert.ok(fileMatch, `bloco codigo-ferro sem data-file em ${relHtml}`);
       const typeMatch = tag.match(/data-type=["']([^"']+)["']/);
       const dataType = typeMatch ? typeMatch[1] : null;
+      types.add(dataType);
+      if (!fileMatch && dataType === "sintaxe" && relHtml.startsWith("topicos/programas/")) {
+        sintaxeCount += 1;
+        continue;
+      }
+      assert.ok(fileMatch, `bloco codigo-ferro sem data-file em ${relHtml}`);
 
       const resolved = decodeURI(new URL(fileMatch[1], "https://ajuda.invalid/" + relHtml).pathname.slice(1));
       assert.ok(resolved.startsWith("recursos/exemplos-ferro/"), `${relHtml}: caminho inesperado ${resolved}`);
@@ -78,11 +84,14 @@ test("all 49 HTML help topics and help.ts reference .fer examples with zero brok
         sintaxeCount += 1;
       }
     }
+    if (relHtml.startsWith("topicos/programas/")) {
+      assert.deepEqual(types, new Set(["sintaxe", "exemplo"]), relHtml);
+    }
   }
 
   assert.equal(resolvedFiles.size, 79, `esperava 79 referencias unicas, encontrou ${resolvedFiles.size}`);
-  assert.equal(exemploCount, 39);
-  assert.equal(sintaxeCount, 40);
+  assert.equal(exemploCount, 46);
+  assert.equal(sintaxeCount, 47);
 
   const helpTs = fs.readFileSync(helpTsPath, "utf8");
   assert.ok(helpTs.includes("./help-assets/recursos/exemplos-ferro/**/*.fer"));

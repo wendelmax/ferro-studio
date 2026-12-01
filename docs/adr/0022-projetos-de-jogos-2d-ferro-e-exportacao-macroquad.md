@@ -3,7 +3,7 @@
 - **Status:** Aceita; Fase 1 implementada (manifesto, modelo, IDE, execução e executável)
 - **Data:** 2026-11-27
 - **Responsável:** mantenedor do produto
-- **Emendas:** Emenda 1 (2026-11-27)
+- **Emendas:** Emenda 1 (2026-11-27); Emenda 2 (2026-11-30)
 - **Relacionados:** [ADR 0015](0015-evolucao-visual-orientada-a-aprendizagem.md), [ADR 0016](0016-ferro-como-linguagem-autoral-e-retirada-do-por.md), [ADR 0017](0017-modelo-execucao-e-estado-ui-visual-ferro.md), [ADR 0018](0018-projetos-desktop-ferro-com-designer-visual.md), [ADR 0019](0019-contrato-minimo-de-tipos-ferro.md), [ADR 0020](0020-ajustes-pedagogicos-da-sintaxe-ferro.md), [ADR 0021](0021-tela-como-forma-unica-de-interface-ferro.md)
 
 > **Emenda 1 (2026-11-27).** O manifesto `.ferproj` usa a mesma marcação do
@@ -14,6 +14,18 @@
 
 > **Nota (2026-11-27).** A extensão do manifesto passou a ser `.ferproj`
 > ([ADR 0023](0023-identidade-e-marca-ferro-studio.md), Emenda 1).
+
+> **Emenda 2 (2026-11-30).** A extensão atual é `.projeto`. `Tipo="Jogo"`
+> e `<Janela>` continuam válidos no projeto isolado e dentro de um
+> `.programa`, inclusive para o projeto de partida, executado na VM com
+> suas bibliotecas. A exportação nativa Macroquad implementada gera um
+> projeto Cargo separado para o jogo e suas dependências ligadas
+> (pasta raiz na CLI ou ação de exportação de jogo na IDE).
+> Exportar o arquivo `.programa` gera o workspace Cargo completo, sem
+> esse binário integrado. A ação Cargo da IDE permanece indisponível
+> quando a partida é Jogo. A integração e a CLI elaborada ficam na
+> [issue #387](https://github.com/wendelmax/ferro-studio/issues/387);
+> ver [ADR 0025](0025-programa-multi-projeto.md).
 
 ## Contexto
 

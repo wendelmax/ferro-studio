@@ -22,6 +22,7 @@ function location(diagnostic: DiagnosticInfo) {
 
 function diagnosticTable(
   diagnostics: DiagnosticInfo[], jump: DiagnosticJump, helpLevel: ContextualHelpLevel,
+  openHelp?: (topic: string) => void,
 ) {
   const table = document.querySelector<HTMLTableElement>("#diagnostic-table")!;
   document.querySelector<HTMLElement>("#no-diagnostics")!.hidden = diagnostics.length > 0;
@@ -49,8 +50,8 @@ function diagnosticTable(
       jump(diagnostic.file, diagnostic.start.offset);
     };
     message.append(button);
-    const guidance = diagnosticGuidance(diagnostic.code, helpLevel);
-    if (guidance) {
+    const guidance = diagnosticGuidance(diagnostic, helpLevel);
+    if (guidance?.summary) {
       const explanation = document.createElement("span");
       explanation.className = "diagnostic-explanation";
       explanation.id = `diagnostic-guidance-${index}`;
@@ -65,6 +66,18 @@ function diagnosticTable(
       help.className = "diagnostic-help";
       help.textContent = diagnostic.help;
       message.append(help);
+    }
+    const topic = guidance?.help_topic;
+    if (topic && openHelp) {
+      const helpButton = document.createElement("button");
+      helpButton.type = "button";
+      helpButton.className = "diagnostic-topic";
+      helpButton.textContent = "Abrir ajuda";
+      helpButton.onclick = (event) => {
+        event.stopPropagation();
+        openHelp(topic);
+      };
+      message.append(helpButton);
     }
     row.onclick = () => jump(diagnostic.file, diagnostic.start.offset);
     return row;
@@ -96,9 +109,10 @@ function errorStrip(diagnostics: DiagnosticInfo[], lines: number, jump: Diagnost
 export function renderDiagnostics(
   diagnostics: DiagnosticInfo[], lines: number, jump: DiagnosticJump,
   helpLevel: ContextualHelpLevel = "off",
+  openHelp?: (topic: string) => void,
 ) {
   const errors = diagnostics.filter(({ severity }) => severity === "error").length;
   document.querySelector("#message-count")!.textContent = errors ? String(errors) : "";
-  diagnosticTable(diagnostics, jump, helpLevel);
+  diagnosticTable(diagnostics, jump, helpLevel, openHelp);
   errorStrip(diagnostics, lines, jump);
 }

@@ -115,6 +115,35 @@ fn codes(root: &Path) -> Vec<String> {
 }
 
 #[test]
+fn diagnosticos_de_ligacao_abrem_a_ajuda_de_bibliotecas() {
+    let root = fixture(&[
+        (
+            "a.programa",
+            r#"<Programa Nome="A" Formato="1" ProjetoInicial="App"><Projeto Nome="App" Caminho="App/app.projeto" /><Projeto Nome="Dados" Caminho="Dados/dados.projeto" /></Programa>"#,
+        ),
+        (
+            "App/app.projeto",
+            r#"<Projeto Nome="App" Tipo="Jogo" Entrada="principal.fer"><Referencia Projeto="Dados" /><Janela Titulo="J" Largura="320" Altura="200" /></Projeto>"#,
+        ),
+        ("App/principal.fer", "funcao inicio() {}"),
+        (
+            "Dados/dados.projeto",
+            r#"<Projeto Nome="Dados" Tipo="Biblioteca" Finalidade="Logica" />"#,
+        ),
+        ("Dados/um.fer", "funcao duplicada() {}"),
+        ("Dados/dois.fer", "funcao duplicada() {}"),
+    ]);
+    let Err(errors) = prepare_programa(root.path(), None) else {
+        panic!("esperava diagnóstico de ligação");
+    };
+    let diagnostic = errors
+        .iter()
+        .find(|diagnostic| diagnostic.code == "ferro.link-duplicate-symbol")
+        .expect("símbolo duplicado");
+    assert_eq!(diagnostic.help_topic.as_deref(), Some("ferro:bibliotecas"));
+}
+
+#[test]
 fn modelo_de_jogo_liga_regras_e_sprites_e_compila() {
     let root = TempDir::new().unwrap();
     write_template(

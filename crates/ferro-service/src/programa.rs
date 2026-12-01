@@ -83,6 +83,16 @@ impl Programa {
     pub fn initial_project(&self) -> &Project {
         &self.projects[&self.initial]
     }
+
+    /// Membros da biblioteca declarados nas fontes e no inventário do programa.
+    pub fn library_namespace(&self, key: &str) -> Option<Namespace> {
+        // A mesma montagem da análise: em ordem de dependência, com os tipos.
+        let keys: BTreeSet<String> = self.projects.keys().cloned().collect();
+        let sources: Vec<&SourceFile> = self.sources.iter().collect();
+        project_namespaces(self, &keys, &sources)
+            .into_iter()
+            .find(|namespace| namespace.name == key)
+    }
 }
 
 /// Carrega e valida o programa inteiro. Qualquer erro de análise impede o
@@ -1019,7 +1029,8 @@ impl Loader {
                     &item.diagnostic,
                     item.file.as_deref(),
                 );
-                info.help_topic = Some(help_topic(item.diagnostic.code).to_owned());
+                info.help_topic
+                    .get_or_insert_with(|| "ferro:programa".to_owned());
                 info.fix = item.fix.clone();
                 info
             })
@@ -1143,17 +1154,22 @@ fn edit_distance(a: &str, b: &str) -> usize {
     table[a.len()][b.len()]
 }
 
-fn help_topic(code: &str) -> &'static str {
-    match code {
+pub(crate) fn help_topic(code: &str) -> Option<&'static str> {
+    Some(match code {
         "programa.unknown-reference" | "programa.missing-reference" => "ferro:referencia",
-        "programa.invalid-resource-path" => "ferro:constante-recurso",
-        "programa.library-reference" => "ferro:bibliotecas",
-        code if code.contains("link-") => "ferro:bibliotecas",
-        "design.missing-permission" => "ferro:permissao",
+        "programa.invalid-resource-path"
+        | "programa.resource-read"
+        | "projeto.invalid-resource-path"
+        | "projeto.invalid-resource-type"
+        | "projeto.duplicate-resource" => "ferro:constante-recurso",
+        "programa.library-reference" | "programa.logic-multimedia" => "ferro:bibliotecas",
+        code if code.starts_with("ferro.link-") => "ferro:bibliotecas",
+        "design.missing-permission" => "ferro:projeto",
         code if code.starts_with("projeto.") => "ferro:projeto",
         "programa.builtin-key" => "ferro:projeto",
-        _ => "ferro:programa",
-    }
+        code if code.starts_with("programa.") => "ferro:programa",
+        _ => return None,
+    })
 }
 
 /// Programa ligado e o texto de cada fonte, indexado pelo `SourceId` dos spans.
@@ -1311,7 +1327,6 @@ pub fn inspect_programa_sources(
         let index = LineIndex::new(text);
         for (module, diagnostic) in crate::missing_permissions(text, permissions) {
             let mut info = describe_with(&index, &diagnostic, Some(file.as_str()));
-            info.help_topic = Some(help_topic(diagnostic.code).to_owned());
             info.fix = Some(QuickFix::AddPermission { module });
             diagnostics.push(info);
         }

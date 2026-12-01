@@ -74,6 +74,15 @@ mod tests {
         let (root, entry) = super::create_multi_project_in(&parent.0, "Demo", &options).unwrap();
         assert_eq!(entry, "App/principal.fer");
         let manifest = root.join("Demo.programa");
+        fs::write(
+            root.join("Recursos/Recursos.projeto"),
+            r#"<Projeto Nome="Recursos" Tipo="Biblioteca" Finalidade="Recursos">
+                <Recurso Nome="retrato" Arquivo="recursos/retrato.png" Tipo="Imagem" />
+            </Projeto>"#,
+        )
+        .unwrap();
+        fs::create_dir_all(root.join("Recursos/recursos")).unwrap();
+        fs::write(root.join("Recursos/recursos/retrato.png"), b"imagem").unwrap();
         super::create_desktop_project_in(&root, "Outra", None).unwrap();
         let with_second_project = fs::read_to_string(&manifest).unwrap().replace(
             "</Programa>",
@@ -86,7 +95,10 @@ mod tests {
         let error = session
             .programa_for_cargo(&id, "Demo.programa")
             .unwrap_err();
-        assert!(error.contains("Fase 2 do ADR 0022"), "{error}");
+        assert!(
+            error.contains("workspace Cargo") && error.contains("Macroquad"),
+            "{error}"
+        );
         assert!(session.set_programa_initial(&id, "Regras").is_err());
         assert_eq!(
             session.set_programa_initial(&id, "Outra").unwrap().initial,
@@ -122,6 +134,25 @@ mod tests {
         let updated = session
             .edit_programa_reference(&id, "App", "Regras", "App/app.projeto", false)
             .unwrap();
+        let payload = serde_json::to_value(&updated.info).unwrap();
+        let projects = payload["projects"].as_array().unwrap();
+        let recursos = projects
+            .iter()
+            .find(|project| project["key"] == "Recursos")
+            .unwrap();
+        assert_eq!(recursos["namespace"]["name"], "Recursos");
+        assert_eq!(
+            recursos["namespace"]["constants"],
+            serde_json::json!(["retrato"])
+        );
+        let regras = projects
+            .iter()
+            .find(|project| project["key"] == "Regras")
+            .unwrap();
+        assert_eq!(
+            regras["namespace"]["functions"],
+            serde_json::json!(["exemplo"])
+        );
         assert_eq!(
             updated.source,
             fs::read_to_string(root.join("App/app.projeto")).unwrap()
