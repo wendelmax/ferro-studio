@@ -1,0 +1,9 @@
+<title>Referências entre projetos</title>
+<body>
+  <h1>Referências entre projetos</h1>
+  <p>Declare <code>Referencia</code> no <code>.projeto</code> consumidor ou adicione uma referência pelo Explorador. O atributo <code>Projeto</code> usa a chave declarada no <code>.programa</code>, não o nome do arquivo ou da pasta.</p>
+  <code class="codigo-ferro" data-type='sintaxe' data-title="Filho do manifesto .projeto">&lt;Referencia Projeto="Regras" /&gt;</code>
+  <p>No código, chame funções da biblioteca pela chave, como <code>Regras.area_retangulo(5.0, 2.0)</code>. As referências são transitivas e não podem formar ciclos. Uma biblioteca só pode referenciar bibliotecas; uma de lógica não pode depender de componentes de jogo.</p>
+  <p>O exemplo avulso abaixo mantém a função e a chamada juntas. Ao separar os projetos, mova a função auxiliar para a biblioteca e qualifique a chamada no consumidor.</p>
+  <code class="codigo-ferro" data-type='exemplo' data-title="Função auxiliar e consumidor, antes da separação" data-file="../../recursos/exemplos-ferro/declaracoes/funcao/exemplo2.fer"></code>
+</body>

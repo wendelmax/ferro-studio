@@ -1,6 +1,7 @@
 import {
   FERRO_HELP_DEFAULT_TOPIC,
   FERRO_HELP_LIBRARIES,
+  FERRO_HELP_PROGRAM_ASSETS,
   FERRO_HELP_TOPICS,
   filterFerroHelp,
   type FerroHelpLibrary,
@@ -90,13 +91,21 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
   const homeTopicButton = document.querySelector<HTMLButtonElement>("#help-home-topic");
   const breadcrumbs = document.querySelector<HTMLElement>("#help-breadcrumbs");
 
+  const programIdsByPath = new Map<string, string>(
+    Object.entries(FERRO_HELP_PROGRAM_ASSETS).map(([id, path]) => [path, id]),
+  );
   const topics = Object.entries(html).map(([file, text]) => {
-    const id = file.slice("./help-assets/".length);
+    const path = file.slice("./help-assets/".length);
     const doc = parser.parseFromString(text, "text/html");
-    return { id, title: doc.title, body: doc.body };
+    return { id: programIdsByPath.get(path) ?? path, path, title: doc.title, body: doc.body };
   });
   const topicById = new Map(topics.map((topic) => [topic.id, topic]));
-  const syntaxTree = buildSyntaxTopicTree(topics);
+  const programTopics = Object.keys(FERRO_HELP_PROGRAM_ASSETS).flatMap((id) => {
+    const topic = topicById.get(id);
+    return topic ? [topic] : [];
+  });
+  const syntaxTopics = topics.filter(({ path }) => !programIdsByPath.has(path));
+  const syntaxTree = buildSyntaxTopicTree(syntaxTopics);
   const history = createHelpHistory(FERRO_HELP_DEFAULT_TOPIC);
 
   function selectedId() {
@@ -177,6 +186,9 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
         crumbs.push({ label: "Primeiros passos", id: FERRO_HELP_DEFAULT_TOPIC });
         crumbs.push({ label: ferroTopic.title });
       }
+    } else if (programTopics.some(({ id }) => id === current)) {
+      const topic = topicById.get(current);
+      if (topic) crumbs.push({ label: "Projetos e programas" }, { label: topic.title });
     } else if (current.startsWith("ferro-lib:")) {
       const [libraryId, member] = current.split(".");
       const lib = FERRO_HELP_LIBRARIES.find(({ id }) => id === libraryId);
@@ -235,15 +247,16 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
 
     const asset = (path: string) => decodeURI(new URL(path, "https://ajuda.invalid/" + topic).pathname.slice(1));
     const example = node.getAttribute("data-file");
-    if (node.classList.contains("codigo-ferro") && example) {
-      const path = asset(example);
-      const source = examples["./help-assets/" + path];
+    const dataType = node.getAttribute("data-type");
+    if (node.classList.contains("codigo-ferro") && (example || dataType === "sintaxe")) {
+      const path = example ? asset(example) : undefined;
+      const source = path ? examples["./help-assets/" + path] : node.textContent.trim();
       if (source === undefined) return null;
       return buildCodeBlock(
         node.getAttribute("data-title") || "Exemplo",
         source,
-        path.split("/").pop() ?? "exemplo.fer",
-        node.getAttribute("data-type") === "exemplo",
+        path?.split("/").pop(),
+        dataType === "exemplo",
       );
     }
 
@@ -500,7 +513,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     const topic = topicById.get(current);
     if (topic) {
       for (const child of topic.body.childNodes) {
-        const rendered = renderNode(child, topic.id);
+        const rendered = renderNode(child, topic.path);
         if (rendered) article.append(rendered);
       }
     }
@@ -638,6 +651,13 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
       totalMatches += 1;
     }
 
+    const programs = document.createDocumentFragment();
+    for (const { id, title, body } of programTopics) {
+      if (query && !normalize(title + " " + body.textContent).includes(query)) continue;
+      programs.append(topicButton(id, title));
+      totalMatches += 1;
+    }
+
     const standardLibraries = document.createDocumentFragment();
     totalMatches += appendLibraryEntries(
       standardLibraries,
@@ -654,7 +674,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
 
     const language = document.createDocumentFragment();
     if (query) {
-      for (const { id, title, body } of topics) {
+      for (const { id, title, body } of syntaxTopics) {
         if (!normalize(title + " " + body.textContent).includes(query)) continue;
         language.append(topicButton(id, title, 0));
         totalMatches += 1;
@@ -668,6 +688,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     navigation.replaceChildren();
     for (const [label, entriesList, defaultOpen] of [
       ["Primeiros passos com Ferro", ferroTopics, true],
+      ["Projetos e programas", programs, true],
       ["Bibliotecas padrão", standardLibraries, true],
       ["UI e multimídia", visualLibraries, Boolean(query)],
       ["Referência da sintaxe (.fer)", language, Boolean(query)],

@@ -130,13 +130,44 @@ pub(crate) fn start(
 
     let mut command = Command::new(&executor);
     ferro_executor::remoto::no_console_window(&mut command);
-    let mut child = command
+    command
         .arg("--projeto")
         .arg(&temp)
         .arg("--tela")
         .arg(&window)
         .arg("--arquivos")
-        .arg(&folder)
+        .arg(&folder);
+    launch(app, &mut command, number, Some(temp))
+}
+
+/// O executor valida e prepara seu próprio snapshot do programa inteiro,
+/// incluindo bibliotecas e recursos. O manifesto original mantém a raiz
+/// de `Arquivos` no programa, e não na cópia nem no projeto filho.
+pub(crate) fn start_programa(
+    app: &AppHandle,
+    path: &Path,
+    project: &str,
+) -> Result<String, String> {
+    ferro_executor::programa::check(path)?;
+    let executor = crate::executables::host_executor(app).ok_or(MISSING_EXECUTOR)?;
+    let mut command = Command::new(executor);
+    ferro_executor::remoto::no_console_window(&mut command);
+    command
+        .arg("--programa")
+        .arg(path)
+        .arg("--projeto")
+        .arg(project);
+    let number = NEXT.fetch_add(1, Ordering::Relaxed);
+    launch(app, &mut command, number, None)?.ok_or_else(|| MISSING_EXECUTOR.into())
+}
+
+fn launch(
+    app: &AppHandle,
+    command: &mut Command,
+    number: u32,
+    temp: Option<PathBuf>,
+) -> Result<Option<String>, String> {
+    let mut child = command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -153,7 +184,9 @@ pub(crate) fn start(
     let closing_label = label.clone();
     std::thread::spawn(move || {
         let _ = child.wait();
-        let _ = std::fs::remove_dir_all(&temp);
+        if let Some(temp) = temp {
+            let _ = std::fs::remove_dir_all(temp);
+        }
         let _ = closing_app.emit_to("main", "screen-run:closed", closing_label);
     });
     Ok(Some(label))

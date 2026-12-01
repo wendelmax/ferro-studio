@@ -79,7 +79,9 @@ pub(crate) fn call_multimedia(
         )));
     };
 
-    // Confina leitura/gravação de ativos multimídia ao workspace configurado.
+    // No `.programa`, as nativas validam a cadeia contra a raiz de mídia,
+    // independente da permissão e da pasta de `Arquivos`. Nos outros modos,
+    // mantenha a resolução pelo workspace e a tradução para caminho absoluto.
     let mut owned_args: Option<Vec<Value>> = None;
     let path_arg_index: Option<(usize, bool)> = match (library, name) {
         ("FerroGraficos", "carregar_imagem" | "carregar_fonte") => Some((0, false)),
@@ -87,7 +89,8 @@ pub(crate) fn call_multimedia(
         ("FerroSons", "carregar_som") => Some((0, false)),
         _ => None,
     };
-    if let Some((index, allow_missing)) = path_arg_index
+    if !ctx.media_is_confined()
+        && let Some((index, allow_missing)) = path_arg_index
         && let Some(raw_value) = args.get(index)
         // O carregador nativo valida o tipo e confina o recurso à própria raiz.
         && !(matches!(raw_value, Value::Resource(_))

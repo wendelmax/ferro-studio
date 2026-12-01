@@ -22,6 +22,11 @@ function fixture() {
     debugContinue: async () => calls.push(["continue"]),
     debugStepOver: async () => calls.push(["step"]),
     stop: async () => calls.push(["stop"]),
+    programaExecution: {
+      handles: (current) => current.programa === true,
+      editorVm: (current, debug) => current.game && (debug || !current.library) ? {} : undefined,
+      run: async (current, asRust, debug) => calls.push(["programa", current.language, asRust, debug]),
+    },
     screenExecution: {
       handles: (current) => current.screen === true,
       run: async (current) => calls.push(["tela", current.language]),
@@ -92,4 +97,21 @@ test("telas rodam numa janela própria, a partir do .design ou do código", asyn
   f.setTab({ language: "ferro-rust", screen: true });
   await f.dispatcher.runProgram();
   assert.deepEqual(f.calls, [["tela", "markup"], ["tela", "ferro-rust"]]);
+});
+
+test("programa tem precedência sobre tela isolada; jogo preserva VM do editor e depuração", async () => {
+  const f = fixture();
+  f.setTab({ language: "markup", programa: true, screen: true });
+  await f.dispatcher.runProgram();
+  const game = { language: "ferro-rust", programa: true, game: true, library: true };
+  f.setTab(game);
+  await f.dispatcher.runProgram();
+  await f.dispatcher.stepDebugOrStart();
+  await f.dispatcher.runProgram(false, true);
+  assert.deepEqual(f.calls, [
+    ["programa", "markup", false, false],
+    ["programa", "ferro-rust", false, false],
+    ["breakpoints", f.editorState], ["ferro", game, f.document, [3, 8], true, false],
+    ["programa", "ferro-rust", true, false],
+  ]);
 });

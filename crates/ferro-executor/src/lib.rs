@@ -30,6 +30,8 @@ pub mod janela;
 #[cfg(feature = "jogo")]
 pub mod jogo;
 pub mod msi;
+#[cfg(feature = "janelas")]
+pub mod programa;
 #[cfg(feature = "jogo")]
 pub mod quadro;
 pub mod remoto;
@@ -118,7 +120,7 @@ fn program_from(files: Vec<(String, Vec<u8>)>) -> Result<EmbeddedProgram, String
 }
 
 /// Os arquivos gravados no executável. O primeiro é o principal: o `.fer` de
-/// um programa de console ou o `.projeto` de um app com janelas.
+/// um programa de console, o `.projeto` de um app com janelas ou o `.programa`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Package {
     pub files: Vec<(String, Vec<u8>)>,
@@ -132,12 +134,19 @@ impl Package {
         }
     }
 
-    /// O app tem janelas quando o primeiro arquivo é o `.projeto` do projeto.
+    /// O app tem janelas quando começa por um manifesto `.projeto` ou `.programa`.
     pub fn is_window_app(&self) -> bool {
         self.files.first().is_some_and(|(path, _)| {
             let path = path.to_ascii_lowercase();
             path.ends_with(".projeto") || path.ends_with(".programa")
         })
+    }
+
+    /// O primeiro arquivo é o manifesto de um programa multi-projeto.
+    pub fn is_programa(&self) -> bool {
+        self.files
+            .first()
+            .is_some_and(|(path, _)| path.to_ascii_lowercase().ends_with(".programa"))
     }
 
     /// O programa de console (o primeiro arquivo).

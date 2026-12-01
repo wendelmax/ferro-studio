@@ -70,6 +70,14 @@ pub(super) fn resolve_workspace_path(
     let mut clean = PathBuf::new();
     for component in rel.components() {
         match component {
+            Component::Normal(part)
+                if runtime.workspace_without_links
+                    && !crate::path_guard::is_strict_component(part) =>
+            {
+                return Err(
+                    "Caminho fora do workspace não é permitido (prefixo de unidade).".into(),
+                );
+            }
             Component::Normal(part) => clean.push(part),
             Component::CurDir => {}
             Component::ParentDir | Component::RootDir | Component::Prefix(_) => {
@@ -86,6 +94,41 @@ pub(super) fn resolve_workspace_path(
     let canonical_root =
         std::fs::canonicalize(root).map_err(|err| format!("Workspace inacessível: {err}"))?;
     let target = canonical_root.join(&clean);
+
+    if runtime.workspace_without_links {
+        let check_scope = |path: &Path| {
+            if path.starts_with(&canonical_root) {
+                Ok(())
+            } else {
+                Err("Caminho fora do workspace não é permitido.".to_owned())
+            }
+        };
+        if canonical_root != root {
+            return Err("A raiz de Arquivos mudou de destino (link simbólico bloqueado).".into());
+        }
+        // Vale também para um destino de escrita ainda inexistente.
+        check_scope(&target)?;
+        let mut checked = canonical_root.clone();
+        for part in &clean {
+            checked.push(part);
+            check_scope(&checked)?;
+            match checked.symlink_metadata() {
+                Ok(info) if info.is_symlink() => {
+                    return Err("Link simbólico não é permitido em Arquivos.".into());
+                }
+                Ok(_) => {
+                    let real = checked
+                        .canonicalize()
+                        .map_err(|error| format!("Não foi possível validar o caminho: {error}"))?;
+                    check_scope(&real)?;
+                }
+                // Nem um link quebrado passa por aqui: symlink_metadata o vê.
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => break,
+                Err(error) => return Err(format!("Não foi possível validar o caminho: {error}")),
+            }
+        }
+        return Ok((canonical_root, target));
+    }
 
     // Garante que nenhum ancestral existente escape do workspace via symlink.
     let mut probe = target.as_path();

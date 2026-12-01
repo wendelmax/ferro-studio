@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import * as helpCatalog from "../src/ferro-help.ts";
 import {
   buildSyntaxTopicTree,
   createHelpHistory,
@@ -75,6 +77,38 @@ test("parseInlineCodeRuns formats backtick spans safely without losing text", ()
     { code: false, text: "." },
   ]);
   assert.deepEqual(parseInlineCodeRuns("Texto sem crase"), [{ code: false, text: "Texto sem crase" }]);
+});
+
+test("F1 abre ajuda de manifestos e distingue recursos do programa de bibliotecas padrão", () => {
+  for (const [source, token, topic] of [
+    ["<Programa>", "Programa", "ferro:programa"],
+    ["<Projeto>", "Projeto", "ferro:projeto"],
+    ["<Referencia>", "Referencia", "ferro:referencia"],
+    ['Tipo="Biblioteca"', "Biblioteca", "ferro:bibliotecas"],
+    ["Sprites.jogador", "jogador", "ferro:constante-recurso"],
+    ["Arte.retrato", "Arte", "ferro:constante-recurso"],
+    ["Regras.pontos", "pontos", "ferro:bibliotecas"],
+    ["Texto.dividir", "dividir", "ferro-lib:Texto.dividir"],
+    ["objeto.campo", "campo", null],
+  ]) {
+    const namespaces = [
+      { name: "Sprites", functions: [], constants: ["jogador"] },
+      { name: "Arte", functions: [], constants: ["retrato"] },
+      { name: "Regras", functions: ["pontos"], constants: [] },
+      { name: "Texto", functions: [], constants: ["dividir"] },
+    ];
+    assert.equal(resolveHelpTopicForEditor(source, source.indexOf(token) + 1, namespaces), topic, source);
+  }
+});
+
+test("todos os IDs da ajuda de projetos e programas resolvem para artigos HTML", () => {
+  const ids = ["arquivo-ferro-avulso", "programa", "projeto", "referencia", "bibliotecas", "constante-recurso", "jogos-e-cli"];
+  const assets = helpCatalog.FERRO_HELP_PROGRAM_ASSETS;
+  assert.ok(assets, "catálogo de artigos de projetos ausente");
+  assert.deepEqual(Object.keys(assets).sort(), ids.map((id) => `ferro:${id}`).sort());
+  for (const asset of Object.values(assets)) {
+    assert.ok(existsSync(new URL(`../src/help-assets/${asset}`, import.meta.url)), asset);
+  }
 });
 
 test("tokenizeFerroCode classifies FERRO keywords, types, strings, numbers, comments, and functions", () => {

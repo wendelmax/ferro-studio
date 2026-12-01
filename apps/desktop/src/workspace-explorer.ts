@@ -1,5 +1,100 @@
 import { classifyFile, describeExtensions, fileExtension, isMarkupKind, stripFileExtension } from "./file-formats.ts";
 
+export interface ProgramaNamespace {
+  name: string;
+  functions: readonly string[];
+  constants: readonly string[];
+}
+
+export interface ProgramaInfoProject {
+  key: string;
+  displayName: string;
+  kind: "desktop" | "game" | "library";
+  purpose: "logic" | "resources" | "game" | null;
+  references: string[];
+  isInitial: boolean;
+  closed: boolean;
+  folder: string;
+  manifestPath: string;
+  startPath: string | null;
+  ownedPaths?: string[];
+  namespace?: ProgramaNamespace;
+}
+
+export interface ProgramaInfo {
+  name: string;
+  manifestPath: string;
+  initial: string;
+  projects: ProgramaInfoProject[];
+}
+
+export function programaNamespaces(programa: Pick<ProgramaInfo, "projects"> | null, projectKey?: string): ProgramaNamespace[] {
+  if (!programa || !projectKey) return [];
+  const projects = new Map(programa.projects.map((project) => [project.key, project]));
+  const namespaces: ProgramaNamespace[] = [];
+  const visited = new Set<string>();
+  const pending = [projectKey];
+  while (pending.length) {
+    const key = pending.pop()!;
+    if (visited.has(key)) continue;
+    visited.add(key);
+    const project = projects.get(key);
+    if (!project) continue;
+    if (project.namespace) namespaces.push(project.namespace);
+    pending.push(...project.references);
+  }
+  return namespaces;
+}
+
+export function programaProjectForPath(programa: ProgramaInfo | null, path: string) {
+  if (!programa || path === programa.manifestPath) return undefined;
+  for (const matches of [
+    (project: ProgramaInfoProject) => project.manifestPath === path,
+    (project: ProgramaInfoProject) => project.startPath === path,
+    (project: ProgramaInfoProject) => project.ownedPaths?.includes(path),
+  ]) {
+    const explicit = programa.projects.filter(matches);
+    if (explicit.length) return explicit.length === 1 ? explicit[0] : undefined;
+  }
+  const nearest = programa.projects.filter((project) => !project.folder || path.startsWith(`${project.folder}/`))
+    .sort((a, b) => b.folder.length - a.folder.length);
+  return nearest[0]?.folder === nearest[1]?.folder ? undefined : nearest[0];
+}
+
+export function workspaceCloseScope(programa: boolean, projectKey?: string, project = false) {
+  if (projectKey !== undefined || (!programa && project)) return "Fechar projeto";
+  return programa ? "Fechar programa" : "Fechar pasta";
+}
+
+export function workspaceTabsToClose<T extends { workspaceId?: string; projectKey?: string }>(
+  tabs: readonly T[], workspaceId: string, projectKey?: string,
+): T[] {
+  return tabs.filter((tab) => tab.workspaceId === workspaceId && (projectKey === undefined || tab.projectKey === projectKey));
+}
+
+/** Fechar um projeto não pode ampliar seu escopo depois de salvar o manifesto. */
+export async function closeWorkspaceTabs<T extends { id: number; workspaceId?: string; projectKey?: string }>(deps: {
+  tabs: () => T[];
+  workspaceId: string;
+  projectKey?: string;
+  isDirty: (tab: T) => boolean;
+  save: (tab: T) => Promise<boolean>;
+  commit: () => Promise<void>;
+}): Promise<{ closing: T[]; remaining: T[] } | null> {
+  const captured = workspaceTabsToClose(deps.tabs(), deps.workspaceId, deps.projectKey);
+  const ids = new Set(captured.map(({ id }) => id));
+  const inScope = (tab: T) => ids.has(tab.id) || (deps.projectKey === undefined && tab.workspaceId === deps.workspaceId);
+  for (const tab of captured) {
+    if (!await deps.save(tab)) return null;
+  }
+  if (deps.tabs().some((tab) => inScope(tab) && deps.isDirty(tab))) return null;
+  await deps.commit();
+  const tabs = deps.tabs();
+  const closing = tabs.filter((tab) => inScope(tab) && !deps.isDirty(tab));
+  const closed = new Set(closing.map(({ id }) => id));
+  return { closing, remaining: tabs.filter((tab) => !closed.has(tab.id)) };
+}
+
 export type WorkspaceEntry =
   | { kind: "folder"; name: string; path: string; entries: WorkspaceEntry[] }
   | { kind: "file"; name: string; path: string };
@@ -74,11 +169,21 @@ function screenFolder(folder: Extract<WorkspaceEntry, { kind: "folder" }>): Scre
  */
 export type ExplorerEntry =
   | { kind: "folder"; name: string; path: string; entries: ExplorerEntry[]; project?: WorkspaceFileEntry }
+  | { kind: "programa"; name: string; path: string; entries: ExplorerEntry[]; manifest: WorkspaceFileEntry }
+  | { kind: "project"; name: string; path: string; entries: ExplorerEntry[]; project: WorkspaceFileEntry; info: ProgramaInfoProject }
+  | { kind: "references"; name: string; path: string; entries: ExplorerEntry[]; projectKey: string }
+  | { kind: "reference"; name: string; path: string; projectKey: string }
   | WorkspaceFileEntry
   | ScreenEntry;
 
 /** Caminho do nó do projeto quando a pasta aberta é o próprio projeto. */
 export const PROJECT_ROOT_PATH = "#projeto";
+export const PROGRAMA_ROOT_PATH = "#programa";
+export const programaProjectPath = (key: string) => `${PROGRAMA_ROOT_PATH}/${key}`;
+
+export function isExplorerBranch(entry: ExplorerEntry): entry is Extract<ExplorerEntry, { entries: unknown }> {
+  return "entries" in entry;
+}
 
 function isManifest(entry: WorkspaceEntry): entry is WorkspaceFileEntry {
   return entry.kind === "file" && classifyFile(entry.name)?.kind === "manifest";
@@ -94,7 +199,45 @@ function manifestOf(entries: readonly WorkspaceEntry[]): WorkspaceFileEntry | un
  * projeto. Quando a pasta aberta é um projeto, tudo fica dentro de um nó com
  * o nome dela ({@link PROJECT_ROOT_PATH}).
  */
-export function explorerTree(name: string, entries: readonly WorkspaceEntry[]): ExplorerEntry[] {
+export function explorerTree(name: string, entries: readonly WorkspaceEntry[], programa?: ProgramaInfo | null): ExplorerEntry[] {
+  if (programa) {
+    const file = (path: string): WorkspaceFileEntry => ({ kind: "file", path, name: path.split("/").pop()! });
+    const folders = new Map<string, readonly WorkspaceEntry[]>([["", entries]]);
+    const index = (children: readonly WorkspaceEntry[]) => {
+      for (const child of children) {
+        if (child.kind !== "folder") continue;
+        folders.set(child.path, child.entries);
+        index(child.entries);
+      }
+    };
+    index(entries);
+    const manifests = new Set([programa.manifestPath, ...programa.projects.map((project) => project.manifestPath)]);
+    const owners = new Map(collectWorkspaceFiles(entries).map(({ path }) => [path, programaProjectForPath(programa, path)?.key]));
+    const filesFor = (children: readonly WorkspaceEntry[], key?: string): WorkspaceEntry[] =>
+      children.flatMap((child): WorkspaceEntry[] => {
+        if (child.kind === "file") return !manifests.has(child.path) && owners.get(child.path) === key ? [child] : [];
+        const entries = filesFor(child.entries, key);
+        return entries.length ? [{ ...child, entries }] : [];
+      });
+    return [{
+      kind: "programa", name: programa.name, path: PROGRAMA_ROOT_PATH, manifest: file(programa.manifestPath),
+      entries: [
+        ...programa.projects.filter((project) => !project.closed).map((info): ExplorerEntry => {
+          const path = programaProjectPath(info.key);
+          const references = `${path}/referencias`;
+          return {
+            kind: "project", name: info.key, path, info, project: file(info.manifestPath),
+            entries: [
+              { kind: "references", name: "Referências", path: references, projectKey: info.key, entries:
+                info.references.map((key) => ({ kind: "reference", name: key, path: `${references}/${key}`, projectKey: info.key })) },
+              ...groupScreens(filesFor(folders.get(info.folder) ?? [], info.key)),
+            ],
+          };
+        }),
+        ...groupScreens(filesFor(entries)),
+      ],
+    }];
+  }
   const grouped = groupScreens(entries);
   const manifest = manifestOf(entries);
   if (!manifest) return grouped;
@@ -159,8 +302,8 @@ export function groupScreens(entries: readonly WorkspaceEntry[]): ExplorerEntry[
 export function screensContaining(entries: readonly ExplorerEntry[], path: string): string[] {
   const found: string[] = [];
   for (const entry of entries) {
-    if (entry.kind === "folder") found.push(...screensContaining(entry.entries, path));
-    else if (entry.kind === "screen" && entry.entries.some((file) => file.path === path)) found.push(entry.path);
+    if (entry.kind === "screen" && entry.entries.some((file) => file.path === path)) found.push(entry.path);
+    else if (isExplorerBranch(entry)) found.push(...screensContaining(entry.entries, path));
   }
   return found;
 }
@@ -173,7 +316,7 @@ export function flattenWorkspaceEntries(
   const visit = (children: ExplorerEntry[], depth: number) => {
     children.forEach((entry, index) => {
       rows.push({ entry, depth, position: index + 1, setSize: children.length });
-      if (entry.kind !== "file" && expanded.has(entry.path)) visit(entry.entries, depth + 1);
+      if (isExplorerBranch(entry) && expanded.has(entry.path)) visit(entry.entries, depth + 1);
     });
   };
   visit(entries, 0);

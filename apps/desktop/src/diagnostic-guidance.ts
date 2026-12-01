@@ -1,11 +1,13 @@
 import type { ContextualHelpLevel } from "./contextual-guidance";
+import type { DiagnosticInfo } from "./api";
 
 export interface DiagnosticGuidance {
-  summary: string;
-  action: string;
+  summary?: string;
+  action?: string;
+  help_topic?: string;
 }
 
-const guidanceByCode: Record<string, DiagnosticGuidance> = {
+const guidanceByCode: Record<string, Required<Pick<DiagnosticGuidance, "summary" | "action">>> = {
   "ferro.expected-expression": {
     summary: "Faltou escrever um valor ou cálculo neste ponto.",
     action: "Confira se há uma expressão depois do operador ou dentro dos parênteses.",
@@ -64,9 +66,14 @@ const guidanceByCode: Record<string, DiagnosticGuidance> = {
   },
 };
 
-export function diagnosticGuidance(code: string, level: ContextualHelpLevel): DiagnosticGuidance | null {
+export function diagnosticGuidance(
+  { code, help_topic }: Pick<DiagnosticInfo, "code" | "help_topic">, level: ContextualHelpLevel,
+): DiagnosticGuidance | null {
   if (level === "off") return null;
   const guidance = guidanceByCode[code];
-  if (!guidance) return null;
-  return level === "complete" ? guidance : { summary: guidance.summary, action: "" };
+  if (!guidance && !help_topic) return null;
+  return {
+    ...(guidance && { summary: guidance.summary, action: level === "complete" ? guidance.action : "" }),
+    ...(help_topic && { help_topic }),
+  };
 }

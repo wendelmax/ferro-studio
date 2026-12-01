@@ -1721,6 +1721,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
+ "tempfile",
  "ureq",
  "zip",
 ]
@@ -1749,6 +1750,7 @@ dependencies = [
  "rodio",
  "serde_json",
  "slint-interpreter",
+ "tempfile",
  "tiny-skia 0.11.4",
  "uuid",
 ]
@@ -1775,6 +1777,8 @@ dependencies = [
  "ferro-frontend",
  "ferro-hir",
  "ferro-tela",
+ "serde",
+ "tempfile",
 ]
 
 [[package]]

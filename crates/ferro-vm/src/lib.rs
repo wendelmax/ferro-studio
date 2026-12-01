@@ -18,6 +18,8 @@ mod ferro_libs;
 pub mod graphics;
 pub mod host;
 pub mod io;
+#[cfg(any(feature = "stdlib", not(target_arch = "wasm32")))]
+mod path_guard;
 #[cfg(feature = "stdlib")]
 pub mod stdlib;
 pub mod value;

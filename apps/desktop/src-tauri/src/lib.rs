@@ -352,8 +352,11 @@ async fn check_rust_source(
 async fn run_ferro_rs(
     app: AppHandle,
     runs: State<'_, Runs>,
+    session: State<'_, workspace::WorkspaceSession>,
     id: u32,
     source: String,
+    workspace_id: Option<String>,
+    relative_source: Option<String>,
 ) -> Result<ferro_service::FerroRustRunResult, String> {
     let cancellation = runs
         .rust_source_cancellations
@@ -370,7 +373,13 @@ async fn run_ferro_rs(
         .ok_or_else(|| "O canal de entrada Ferro não está mais registrado.".to_string())?;
     let input_app = app.clone();
     let output_app = app;
+    let session = session.inner().clone();
     let joined = tauri::async_runtime::spawn_blocking(move || {
+        check_ferro_rust_context(
+            &session,
+            workspace_id.as_deref(),
+            relative_source.as_deref(),
+        )?;
         ferro_service::run_ferro_rs_with_io(
             &source,
             &cancellation,
@@ -413,6 +422,41 @@ async fn run_ferro_rs(
         .unwrap_or_else(|error| error.into_inner())
         .remove(&id);
     joined.map_err(|error| error.to_string())?
+}
+
+fn check_ferro_rust_context(
+    session: &workspace::WorkspaceSession,
+    workspace_id: Option<&str>,
+    relative_source: Option<&str>,
+) -> Result<(), String> {
+    let (id, relative) = match (workspace_id, relative_source) {
+        (None, None) => return Ok(()),
+        (Some(id), Some(relative)) => (id, relative),
+        _ => return Err("Informe a pasta de trabalho e o caminho da fonte Ferro.".into()),
+    };
+    let root = session.root(id)?;
+    let path = workspace::checked_file(&root, std::path::Path::new(relative), false)?;
+    if !path.starts_with(&root) {
+        return Err("O arquivo está fora da pasta de trabalho registrada.".into());
+    }
+    if ferro_formatos::classify_path(&path)
+        .is_none_or(|file| file.kind() != ferro_formatos::Kind::Source)
+    {
+        return Err("A origem da execução deve ser um arquivo .fer.".into());
+    }
+    let folder = path
+        .parent()
+        .ok_or("O arquivo Ferro não está numa pasta.")?;
+    let game = game_project_of_in(folder, &root)
+        .map_err(|error| format!("Não foi possível verificar o projeto Ferro: {error}"))?;
+    if game.is_some()
+        && let Some(message) = ferro_rust::programa::rust_run_unavailable_message(
+            ferro_tela::project::ProjectKind::Game,
+        )
+    {
+        return Err(message.into());
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -502,6 +546,55 @@ async fn run_cargo_project(
     runs.rust_source_cancellations
         .lock()
         .unwrap_or_else(|error| error.into_inner())
+        .remove(&id);
+    joined.map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn programa_run_cargo(
+    runs: State<'_, Runs>,
+    workspace: State<'_, workspace::WorkspaceSession>,
+    id: u32,
+    workspace_id: String,
+    programa_path: String,
+    confirmed: bool,
+) -> Result<ferro_service::CargoProjectRunResult, String> {
+    let cancellation = runs
+        .rust_source_cancellations
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&id)
+        .cloned()
+        .ok_or("A execução Cargo não está mais registrada.")?;
+    let workspace = workspace.inner().clone();
+    let joined = tauri::async_runtime::spawn_blocking(move || {
+        if !confirmed {
+            return Err("Executar o workspace Cargo exige consentimento explícito.".into());
+        }
+        let programa = workspace.programa_for_cargo(&workspace_id, &programa_path)?;
+        let project = programa.initial_project();
+        let package_name = ferro_rust::cargo_package_name(&project.manifest.name);
+        let target = ferro_service::CargoRunTarget {
+            target_name: package_name.clone(),
+            package_name,
+        };
+        let exported = ferro_service::programa::export_cargo(&programa)?;
+        let temp = tempfile::Builder::new()
+            .prefix("ferro-ide-cargo-")
+            .tempdir()
+            .map_err(|error| format!("Não foi possível preparar o workspace Cargo: {error}"))?;
+        ferro_rust::programa::write_programa_cargo(&exported, temp.path())?;
+        ferro_service::run_cargo_project_target_with_args_and_cancel(
+            temp.path(),
+            Some(&target),
+            &[],
+            &cancellation,
+        )
+    })
+    .await;
+    runs.rust_source_cancellations
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
         .remove(&id);
     joined.map_err(|error| error.to_string())?
 }
@@ -724,37 +817,68 @@ async fn open_project_page(page: ProjectPage) -> Result<(), String> {
 /// O projeto de jogo que contém a pasta `folder`: sobe até 6 pastas procurando
 /// um `.projeto`; o primeiro encontrado decide. Devolve a pasta do projeto e a
 /// janela do manifesto, ou `None` se não for um jogo.
-fn game_project_of(
+fn game_project_of(folder: &std::path::Path) -> Option<GameProjectLocation> {
+    find_game_project(folder.ancestors().take(6)).ok().flatten()
+}
+
+type GameProjectLocation = (std::path::PathBuf, ferro_tela::project::GameWindow);
+
+fn game_project_of_in(
     folder: &std::path::Path,
-) -> Option<(std::path::PathBuf, ferro_tela::project::GameWindow)> {
-    for dir in folder.ancestors().take(6) {
-        let manifest = std::fs::read_dir(dir).ok()?.flatten().find(|entry| {
-            entry.path().extension().is_some_and(|ext| {
+    workspace: &std::path::Path,
+) -> std::io::Result<Option<GameProjectLocation>> {
+    find_game_project(
+        folder
+            .ancestors()
+            .take_while(|dir| dir.starts_with(workspace)),
+    )
+}
+
+fn find_game_project<'a>(
+    folders: impl Iterator<Item = &'a std::path::Path>,
+) -> std::io::Result<Option<GameProjectLocation>> {
+    for dir in folders {
+        for entry in std::fs::read_dir(dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            if path.extension().is_some_and(|ext| {
                 ext.eq_ignore_ascii_case(ferro_tela::project::MANIFEST_EXTENSION)
-            })
-        });
-        if let Some(manifest) = manifest {
-            let source = std::fs::read_to_string(manifest.path()).ok()?;
-            let game = ferro_tela::project::analyze_manifest(&source)
-                .manifest?
-                .game?;
-            return Some((dir.to_path_buf(), game.window));
+            }) && entry.file_type()?.is_file()
+            {
+                let source = std::fs::read_to_string(path)?;
+                let game = ferro_tela::project::analyze_manifest(&source)
+                    .manifest
+                    .and_then(|manifest| manifest.game);
+                return Ok(game.map(|game| (dir.to_path_buf(), game.window)));
+            }
         }
     }
-    None
+    Ok(None)
 }
 
 /// Executa ou depura Ferro na VM educacional, sem depender de `rustc`.
 /// Com `pause_on_start` falso é a execução normal: para apenas nos pontos de
 /// parada.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ProgramaVmContext {
+    workspace_id: String,
+    manifest_path: String,
+    relative_source: String,
+}
+
 #[tauri::command]
+// Comando Tauri: os argumentos vêm da IDE e do estado do app.
+#[allow(clippy::too_many_arguments)]
 fn debug_ferro_rs(
     app: AppHandle,
     runs: State<'_, Runs>,
+    session: State<'_, workspace::WorkspaceSession>,
     source: String,
     breakpoints: Vec<u32>,
     pause_on_start: Option<bool>,
     path: Option<String>,
+    programa: Option<ProgramaVmContext>,
 ) -> Result<u32, Vec<DiagnosticInfo>> {
     let id = runs.next_id.fetch_add(1, Ordering::Relaxed) + 1;
     let mut current = runs.current.lock().unwrap_or_else(|e| e.into_inner());
@@ -769,11 +893,44 @@ fn debug_ferro_rs(
     // Num `.programa`, roda o projeto de partida com as bibliotecas ligadas;
     // a raiz do programa é a base de `Arquivos.*` e dos recursos.
     let file = path.as_deref().map(std::path::Path::new);
-    if let Some(file) = file
+    let prepared = if let Some(context) = programa {
+        let diagnostic = |message| {
+            vec![ferro_service::describe_with(
+                &ferro_service::LineIndex::new(""),
+                &ferro_tela::Diagnostic::error(
+                    "programa.run-context",
+                    message,
+                    ferro_tela::Span::default(),
+                ),
+                None,
+            )]
+        };
+        let (_, programa) = session
+            .programa_for_run(&context.workspace_id, &context.manifest_path)
+            .map_err(diagnostic)?;
+        if programa.initial_project().manifest.kind != ferro_tela::project::ProjectKind::Game {
+            return Err(diagnostic("O projeto de partida não é um jogo.".into()));
+        }
+        let file = workspace::checked_file(
+            &programa.root,
+            std::path::Path::new(&context.relative_source),
+            false,
+        )
+        .map_err(diagnostic)?;
+        Some(
+            ferro_service::programa_run::prepare_loaded_programa(programa, Some((&file, &source)))?
+                .ok_or_else(|| diagnostic("A fonte não pertence ao programa aberto.".into()))?,
+        )
+    } else if let Some(file) = file
         && let Some(root) = file.parent().and_then(ferro_service::programa_root_of)
         && let Some(prepared) = ferro_service::prepare_programa(&root, Some((file, &source)))?
         && prepared.runs_initial(file)
     {
+        Some(prepared)
+    } else {
+        None
+    };
+    if let Some(prepared) = prepared {
         let options = RunOptions {
             pause_on_start: pause_on_start.unwrap_or(true),
             ..RunOptions::default()
@@ -1039,6 +1196,7 @@ pub fn run_app() {
             cargo_toolchain_available,
             cargo_project_run_targets,
             run_cargo_project,
+            programa_run_cargo,
             check_cargo_project,
             test_cargo_project,
             format_ferro_rs,
@@ -1066,11 +1224,21 @@ pub fn run_app() {
             biblioteca::library_add,
             screen_window::screen_run_start,
             screen_window::screen_export_cargo,
+            screen_window::programa_export_cargo,
             read_file,
             open_files::pending_files,
             write_file,
             workspace::workspace_open,
             workspace::workspace_open_project,
+            workspace::workspace_open_programa,
+            workspace::programa::workspace_programa_info,
+            workspace::programa::workspace_add_reference,
+            workspace::programa::workspace_remove_reference,
+            workspace::programa::workspace_set_initial,
+            workspace::programa::workspace_close_project,
+            workspace::programa::workspace_show_project,
+            workspace::programa::workspace_inspect_programa,
+            workspace::programa::programa_run_start,
             workspace::workspace_open_recent,
             workspace::workspace_root_path,
             workspace::workspace_create_desktop_project,
@@ -1078,6 +1246,7 @@ pub fn run_app() {
             workspace::workspace_convert_screen,
             workspace::workspace_rename_screen,
             workspace::workspace_add_permission,
+            workspace::workspace_permission_target,
             workspace::workspace_refresh,
             workspace::workspace_cargo_project_available,
             workspace::workspace_read_file,

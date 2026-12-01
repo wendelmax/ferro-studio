@@ -464,7 +464,7 @@ pub fn describe_with(
         start: index.position(diagnostic.span.start),
         end: index.position(diagnostic.span.end.max(diagnostic.span.start)),
         file: file.map(str::to_owned),
-        help_topic: None,
+        help_topic: programa::help_topic(diagnostic.code).map(str::to_owned),
         fix: None,
     }
 }

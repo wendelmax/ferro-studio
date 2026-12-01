@@ -4,7 +4,7 @@
 - **Data:** 2026-11-27
 - **Responsável:** mantenedor do produto
 - **Relacionados:** [ADR 0015](0015-evolucao-visual-orientada-a-aprendizagem.md), [ADR 0016](0016-ferro-como-linguagem-autoral-e-retirada-do-por.md), [ADR 0017](0017-modelo-execucao-e-estado-ui-visual-ferro.md), [ADR 0020](0020-ajustes-pedagogicos-da-sintaxe-ferro.md), [ADR 0021](0021-tela-como-forma-unica-de-interface-ferro.md)
-- **Emendas:** Emendas 1, 2 e 3 (2026-11-27); Emendas 4 e 5 (2026-11-28)
+- **Emendas:** Emendas 1 a 3 (2026-11-27); Emendas 4 a 6 (2026-11-28); Emenda 7 (2026-11-30)
 
 > **Emenda 1 (2026-11-27).** O formato da tela passa a usar uma marcação de tags no
 > estilo XAML (pseudo-XAML) em vez da sintaxe de chaves da versão inicial. O
@@ -62,6 +62,14 @@
 > `.ferproj` nunca saiu numa versão lançada, a troca foi feita direto, sem
 > leitura de transição. O code-behind continua `.fer` até a migração para
 > `.fer`.
+
+> **Emenda 7 (2026-11-30).** O manifesto passa a usar `.projeto` em vez de
+> `.ferproj`. A raiz `<Projeto>` continua a mesma e admite filhos
+> `<Referencia>` para dependências dentro de um `.programa`. O formato
+> compartilhado também aceita `<Janela>` em jogos e `<Recurso>` em
+> bibliotecas de recursos; esses filhos não pertencem ao projeto Desktop.
+> As telas, o code-behind e a exportação Slint permanecem como definidos.
+> Ver [ADR 0025](0025-programa-multi-projeto.md).
 
 ## Contexto
 

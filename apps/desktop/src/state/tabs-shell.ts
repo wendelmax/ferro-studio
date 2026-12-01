@@ -55,7 +55,7 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     examplePath?: string,
     exercise?: ExerciseDocument,
     explicitLanguage?: SourceLanguage,
-    workspaceFile?: { id: string; path: string; preferenceKey: string },
+    workspaceFile?: import("./tab").WorkspaceFileRef,
   ): Tab {
     return tabFactory.create({ text, path, exampleName, examplePath, exercise, explicitLanguage, workspaceFile });
   }

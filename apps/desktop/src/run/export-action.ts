@@ -1,4 +1,37 @@
 import type { Tab } from "../state/tab";
+import type { GameExport } from "../api";
+import type { ProgramaInfo } from "../workspace-explorer";
+
+export type ProgramaExportOrigin = { kind: "tab"; workspaceId?: string } | { kind: "explorer" };
+
+export function createProgramaExportAction(deps: {
+  currentWorkspace: () => string | undefined;
+  load: (workspaceId: string) => Promise<ProgramaInfo | null>;
+  save: (workspaceId: string) => Promise<boolean>;
+  exportNative: (id: string, path: string, name: string) => Promise<GameExport>;
+  exportWorkspace: (id: string, path: string) => Promise<unknown>;
+  setStatus: (message: string, kind?: "error" | "ok") => void;
+}) {
+  return async function exportPrograma(origin: ProgramaExportOrigin) {
+    const id = origin.kind === "tab" ? origin.workspaceId : deps.currentWorkspace();
+    if (!id) return;
+    try {
+      if (!await deps.save(id)) return;
+      const programa = await deps.load(id);
+      if (!programa) throw new Error("O programa da aba não está mais disponível.");
+      if (origin.kind === "tab" && programa.projects.some((project) => project.isInitial && project.kind === "game")) {
+        const game = await deps.exportNative(id, programa.manifestPath, programa.name);
+        if (game.kind === "exportado") {
+          deps.setStatus(`Jogo "${game.packageName}" exportado para Rust (Macroquad) em ${game.projectDir}.`, "ok");
+        }
+      } else if (await deps.exportWorkspace(id, programa.manifestPath)) {
+        deps.setStatus("Workspace Cargo exportado.", "ok");
+      }
+    } catch (error) {
+      deps.setStatus(String(error), "error");
+    }
+  };
+}
 
 export interface ExportActionDependencies {
   activeTab: () => Tab | undefined;

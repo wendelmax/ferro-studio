@@ -13,7 +13,7 @@ export interface NewTabOptions {
   examplePath?: string;
   exercise?: ExerciseDocument;
   explicitLanguage?: SourceLanguage;
-  workspaceFile?: { id: string; path: string; preferenceKey: string };
+  workspaceFile?: import("./tab").WorkspaceFileRef;
 }
 
 export function createTabFactory(dependencies: {
@@ -42,6 +42,7 @@ export function createTabFactory(dependencies: {
       examplePath,
       exercise,
       workspaceId: workspaceFile?.id,
+      projectKey: workspaceFile?.projectKey,
       workspacePath: workspaceFile?.path,
       workspacePreferenceKey: workspaceFile?.preferenceKey,
       state: EditorState.create({ doc: text, extensions: dependencies.extensions(language) }),

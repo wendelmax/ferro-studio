@@ -2,6 +2,7 @@
 // ajuda contextual sob o cursor (F1), formatação de código inline e realce sintático FERRO.
 
 import { FERRO_STDLIB_CATALOG, FERRO_STDLIB_MODULES } from "./ferro-stdlib-catalog.ts";
+import type { ProgramaNamespace } from "./workspace-explorer.ts";
 
 export interface HelpHistory {
   current: () => string;
@@ -182,6 +183,12 @@ export function buildSyntaxTopicTree(topics: readonly HelpTopicSummary[]): HelpT
 }
 
 const CONTEXTUAL_TOPIC_MAP: Readonly<Record<string, string>> = {
+  Programa: "ferro:programa",
+  Projeto: "ferro:projeto",
+  Referencia: "ferro:referencia",
+  Biblioteca: "ferro:bibliotecas",
+  Recurso: "ferro:constante-recurso",
+  Jogo: "ferro:jogos-e-cli",
   seja: "topicos/linguagem_ferro/declaracoes/variavel.html",
   mutavel: "topicos/linguagem_ferro/declaracoes/variavel.html",
   funcao: "ferro:funcoes",
@@ -225,8 +232,10 @@ const MODULE_MEMBERS_SET = new Map<string, ReadonlySet<string>>(
   FERRO_STDLIB_CATALOG.map((lib) => [lib.module, new Set(lib.items.map((item) => item.name))]),
 );
 
-/** Resolve o ID do tópico da Ajuda correspondente ao símbolo sob o cursor no editor `.fer`. */
-export function resolveHelpTopicForEditor(doc: string, pos: number): string | null {
+/** Resolve o tópico da Ajuda sob o cursor em código Ferro ou em marcação. */
+export function resolveHelpTopicForEditor(
+  doc: string, pos: number, namespaces: readonly ProgramaNamespace[] = [],
+): string | null {
   const isIdent = (ch: string | undefined) => !!ch && /[A-Za-z0-9_]/.test(ch);
   let start = pos;
   let end = pos;
@@ -250,6 +259,9 @@ export function resolveHelpTopicForEditor(doc: string, pos: number): string | nu
       }
       return `ferro-lib:${modName}`;
     }
+    const namespace = namespaces.find(({ name }) => name === modName);
+    if (namespace?.constants.includes(word)) return "ferro:constante-recurso";
+    if (namespace) return "ferro:bibliotecas";
   }
 
   // Variante qualificada `Opcao::Algum`, `Resultado::Erro`
@@ -263,7 +275,12 @@ export function resolveHelpTopicForEditor(doc: string, pos: number): string | nu
   }
 
   if (MODULE_SET.has(word)) return `ferro-lib:${word}`;
-  return CONTEXTUAL_TOPIC_MAP[word] ?? null;
+  const namespace = namespaces.find(({ name }) => name === word);
+  if (namespace) {
+    const member = doc.slice(end).match(/^\.(\w+)/)?.[1];
+    return member && namespace.constants.includes(member) ? "ferro:constante-recurso" : "ferro:bibliotecas";
+  }
+  return Object.prototype.hasOwnProperty.call(CONTEXTUAL_TOPIC_MAP, word) ? CONTEXTUAL_TOPIC_MAP[word] : null;
 }
 
 export interface InlineCodeRun {

@@ -24,6 +24,20 @@ Um programa que usa `Graficos`, `Teclado`, `Mouse` ou `Sons` vira um jogo Rust c
 
 O programa traduzido roda numa thread e cada `renderizar` entrega o quadro ao laço do Macroquad, como o executor faz: laços como `enquanto (!Teclado.tecla_pressionada(...)) { ... renderizar(); aguarde(16); }` funcionam sem reescrever. A janela vem da `<Janela>` do projeto de jogo, ou de `definir_dimensoes_janela`/`definir_titulo_janela` com valores fixos num `.fer`. Funções ainda fora da exportação (GIF, transformar ou salvar imagem, fontes carregadas, pausar ou posicionar a música, `renderizar_imagem`) dão erro com o nome da função.
 
+## Workspace Cargo de um programa Ferro
+
+Um [`.programa`](adr/0025-programa-multi-projeto.md) lista manifestos
+`.projeto`, e cada projeto declara suas dependências com `<Referencia>`.
+Para o exemplo Arcade, `ferro exportar-cargo Arcade/arcade.programa
+arcade-cargo` (ou a exportação do programa pelo Explorador) gera o
+workspace completo, com crates por projeto e dependências locais.
+Já `ferro exportar-cargo Arcade arcade-nativo` passa a **pasta raiz** e
+gera só o projeto nativo Macroquad para o jogo de partida e suas bibliotecas.
+
+A VM é o caminho padrão. Quando a partida do `.programa` é Jogo, a ação
+**Executar como Rust** pelo workspace Cargo fica indisponível. O binário
+Macroquad é gerado pela ação de exportação separada, não pelo workspace.
+
 ## Executar arquivos Rust (`.rs`)
 
 A IDE compila arquivos `.rs` como Rust 2021 usando `rustc` encontrado no `PATH`. A toolchain Rust precisa estar instalada no sistema; os instaladores do Ferro Studio não incluem nem instalam `rustc`. Sem a toolchain, o botão Executar fica indisponível. A execução de cada arquivo exige ação explícita e uma confirmação por sessão.

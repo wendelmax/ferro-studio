@@ -3,7 +3,7 @@
 - **Status:** Aceita
 - **Data:** 2026-11-27
 - **Responsável:** mantenedor do produto
-- **Emendas:** Emendas 1 e 2 (2026-11-27)
+- **Emendas:** Emendas 1 a 3 (2026-11-27); Emenda 4 (2026-11-28); Emenda 5 (2026-11-30)
 - **Relacionados:** [ADR 0015](0015-evolucao-visual-orientada-a-aprendizagem.md), [ADR 0016](0016-ferro-como-linguagem-autoral-e-retirada-do-por.md), [ADR 0018](0018-projetos-desktop-ferro-com-designer-visual.md), [ADR 0021](0021-tela-como-forma-unica-de-interface-ferro.md), [ADR 0022](0022-projetos-de-jogos-2d-ferro-e-exportacao-macroquad.md)
 
 > **Emenda 1 (2026-11-27).** Revisa a seção 2 e a Fase 2 da seção 4: na
@@ -33,6 +33,13 @@
 > adotam o prefixo `ferro-`; `ferro` permanece apenas como nome do comando
 > CLI legado por compatibilidade. Menções anteriores a Ferro descrevem
 > o nome histórico e não devem reaparecer na experiência atual.
+
+> **Emenda 5 (2026-11-30).** `.projeto` substitui `.ferproj` e `.programa`
+> é adotado no lugar do `.ferws` que havia sido planejado. São extensões
+> genéricas: não identificam por si só um documento Ferro de outra
+> ferramenta; o manifesto precisa seguir o formato de marcação abaixo.
+> O `.programa` não é uma segunda raiz da IDE.
+> Ver [ADR 0025](0025-programa-multi-projeto.md).
 
 ## Contexto
 
@@ -88,10 +95,10 @@ conjunto oficial de extensões. A janela foi encerrada pela Emenda 3:
 |---|---|---|---|
 | **`.fer`** | Código-fonte **Ferro** (incluindo testes com `@teste`) | `principal.fer` | Evita `.fe` por colisão com a linguagem *Fe* (`fe-lang`). Testes unitários usam anotação `@teste` dentro do `.fer` (mapeando 1:1 para `#[test]` em Rust), sem criar extensão `.teste` separada. |
 | **`.design`** | Layout visual de telas desktop (ADRs 0018 e 0021) | `JanelaPrincipal.design` | Mantida sem alteração, formando par com `.fer`. |
-| **`.ferproj`** | Manifesto de projeto (`Tipo="Desktop"` ou `Tipo="Jogo"`) | `escola.ferproj` | Evita colisão no SO com `.projeto` genérico; usa a mesma marcação pseudo-XAML do `.ferproj`. |
+| **`.projeto`** | Manifesto de projeto (`Desktop`, `Jogo` ou `Biblioteca`) | `escola.projeto` | Substitui `.ferproj`; extensão genérica com marcação pseudo-XAML `<Projeto>`. |
 | **`.licao`** | Aula / exercício interativo com correção automática | `variaveis.licao` | **Equivalente oficial ao `.pex` clássico** (substituindo `.fer`), em texto versionável no Git com enunciado, código inicial `.fer`, dicas progressivas, casos `entrada → saída`, testes `@teste` e, futuramente, validação de eventos em `.design`. |
 | **`.rs`** | Código-fonte Rust real | `main.rs` | Ponte direta para Rust / Cargo. |
-| *(Futuro)* **`.ferws`** | Workspace multi-projeto (turma) | `minha-turma.ferws` | Introduzida quando a IDE suportar múltiplos projetos abertos na mesma janela. |
+| **`.programa`** | Manifesto de programa multi-projeto | `minha-turma.programa` | Substitui o `.ferws` planejado; marcação `<Programa>` na raiz única do Explorador. |
 
 - **Adoção antecipada de `.ferproj` (2026-11-27):** o manifesto `.ferproj`
   nunca saiu numa versão lançada (não está na `v0.7.0`), então foi trocado

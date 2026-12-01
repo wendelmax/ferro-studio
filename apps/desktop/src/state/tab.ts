@@ -19,6 +19,7 @@ export interface Tab {
   exerciseTestGeneration?: number;
   cargoTestRun?: CargoTestRun;
   workspaceId?: string;
+  projectKey?: string;
   workspacePath?: string;
   workspacePreferenceKey?: string;
   cargoProject?: boolean;
@@ -49,4 +50,5 @@ export interface WorkspaceFileRef {
   id: string;
   path: string;
   preferenceKey: string;
+  projectKey?: string;
 }

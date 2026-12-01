@@ -315,6 +315,46 @@ pub fn start_programa_with_host(
     observer: Arc<dyn RunObserver>,
     make_host: impl FnOnce(Arc<AtomicBool>) -> Box<dyn Host> + Send + 'static,
 ) -> Result<RunHandle, Vec<DiagnosticInfo>> {
+    start_linked(
+        sources,
+        program,
+        breakpoints,
+        options,
+        observer,
+        make_host,
+        None,
+    )
+}
+
+pub(crate) fn start_confined_programa_with_host(
+    sources: &Sources,
+    program: &ferro_hir::Program,
+    breakpoints: &[(SourceId, u32)],
+    options: RunOptions,
+    observer: Arc<dyn RunObserver>,
+    make_host: impl FnOnce(Arc<AtomicBool>) -> Box<dyn Host> + Send + 'static,
+    arquivos: bool,
+) -> Result<RunHandle, Vec<DiagnosticInfo>> {
+    start_linked(
+        sources,
+        program,
+        breakpoints,
+        options,
+        observer,
+        make_host,
+        Some(arquivos),
+    )
+}
+
+fn start_linked(
+    sources: &Sources,
+    program: &ferro_hir::Program,
+    breakpoints: &[(SourceId, u32)],
+    options: RunOptions,
+    observer: Arc<dyn RunObserver>,
+    make_host: impl FnOnce(Arc<AtomicBool>) -> Box<dyn Host> + Send + 'static,
+    confined_arquivos: Option<bool>,
+) -> Result<RunHandle, Vec<DiagnosticInfo>> {
     let module = ferro_bytecode::compile_ferro(program).map_err(|error| {
         let diagnostic = Diagnostic::error("ferro.debug-compile", error.message, error.span);
         vec![describe_in_sources(sources, &diagnostic)]
@@ -344,9 +384,12 @@ pub fn start_programa_with_host(
             output_bytes: FERRO_DEBUG_OUTPUT_LIMIT,
             string_bytes: FERRO_DEBUG_STRING_LIMIT,
         }),
+        confined_arquivos,
     )
 }
 
+// Interna: cada argumento é uma parte diferente da execução preparada.
+#[allow(clippy::too_many_arguments)]
 fn start_module(
     sources: &Sources,
     breakpoints: &[(SourceId, u32)],
@@ -355,6 +398,7 @@ fn start_module(
     make_host: impl FnOnce(Arc<AtomicBool>) -> Box<dyn Host> + Send + 'static,
     module: ferro_bytecode::Module,
     limits: Option<VmLimits>,
+    #[cfg_attr(not(feature = "stdlib"), allow(unused_variables))] confined_arquivos: Option<bool>,
 ) -> Result<RunHandle, Vec<DiagnosticInfo>> {
     let (input_tx, input_rx) = mpsc::channel();
     let interrupt = Arc::new(AtomicBool::new(false));
@@ -461,7 +505,17 @@ fn start_module(
             }
             #[cfg(feature = "stdlib")]
             if let Some(dir) = options.working_dir {
-                vm = vm.with_working_dir(dir);
+                vm = vm.with_working_dir(dir.clone());
+                if let Some(arquivos) = confined_arquivos {
+                    vm = vm.with_confined_media_root(&dir);
+                    vm = if arquivos {
+                        vm.with_confined_ferro_workspace_dir(&dir)
+                    } else {
+                        vm.with_ferro_workspace_denied(
+                            "Serviço não permitido: acrescente `Arquivos` em `Permissoes` no .projeto.",
+                        )
+                    };
+                }
             }
             let result = vm.run();
             drop(vm);

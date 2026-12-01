@@ -1,7 +1,7 @@
 //! Subcomando `executar`: análise completa, compilação e execução na VM
-//! para programas Ferro (`.fer`) e para um `.programa` (o projeto de partida
-//! com as bibliotecas ligadas). Quem usa Graficos, Teclado, Mouse ou Sons
-//! roda na janela de jogo (Macroquad), a mesma do executor.
+//! para programas Ferro (`.fer`). Quem usa Graficos, Teclado, Mouse ou Sons
+//! roda na janela de jogo (Macroquad), a mesma do executor. Um `.programa`
+//! roda pelo executor (`ferro_executor::programa`).
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -87,27 +87,6 @@ pub fn main(args: &[String]) -> ExitCode {
     };
 
     let path = Path::new(file);
-    let programa_dir = if path.is_dir() {
-        Some(path.to_path_buf())
-    } else if ferro_formatos::kind_of(path, &[ferro_formatos::Kind::Programa]).is_some() {
-        Some(
-            path.parent()
-                .filter(|dir| !dir.as_os_str().is_empty())
-                .unwrap_or(Path::new("."))
-                .to_path_buf(),
-        )
-    } else {
-        None
-    };
-    if let Some(dir) = programa_dir {
-        if !program_args.is_empty() {
-            eprintln!(
-                "{file}: parâmetros de linha de comando ainda não são suportados num programa"
-            );
-            return ExitCode::FAILURE;
-        }
-        return run_programa(&dir, project, listing);
-    }
     if project.is_some() {
         eprintln!("{file}: --projeto vale para um .programa");
         return ExitCode::FAILURE;
@@ -167,74 +146,6 @@ pub fn main(args: &[String]) -> ExitCode {
             eprintln!("{}", diagnostic.render(&source, file));
             for (function, span) in error.trace.iter().skip(1) {
                 let (line, column) = ferro_hir::line_col(&source, span.start);
-                eprintln!("  chamado em {function} ({file}:{line}:{column})");
-            }
-            ExitCode::FAILURE
-        }
-        Err(message) => {
-            eprintln!("{message}");
-            ExitCode::FAILURE
-        }
-    }
-}
-
-/// `ferro executar` de um `.programa`: o projeto de partida (ou o de
-/// `--projeto`) com as bibliotecas ligadas, a raiz do programa como pasta de
-/// trabalho e, num jogo, a `<Janela>` do projeto.
-fn run_programa(dir: &Path, project: Option<&str>, listing: bool) -> ExitCode {
-    let prepared = match ferro_service::prepare_programa_with(dir, None, project) {
-        Ok(Some(prepared)) => prepared,
-        Ok(None) => {
-            eprintln!("{}: o programa não tem fontes", dir.display());
-            return ExitCode::FAILURE;
-        }
-        Err(diagnostics) => {
-            for d in diagnostics {
-                match &d.file {
-                    Some(file) => eprintln!(
-                        "{file}:{}:{}: erro[{}]: {}",
-                        d.start.line, d.start.column, d.code, d.message
-                    ),
-                    None => eprintln!("erro[{}]: {}", d.code, d.message),
-                }
-                if let Some(help) = &d.help {
-                    eprintln!("  ajuda: {help}");
-                }
-            }
-            return ExitCode::FAILURE;
-        }
-    };
-    let sources = prepared.analyzed.sources.clone();
-    let render = |diagnostic: &Diagnostic| {
-        let (file, text) = sources
-            .get(&diagnostic.span.source)
-            .cloned()
-            .unwrap_or_default();
-        diagnostic.render(&text, &file)
-    };
-    let module = match ferro_bytecode::compile_ferro(&prepared.analyzed.program) {
-        Ok(module) => module,
-        Err(error) => {
-            let diagnostic = Diagnostic::error("ferro.compile-error", error.message, error.span);
-            eprintln!("{}", render(&diagnostic));
-            return ExitCode::FAILURE;
-        }
-    };
-    if listing {
-        print_listing(&module);
-        return ExitCode::SUCCESS;
-    }
-    let root = prepared.programa.root.clone();
-    match execute(module, Some(root), prepared.game_window()) {
-        Ok(Ok(())) => ExitCode::SUCCESS,
-        Ok(Err(error)) => {
-            println!();
-            let trace = error.trace.clone();
-            let diagnostic = Diagnostic::error("exec.error", error.message, error.span);
-            eprintln!("{}", render(&diagnostic));
-            for (function, span) in trace.iter().skip(1) {
-                let (file, text) = sources.get(&span.source).cloned().unwrap_or_default();
-                let (line, column) = ferro_hir::line_col(&text, span.start);
                 eprintln!("  chamado em {function} ({file}:{line}:{column})");
             }
             ExitCode::FAILURE

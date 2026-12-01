@@ -50,6 +50,7 @@ export function createFerroLintSourceCheck(dependencies: FerroLintDependencies) 
       dependencies.updateLibraryButtons(symbols);
     }
     return [...diagnostics, ...(tab?.runtimeCompileDiagnostics ?? [])]
+      .filter((diagnostic) => !diagnostic.file || diagnostic.file === tab?.workspacePath || diagnostic.file === tab?.path)
       .map((diagnostic) => dependencies.toCodeMirror(diagnostic, doc.length));
   };
 }

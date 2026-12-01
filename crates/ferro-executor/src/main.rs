@@ -5,13 +5,21 @@
 //! Sem programa gravado, `ferro-executor --projeto <pasta>` roda o projeto da
 //! pasta: é como a IDE executa as telas, com o mesmo motor do app gerado.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(feature = "janelas")]
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use ferro_vm::{StdIo, Vm};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    #[cfg(feature = "janelas")]
+    if let [flag, args @ ..] = args.as_slice()
+        && flag == "--programa"
+    {
+        return run_programa_args(args);
+    }
     #[cfg(feature = "janelas")]
     if args.first().map(String::as_str) == Some("--projeto") {
         return run_project_args(&args[1..]);
@@ -48,6 +56,12 @@ fn main() -> ExitCode {
     let exe_dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
 
     #[cfg(feature = "janelas")]
+    if package.is_programa() {
+        hide_own_console();
+        return report(ferro_executor::programa::run_package(&package, &exe_dir));
+    }
+
+    #[cfg(feature = "janelas")]
     if package.is_window_app() {
         hide_own_console();
         return run_window_app(&package, &exe_dir);
@@ -62,6 +76,27 @@ fn main() -> ExitCode {
     };
     pause_if_own_console();
     code
+}
+
+#[cfg(feature = "janelas")]
+fn run_programa_args(args: &[String]) -> ExitCode {
+    let (path, project) = match args {
+        [path] if !path.starts_with('-') => (Path::new(path), None),
+        [path, flag, key]
+            if !path.starts_with('-') && flag == "--projeto" && !key.starts_with('-') =>
+        {
+            (Path::new(path), Some(key.as_str()))
+        }
+        _ => {
+            eprintln!("uso: ferro-executor --programa <arquivo> [--projeto <chave>]");
+            return ExitCode::FAILURE;
+        }
+    };
+    let files_dir = path
+        .parent()
+        .filter(|dir| !dir.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    report(ferro_executor::programa::run(path, project, files_dir))
 }
 
 /// `--projeto <pasta> [--tela <Nome>] [--arquivos <pasta>]`: roda o projeto
@@ -100,6 +135,7 @@ fn run_project_args(args: &[String]) -> ExitCode {
     ))
 }
 
+#[cfg(feature = "janelas")]
 fn report(result: Result<(), String>) -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,

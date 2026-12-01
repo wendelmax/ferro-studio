@@ -48,6 +48,7 @@ const BUILTIN_KEYS: &[&str] = &[
 pub struct Project {
     pub key: String,
     pub dir: PathBuf,
+    pub path: PathBuf,
     pub manifest: Manifest,
     pub references: Vec<String>,
 }
@@ -82,6 +83,16 @@ impl Programa {
     pub fn initial_project(&self) -> &Project {
         &self.projects[&self.initial]
     }
+
+    /// Membros da biblioteca declarados nas fontes e no inventário do programa.
+    pub fn library_namespace(&self, key: &str) -> Option<Namespace> {
+        // A mesma montagem da análise: em ordem de dependência, com os tipos.
+        let keys: BTreeSet<String> = self.projects.keys().cloned().collect();
+        let sources: Vec<&SourceFile> = self.sources.iter().collect();
+        project_namespaces(self, &keys, &sources)
+            .into_iter()
+            .find(|namespace| namespace.name == key)
+    }
 }
 
 /// Carrega e valida o programa inteiro. Qualquer erro de análise impede o
@@ -93,6 +104,91 @@ pub fn load_programa(root: &Path) -> Result<Programa, Vec<Diagnostic>> {
         return Err(loader.errors());
     }
     Ok(programa.expect("sem erros: o grafo foi carregado"))
+}
+
+/// Descreve os crates usando o programa já carregado, na ordem do grafo.
+pub fn export_description(
+    programa: &Programa,
+) -> Result<Vec<ferro_rust::programa::ProgramaCrate>, String> {
+    programa
+        .order
+        .iter()
+        .map(|key| {
+            let project = &programa.projects[key];
+            let manifest = &project.manifest;
+            let sources = programa
+                .sources
+                .iter()
+                .filter(|source| &source.project == key);
+            let mut screens = Vec::new();
+            if manifest.kind == ProjectKind::Desktop {
+                for screen in ferro_tela::project::list_screens(&project.dir) {
+                    let path = relative_name(&programa.root, &screen.design);
+                    let design = checked_path(&programa.root, &programa.root, &path)?;
+                    if !design.is_file() {
+                        return Err(format!("O design `{path}` não é um arquivo regular."));
+                    }
+                    let design = fs::read_to_string(design)
+                        .map_err(|error| format!("Não foi possível ler `{path}`: {error}"))?;
+                    let code = sources
+                        .clone()
+                        .find(|source| source.path == screen.code)
+                        .map(|source| source.text.clone())
+                        .unwrap_or_default();
+                    screens.push((screen.name, design, code));
+                }
+            }
+            let resources = programa
+                .resources_for(key)
+                .iter()
+                .map(|decl| {
+                    let resource = resource_ref(programa, project, decl);
+                    (decl.name.clone(), resource.path, resource.kind)
+                })
+                .collect();
+            Ok(ferro_rust::programa::ProgramaCrate {
+                key: key.clone(),
+                package_name: ferro_rust::cargo_package_name(&manifest.name),
+                kind: manifest.kind,
+                purpose: manifest.purpose,
+                screens,
+                sources: sources
+                    .map(|source| {
+                        (
+                            relative_name(&project.dir, &source.path),
+                            source.text.clone(),
+                        )
+                    })
+                    .collect(),
+                references: project.references.clone(),
+                resources,
+                initial_window: (!manifest.start_window.is_empty())
+                    .then(|| manifest.start_window.clone()),
+                game_window: manifest.game.as_ref().map(|game| game.window.clone()),
+            })
+        })
+        .collect()
+}
+
+/// Exporta os arquivos sem presumir que a chave é o nome da pasta de origem.
+pub fn export_cargo(programa: &Programa) -> Result<ferro_rust::ExportedPrograma, String> {
+    let dirs = programa
+        .projects
+        .iter()
+        .map(|(key, project)| {
+            project
+                .dir
+                .strip_prefix(&programa.root)
+                .map(|dir| (key.clone(), dir.to_path_buf()))
+                .map_err(|_| format!("O projeto `{key}` está fora da raiz do programa."))
+        })
+        .collect::<Result<BTreeMap<_, _>, _>>()?;
+    ferro_rust::programa::export_programa_cargo_with_project_dirs(
+        &programa.root,
+        &export_description(programa)?,
+        &programa.initial,
+        &dirs,
+    )
 }
 
 /// Versão do carregador para a interface: inclui arquivo, ajuda e correção.
@@ -225,6 +321,7 @@ impl Loader {
                 Project {
                     key: declared.key.clone(),
                     dir: path.parent().unwrap_or(&root).to_path_buf(),
+                    path,
                     manifest: project_manifest,
                     references,
                 },
@@ -259,12 +356,7 @@ impl Loader {
         let mut found: Vec<PathBuf> = match fs::read_dir(root) {
             Ok(entries) => entries
                 .flatten()
-                .filter(|entry| {
-                    entry
-                        .file_type()
-                        .is_ok_and(|kind| kind.is_file() && !kind.is_symlink())
-                        && has_extension(&entry.path(), Kind::Programa)
-                })
+                .filter(is_programa_manifest_entry)
                 .map(|entry| entry.path())
                 .collect(),
             Err(error) => {
@@ -640,6 +732,7 @@ impl Loader {
     ) -> Vec<SourceFile> {
         let mut sources = Vec::new();
         let source_extension = ferro_formatos::extension(Kind::Source);
+        let project_dirs: BTreeSet<&Path> = projects.values().map(|p| p.dir.as_path()).collect();
         for key in order {
             let project = &projects[key];
             if project.manifest.kind == ProjectKind::Game {
@@ -655,7 +748,7 @@ impl Loader {
                 continue;
             }
             let mut files = Vec::new();
-            self.collect_fer_files(root, &project.dir, &project.dir, &mut files);
+            self.collect_fer_files(root, &project.dir, &project.dir, &project_dirs, &mut files);
             files.sort();
             for path in files {
                 if path
@@ -674,6 +767,7 @@ impl Loader {
         root: &Path,
         base: &Path,
         dir: &Path,
+        project_dirs: &BTreeSet<&Path>,
         files: &mut Vec<PathBuf>,
     ) {
         let entries = match fs::read_dir(dir) {
@@ -692,6 +786,9 @@ impl Loader {
                 }
             };
             let path = entry.path();
+            if is_implicit_tree_excluded(&entry.file_name()) {
+                continue;
+            }
             let metadata = match fs::symlink_metadata(&path) {
                 Ok(metadata) => metadata,
                 Err(error) => {
@@ -716,10 +813,17 @@ impl Loader {
                 continue;
             }
             if metadata.is_dir() {
-                if path.file_name().and_then(|name| name.to_str()) == Some(RESOURCES_DIR) {
+                if project_dirs.contains(path.as_path())
+                    || path.file_name().and_then(|name| name.to_str()) == Some(RESOURCES_DIR)
+                    || std::fs::read_dir(&path).is_ok_and(|entries| {
+                        entries
+                            .flatten()
+                            .any(|entry| is_programa_manifest_entry(&entry))
+                    })
+                {
                     continue;
                 }
-                self.collect_fer_files(root, base, &path, files);
+                self.collect_fer_files(root, base, &path, project_dirs, files);
             } else if metadata.is_file() {
                 let relative = path.strip_prefix(base).unwrap_or(&path);
                 let as_text = relative.to_string_lossy().replace('\\', "/");
@@ -925,7 +1029,8 @@ impl Loader {
                     &item.diagnostic,
                     item.file.as_deref(),
                 );
-                info.help_topic = Some(help_topic(item.diagnostic.code).to_owned());
+                info.help_topic
+                    .get_or_insert_with(|| "ferro:programa".to_owned());
                 info.fix = item.fix.clone();
                 info
             })
@@ -939,6 +1044,18 @@ fn relative_name(root: &Path, path: &Path) -> String {
         .unwrap_or(path)
         .to_string_lossy()
         .replace('\\', "/")
+}
+
+fn resource_ref(programa: &Programa, project: &Project, decl: &ResourceDecl) -> ResourceRef {
+    let kind = match decl.kind {
+        ManifestResourceKind::Image => ResourceKind::Image,
+        ManifestResourceKind::Sound => ResourceKind::Sound,
+    };
+    let path = project.dir.join(decl.path.replace('\\', "/"));
+    ResourceRef {
+        path: relative_name(&programa.root, &path),
+        kind,
+    }
 }
 
 /// Valida um caminho do manifesto antes de qualquer leitura: componentes
@@ -980,6 +1097,19 @@ fn has_extension(path: &Path, kind: Kind) -> bool {
         ext.to_string_lossy()
             .eq_ignore_ascii_case(ferro_formatos::extension(kind))
     })
+}
+
+/// Itens que não entram por descoberta implícita. Manifestos, entradas e
+/// recursos referenciados explicitamente são tratados à parte.
+pub fn is_implicit_tree_excluded(name: &std::ffi::OsStr) -> bool {
+    name.to_string_lossy().starts_with('.') || name == "target" || name == "dist"
+}
+
+/// Um manifesto regular marca uma fronteira de descoberta de fontes, mesmo
+/// se seu nome começar com ponto. Atalhos não definem uma fronteira.
+pub fn is_programa_manifest_entry(entry: &fs::DirEntry) -> bool {
+    has_extension(&entry.path(), Kind::Programa)
+        && entry.file_type().is_ok_and(|kind| kind.is_file())
 }
 
 fn project_start_span(text: &str) -> Span {
@@ -1024,17 +1154,22 @@ fn edit_distance(a: &str, b: &str) -> usize {
     table[a.len()][b.len()]
 }
 
-fn help_topic(code: &str) -> &'static str {
-    match code {
+pub(crate) fn help_topic(code: &str) -> Option<&'static str> {
+    Some(match code {
         "programa.unknown-reference" | "programa.missing-reference" => "ferro:referencia",
-        "programa.invalid-resource-path" => "ferro:constante-recurso",
-        "programa.library-reference" => "ferro:bibliotecas",
-        code if code.contains("link-") => "ferro:bibliotecas",
-        "design.missing-permission" => "ferro:permissao",
+        "programa.invalid-resource-path"
+        | "programa.resource-read"
+        | "projeto.invalid-resource-path"
+        | "projeto.invalid-resource-type"
+        | "projeto.duplicate-resource" => "ferro:constante-recurso",
+        "programa.library-reference" | "programa.logic-multimedia" => "ferro:bibliotecas",
+        code if code.starts_with("ferro.link-") => "ferro:bibliotecas",
+        "design.missing-permission" => "ferro:projeto",
         code if code.starts_with("projeto.") => "ferro:projeto",
         "programa.builtin-key" => "ferro:projeto",
-        _ => "ferro:programa",
-    }
+        code if code.starts_with("programa.") => "ferro:programa",
+        _ => return None,
+    })
 }
 
 /// Programa ligado e o texto de cada fonte, indexado pelo `SourceId` dos spans.
@@ -1045,30 +1180,90 @@ pub struct AnalyzedPrograma {
     pub sources: BTreeMap<SourceId, (String, String)>,
 }
 
+/// Identifica os spans da marcação, fora dos IDs das fontes `.fer` do grafo.
+pub const SCREEN_DESIGN_SOURCE_ID: SourceId = SourceId(u32::MAX);
+
 /// Analisa cada fonte alcançável uma única vez e liga as bibliotecas em um
 /// único `Program`. A ordem das bibliotecas é a ordem topológica do grafo.
 pub fn analyze_programa_sources(programa: &Programa) -> Result<AnalyzedPrograma, Vec<Diagnostic>> {
+    analyze_entry(programa, None)
+}
+
+/// Liga o code-behind da tela selecionada às bibliotecas alcançáveis.
+pub fn analyze_programa_screen(
+    programa: &Programa,
+    design_path: &Path,
+    design_source: &str,
+) -> Result<AnalyzedPrograma, Vec<Diagnostic>> {
+    let document = ferro_tela::parse(design_source).map_err(|mut error| {
+        error.span.source = SCREEN_DESIGN_SOURCE_ID;
+        vec![error]
+    })?;
+    let code_path = design_path.with_extension(ferro_formatos::extension(Kind::Source));
+    let empty = SourceFile {
+        id: SourceId(programa.sources.len() as u32),
+        project: programa.initial.clone(),
+        path: code_path.clone(),
+        text: String::new(),
+    };
+    let code = programa
+        .sources
+        .iter()
+        .find(|source| source.project == programa.initial && source.path == code_path)
+        .unwrap_or(&empty);
+    analyze_entry(programa, Some((code, design_source, &document)))
+}
+
+fn analyze_entry(
+    programa: &Programa,
+    screen: Option<(&SourceFile, &str, &ferro_tela::Document)>,
+) -> Result<AnalyzedPrograma, Vec<Diagnostic>> {
     let reachable = reachable_projects(programa);
-    let sources: Vec<&SourceFile> = programa
+    let mut sources: Vec<&SourceFile> = programa
         .sources
         .iter()
         .filter(|source| reachable.contains(&source.project))
+        .filter(|source| screen.is_none() || source.project != programa.initial)
         .collect();
+    if let Some((code, _, _)) = screen {
+        sources.push(code);
+    }
     let namespaces = project_namespaces(programa, &reachable, &sources);
+    let initial_kind = programa.initial_project().manifest.kind;
 
     let mut errors = Vec::new();
     let mut libraries: Vec<(String, Program)> = Vec::new();
     let mut main = None;
     for source in &sources {
+        let code_behind = screen.filter(|_| source.project == programa.initial);
         let options = LowerOptions {
             source_id: source.id,
-            require_entry: false,
+            require_entry: source.project == programa.initial && initial_kind == ProjectKind::Game,
             namespaces: namespaces.clone(),
-            ..LowerOptions::default()
+            ..code_behind.map_or_else(LowerOptions::default, |(_, design, _)| {
+                ferro_tela::codebehind::lower_options(design)
+            })
         };
         match lower_with(&source.text, &options) {
             Ok(program) => {
-                if source.project == programa.initial && has_entry(&source.text) {
+                if let Some((_, _, document)) = code_behind {
+                    let check = crate::designer::check_lowered_screen(
+                        document,
+                        Some((&source.text, &program)),
+                    );
+                    errors.extend(check.design.into_iter().map(|mut error| {
+                        error.span.source = SCREEN_DESIGN_SOURCE_ID;
+                        error
+                    }));
+                    errors.extend(check.code.into_iter().map(|mut error| {
+                        error.span.source = source.id;
+                        error
+                    }));
+                    main = Some(program);
+                } else if source.project == programa.initial
+                    && initial_kind != ProjectKind::Library
+                    && has_entry(&source.text)
+                {
                     if main.is_some() {
                         errors.push(Diagnostic::error(
                             "ferro.link-duplicate-symbol",
@@ -1085,7 +1280,11 @@ pub fn analyze_programa_sources(programa: &Programa) -> Result<AnalyzedPrograma,
                     libraries.push((source.project.clone(), program));
                 }
             }
-            Err(diagnostics) => errors.extend(diagnostics),
+            Err(diagnostics) => errors.extend(diagnostics.into_iter().map(|mut diagnostic| {
+                // Até um erro no EOF (por exemplo, falta de `inicio`) é desta fonte.
+                diagnostic.span.source = source.id;
+                diagnostic
+            })),
         }
     }
     if !errors.is_empty() {
@@ -1128,7 +1327,6 @@ pub fn inspect_programa_sources(
         let index = LineIndex::new(text);
         for (module, diagnostic) in crate::missing_permissions(text, permissions) {
             let mut info = describe_with(&index, &diagnostic, Some(file.as_str()));
-            info.help_topic = Some(help_topic(diagnostic.code).to_owned());
             info.fix = Some(QuickFix::AddPermission { module });
             diagnostics.push(info);
         }
@@ -1248,18 +1446,11 @@ fn project_namespaces(
                 .resources_for(key)
                 .iter()
                 .map(|decl| {
-                    let kind = match decl.kind {
-                        ManifestResourceKind::Image => ResourceKind::Image,
-                        ManifestResourceKind::Sound => ResourceKind::Sound,
-                    };
-                    let path = project.dir.join(decl.path.replace('\\', "/"));
+                    let resource = resource_ref(programa, project, decl);
                     NamespaceConstant {
                         name: decl.name.clone(),
-                        ty: Type::Resource(kind),
-                        resource: Some(ResourceRef {
-                            path: relative_name(&programa.root, &path),
-                            kind,
-                        }),
+                        ty: Type::Resource(resource.kind),
+                        resource: Some(resource),
                     }
                 })
                 .collect()
