@@ -15,10 +15,12 @@ export function mountExamples(
   const container = root.querySelector("[data-example-list]")!;
   const empty = root.querySelector<HTMLElement>("[data-examples-empty]")!;
   const preview = root.querySelector<HTMLElement>("[data-example-preview]")!;
+  const emptyPreview = root.querySelector<HTMLElement>("[data-example-empty]")!;
   const title = root.querySelector<HTMLElement>("[data-example-title]")!;
   const description = root.querySelector<HTMLElement>("[data-example-description]")!;
   const image = root.querySelector<HTMLImageElement>("[data-example-image]")!;
   const open = root.querySelector<HTMLButtonElement>("[data-example-open]")!;
+  const back = root.querySelector<HTMLButtonElement>("[data-example-back]");
   const error = root.querySelector<HTMLElement>("[data-example-error]")!;
   const expanded = new Set<string>();
   let catalog: api.CatalogEntry[] = [];
@@ -36,7 +38,13 @@ export function mountExamples(
 
   function showExample(example: Example | null) {
     selected = example;
-    preview.hidden = !example;
+    const showEmptyPreview = root.id === "home-examples-browser";
+    preview.hidden = !example && !showEmptyPreview;
+    emptyPreview.hidden = Boolean(example) || !showEmptyPreview;
+    title.hidden = !example;
+    description.hidden = !example || !example.description;
+    open.disabled = !example;
+    if (back) back.hidden = !example;
     root.classList.toggle("has-preview", Boolean(example));
     updateSelection();
     if (imageUrl) URL.revokeObjectURL(imageUrl);
@@ -47,7 +55,6 @@ export function mountExamples(
     if (!example) return;
     title.textContent = example.name;
     description.textContent = example.description;
-    description.hidden = !example.description;
   }
 
   function renderEntries(entries: api.CatalogEntry[], query: string, path = "", parentMatches = false): HTMLElement[] {
@@ -114,11 +121,12 @@ export function mountExamples(
       error.textContent = String(failure);
       error.hidden = false;
     } finally {
-      open.disabled = false;
+      open.disabled = !selected;
     }
   };
 
-  root.querySelector<HTMLButtonElement>("[data-example-back]")!.onclick = () => showExample(null);
+  if (back) back.onclick = () => showExample(null);
+  showExample(null);
   void api.listFerroExamples().then((items) => {
     ferroExamplesById.clear();
     for (const item of items) {
