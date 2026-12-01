@@ -2,7 +2,9 @@
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Fragment>
     <DirectoryRef Id="TARGETDIR">
-      <Component Id="FerroCliPath" Guid="*" KeyPath="yes">
+      <!-- GUID fixo: um componente com chave num diretório (TARGETDIR) não
+           pode ter GUID gerado automaticamente (WiX LGHT0230). -->
+      <Component Id="FerroCliPath" Guid="DF04AFE9-1086-4C98-B353-D0F72A86138F" KeyPath="yes">
         <Environment
           Id="FerroCliPathEnvironment"
           Name="PATH"

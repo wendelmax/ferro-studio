@@ -283,7 +283,10 @@ jobs:
           - nome: ARM64 (.deb, .rpm, .AppImage)
             os: ubuntu-24.04-arm
             appindicator_pkg: libayatana-appindicator3-dev
-            args: ""
+            # O AppImage ARM64 vai num passo à parte: se o linuxdeploy falhar,
+            # o .deb e o .rpm saem do mesmo jeito.
+            args: "--bundles deb,rpm"
+            appimage_separado: true
     runs-on: ${{ matrix.os }}
     env:
       RELEASE_TAG: ${{ inputs.tag_release || (github.ref_type == 'tag' && github.ref_name) || github.event.inputs.tag || format('v{0}-dev', github.run_number) }}
@@ -334,6 +337,22 @@ jobs:
           releaseDraft: true
           prerelease: ${{ github.ref_type != 'tag' && !inputs.tag_release }}
           args: ${{ matrix.args }}
+
+      # AppImage ARM64 com o log completo do linuxdeploy (--verbose). Não
+      # derruba o release: os outros pacotes ARM64 já foram anexados.
+      - name: Gerar AppImage ARM64
+        if: matrix.appimage_separado
+        continue-on-error: true
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/desktop
+          tagName: ${{ env.RELEASE_TAG }}
+          releaseName: Ferro Studio ${{ env.RELEASE_TAG }}
+          releaseDraft: true
+          prerelease: ${{ github.ref_type != 'tag' && !inputs.tag_release }}
+          args: --bundles appimage --verbose
 
   # Grupo 2b: Linux — Arch Linux (.pkg.tar.zst em x86_64 e ARM64)
   linux_arch:
