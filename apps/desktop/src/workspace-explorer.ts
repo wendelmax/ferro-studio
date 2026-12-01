@@ -428,3 +428,72 @@ export function projectStartFile(entries: readonly WorkspaceEntry[]): WorkspaceF
   const main = programs.filter((file) => /^(principal|inicio)\.fer$/i.test(file.name));
   return shallowest(main.length ? main : programs);
 }
+
+/** As duas visões do Explorador, como no Solution Explorer: o programa (projetos, referências e telas) ou as pastas como estão no disco. */
+export type ExplorerView = "programa" | "pastas";
+export const EXPLORER_VIEW_KEY = "ferro.explorador.visao";
+
+export function parseExplorerView(value: string | null | undefined): ExplorerView {
+  return value === "pastas" ? "pastas" : "programa";
+}
+
+/** Visão de pastas: o disco como ele é, com os manifestos e sem agrupar as telas. */
+export function explorerFolderTree(entries: readonly WorkspaceEntry[]): ExplorerEntry[] {
+  return entries.map((entry): ExplorerEntry => entry.kind === "folder"
+    ? { kind: "folder", name: entry.name, path: entry.path, entries: explorerFolderTree(entry.entries) }
+    : entry);
+}
+
+/** O ícone de um nó do Explorador (nome em `icons.ts`). */
+export function explorerIconName(entry: ExplorerEntry, expanded = false): string {
+  switch (entry.kind) {
+    case "programa":
+      return "tree-programa";
+    case "project":
+      if (entry.info.kind === "game") return "tree-jogo";
+      if (entry.info.kind === "desktop") return "tree-app";
+      if (entry.info.purpose === "resources") return "tree-recursos";
+      if (entry.info.purpose === "game") return "tree-biblioteca-jogo";
+      return "tree-logica";
+    case "references":
+      return "tree-referencias";
+    case "reference":
+      return "tree-referencia";
+    case "screen":
+      return "tree-tela";
+    case "folder":
+      if (entry.project) return "tree-app";
+      return expanded ? "folder-open" : "folder";
+    case "file":
+      return fileIconName(entry.name);
+  }
+}
+
+function fileIconName(name: string): string {
+  const kind = classifyFile(name)?.kind;
+  if (kind === "source") return "tree-fer";
+  if (kind === "rust") return "tree-rust";
+  if (kind === "design") return "tree-design";
+  if (kind === "manifest" || kind === "programa") return "tree-manifesto";
+  if (kind === "lesson") return "tree-licao";
+  const extension = name.split(".").pop()?.toLowerCase() ?? "";
+  if (["png", "jpg", "jpeg", "gif", "bmp", "webp", "svg", "ico"].includes(extension)) return "tree-imagem";
+  if (["wav", "mp3", "ogg", "flac"].includes(extension)) return "tree-som";
+  if (["json", "toml", "yaml", "yml", "csv", "xml"].includes(extension)) return "tree-dados";
+  if (["md", "txt"].includes(extension)) return "tree-texto";
+  return "tree-arquivo";
+}
+
+/** A cor do ícone: uma por família, como no Visual Studio. */
+export function explorerIconTone(entry: ExplorerEntry): string {
+  const name = explorerIconName(entry);
+  if (name === "tree-programa") return "programa";
+  if (name === "tree-app" || name === "tree-tela" || name === "tree-design") return "app";
+  if (name === "tree-jogo" || name === "tree-biblioteca-jogo") return "jogo";
+  if (name === "tree-logica" || name === "tree-recursos") return "biblioteca";
+  if (name === "folder" || name === "folder-open") return "pasta";
+  if (name === "tree-fer") return "ferro";
+  if (name === "tree-rust") return "rust";
+  if (name === "tree-imagem" || name === "tree-som") return "midia";
+  return "neutro";
+}

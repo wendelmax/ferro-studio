@@ -37,6 +37,15 @@
   --syntax-interpolation: #126378;
   --syntax-comment: #006c00;
   --syntax-operator: #1f1f1f;
+  /* Ícones do Explorador, uma cor por família (como no Solution Explorer). */
+  --tree-programa: #7c3aed;
+  --tree-app: #005fb8;
+  --tree-jogo: #167a32;
+  --tree-biblioteca: #0e7490;
+  --tree-pasta: #a16207;
+  --tree-ferro: #c2410c;
+  --tree-rust: #b45309;
+  --tree-midia: #be185d;
 
   /* Tokens semânticos derivados e de estado */
   --error-text: #ffffff;
@@ -109,6 +118,14 @@
     --text: #d4d4d4;
     --muted: #9d9d9d;
     --accent: #4daafc;
+    --tree-programa: #b48ead;
+    --tree-app: #4daafc;
+    --tree-jogo: #73c991;
+    --tree-biblioteca: #4ec9b0;
+    --tree-pasta: #dcb67a;
+    --tree-ferro: #f0883e;
+    --tree-rust: #e5a050;
+    --tree-midia: #f472b6;
     --accent-text: #0b1929;
     --error: #f48771;
     --error-text: #1f1f1f;
@@ -149,6 +166,14 @@
   --text: #d4d4d4;
   --muted: #9d9d9d;
   --accent: #4daafc;
+  --tree-programa: #b48ead;
+  --tree-app: #4daafc;
+  --tree-jogo: #73c991;
+  --tree-biblioteca: #4ec9b0;
+  --tree-pasta: #dcb67a;
+  --tree-ferro: #f0883e;
+  --tree-rust: #e5a050;
+  --tree-midia: #f472b6;
   --accent-text: #0b1929;
   --error: #f48771;
   --error-text: #1f1f1f;

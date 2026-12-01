@@ -354,3 +354,55 @@ test("abrir projeto abre a primeira tela, senão o programa principal", async ()
   assert.equal(projectStartFile([file("Calc.projeto"), folder("src", [file("src/b.fer")]), file("a.fer")])?.path, "a.fer");
   assert.equal(projectStartFile([file("Vazio.projeto")]), undefined);
 });
+
+test("o Explorador alterna entre a visão de programa e a de pastas", async () => {
+  const { explorerFolderTree, parseExplorerView } = await import("../src/workspace-explorer.ts");
+  assert.equal(parseExplorerView(null), "programa");
+  assert.equal(parseExplorerView("pastas"), "pastas");
+  assert.equal(parseExplorerView("qualquer"), "programa");
+  // Pastas: o disco como está, com o manifesto e sem agrupar a tela.
+  const entries = [
+    { kind: "file", name: "app.projeto", path: "app.projeto" },
+    { kind: "folder", name: "JanelaPrincipal.tela", path: "JanelaPrincipal.tela", entries: [
+      { kind: "file", name: "JanelaPrincipal.design", path: "JanelaPrincipal.tela/JanelaPrincipal.design" },
+      { kind: "file", name: "JanelaPrincipal.fer", path: "JanelaPrincipal.tela/JanelaPrincipal.fer" },
+    ] },
+  ];
+  const tree = explorerFolderTree(entries);
+  assert.equal(tree[0].kind, "file");
+  assert.equal(tree[1].kind, "folder");
+  assert.equal(tree[1].entries.length, 2);
+  assert.equal(tree[1].project, undefined);
+});
+
+test("cada nó do Explorador tem ícone e cor da sua família", async () => {
+  const { explorerIconName, explorerIconTone } = await import("../src/workspace-explorer.ts");
+  const { ICON_NAMES } = await import("../src/icons.ts");
+  const info = (kind, purpose = null) => ({ key: "K", displayName: "K", kind, purpose, references: [], isInitial: false, closed: false, folder: "K", manifestPath: "K/k.projeto", startPath: null });
+  const project = (kind, purpose) => ({ kind: "project", name: "K", path: "#programa/K", entries: [], project: { kind: "file", name: "k.projeto", path: "K/k.projeto" }, info: info(kind, purpose) });
+  const file = (name) => ({ kind: "file", name, path: name });
+  const cases = [
+    [{ kind: "programa", name: "P", path: "#programa", entries: [], manifest: file("p.programa") }, "tree-programa", "programa"],
+    [project("desktop"), "tree-app", "app"],
+    [project("game"), "tree-jogo", "jogo"],
+    [project("library", "logic"), "tree-logica", "biblioteca"],
+    [project("library", "resources"), "tree-recursos", "biblioteca"],
+    [project("library", "game"), "tree-biblioteca-jogo", "jogo"],
+    [{ kind: "references", name: "Referências", path: "r", entries: [], projectKey: "K" }, "tree-referencias", "neutro"],
+    [{ kind: "folder", name: "src", path: "src", entries: [] }, "folder", "pasta"],
+    [file("principal.fer"), "tree-fer", "ferro"],
+    [file("main.rs"), "tree-rust", "rust"],
+    [file("Tela.design"), "tree-design", "app"],
+    [file("app.projeto"), "tree-manifesto", "neutro"],
+    [file("nave.png"), "tree-imagem", "midia"],
+    [file("bipe.wav"), "tree-som", "midia"],
+    [file("dados.json"), "tree-dados", "neutro"],
+    [file("LEIA-ME.md"), "tree-texto", "neutro"],
+  ];
+  for (const [entry, name, tone] of cases) {
+    assert.equal(explorerIconName(entry), name, entry.name);
+    assert.equal(explorerIconTone(entry), tone, entry.name);
+    assert.ok(ICON_NAMES.includes(name), `${name} existe em icons.ts`);
+  }
+  assert.equal(explorerIconName({ kind: "folder", name: "src", path: "src", entries: [] }, true), "folder-open");
+});

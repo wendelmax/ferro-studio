@@ -505,8 +505,83 @@ body:has(#code[hidden]) .titlebar-actions {
 }
 
 .workspace-tree-item.is-folder .workspace-tree-marker {
-  color: var(--accent);
-  font-size: var(--font-size-lg);
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+}
+
+/* Seta, ícone e nome, como no Solution Explorer. */
+.workspace-tree-item .workspace-tree-marker {
+  width: 12px;
+  flex: 0 0 12px;
+}
+
+.workspace-tree-icon {
+  display: inline-grid;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  place-items: center;
+  color: var(--muted);
+}
+
+.workspace-tree-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.workspace-tree-icon.tone-programa { color: var(--tree-programa); }
+.workspace-tree-icon.tone-app { color: var(--tree-app); }
+.workspace-tree-icon.tone-jogo { color: var(--tree-jogo); }
+.workspace-tree-icon.tone-biblioteca { color: var(--tree-biblioteca); }
+.workspace-tree-icon.tone-pasta { color: var(--tree-pasta); }
+.workspace-tree-icon.tone-ferro { color: var(--tree-ferro); }
+.workspace-tree-icon.tone-rust { color: var(--tree-rust); }
+.workspace-tree-icon.tone-midia { color: var(--tree-midia); }
+
+.workspace-tree-item.is-project .workspace-tree-label {
+  font-weight: 600;
+}
+
+.workspace-tree-item[aria-selected="true"] {
+  border-color: transparent;
+  background: var(--tab-active);
+}
+
+/* Alternador Programa | Pastas. */
+.workspace-view {
+  display: flex;
+  gap: 2px;
+  margin: 0 var(--space-3) var(--space-1);
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.workspace-view[hidden] {
+  display: none;
+}
+
+.workspace-view button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 var(--space-2);
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.workspace-view button .ui-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.workspace-view button[aria-pressed="true"] {
+  background: var(--tab-active);
+  color: var(--text);
 }
 
 .workspace-tree-label {
