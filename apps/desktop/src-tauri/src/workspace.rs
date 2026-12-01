@@ -70,19 +70,18 @@ mod tests {
             game: true,
             logic: true,
             resources: true,
+            programa_name: None,
         };
         let (root, entry) = super::create_multi_project_in(&parent.0, "Demo", &options).unwrap();
-        assert_eq!(entry, "App/principal.fer");
-        let manifest = root.join("Demo.programa");
-        fs::write(
-            root.join("Recursos/Recursos.projeto"),
-            r#"<Projeto Nome="Recursos" Tipo="Biblioteca" Finalidade="Recursos">
-                <Recurso Nome="retrato" Arquivo="recursos/retrato.png" Tipo="Imagem" />
-            </Projeto>"#,
-        )
-        .unwrap();
-        fs::create_dir_all(root.join("Recursos/recursos")).unwrap();
-        fs::write(root.join("Recursos/recursos/retrato.png"), b"imagem").unwrap();
+        assert_eq!(entry, "Demo/principal.fer");
+        let manifest = root.join("demo.programa");
+        let sprites = root.join("Sprites/sprites.projeto");
+        let inventory = fs::read_to_string(&sprites).unwrap().replace(
+            "</Projeto>",
+            "    <Recurso Nome=\"retrato\" Arquivo=\"recursos/retrato.png\" Tipo=\"Imagem\" />\n</Projeto>",
+        );
+        fs::write(&sprites, inventory).unwrap();
+        fs::write(root.join("Sprites/recursos/retrato.png"), b"imagem").unwrap();
         super::create_desktop_project_in(&root, "Outra", None).unwrap();
         let with_second_project = fs::read_to_string(&manifest).unwrap().replace(
             "</Programa>",
@@ -93,7 +92,7 @@ mod tests {
         let session = WorkspaceSession::default();
         let id = session.register(root.clone()).unwrap();
         let error = session
-            .programa_for_cargo(&id, "Demo.programa")
+            .programa_for_cargo(&id, "demo.programa")
             .unwrap_err();
         assert!(
             error.contains("workspace Cargo") && error.contains("Macroquad"),
@@ -106,7 +105,7 @@ mod tests {
         );
         assert_eq!(
             session
-                .programa_for_run(&id, "Demo.programa")
+                .programa_for_run(&id, "demo.programa")
                 .unwrap()
                 .1
                 .initial,
@@ -114,7 +113,7 @@ mod tests {
         );
         assert_eq!(
             session
-                .programa_for_cargo(&id, "Demo.programa")
+                .programa_for_cargo(&id, "demo.programa")
                 .unwrap()
                 .initial,
             "Outra"
@@ -130,20 +129,20 @@ mod tests {
                 .closed
         );
         assert_eq!(fs::read_to_string(&manifest).unwrap(), original);
-        assert!(root.join("Regras/Regras.fer").is_file());
+        assert!(root.join("Regras/regras.fer").is_file());
         let updated = session
-            .edit_programa_reference(&id, "App", "Regras", "App/app.projeto", false)
+            .edit_programa_reference(&id, "Demo", "Regras", "Demo/demo.projeto", false)
             .unwrap();
         let payload = serde_json::to_value(&updated.info).unwrap();
         let projects = payload["projects"].as_array().unwrap();
         let recursos = projects
             .iter()
-            .find(|project| project["key"] == "Recursos")
+            .find(|project| project["key"] == "Sprites")
             .unwrap();
-        assert_eq!(recursos["namespace"]["name"], "Recursos");
+        assert_eq!(recursos["namespace"]["name"], "Sprites");
         assert_eq!(
             recursos["namespace"]["constants"],
-            serde_json::json!(["retrato"])
+            serde_json::json!(["nave", "moeda", "som_moeda", "retrato"])
         );
         let regras = projects
             .iter()
@@ -151,30 +150,30 @@ mod tests {
             .unwrap();
         assert_eq!(
             regras["namespace"]["functions"],
-            serde_json::json!(["exemplo"])
+            serde_json::json!(["colide", "limitar", "mover", "pontos_da_moeda"])
         );
         assert_eq!(
             updated.source,
-            fs::read_to_string(root.join("App/app.projeto")).unwrap()
+            fs::read_to_string(root.join("Demo/demo.projeto")).unwrap()
         );
         assert!(
             !updated
                 .info
                 .projects
                 .iter()
-                .find(|p| p.key == "App")
+                .find(|p| p.key == "Demo")
                 .unwrap()
                 .references
                 .contains(&"Regras".into())
         );
         session
-            .edit_programa_reference(&id, "App", "Regras", "App/app.projeto", true)
+            .edit_programa_reference(&id, "Demo", "Regras", "Demo/demo.projeto", true)
             .unwrap();
-        let project = root.join("App/app.projeto");
+        let project = root.join("Demo/demo.projeto");
         let before = fs::read_to_string(&project).unwrap();
         assert!(
             session
-                .edit_programa_reference(&id, "App", "App", "App/app.projeto", true)
+                .edit_programa_reference(&id, "Demo", "Demo", "Demo/demo.projeto", true)
                 .is_err()
         );
         assert_eq!(fs::read_to_string(project).unwrap(), before);
@@ -276,6 +275,7 @@ mod tests {
             game: false,
             logic: true,
             resources: false,
+            programa_name: None,
         };
         let (root, entry) = super::create_multi_project_in(&parent.0, "Demo", &options).unwrap();
         let design = fs::read_to_string(root.join(&entry)).unwrap();
@@ -1827,6 +1827,7 @@ fn create_desktop_project_in(
 
 /// Cria a pasta `parent/name` com o modelo *Jogo 2D* (ADR 0022): o manifesto
 /// com `<Janela>`, o `principal.fer` com o ciclo do jogo e `recursos/`.
+#[cfg(test)]
 fn create_game_project_in(parent: &Path, name: &str) -> Result<PathBuf, String> {
     let folder_name = desktop_project_folder_name(name)?;
     let template = ferro_tela::project::game_template(&folder_name)?;
@@ -3653,16 +3654,29 @@ pub async fn workspace_create_desktop_project(
         let parent = selected
             .into_path()
             .map_err(|error| format!("Não foi possível usar a pasta selecionada: {error}"))?;
-        if kind.as_deref() == Some("programa-com-projetos") {
-            let (root, open_path) =
-                create_multi_project_in(&parent, &name, &programa.unwrap_or_default())?;
+        // Aplicativo com janelas e jogo nascem num `.programa`, como projeto e
+        // solução no Visual Studio. Os exemplos seguem o próprio modelo.
+        let in_programa = example.is_none()
+            && matches!(
+                kind.as_deref(),
+                None | Some("janelas") | Some("jogo") | Some("programa-com-projetos")
+            );
+        if in_programa {
+            let mut options = programa.unwrap_or(ProgramaTemplateOptions {
+                // O jogo já vem com as regras e os sprites do modelo.
+                logic: game,
+                resources: game,
+                ..ProgramaTemplateOptions::default()
+            });
+            if kind.as_deref() != Some("programa-com-projetos") {
+                options.game = game;
+            }
+            let (root, open_path) = create_multi_project_in(&parent, &name, &options)?;
             let listing = open_workspace_root(&app, &session, root)?;
             return Ok(Some(DesktopProjectCreated { listing, open_path }));
         }
         let root = if program {
             create_program_project_in(&parent, &name)?
-        } else if game {
-            create_game_project_in(&parent, &name)?
         } else {
             create_desktop_project_in(&parent, &name, example.as_deref())?
         };

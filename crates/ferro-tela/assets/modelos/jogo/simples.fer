@@ -1,0 +1,61 @@
+// Meu jogo: o ciclo de um jogo 2D em três funções.
+//   iniciar   cria o estado do jogo;
+//   atualizar recebe o estado e o tempo do quadro e devolve o estado novo;
+//   desenhar  mostra o estado na janela.
+// A janela (título e tamanho) vem do <Janela> do .projeto.
+// Setas movem o quadrado; ESC sai. Imagens e sons ficam em recursos/.
+
+registro Jogo {
+    x: real,
+    y: real,
+    pontos: inteiro
+}
+
+funcao iniciar() -> Jogo {
+    retorne Jogo { x: 400.0, y: 300.0, pontos: 0 };
+}
+
+funcao atualizar(jogo: Jogo, dt: real) -> Jogo {
+    seja mutavel novo: Jogo = jogo;
+    seja velocidade: real = 220.0;
+    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ESQUERDA)) {
+        novo.x = novo.x - velocidade * dt;
+    }
+    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_DIREITA)) {
+        novo.x = novo.x + velocidade * dt;
+    }
+    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ACIMA)) {
+        novo.y = novo.y - velocidade * dt;
+    }
+    se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ABAIXO)) {
+        novo.y = novo.y + velocidade * dt;
+    }
+    retorne novo;
+}
+
+funcao desenhar(jogo: Jogo) {
+    Graficos.definir_cor(Graficos.COR_PRETO);
+    Graficos.limpar();
+    Graficos.definir_cor(Graficos.COR_AZUL);
+    Graficos.desenhar_retangulo(Tipos.real_para_inteiro(jogo.x) - 20, Tipos.real_para_inteiro(jogo.y) - 20, 40, 40, verdadeiro, verdadeiro);
+    Graficos.definir_cor(Graficos.COR_BRANCO);
+    Graficos.desenhar_texto(16, 24, "Pontos: " + Tipos.inteiro_para_cadeia(jogo.pontos));
+    Graficos.renderizar();
+}
+
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    seja mutavel jogo: Jogo = iniciar();
+    seja mutavel antes: inteiro = Util.tempo_decorrido();
+    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+        seja agora: inteiro = Util.tempo_decorrido();
+        // O tempo do quadro é limitado a 0,05 s: pausar no depurador não faz o
+        // jogo dar um salto.
+        seja dt: real = Matematica.menor_numero(0.05, Tipos.inteiro_para_real(agora - antes) / 1000.0);
+        antes = agora;
+        jogo = atualizar(jogo, dt);
+        desenhar(jogo);
+        Util.aguarde(16);
+    }
+    Graficos.encerrar_modo_grafico();
+}

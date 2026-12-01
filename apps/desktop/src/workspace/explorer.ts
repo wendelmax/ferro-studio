@@ -708,7 +708,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   function openDesktopProjectDialog(example: { id: string; name: string; kind?: api.ProjectKind } | null = null) {
     const dialog = $<HTMLDialogElement>("desktop-project-dialog");
     $<HTMLFormElement>("desktop-project-form").reset();
-    $("desktop-programa-options").hidden = true;
+    programaNameEdited = false;
     desktopProjectExample = example?.id ?? null;
     // O tipo de um projeto de exemplo já está decidido (aplicativo ou jogo).
     $("desktop-project-kind").hidden = Boolean(example);
@@ -718,9 +718,30 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       const radio = document.querySelector<HTMLInputElement>(`input[name="project-kind"][value="${kind}"]`);
       if (radio) radio.checked = true;
     }
+    syncDesktopProjectKind();
     showDesktopProjectError(null);
     dialog.showModal();
     $<HTMLInputElement>("desktop-project-name").focus();
+  }
+
+  /** O nome do programa acompanha o do projeto até a pessoa mudá-lo (como no Visual Studio). */
+  let programaNameEdited = false;
+
+  function chosenProjectKind(): api.ProjectKind {
+    const chosen = document.querySelector<HTMLInputElement>('input[name="project-kind"]:checked')?.value;
+    return chosen === "programa" || chosen === "jogo" ? chosen : "janelas";
+  }
+
+  /** Aplicativo e jogo nascem num programa: nome do programa e bibliotecas (o jogo já com as duas). */
+  function syncDesktopProjectKind() {
+    const kind = chosenProjectKind();
+    const inPrograma = !desktopProjectExample && kind !== "programa";
+    $("desktop-programa-options").hidden = !inPrograma;
+    $<HTMLInputElement>("desktop-programa-logic").checked = kind === "jogo";
+    $<HTMLInputElement>("desktop-programa-resources").checked = kind === "jogo";
+    if (!programaNameEdited) {
+      $<HTMLInputElement>("desktop-programa-name").value = $<HTMLInputElement>("desktop-project-name").value;
+    }
   }
 
   function showDesktopProjectError(message: string | null) {
@@ -742,12 +763,13 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     submit.disabled = true;
     showDesktopProjectError(null);
     try {
-      const chosen = document.querySelector<HTMLInputElement>('input[name="project-kind"]:checked')?.value;
-      const kind: api.ProjectKind = chosen === "programa" || chosen === "jogo" || chosen === "programa-com-projetos" ? chosen : "janelas";
-      const options = kind === "programa-com-projetos" ? {
-        game: $<HTMLSelectElement>("desktop-programa-initial").value === "game",
+      const kind = chosenProjectKind();
+      // Aplicativo e jogo: o programa com o nome dele e as bibliotecas escolhidas.
+      const options = !desktopProjectExample && kind !== "programa" ? {
+        game: kind === "jogo",
         logic: $<HTMLInputElement>("desktop-programa-logic").checked,
         resources: $<HTMLInputElement>("desktop-programa-resources").checked,
+        programaName: $<HTMLInputElement>("desktop-programa-name").value.trim() || name,
       } : undefined;
       const created = await api.createDesktopProject(name, desktopProjectExample, kind, options);
       if (request !== workspaceRequest || !created) return;
@@ -1681,10 +1703,15 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
   $("home-open-folder").onclick = () => void openWorkspaceFolder();
   $("home-open-project").onclick = () => void openWorkspaceProject();
-  $("desktop-project-kind").onchange = () => {
-    $("desktop-programa-options").hidden =
-      document.querySelector<HTMLInputElement>('input[name="project-kind"]:checked')?.value !== "programa-com-projetos";
-  };
+  $("desktop-project-kind").onchange = syncDesktopProjectKind;
+  $("desktop-project-name").addEventListener("input", () => {
+    if (!programaNameEdited) {
+      $<HTMLInputElement>("desktop-programa-name").value = $<HTMLInputElement>("desktop-project-name").value;
+    }
+  });
+  $("desktop-programa-name").addEventListener("input", () => {
+    programaNameEdited = true;
+  });
   $("home-new-project").onclick = () => openDesktopProjectDialog();
   $("workspace-new-project").onclick = () => openDesktopProjectDialog();
   $("btn-new-project").onclick = () => openDesktopProjectDialog();
