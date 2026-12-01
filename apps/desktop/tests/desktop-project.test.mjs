@@ -116,3 +116,12 @@ test("biblioteca de recursos: botão no Explorador, diálogo e comandos do Tauri
   assert.match(source, /\$\("workspace-library"\)\.onclick = \(\) => void openLibraryDialog\(\);/);
   assert.match(source, /await api\.addLibraryItems\(workspace\.id, paths\);/);
 });
+
+test("o Explorador tem o alternador Programa | Pastas, lembrado neste computador", () => {
+  assert.match(html, /id="workspace-view" class="workspace-view" role="group" aria-label="Visão do Explorador"/);
+  assert.match(html, /id="workspace-view-programa"[^>]*aria-pressed="true"/);
+  assert.match(html, /id="workspace-view-pastas"[^>]*aria-pressed="false"/);
+  const source = ideSource();
+  assert.match(source, /localStorage\.setItem\(EXPLORER_VIEW_KEY, view\)/);
+  assert.match(source, /explorerView === "pastas"\s*\? explorerFolderTree/);
+});

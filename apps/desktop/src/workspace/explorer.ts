@@ -1,3 +1,4 @@
+import { icon } from "../icons.ts";
 // Explorador do workspace: árvore de arquivos, abrir e restaurar pasta, e os
 // diálogos de criar, renomear, excluir e exportar arquivos.
 
@@ -25,12 +26,17 @@ import {
   screenOfFolder,
   screensContaining,
   workspaceFileKind,
-  workspaceFileMarker,
   workspaceParentFolders,
   workspaceRenameFileName,
   workspaceSourceFileName,
   workspaceSubfolderPath,
   workspaceCloseScope,
+  explorerFolderTree,
+  explorerIconName,
+  explorerIconTone,
+  parseExplorerView,
+  EXPLORER_VIEW_KEY,
+  type ExplorerView,
   closeWorkspaceTabs,
   type ScreenEntry,
   type ProgramaInfo,
@@ -171,6 +177,25 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     ], "");
   }
 
+  /** Visão do Explorador (programa ou pastas), lembrada neste computador. */
+  let explorerView: ExplorerView = (() => {
+    try {
+      return parseExplorerView(localStorage.getItem(EXPLORER_VIEW_KEY));
+    } catch {
+      return "programa";
+    }
+  })();
+
+  function setExplorerView(view: ExplorerView) {
+    explorerView = view;
+    try {
+      localStorage.setItem(EXPLORER_VIEW_KEY, view);
+    } catch {
+      // Sem armazenamento local: a escolha vale só nesta sessão.
+    }
+    renderWorkspaceExplorer();
+  }
+
   function renderWorkspaceExplorer() {
     $("workspace-explorer").setAttribute("aria-busy", String(workspaceLoading));
     const tree = $<HTMLUListElement>("workspace-tree");
@@ -195,7 +220,12 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     }
 
     renderProgramaControls();
-    const explorerEntries = explorerTree(workspaceState?.name ?? "", workspaceState?.entries ?? [], programa);
+    $("workspace-view").hidden = !workspaceState;
+    $("workspace-view-programa").setAttribute("aria-pressed", String(explorerView === "programa"));
+    $("workspace-view-pastas").setAttribute("aria-pressed", String(explorerView === "pastas"));
+    const explorerEntries = explorerView === "pastas"
+      ? explorerFolderTree(workspaceState?.entries ?? [])
+      : explorerTree(workspaceState?.name ?? "", workspaceState?.entries ?? [], programa);
     if (selectedWorkspacePath) {
       for (const screen of screensContaining(explorerEntries, selectedWorkspacePath)) expandedWorkspaceFolders.add(screen);
     }
@@ -216,7 +246,10 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       const marker = document.createElement("span");
       marker.className = "workspace-tree-marker";
       marker.setAttribute("aria-hidden", "true");
-      marker.textContent = isFolder ? (isExpanded ? "▾" : "▸") : workspaceFileMarker(entry.path);
+      // A seta de abrir e fechar fica antes do ícone, como no Solution Explorer.
+      marker.textContent = isFolder ? (isExpanded ? "▾" : "▸") : "";
+      const glyph = icon(explorerIconName(entry, isExpanded));
+      glyph.classList.add("workspace-tree-icon", `tone-${explorerIconTone(entry)}`);
       const label = document.createElement("span");
       label.className = "workspace-tree-label";
       label.textContent = entry.name;
@@ -295,7 +328,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       // Clique simples abre em visualização; dois cliques mantêm a aba (VS Code).
       const keepPath = entry.kind === "screen" ? entry.design.path : entry.kind === "file" ? entry.path : null;
       if (keepPath) button.ondblclick = () => keepOpen(keepPath);
-      button.append(marker, label);
+      button.append(marker, glyph, label);
       if (isScreen || project) {
         const badge = document.createElement("span");
         badge.className = "workspace-tree-badge";
@@ -1703,6 +1736,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
   $("home-open-folder").onclick = () => void openWorkspaceFolder();
   $("home-open-project").onclick = () => void openWorkspaceProject();
+  $("workspace-view-programa").onclick = () => setExplorerView("programa");
+  $("workspace-view-pastas").onclick = () => setExplorerView("pastas");
   $("desktop-project-kind").onchange = syncDesktopProjectKind;
   $("desktop-project-name").addEventListener("input", () => {
     if (!programaNameEdited) {
