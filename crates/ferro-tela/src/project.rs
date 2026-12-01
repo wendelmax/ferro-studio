@@ -1127,6 +1127,273 @@ pub fn desktop_template(name: &str) -> Result<Template, String> {
     })
 }
 
+/// O que o diálogo "Novo projeto" pede para um aplicativo com janelas ou um
+/// jogo: como no Visual Studio, o nome do programa (a solução) e o do projeto
+/// de partida, e as bibliotecas opcionais.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProgramaSpec {
+    /// Nome do programa: o `.programa` e a pasta que o contém.
+    pub programa_name: String,
+    /// Nome do projeto de partida (pode ter espaços e acentos).
+    pub project_name: String,
+    /// Jogo 2D (`true`) ou aplicativo com janelas.
+    pub game: bool,
+    /// Biblioteca de lógica `Regras`.
+    pub logic: bool,
+    /// Biblioteca de recursos `Sprites`.
+    pub resources: bool,
+}
+
+/// Chave (e pasta) do projeto a partir do nome que a pessoa digitou:
+/// identificador ASCII sem acentos, palavras emendadas (`Pega Moedas` →
+/// `PegaMoedas`). Não repete as bibliotecas do modelo nem os namespaces
+/// embutidos.
+pub fn project_key(name: &str) -> String {
+    let plain: String = name
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' | 'â' | 'ã' | 'ä' => 'a',
+            'Á' | 'À' | 'Â' | 'Ã' | 'Ä' => 'A',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'É' | 'È' | 'Ê' | 'Ë' => 'E',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'Í' | 'Ì' | 'Î' | 'Ï' => 'I',
+            'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
+            'Ó' | 'Ò' | 'Ô' | 'Õ' | 'Ö' => 'O',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'Ú' | 'Ù' | 'Û' | 'Ü' => 'U',
+            'ç' => 'c',
+            'Ç' => 'C',
+            'ñ' => 'n',
+            'Ñ' => 'N',
+            other => other,
+        })
+        .collect();
+    let mut key = String::new();
+    for word in plain.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
+        let mut chars = word.chars();
+        if let Some(first) = chars.next() {
+            key.push(first.to_ascii_uppercase());
+            key.extend(chars);
+        }
+    }
+    if key.is_empty() {
+        key = "App".to_owned();
+    }
+    if key.starts_with(|c: char| c.is_ascii_digit()) {
+        key.insert(0, 'P');
+    }
+    const TAKEN: &[&str] = &[
+        "Regras",
+        "Sprites",
+        "Matematica",
+        "Texto",
+        "Util",
+        "Tipos",
+        "Calendario",
+        "Arquivos",
+        "Json",
+        "Internet",
+        "Graficos",
+        "Teclado",
+        "Mouse",
+        "Sons",
+        "Telas",
+        "Opcao",
+        "Resultado",
+    ];
+    if TAKEN.contains(&key.as_str()) {
+        key.push_str("App");
+    }
+    key
+}
+
+/// Insere `<Referencia Projeto="..." />` em cada chave de `references`.
+fn with_references(manifest: &str, references: &[&str]) -> Result<String, String> {
+    if references.is_empty() {
+        return Ok(manifest.to_owned());
+    }
+    let refs: String = references
+        .iter()
+        .map(|key| format!("<Referencia Projeto=\"{key}\" />\n"))
+        .collect();
+    let trimmed = manifest.trim_end();
+    let source = if let Some(open) = trimmed.strip_suffix("/>") {
+        format!("{}>\n{refs}</Projeto>\n", open.trim_end())
+    } else if let Some(body) = trimmed.strip_suffix("</Projeto>") {
+        // As referências vêm antes do resto (como a <Janela>).
+        let close = body.find('>').ok_or("manifesto inválido")?;
+        format!(
+            "{}\n{refs}{}</Projeto>\n",
+            &body[..=close],
+            &body[close + 1..]
+        )
+    } else {
+        return Err("manifesto inválido".into());
+    };
+    crate::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
+}
+
+/// Monta o programa do diálogo "Novo projeto": o `.programa`, o projeto de
+/// partida na pasta da chave dele e as bibliotecas escolhidas. Devolve o
+/// modelo e o arquivo a abrir em seguida.
+pub fn programa_template(spec: &ProgramaSpec) -> Result<(Template, String), String> {
+    validate_project_name(&spec.programa_name)?;
+    validate_project_name(&spec.project_name)?;
+    let programa_name = spec.programa_name.trim();
+    let project_name = spec.project_name.trim();
+    let key = project_key(project_name);
+    let format = |source: String| {
+        crate::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
+    };
+    let mut libraries: Vec<&str> = Vec::new();
+    if spec.logic {
+        libraries.push("Regras");
+    }
+    if spec.resources {
+        libraries.push("Sprites");
+    }
+
+    let mut files = Vec::new();
+    let mut assets = Vec::new();
+    let mut directories = vec![key.clone()];
+
+    // O projeto de partida.
+    let open_path = if spec.game {
+        // O modelo completo usa as duas bibliotecas; sem elas, o ciclo simples.
+        let full = spec.logic && spec.resources;
+        let manifest = format(format!(
+            "<Projeto Tipo=\"Jogo\" Nome=\"{name}\" Versao=\"0.1.0\" Entrada=\"{DEFAULT_GAME_ENTRY}\" Formato=\"1\">\n\
+             <Janela Titulo=\"{name}\" Largura=\"800\" Altura=\"600\" Fps=\"60\" />\n\
+             </Projeto>\n",
+            name = escape(project_name, false),
+        ))?;
+        files.push(TemplateFile {
+            path: format!("{key}/{}.{MANIFEST_EXTENSION}", file_stem(project_name)),
+            content: with_references(&manifest, &libraries)?,
+        });
+        files.push(TemplateFile {
+            path: format!("{key}/{DEFAULT_GAME_ENTRY}"),
+            content: if full {
+                GAME_ENTRY_TEMPLATE.to_owned()
+            } else {
+                GAME_SIMPLE_TEMPLATE.to_owned()
+            },
+        });
+        directories.push(format!("{key}/{RESOURCES_DIR}"));
+        directories.extend(GAME_RESOURCE_DIRS.iter().map(|dir| format!("{key}/{dir}")));
+        format!("{key}/{DEFAULT_GAME_ENTRY}")
+    } else {
+        let app = desktop_template(project_name)?;
+        for file in app.files {
+            let content = if file.path.ends_with(&format!(".{MANIFEST_EXTENSION}")) {
+                with_references(&file.content, &libraries)?
+            } else {
+                file.content
+            };
+            files.push(TemplateFile {
+                path: format!("{key}/{}", file.path),
+                content,
+            });
+        }
+        directories.extend(app.directories.iter().map(|dir| format!("{key}/{dir}")));
+        format!(
+            "{key}/{}/{DEFAULT_WINDOW}.{}",
+            screen_folder(DEFAULT_WINDOW),
+            crate::FILE_EXTENSION
+        )
+    };
+
+    // As bibliotecas.
+    if spec.logic {
+        directories.push("Regras".into());
+        files.push(TemplateFile {
+            path: format!("Regras/regras.{MANIFEST_EXTENSION}"),
+            content: format(
+                "<Projeto Nome=\"Regras\" Tipo=\"Biblioteca\" Finalidade=\"Logica\" Versao=\"0.1.0\" Formato=\"1\" />\n"
+                    .to_owned(),
+            )?,
+        });
+        files.push(TemplateFile {
+            path: "Regras/regras.fer".into(),
+            content: if spec.game {
+                GAME_RULES_TEMPLATE.to_owned()
+            } else {
+                LOGIC_LIBRARY_TEMPLATE.to_owned()
+            },
+        });
+    }
+    if spec.resources {
+        directories.push("Sprites".into());
+        directories.push(format!("Sprites/{RESOURCES_DIR}"));
+        directories.extend(
+            GAME_RESOURCE_DIRS
+                .iter()
+                .map(|dir| format!("Sprites/{dir}")),
+        );
+        let mut sprites = String::from(
+            "<Projeto Nome=\"Sprites\" Tipo=\"Biblioteca\" Finalidade=\"Recursos\" Versao=\"0.1.0\" Formato=\"1\">\n",
+        );
+        // Um jogo já começa com a nave, a moeda e o som; um aplicativo começa vazio.
+        if spec.game {
+            for (constant, library, kind) in GAME_TEMPLATE_RESOURCES {
+                let path = format!("{RESOURCES_DIR}/{library}");
+                sprites.push_str(&format!(
+                    "<Recurso Nome=\"{constant}\" Arquivo=\"{path}\" Tipo=\"{kind}\" />\n"
+                ));
+                let content = crate::biblioteca::file(library)
+                    .ok_or_else(|| format!("A biblioteca não tem `{library}`."))?;
+                assets.push(TemplateAsset {
+                    path: format!("Sprites/{path}"),
+                    content,
+                });
+            }
+        }
+        sprites.push_str("</Projeto>\n");
+        files.push(TemplateFile {
+            path: format!("Sprites/sprites.{MANIFEST_EXTENSION}"),
+            content: format(sprites)?,
+        });
+    }
+
+    // O programa, com o projeto de partida e as bibliotecas.
+    let mut projects = format!("<Projeto Nome=\"{key}\" Caminho=\"{}\" />\n", files[0].path);
+    if spec.logic {
+        projects.push_str(&format!(
+            "<Projeto Nome=\"Regras\" Caminho=\"Regras/regras.{MANIFEST_EXTENSION}\" />\n"
+        ));
+    }
+    if spec.resources {
+        projects.push_str(&format!(
+            "<Projeto Nome=\"Sprites\" Caminho=\"Sprites/sprites.{MANIFEST_EXTENSION}\" />\n"
+        ));
+    }
+    let programa = format(format!(
+        "<Programa Nome=\"{}\" Formato=\"1\" ProjetoInicial=\"{key}\">\n{projects}</Programa>\n",
+        escape(programa_name, false)
+    ))?;
+    files.insert(
+        0,
+        TemplateFile {
+            path: format!("{}.programa", file_stem(programa_name)),
+            content: programa,
+        },
+    );
+    Ok((
+        Template {
+            files,
+            assets,
+            directories,
+        },
+        open_path,
+    ))
+}
+
+/// O ciclo de jogo sem bibliotecas, para um jogo criado sem Regras e Sprites.
+const GAME_SIMPLE_TEMPLATE: &str = include_str!("../assets/modelos/jogo/simples.fer");
+/// A biblioteca de lógica de um aplicativo novo.
+const LOGIC_LIBRARY_TEMPLATE: &str = "// Regras do programa: funções de lógica, sem telas nem entrada.\n// Outros projetos as chamam pelo nome do projeto: Regras.dobro(21).\n\nfuncao dobro(numero: inteiro) -> inteiro {\n    retorne numero * 2;\n}\n";
+
 /// Um exemplo `.programa`: os arquivos como estão, com as pastas de cada
 /// projeto criadas antes (as de cima primeiro).
 fn programa_example_template(example: &ExampleProject) -> Template {

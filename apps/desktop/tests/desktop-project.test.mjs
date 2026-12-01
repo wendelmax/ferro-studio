@@ -29,7 +29,10 @@ test("o diálogo oferece programa de console, aplicativo com janelas ou jogo 2D"
   assert.match(dialog, /name="project-kind" value="programa" checked/);
   assert.match(dialog, /name="project-kind" value="janelas"/);
   assert.match(dialog, /name="project-kind" value="jogo"/);
-  assert.match(dialog, /name="project-kind" value="programa-com-projetos"/);
+  // Aplicativo e jogo nascem num programa: nome do projeto e do programa, como no Visual Studio.
+  assert.doesNotMatch(dialog, /value="programa-com-projetos"/);
+  assert.match(dialog, /id="desktop-project-name"[\s\S]*id="desktop-programa-name"/);
+  assert.match(dialog, /id="desktop-programa-logic"[\s\S]*id="desktop-programa-resources"/);
   const open = ideSource().match(/function openDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
   assert.match(open, /\$\("desktop-project-kind"\)\.hidden = Boolean\(example\);/);
   // `$` só acha por id: o seletor do tipo precisa de querySelector (o exemplo dava "null").

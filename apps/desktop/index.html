@@ -640,18 +640,21 @@
         <fieldset id="desktop-project-kind" class="project-kind">
           <legend>Tipo de projeto</legend>
           <label><input type="radio" name="project-kind" value="programa" checked /><span><b>Programa simples (um arquivo)</b>Escreve e lê no Console, a partir da função <code>inicio</code>.</span></label>
-          <label><input type="radio" name="project-kind" value="janelas" /><span><b>Aplicativo com janelas</b>Uma tela montada no designer, arrastando botões e campos.</span></label>
-          <label><input type="radio" name="project-kind" value="jogo" /><span><b>Jogo 2D</b>Janela gráfica com teclado, mouse e sons, no ciclo <code>iniciar</code>, <code>atualizar</code> e <code>desenhar</code>.</span></label>
-          <label><input type="radio" name="project-kind" value="programa-com-projetos" /><span><b>Novo programa com projetos</b>Um aplicativo ou jogo organizado em projetos e bibliotecas.</span></label>
-        </fieldset>
-        <fieldset id="desktop-programa-options" hidden>
-          <legend>Projetos do programa</legend>
-          <label>Projeto de partida <select id="desktop-programa-initial"><option value="desktop">Aplicativo com janelas</option><option value="game">Jogo 2D</option></select></label>
-          <label><input id="desktop-programa-logic" type="checkbox" /> Biblioteca de lógica</label>
-          <label><input id="desktop-programa-resources" type="checkbox" /> Biblioteca de recursos</label>
+          <label><input type="radio" name="project-kind" value="janelas" /><span><b>Aplicativo com janelas</b>Uma tela montada no designer, arrastando botões e campos, dentro de um programa.</span></label>
+          <label><input type="radio" name="project-kind" value="jogo" /><span><b>Jogo 2D</b>Janela gráfica com teclado, mouse e sons, no ciclo <code>iniciar</code>, <code>atualizar</code> e <code>desenhar</code>, dentro de um programa.</span></label>
         </fieldset>
         <label for="desktop-project-name">Nome do projeto</label>
         <input id="desktop-project-name" type="text" required maxlength="64" autocomplete="off" spellcheck="false" placeholder="ex.: Calculadora" aria-describedby="desktop-project-error" />
+        <div id="desktop-programa-options" hidden>
+          <label for="desktop-programa-name">Nome do programa</label>
+          <input id="desktop-programa-name" type="text" maxlength="64" autocomplete="off" spellcheck="false" aria-describedby="desktop-programa-hint" />
+          <p id="desktop-programa-hint" class="dialog-hint">O programa reúne o projeto e as bibliotecas, como a solução no Visual Studio. Acompanha o nome do projeto até você mudá-lo.</p>
+          <fieldset class="project-libraries">
+            <legend>Bibliotecas</legend>
+            <label><input id="desktop-programa-logic" type="checkbox" /> Lógica (<code>Regras</code>)</label>
+            <label><input id="desktop-programa-resources" type="checkbox" /> Recursos (<code>Sprites</code>)</label>
+          </fieldset>
+        </div>
         <p id="desktop-project-error" role="status" aria-live="polite" hidden></p>
         <div class="dialog-actions">
           <button id="desktop-project-submit" type="submit">Escolher local e criar</button>
