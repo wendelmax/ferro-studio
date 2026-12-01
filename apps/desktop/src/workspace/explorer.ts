@@ -530,7 +530,9 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       return host.fileEdits.editManifest(target, {
         tabs: host.tabs,
         isDirty: host.isDirty,
-        mutate: () => add ? api.addProgramaReference(id, projectKey, reference) : api.removeProgramaReference(id, projectKey, reference),
+        mutate: () => add
+          ? api.addProgramaReference(id, projectKey, reference, target.workspacePath)
+          : api.removeProgramaReference(id, projectKey, reference, target.workspacePath),
         refresh: host.reloadManifestTab,
         resumeAutoSave: (tab) => host.scheduleAutoSave(tab.id),
       });

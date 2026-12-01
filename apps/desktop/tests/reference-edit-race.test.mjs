@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { EditorState } from "@codemirror/state";
 import { createFileIO } from "../src/files/io.ts";
 import { createAutoSave } from "../src/editor/auto-save.ts";
@@ -10,6 +11,15 @@ const deferred = () => {
   const ready = new Promise((done) => { resolve = done; });
   return { ready, resolve };
 };
+
+test("adicionar e remover enviam ao backend o caminho bloqueado pelo Explorador", () => {
+  const explorer = readFileSync(new URL("../src/workspace/explorer.ts", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../src/api.ts", import.meta.url), "utf8");
+  for (const [wrapper, command] of [["addProgramaReference", "workspace_add_reference"], ["removeProgramaReference", "workspace_remove_reference"]]) {
+    assert.match(explorer, new RegExp(`${wrapper}\\(id, projectKey, reference, target\\.workspacePath\\)`));
+    assert.match(api, new RegExp(`"${command}", \\{ workspaceId, projectKey, reference, manifestPath \\}`));
+  }
+});
 
 test("permissão bloqueia a referência no manifesto certo e o reload conserva a proteção", async () => {
   const coordinator = fileEdits.createFileEdits();

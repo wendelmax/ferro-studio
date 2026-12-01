@@ -280,16 +280,24 @@ impl WorkspaceSession {
         id: &str,
         key: &str,
         reference: &str,
+        manifest_path: &str,
         add: bool,
     ) -> Result<ProgramaReferenceEdit, String> {
         self.with_programa(id, |root, path, programa, state| {
-            let project = project_for_key(&programa, key)?;
-            project_for_key(&programa, reference)?;
+            let stale = || "O manifesto deste projeto mudou. Atualize o Explorador antes de alterar as referências.".to_string();
+            let project = project_for_key(&programa, key).map_err(|_| stale())?;
             let relative = project
                 .path
                 .strip_prefix(&programa.root)
                 .expect("projeto validado");
-            let checked = checked_file(root, relative, false)?;
+            let checked = checked_file(root, relative, false).map_err(|_| stale())?;
+            let expected = manifest_path.replace('\\', "/");
+            // O editor bloqueou este arquivo, não qualquer manifesto que
+            // a chave possa apontar depois de uma edição do .programa.
+            if checked_file(root, Path::new(&expected), false).map_err(|_| stale())? != checked {
+                return Err(stale());
+            }
+            project_for_key(&programa, reference)?;
             let source = fs::read_to_string(checked).map_err(|error| error.to_string())?;
             let updated = edit_reference(&source, reference, add)?;
             let written = write_relative_file(root, relative, &updated)
@@ -512,9 +520,16 @@ pub fn workspace_add_reference(
     workspace_id: String,
     project_key: String,
     reference: String,
+    manifest_path: String,
     session: State<'_, WorkspaceSession>,
 ) -> Result<ProgramaReferenceEdit, String> {
-    session.edit_programa_reference(&workspace_id, &project_key, &reference, true)
+    session.edit_programa_reference(
+        &workspace_id,
+        &project_key,
+        &reference,
+        &manifest_path,
+        true,
+    )
 }
 
 #[tauri::command]
@@ -522,9 +537,16 @@ pub fn workspace_remove_reference(
     workspace_id: String,
     project_key: String,
     reference: String,
+    manifest_path: String,
     session: State<'_, WorkspaceSession>,
 ) -> Result<ProgramaReferenceEdit, String> {
-    session.edit_programa_reference(&workspace_id, &project_key, &reference, false)
+    session.edit_programa_reference(
+        &workspace_id,
+        &project_key,
+        &reference,
+        &manifest_path,
+        false,
+    )
 }
 
 #[tauri::command]

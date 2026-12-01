@@ -120,7 +120,7 @@ mod tests {
         assert_eq!(fs::read_to_string(&manifest).unwrap(), original);
         assert!(root.join("Regras/Regras.fer").is_file());
         let updated = session
-            .edit_programa_reference(&id, "App", "Regras", false)
+            .edit_programa_reference(&id, "App", "Regras", "App/app.projeto", false)
             .unwrap();
         assert_eq!(
             updated.source,
@@ -137,16 +137,79 @@ mod tests {
                 .contains(&"Regras".into())
         );
         session
-            .edit_programa_reference(&id, "App", "Regras", true)
+            .edit_programa_reference(&id, "App", "Regras", "App/app.projeto", true)
             .unwrap();
         let project = root.join("App/app.projeto");
         let before = fs::read_to_string(&project).unwrap();
         assert!(
             session
-                .edit_programa_reference(&id, "App", "App", true)
+                .edit_programa_reference(&id, "App", "App", "App/app.projeto", true)
                 .is_err()
         );
         assert_eq!(fs::read_to_string(project).unwrap(), before);
+    }
+
+    #[test]
+    fn workspace_programa_rejects_reference_edits_after_manifest_path_changes() {
+        let root = TempDir::new();
+        let programa = root.0.join("arcade.programa");
+        let original = r#"<Programa Nome="Arcade" Formato="1" ProjetoInicial="App">
+            <Projeto Nome="App" Caminho="Antigo/app.projeto" />
+            <Projeto Nome="Lib" Caminho="Lib/lib.projeto" />
+            <Projeto Nome="Extra" Caminho="Extra/extra.projeto" />
+        </Programa>"#;
+        fs::write(&programa, original).unwrap();
+        let app = r#"<Projeto Nome="App" JanelaInicial="Principal"><Referencia Projeto="Lib" /></Projeto>"#;
+        let library = r#"<Projeto Nome="Biblioteca" Tipo="Biblioteca" Finalidade="Logica" />"#;
+        for (path, source) in [
+            ("Antigo/app.projeto", app),
+            ("Novo/app.projeto", app),
+            ("Lib/lib.projeto", library),
+            ("Extra/extra.projeto", library),
+        ] {
+            let path = root.0.join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, source).unwrap();
+        }
+        let session = WorkspaceSession::default();
+        let id = session.register(root.0.clone()).unwrap();
+        let (_, loaded) = session.programa_for_run(&id, "arcade.programa").unwrap();
+        assert_eq!(
+            loaded.initial_project().path,
+            loaded.root.join("Antigo/app.projeto")
+        );
+        fs::write(
+            &programa,
+            original.replace("Antigo/app.projeto", "Novo/app.projeto"),
+        )
+        .unwrap();
+        for (reference, add) in [("Extra", true), ("Lib", false)] {
+            let error = session
+                .edit_programa_reference(&id, "App", reference, "Antigo/app.projeto", add)
+                .err()
+                .expect("o destino bloqueado não é mais o manifesto de App");
+            assert!(error.contains("Atualize o Explorador"), "{error}");
+            assert_eq!(
+                fs::read_to_string(root.0.join("Antigo/app.projeto")).unwrap(),
+                app
+            );
+            assert_eq!(
+                fs::read_to_string(root.0.join("Novo/app.projeto")).unwrap(),
+                app
+            );
+        }
+        let edit = session
+            .edit_programa_reference(&id, "App", "Extra", "Novo\\app.projeto", true)
+            .unwrap();
+        assert!(edit.source.contains("Projeto=\"Extra\""));
+        assert_eq!(
+            fs::read_to_string(root.0.join("Novo/app.projeto")).unwrap(),
+            edit.source
+        );
+        assert_eq!(
+            fs::read_to_string(root.0.join("Antigo/app.projeto")).unwrap(),
+            app
+        );
     }
 
     #[test]
