@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 0.8.1 (2026-12-01)
+
+### Novidades
+
+- **desktop:** Explorador com visão de programa ou de pastas e ícones (#408)
+
+### Manutenção
+
+- Novo projeto com nome do programa e do projeto (estilo Visual Studio) (#407)
+- Corrige os instaladores Linux e Windows do CLI ferro (#406)
+- Aba e vista de exemplos na tela inicial e na IDE (#405)
+
+Comparação completa: https://github.com/wendelmax/ferro-studio/compare/v0.8.0...v0.8.1
+
 ## 0.8.0 (2026-12-01)
 
 ### Novidades
