@@ -7,14 +7,10 @@ export interface ActivityBarButton {
 export interface ActivityBarDependencies {
   setInspectorView: (visible: boolean) => void;
   showPanel: (panel: "learning" | "debug") => void;
-  /** Página inicial: "start" (Começar) ou "learn" (Aprender: trilha e exemplos). */
-  activateHome: (view: "start" | "learn") => void;
-  /** Sai da página inicial de volta ao editor. */
-  leaveHome?: () => void;
+  /** Abre a vista Começar da página inicial. */
+  activateHome: () => void;
   showUtilities: (visible: boolean) => void;
   openSettings: () => void;
-  /** A vista Aprender da página inicial está à vista. */
-  isLearningActive?: () => boolean;
   /** O painel de depuração está à vista: clicar de novo no ícone oculta o painel. */
   isDebugActive?: () => boolean;
   hidePanel?: () => void;
@@ -37,11 +33,6 @@ export function mountActivityBar(
 
   for (const button of activities) {
     button.onclick = () => {
-      if (button.dataset.activity === "learn" && dependencies.isLearningActive?.() && dependencies.leaveHome) {
-        setPressed(null);
-        dependencies.leaveHome();
-        return;
-      }
       // Como no VS Code: clicar no ícone ativo recolhe a vista dele.
       if (button.dataset.activity === "debug" && pressed === "debug" && dependencies.isDebugActive?.() && dependencies.hidePanel) {
         setPressed(null);
@@ -51,11 +42,8 @@ export function mountActivityBar(
       setPressed(button.dataset.activity ?? null);
       dependencies.setInspectorView(false);
       switch (button.dataset.activity) {
-        case "learn":
-          dependencies.activateHome("learn");
-          break;
         case "home":
-          dependencies.activateHome("start");
+          dependencies.activateHome();
           break;
         case "debug":
           dependencies.showUtilities(true);

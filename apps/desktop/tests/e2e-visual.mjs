@@ -154,7 +154,9 @@ function e2eHarnessScript(scenario, width, height, runId) {
 
     check("start-window-only-home", document.body.classList.contains("start-window")
       && !isVisible(document.querySelector(".activity-rail")) && !isVisible(document.getElementById("tabs")));
-    check("home-start-view", isVisible(document.getElementById("home-start")) && !isVisible(document.getElementById("home-learn")));
+    check("home-start-view", isVisible(document.getElementById("home-start"))
+      && !isVisible(document.getElementById("home-learn"))
+      && !isVisible(document.getElementById("home-examples")));
     check("home-continue-learning", isVisible(document.getElementById("home-continue-learning")));
 
     if (${JSON.stringify(scenario)} === "home-dark") {
@@ -180,7 +182,8 @@ function e2eHarnessScript(scenario, width, height, runId) {
       await sleep(400);
       check("lesson-bar-next", document.getElementById("lesson-bar-title").textContent === "Dobro de um número",
         document.getElementById("lesson-bar-title").textContent);
-      document.querySelector('[data-activity="learn"]').click();
+      document.querySelector('[data-activity="home"]').click();
+      document.getElementById("home-view-learn").click();
       await sleep(200);
       check("learn-continues-current", document.getElementById("learn-continue-title").textContent === "Dobro de um número"
         && document.getElementById("learn-continue").textContent === "Continuar",
@@ -273,10 +276,11 @@ function e2eHarnessScript(scenario, width, height, runId) {
     settingsDialog.close();
     await sleep(100);
 
-    // 5. Aprender (página inicial) → Conceitos ao lado do código: conceitos FERRO + Ownership Lab
-    document.querySelector('[data-activity="learn"]').click();
+    // 5. Início → Aprender → Conceitos ao lado do código: conceitos FERRO + Ownership Lab
+    document.querySelector('[data-activity="home"]').click();
+    document.getElementById("home-view-learn").click();
     await sleep(150);
-    check("learn-activity-opens-trail", isVisible(document.getElementById("home-learn")));
+    check("home-tab-opens-trail", isVisible(document.getElementById("home-learn")));
     document.getElementById("learn-concepts").click();
     await sleep(150);
     const learningPanel = document.getElementById("learning-panel");

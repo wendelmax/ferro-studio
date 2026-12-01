@@ -23,6 +23,8 @@ export function createIdeShortcuts(actions: IdeShortcutActions): Shortcut[] {
       matches: (e) => (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyR", action: actions.renameSymbol },
     { label: "Ctrl+Alt+F", command: "Formatar código-fonte",
       matches: (e) => (e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey && e.code === "KeyF", action: actions.formatCode },
+    { label: "Ctrl+Alt+E", command: "Abrir exemplos", matches: (e) =>
+      (e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey && e.code === "KeyE", action: actions.openExamples },
     { label: "Ctrl+Shift+B", command: "Gerar executável", matches: (e) =>
       (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "KeyB", action: actions.buildExecutable },
     { label: "via paleta de comandos", command: "Lançar release", matches: () => false, action: actions.releaseProgram },

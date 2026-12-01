@@ -59,7 +59,8 @@ test("projetos de exemplo abrem o mesmo diálogo, com o nome já preenchido", ()
   const source = ideSource();
   assert.match(source, /function openDesktopProjectDialog\(example: \{ id: string; name: string; kind\?: api\.ProjectKind \} \| null = null\)/);
   assert.match(source, /desktopProjectExample = example\?\.id \?\? null;/);
-  assert.match(source, /\(id, name, kind\) => workspaceExplorer\.newDesktopProject\(\{ id, name, kind \}\)/);
+  assert.match(source, /const openDesktopExample = \(id: string, name: string, kind: api\.ProjectKind\) =>\s+workspaceExplorer\.newDesktopProject\(\{ id, name, kind \}\);/);
+  assert.match(source, /mountExamples\(\$\("home-examples-browser"\), openExample, openDesktopExample\)/);
   assert.match(tauri, /desktop_example_projects,/);
 });
 

@@ -173,7 +173,7 @@
 }
 
 
-/* Começar | Aprender */
+/* Começar | Aprender | Exemplos */
 .home-views {
   display: flex;
   gap: var(--space-1);
@@ -219,7 +219,8 @@
 }
 
 .home-start[hidden],
-.home-learn[hidden] {
+.home-learn[hidden],
+.home-examples-view[hidden] {
   display: none;
 }
 
@@ -393,6 +394,13 @@
   flex: 1 0 auto;
 }
 
+.home-examples-view {
+  display: flex;
+  flex: 1 0 auto;
+  min-height: 0;
+  padding-top: var(--space-4);
+}
+
 .home-continue {
   display: flex;
   align-items: center;
@@ -461,7 +469,7 @@
 
 .home-learn-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   align-items: start;
 }
@@ -655,8 +663,53 @@
   border-radius: var(--radius-md);
 }
 
-.home-examples.has-preview > .home-example-list {
+.examples-browser.has-preview > .home-example-list {
   display: none;
+}
+
+.editor-area.examples-open > :not(#ide-examples-view) {
+  display: none !important;
+}
+
+#ide-examples-view {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-4);
+}
+
+#ide-examples-view[hidden] {
+  display: none;
+}
+
+.ide-examples-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ide-examples-heading h2 {
+  margin: 0;
+}
+
+.ide-examples-browser {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ide-examples-browser .home-example-list {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 220px;
+}
+
+.ide-examples-browser [data-example-preview] {
+  flex: 1 1 auto;
 }
 
 .learn-more {
@@ -688,7 +741,7 @@
   color: var(--accent);
 }
 
-#home-preview {
+.examples-browser [data-example-preview] {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -699,17 +752,17 @@
   border-radius: var(--radius-lg);
 }
 
-#home-preview h2 {
+.examples-browser [data-example-preview] h2 {
   font-size: var(--font-size-2xl);
 }
 
-#home-preview p {
+.examples-browser [data-example-preview] p {
   margin: 0;
   color: var(--muted);
   line-height: 1.55;
 }
 
-#home-preview img {
+.examples-browser [data-example-preview] img {
   display: block;
   max-width: 100%;
   max-height: 260px;
@@ -718,7 +771,7 @@
   border-radius: var(--radius-md);
 }
 
-#example-error {
+.examples-browser [data-example-error] {
   color: var(--error);
 }
 
@@ -728,7 +781,7 @@
   margin-top: var(--space-2);
 }
 
-#example-search {
+.examples-browser [data-example-search] {
   margin: 0 var(--space-3) var(--space-2);
   padding: 7px 10px;
   border: 1px solid var(--border);
@@ -736,17 +789,17 @@
   background: var(--bg);
 }
 
-#examples {
+.examples-browser [data-example-list] {
   flex: 1;
   overflow: auto;
   padding: var(--space-1) var(--space-3) var(--space-3);
 }
 
-#examples details {
+.examples-browser [data-example-list] details {
   padding: 2px 0;
 }
 
-#examples summary {
+.examples-browser [data-example-list] summary {
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -756,15 +809,15 @@
   font-weight: 550;
 }
 
-#examples summary:hover {
+.examples-browser [data-example-list] summary:hover {
   background: var(--tab-active);
 }
 
-#examples summary .ui-icon {
+.examples-browser [data-example-list] summary .ui-icon {
   color: var(--accent);
 }
 
-#examples button {
+.examples-browser [data-example-list] button {
   display: block;
   width: calc(100% - var(--space-4));
   margin: 2px 0 2px var(--space-4);
@@ -775,22 +828,22 @@
   border-radius: var(--radius-sm);
 }
 
-#examples button:hover {
+.examples-browser [data-example-list] button:hover {
   background: var(--bg);
   border-color: var(--border);
 }
 
-#examples details details {
+.examples-browser [data-example-list] details details {
   margin-inline-start: var(--space-3);
 }
 
-#examples button[aria-current="true"] {
+.examples-browser [data-example-list] button[aria-current="true"] {
   background: var(--tab-active);
   border-color: var(--accent);
   font-weight: 600;
 }
 
-#examples-empty {
+.examples-browser [data-examples-empty] {
   margin: var(--space-3) var(--space-4);
   color: var(--muted);
 }

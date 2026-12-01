@@ -35,7 +35,6 @@
       <aside class="activity-rail" aria-label="Atividades">
         <nav class="activity-nav" aria-label="Painéis principais">
           <button type="button" data-activity="home" aria-label="Início" title="Página inicial: criar, abrir e recentes"><span data-icon="home"></span><span class="rail-label">Início</span></button>
-          <button type="button" data-activity="learn" aria-label="Aprender" title="Aprender: trilha de lições e exemplos"><span data-icon="graduation-cap"></span><span class="rail-label">Aprender</span></button>
           <button type="button" data-activity="debug" aria-label="Painel de depuração" aria-controls="bottom-panel" title="Painel de depuração"><span data-icon="bug"></span><span class="rail-label">Depurar</span></button>
           <button type="button" data-activity="settings" aria-label="Configurações da IDE" aria-controls="settings-dialog" title="Configurações (Ctrl+,)"><span data-icon="settings"></span><span class="rail-label">Ajustes</span></button>
         </nav>
@@ -91,6 +90,7 @@
           <nav class="home-views" role="tablist" aria-label="Página inicial">
             <button id="home-view-start" type="button" role="tab" aria-selected="true" aria-controls="home-start" data-home-view="start"><span data-icon="folder-open"></span>Começar</button>
             <button id="home-view-learn" type="button" role="tab" aria-selected="false" aria-controls="home-learn" data-home-view="learn"><span data-icon="graduation-cap"></span>Aprender</button>
+            <button id="home-view-examples" type="button" role="tab" aria-selected="false" aria-controls="home-examples" data-home-view="examples"><span data-icon="sparkles"></span>Exemplos</button>
           </nav>
 
           <section id="home-start" class="home-start" role="tabpanel" aria-labelledby="home-view-start">
@@ -163,29 +163,32 @@
                 <h2 id="learn-trail-title">Trilha de lições</h2>
                 <ol id="learn-trail" class="learn-trail" data-testid="learn-trail"></ol>
               </section>
-              <section class="home-column home-examples" aria-labelledby="examples-title">
-                <h2 id="examples-title"><span data-icon="sparkles"></span>Exemplos</h2>
-                <div class="home-example-list">
-                  <input id="example-search" type="search" disabled placeholder="Buscar exemplos" aria-label="Buscar exemplos" />
-                  <div id="examples"></div>
-                  <p id="examples-empty" role="status" hidden>Nenhum exemplo encontrado.</p>
-                </div>
-                <section id="home-preview" aria-labelledby="example-title" hidden>
-                  <h2 id="example-title"></h2>
-                  <p id="example-description"></p>
-                  <img id="example-image" alt="" hidden />
-                  <p id="example-error" role="alert" hidden></p>
-                  <div class="example-actions">
-                    <button id="example-open" class="primary">Abrir exemplo</button>
-                    <button id="example-back">Voltar</button>
-                  </div>
-                </section>
-                <div class="learn-more">
-                  <button id="home-exercises" type="button"><span data-icon="check-square"></span>Todas as lições e importar .licao</button>
-                  <button id="learn-concepts" type="button"><span data-icon="book-open"></span>Conceitos ao lado do código</button>
+            </div>
+            <div class="learn-more">
+              <button id="home-exercises" type="button"><span data-icon="check-square"></span>Todas as lições e importar .licao</button>
+              <button id="learn-concepts" type="button"><span data-icon="book-open"></span>Conceitos ao lado do código</button>
+            </div>
+          </section>
+
+          <section id="home-examples" class="home-examples-view" role="tabpanel" aria-labelledby="home-view-examples" hidden>
+            <section id="home-examples-browser" class="home-column home-examples examples-browser" data-examples-browser aria-labelledby="home-examples-title">
+              <h2 id="home-examples-title"><span data-icon="sparkles"></span>Exemplos</h2>
+              <div class="home-example-list">
+                <input data-example-search type="search" disabled placeholder="Buscar exemplos" aria-label="Buscar exemplos" />
+                <div data-example-list></div>
+                <p data-examples-empty role="status" hidden>Nenhum exemplo encontrado.</p>
+              </div>
+              <section data-example-preview aria-labelledby="home-example-title" hidden>
+                <h2 id="home-example-title" data-example-title></h2>
+                <p data-example-description></p>
+                <img data-example-image alt="" hidden />
+                <p data-example-error role="alert" hidden></p>
+                <div class="example-actions">
+                  <button data-example-open class="primary">Abrir exemplo</button>
+                  <button data-example-back>Voltar</button>
                 </div>
               </section>
-            </div>
+            </section>
           </section>
 
           <footer class="home-links">
@@ -227,6 +230,29 @@
             <span id="design-status" class="design-status" role="status" aria-live="polite"></span>
           </div>
           <div class="editor-area">
+            <section id="ide-examples-view" class="ide-examples-view" aria-labelledby="ide-examples-title" hidden>
+              <header class="ide-examples-heading">
+                <h2 id="ide-examples-title">Exemplos</h2>
+                <button id="ide-examples-back" type="button">Voltar ao código</button>
+              </header>
+              <section id="ide-examples-browser" class="ide-examples-browser examples-browser" data-examples-browser aria-label="Catálogo de exemplos">
+                <div class="home-example-list">
+                  <input data-example-search type="search" disabled placeholder="Buscar exemplos" aria-label="Buscar exemplos" />
+                  <div data-example-list></div>
+                  <p data-examples-empty role="status" hidden>Nenhum exemplo encontrado.</p>
+                </div>
+                <section data-example-preview aria-labelledby="ide-example-title" hidden>
+                  <h2 id="ide-example-title" data-example-title></h2>
+                  <p data-example-description></p>
+                  <img data-example-image alt="" hidden />
+                  <p data-example-error role="alert" hidden></p>
+                  <div class="example-actions">
+                    <button data-example-open class="primary">Abrir exemplo</button>
+                    <button data-example-back>Voltar</button>
+                  </div>
+                </section>
+              </section>
+            </section>
             <section id="design-surface" class="design-surface" aria-label="Designer da tela" hidden>
               <aside id="design-toolbox" class="design-toolbox" aria-label="Caixa de ferramentas"></aside>
               <div id="design-viewport" class="design-viewport" tabindex="0" aria-label="Desenho da tela: clique num controle para selecioná-lo; setas movem, Delete apaga, Esc seleciona o contêiner, Ctrl+Z desfaz"></div>

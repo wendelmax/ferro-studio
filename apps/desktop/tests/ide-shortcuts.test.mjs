@@ -19,6 +19,7 @@ test("matches and dispatches file, palette, debug, and navigation shortcuts", ()
   const cases = [
     ["Novo arquivo", keyboardEvent({ key: "n", code: "KeyN", ctrlKey: true }), "newFile"],
     ["Paleta de comandos", keyboardEvent({ key: "p", code: "KeyP", ctrlKey: true, shiftKey: true }), "commandPalette"],
+    ["Abrir exemplos", keyboardEvent({ key: "e", code: "KeyE", ctrlKey: true, altKey: true }), "openExamples"],
     ["Continuar", keyboardEvent({ key: "F5" }), "continueDebug"],
     ["Próxima aba", keyboardEvent({ key: "ArrowRight", altKey: true }), "nextTab"],
   ];
@@ -36,7 +37,7 @@ test("registers all file, symbol-filter, and contextual actions in the catalog",
   const { shortcuts } = fixture();
   const commands = new Set(shortcuts.map(({ command }) => command));
 
-  for (const command of ["Abrir arquivo", "Salvar", "Salvar como", "Fechar todas as abas", "Filtrar tipo inteiro", "Filtrar variável", "Formatar código-fonte"]) {
+  for (const command of ["Abrir arquivo", "Abrir exemplos", "Abrir painel Aprender", "Salvar", "Salvar como", "Fechar todas as abas", "Filtrar tipo inteiro", "Filtrar variável", "Formatar código-fonte"]) {
     assert.ok(commands.has(command), `${command} should be available to the command palette`);
   }
 });

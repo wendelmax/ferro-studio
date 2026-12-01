@@ -300,7 +300,7 @@ function activate(id: number) {
   } finally {
     splitEditor?.refresh();
     lessonBar?.render();
-    if (id !== homeId) activityBarControls?.release(["home", "learn"]);
+    if (id !== homeId) activityBarControls?.release(["home"]);
     designer?.sync();
     // O irmão da tela pode ter mudado desde a última análise desta aba.
     if (isScreenFile(screenFiles, activeTab())) forceLinting(view);
@@ -972,11 +972,11 @@ learningStore.setErrorHandler((message) => setStatus(message, "error"));
   const show = startPage.show;
   startPage.show = (view) => {
     show(view);
-    activityBarControls?.setPressed(view);
+    activityBarControls?.setPressed("home");
   };
 }
 for (const button of document.querySelectorAll<HTMLButtonElement>("[data-home-view]")) {
-  button.addEventListener("click", () => activityBarControls?.setPressed(button.dataset.homeView === "learn" ? "learn" : "home"));
+  button.addEventListener("click", () => activityBarControls?.setPressed("home"));
 }
 lessonBar = mountLessonBar({
   activeTab,
@@ -1037,10 +1037,24 @@ function openOwnershipLabView() {
   else returnToEditor();
   if (!rustPreviewOpen) learningView.setRustPreview(true);
   showPanel("learning");
-  activityBarControls?.setPressed("learn");
   learningPanel.selectConcept("ownership");
   $("ownership-lab").scrollIntoView?.({ block: "start" });
 }
+const ideExamplesView = $("ide-examples-view");
+const editorArea = document.querySelector<HTMLElement>(".editor-area")!;
+function openExamplesView() {
+  if (tabCollection.activeId() === homeId) {
+    startPage.show("examples");
+    return;
+  }
+  ideExamplesView.hidden = false;
+  editorArea.classList.add("examples-open");
+}
+$<HTMLButtonElement>("ide-examples-back").onclick = () => {
+  ideExamplesView.hidden = true;
+  editorArea.classList.remove("examples-open");
+  view.focus();
+};
 function applyEditorPreferences(next: EditorPreferences) {
   editorPreferences = next;
   saveEditorPreferences(localStorage, next);
@@ -1060,7 +1074,7 @@ function applyEditorPreferences(next: EditorPreferences) {
 }
 settingsDialog.addEventListener("close", () => {
   const onHome = tabCollection.activeId() === homeId;
-  activityBarControls?.setPressed(onHome ? ($<HTMLElement>("home-learn").hidden ? "home" : "learn") : null);
+  activityBarControls?.setPressed(onHome ? "home" : null);
 });
 $("utilities-close").onclick = () => {
   showUtilities(false);
@@ -1097,11 +1111,9 @@ $<HTMLButtonElement>("btn-ui-preview").addEventListener("click", () => {
 activityBarControls = mountActivityBar(document.querySelectorAll<HTMLButtonElement>("[data-activity]"), {
   setInspectorView,
   showPanel,
-  activateHome: (view) => startPage.show(view),
-  leaveHome: () => returnToEditor(),
+  activateHome: () => startPage.show("start"),
   showUtilities,
   openSettings: () => openSettings("theme"),
-  isLearningActive: () => tabCollection.activeId() === homeId && !$<HTMLElement>("home-learn").hidden,
   isDebugActive: () => panes.panelVisible() && !$<HTMLElement>("debug").hidden,
   hidePanel: () => panes.togglePanel(),
 });
@@ -1214,8 +1226,8 @@ mountIdeCommandShell({
     },
     openLearningPanel: () => {
       showPanel("learning");
-      activityBarControls?.setPressed("learn");
     },
+    openExamples: openExamplesView,
     toggleSplitEditor: () => splitEditor?.toggle(),
     togglePanel: () => panes.togglePanel(),
     togglePanelMaximized: () => panes.togglePanelMaximized(),
@@ -1311,18 +1323,19 @@ mountFontSizeControls(["editor-font", "console-font"]);
 
 mountIcons();
 recentWorkspacesView.render(recentWorkspaces.list());
-mountExamples(
-  (source, file, workPath) =>
-    newTab(
-      source,
-      null,
-      file,
-      workPath || undefined,
-      undefined,
-      "ferro-rust",
-    ),
-  (id, name, kind) => workspaceExplorer.newDesktopProject({ id, name, kind }),
-);
+const openExample = (source: string, file: string, workPath: string) =>
+  newTab(
+    source,
+    null,
+    file,
+    workPath || undefined,
+    undefined,
+    "ferro-rust",
+  );
+const openDesktopExample = (id: string, name: string, kind: api.ProjectKind) =>
+  workspaceExplorer.newDesktopProject({ id, name, kind });
+mountExamples($("home-examples-browser"), openExample, openDesktopExample);
+mountExamples($("ide-examples-browser"), openExample, openDesktopExample);
 activate(0);
 applyTheme(themeChoice());
 panelNavigation.showPanel("console");
