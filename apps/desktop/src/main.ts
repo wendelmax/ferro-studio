@@ -21,6 +21,7 @@ import { open as openDialog, save as saveDialog, ask } from "@tauri-apps/plugin-
 
 import { jumpToDiagnostic, renderDiagnostics } from "./diagnostics";
 import { GAME_CARGO_RUN_HINT } from "./workspace/explorer";
+import { applyWorkspacePermissionFix, reloadManifestDocument } from "./files/file-edits";
 import { mountExamples } from "./examples";
 import { mountHomeNewFileMenu } from "./home-new-file-menu";
 import { readExercise, type ExerciseDocument } from "./exercises";
@@ -310,9 +311,19 @@ function activate(id: number) {
 
 const protectManifest = EditorState.transactionFilter.of((transaction) => {
   const tab = activeTab();
-  return transaction.docChanged && tab && fileIO.fileEdits.isLocked(tab) ? [] : transaction;
+  return transaction.docChanged && tab
+    && (fileIO.fileEdits.isLocked(tab) || workspaceExplorer.isClosingRootTab(tab)) ? [] : transaction;
 });
 const tabExtensions = (language: SourceLanguage) => [...extensions(language), protectManifest];
+
+function reloadOpenManifest(tab: Tab, source: string) {
+  const active = activeTab() === tab;
+  reloadManifestDocument(tab, source, (active ? view.state : tab.state).selection.main.head, tabExtensions);
+  if (active) {
+    view.setState(tab.state);
+    forceLinting(view);
+  }
+}
 
 tabsShell = createTabsShell({
   homeId,
@@ -427,16 +438,7 @@ const workspaceFilesShell = createWorkspaceFilesShell({
       if (activeTab() === tab) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
       else tab.state = EditorState.create({ doc: text, extensions: tabExtensions(tab.language) });
     },
-    reloadReferenceTab: (tab, text) => {
-      tab.saved = text;
-      // O histórico anterior não pode desfazer a referência gravada pelo backend.
-      const cursor = activeTab() === tab ? view.state.selection.main.head : tab.state.selection.main.head;
-      tab.state = EditorState.create({ doc: text, selection: { anchor: Math.min(cursor, text.length) }, extensions: tabExtensions(tab.language) });
-      if (activeTab() === tab) {
-        view.setState(tab.state);
-        forceLinting(view);
-      }
-    },
+    reloadManifestTab: reloadOpenManifest,
     runPrograma: (asRust) => runWorkspacePrograma(asRust),
     exportPrograma: () => exportWorkspacePrograma({ kind: "explorer" }),
     programaRunAvailability: () => ({ busy: isExecutionBusy(runState), cargo: toolchainState.cargoAvailable() === true }),
@@ -1540,21 +1542,16 @@ setQuickFixHandler(async (fix) => {
   if (!tab?.workspaceId || !tab.workspacePath) return;
   const design = fileKind(tab.workspacePath) === "design" ? tab.workspacePath : screenDesignFor(screenFiles, tab);
   if (!design) return;
-  const manifestTab = tabCollection.tabs().find((other) =>
-    other.workspaceId === tab.workspaceId && other.workspacePath?.toLowerCase().endsWith(".projeto"));
-  if (manifestTab && isDirty(manifestTab)) {
-    setStatus("Salve o .projeto antes de acrescentar a permissão.", "error");
-    return;
-  }
   try {
-    const added = await api.addWorkspacePermission(tab.workspaceId, design, fix.module);
-    const open = tabCollection.tabs().find((other) =>
-      other.workspaceId === tab.workspaceId && other.workspacePath === added.manifestPath);
-    if (open) {
-      open.saved = added.source;
-      open.state = EditorState.create({ doc: added.source, extensions: extensions(open.language) });
-    }
-    setStatus(`Permissão ${fix.module} adicionada ao projeto (${added.manifestPath}).`, "ok");
+    const manifestPath = await applyWorkspacePermissionFix(fileIO.fileEdits, tab.workspaceId, design, fix.module, {
+      resolve: api.workspacePermissionTarget,
+      add: api.addWorkspacePermission,
+      tabs: tabCollection.tabs,
+      isDirty,
+      refresh: reloadOpenManifest,
+      resumeAutoSave: (item) => autoSave?.schedule(item.id),
+    });
+    setStatus(`Permissão ${fix.module} adicionada ao projeto (${manifestPath}).`, "ok");
     forceLinting(view);
   } catch (error) {
     setStatus(String(error).replace(/^Error: /, ""), "error");

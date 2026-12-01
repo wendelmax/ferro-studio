@@ -1,6 +1,62 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { workspaceCloseScope, workspaceTabsToClose, explorerTree, programaProjectForPath } from "../src/workspace-explorer.ts";
+import * as workspace from "../src/workspace-explorer.ts";
+
+test("salvar uma nova Entrada durante Fechar projeto não fecha a aba compartilhada suja", async () => {
+  const projects = [
+    { key: "A", folder: "Jogos", manifestPath: "Jogos/a.projeto", startPath: "Jogos/a.fer" },
+    { key: "B", folder: "Jogos", manifestPath: "Jogos/b.projeto", startPath: "Jogos/b.fer" },
+  ];
+  const programa = { manifestPath: "arcade.programa", projects };
+  const tabs = [
+    { id: 1, workspaceId: "arcade", path: "Jogos/a.projeto", dirty: true },
+    { id: 2, workspaceId: "arcade", path: "Jogos/a.fer", dirty: false },
+    { id: 3, workspaceId: "arcade", path: "Jogos/comum.fer", dirty: true },
+  ];
+  const refreshOwners = () => {
+    for (const tab of tabs) tab.projectKey = programaProjectForPath(programa, tab.path)?.key;
+  };
+  refreshOwners();
+  const saved = [];
+  let savedEntry;
+  const result = await workspace.closeWorkspaceTabs({
+    tabs: () => tabs, workspaceId: "arcade", projectKey: "A",
+    isDirty: (tab) => tab.dirty,
+    save: async (tab) => {
+      saved.push(tab.id);
+      if (tab.id === 1) savedEntry = "Jogos/comum.fer";
+      tab.dirty = false;
+      return true;
+    },
+    commit: async () => {
+      projects[0].startPath = savedEntry;
+      refreshOwners();
+    },
+  });
+  assert.deepEqual(saved, [1, 2]);
+  assert.deepEqual(result.closing.map(({ id }) => id), [1, 2]);
+  assert.deepEqual(result.remaining, [tabs[2]]);
+  assert.equal(tabs[2].projectKey, "A");
+  assert.equal(tabs[2].dirty, true);
+});
+
+test("Fechar programa salva e fecha a raiz inteira, incluindo arquivos sem projeto", async () => {
+  const tabs = [
+    { id: 1, workspaceId: "arcade", projectKey: "A", dirty: false },
+    { id: 2, workspaceId: "arcade", dirty: true },
+    { id: 3, workspaceId: "outro", dirty: true },
+  ];
+  const saved = [];
+  const result = await workspace.closeWorkspaceTabs({
+    tabs: () => tabs, workspaceId: "arcade", isDirty: (tab) => tab.dirty,
+    save: async (tab) => { saved.push(tab.id); tab.dirty = false; return true; },
+    commit: async () => { assert.deepEqual(saved, [1, 2]); },
+  });
+  assert.deepEqual(result.closing, tabs.slice(0, 2));
+  assert.deepEqual(result.remaining, [tabs[2]]);
+  assert.equal(tabs[2].dirty, true);
+});
 
 test("Fechar projeto fecha apenas as abas do projeto na raiz atual", () => {
   const tabs = [

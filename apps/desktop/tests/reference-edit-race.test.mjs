@@ -3,12 +3,65 @@ import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
 import { createFileIO } from "../src/files/io.ts";
 import { createAutoSave } from "../src/editor/auto-save.ts";
+import * as fileEdits from "../src/files/file-edits.ts";
 
 const deferred = () => {
   let resolve;
   const ready = new Promise((done) => { resolve = done; });
   return { ready, resolve };
 };
+
+test("permissão bloqueia a referência no manifesto certo e o reload conserva a proteção", async () => {
+  const coordinator = fileEdits.createFileEdits();
+  const unrelated = { path: "/a/b.outro.projeto", saved: "antes", dirty: true };
+  const target = { workspaceId: "A", path: "/a/tela/app.projeto", workspacePath: "tela/app.projeto", saved: "<Projeto />" };
+  const extensions = () => [EditorState.transactionFilter.of((tr) =>
+    tr.docChanged && coordinator.isLocked(target) ? [] : tr)];
+  target.state = EditorState.create({ doc: target.saved, extensions: extensions() });
+  const deps = {
+    tabs: () => [unrelated, target],
+    isDirty: (tab) => !!tab.dirty,
+    refresh: (tab, source) => fileEdits.reloadManifestDocument(tab, source, tab.state.selection.main.head, extensions),
+    resumeAutoSave: () => {},
+  };
+  const change = (text) => { target.state = target.state.update({ changes: { from: 0, insert: text } }).state; };
+  const entered = deferred(), reply = deferred();
+  const permission = fileEdits.applyWorkspacePermissionFix(coordinator, "A", "tela/Inicio.design", "Dialogo", {
+    ...deps,
+    resolve: async () => ({ path: target.path, relativePath: target.workspacePath }),
+    add: async (_id, _design, _module, expected) => {
+      assert.equal(expected, target.workspacePath);
+      entered.resolve();
+      return reply.ready;
+    },
+  });
+  await entered.ready;
+  change("<!-- bloqueado -->");
+  assert.equal(target.state.doc.toString(), "<Projeto />");
+  await assert.rejects(coordinator.editManifest(target, { ...deps, mutate: () => assert.fail("mutação concorrente") }), /atualizado/);
+  const permitted = '<Projeto Permissoes="Dialogo" />';
+  reply.resolve({ manifestPath: target.workspacePath, source: permitted });
+  assert.equal(await permission, target.workspacePath);
+  assert.equal(target.state.doc.toString(), permitted);
+  const referenceEntered = deferred(), referenceReply = deferred();
+  const ref = coordinator.editManifest(target, {
+    ...deps, mutate: async () => {
+      change("<!-- continua bloqueado -->");
+      assert.equal(target.state.doc.toString(), permitted);
+      referenceEntered.resolve();
+      await referenceReply.ready;
+      return { info: true, source: permitted };
+    },
+  });
+  await referenceEntered.ready;
+  await assert.rejects(fileEdits.applyWorkspacePermissionFix(coordinator, "A", "tela/Inicio.design", "Dialogo", {
+    ...deps,
+    resolve: async () => ({ path: target.path, relativePath: target.workspacePath }),
+    add: () => assert.fail("correção concorrente"),
+  }), /atualizado/);
+  referenceReply.resolve();
+  await ref;
+});
 
 test("a referência aguarda um save em andamento e bloqueia edições e autosave até atualizar a aba", async () => {
   const initial = "<Projeto />";

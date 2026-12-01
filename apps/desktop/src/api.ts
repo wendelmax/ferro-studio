@@ -476,8 +476,10 @@ export const createWorkspaceScreen = (workspaceId: string, name: string, folder:
 export const renameWorkspaceScreen = (workspaceId: string, designPath: string, newName: string) =>
   invoke<WorkspaceScreenResult & { changed: string[] }>("workspace_rename_screen", { workspaceId, designPath, newName });
 /** Correção rápida: acrescenta o serviço em `Permissoes` no `.projeto` do projeto da tela. */
-export const addWorkspacePermission = (workspaceId: string, designPath: string, module: string) =>
-  invoke<{ manifestPath: string; source: string }>("workspace_add_permission", { workspaceId, designPath, module });
+export const workspacePermissionTarget = (workspaceId: string, designPath: string) =>
+  invoke<{ path: string; relativePath: string }>("workspace_permission_target", { workspaceId, designPath });
+export const addWorkspacePermission = (workspaceId: string, designPath: string, module: string, manifestPath: string) =>
+  invoke<{ manifestPath: string; source: string }>("workspace_add_permission", { workspaceId, designPath, module, manifestPath });
 /** Põe uma tela solta na pasta `Nome.tela`. */
 export const convertWorkspaceScreen = (workspaceId: string, designPath: string) =>
   invoke<WorkspaceScreenResult>("workspace_convert_screen", { workspaceId, designPath });

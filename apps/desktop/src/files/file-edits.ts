@@ -59,7 +59,7 @@ export function createFileEdits() {
     try {
       return await exclusive(target, async () => {
         if (tabs().some(options.isDirty)) {
-          throw new Error("Salve ou descarte as edições do .projeto antes de alterar suas referências.");
+          throw new Error("Salve ou descarte as edições do .projeto antes de alterá-lo.");
         }
         const edit = await options.mutate();
         for (const tab of tabs()) options.refresh(tab, edit.source);
@@ -73,3 +73,39 @@ export function createFileEdits() {
 
   return { isLocked, run, editManifest };
 }
+
+/** Reinicia o histórico sem remover as extensões de proteção da aba. */
+export function reloadManifestDocument(
+  tab: Pick<Tab, "saved" | "state" | "language">, source: string, cursor: number,
+  extensions: (language: Tab["language"]) => Extension,
+) {
+  tab.state = EditorState.create({
+    doc: source, selection: { anchor: Math.min(cursor, source.length) }, extensions: extensions(tab.language),
+  });
+  tab.saved = source;
+}
+
+/** A permissão é uma mutação do mesmo arquivo que as referências. */
+export async function applyWorkspacePermissionFix<TTab extends FileTarget>(
+  fileEdits: ReturnType<typeof createFileEdits>, workspaceId: string, design: string, module: string,
+  deps: {
+    resolve: (workspaceId: string, design: string) => Promise<{ relativePath: string; path: string }>;
+    add: (workspaceId: string, design: string, module: string, manifestPath: string) =>
+      Promise<{ source: string; manifestPath: string }>;
+    tabs: () => TTab[];
+    isDirty: (tab: TTab) => boolean;
+    refresh: (tab: TTab, source: string) => void;
+    resumeAutoSave: (tab: TTab) => void;
+  },
+) {
+  const { path, relativePath } = await deps.resolve(workspaceId, design);
+  return fileEdits.editManifest({ workspaceId, workspacePath: relativePath, path }, {
+    ...deps,
+    mutate: async () => {
+      const result = await deps.add(workspaceId, design, module, relativePath);
+      return { info: result.manifestPath, source: result.source };
+    },
+  });
+}
+import { EditorState, type Extension } from "@codemirror/state";
+import type { Tab } from "../state/tab";

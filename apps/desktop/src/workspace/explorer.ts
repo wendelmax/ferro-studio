@@ -31,7 +31,7 @@ import {
   workspaceSourceFileName,
   workspaceSubfolderPath,
   workspaceCloseScope,
-  workspaceTabsToClose,
+  closeWorkspaceTabs,
   type ScreenEntry,
   type ProgramaInfo,
   projectStartFile,
@@ -58,7 +58,7 @@ export interface WorkspaceExplorerHost {
   isDirty(tab: Tab): boolean;
   /** Troca o texto de uma aba pelo que está no disco, sem marcar alteração. */
   reloadTab(tab: Tab, text: string): void;
-  reloadReferenceTab(tab: Tab, text: string): void;
+  reloadManifestTab(tab: Tab, text: string): void;
   fileEdits: ReturnType<typeof createFileEdits>;
   scheduleAutoSave(tabId: number): void;
   save(): Promise<boolean>;
@@ -92,6 +92,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   let programa: ProgramaInfo | null = null;
   let programaUpdating = false;
   let workspaceLoading = false;
+  let closingRootId: string | undefined;
   let workspaceRequest = 0;
   let selectedWorkspacePath: string | null = null;
   let selectedWorkspaceFolder: string | null = null;
@@ -530,7 +531,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         tabs: host.tabs,
         isDirty: host.isDirty,
         mutate: () => add ? api.addProgramaReference(id, projectKey, reference) : api.removeProgramaReference(id, projectKey, reference),
-        refresh: host.reloadReferenceTab,
+        refresh: host.reloadManifestTab,
         resumeAutoSave: (tab) => host.scheduleAutoSave(tab.id),
       });
     });
@@ -831,43 +832,43 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   async function closeWorkspace(projectKey?: string): Promise<boolean> {
     const selected = workspaceState;
     if (!selected || workspaceLoading || programaUpdating) return false;
-    const closingTabs = workspaceTabsToClose(host.tabs(), selected.id, projectKey);
-    const closingIds = new Set(closingTabs.map((tab) => tab.id));
+    if (projectKey === undefined) closingRootId = selected.id;
     workspaceLoading = true;
     workspaceError = null;
     renderWorkspaceExplorer();
     try {
-      for (const tab of closingTabs) {
-        if (!(await host.flushAutoSave(tab.id))) return false;
-        if (!host.isDirty(tab)) continue;
-        host.activate(tab.id);
-        const saved = tab.workspacePath
-          ? await host.saveTab(tab.id)
-          : await host.saveAs();
-        if (!saved) return false;
-      }
-      if (workspaceTabsToClose(host.tabs(), selected.id, projectKey).some(host.isDirty)) return false;
-
-      if (projectKey === undefined) {
-        await api.closeWorkspace(selected.id);
-        ++workspaceRequest;
-        workspaceState = null;
-        programa = null;
-        selectedWorkspacePath = null;
-        selectedWorkspaceFolder = null;
-        expandedWorkspaceFolders.clear();
-        rootProjectCollapsed = false;
-      } else {
-        adoptPrograma(await api.closeProgramaProject(selected.id, projectKey));
-        expandedWorkspaceFolders.delete(programaProjectPath(projectKey));
-        if (programaProjectForPath(programa, selectedWorkspacePath ?? "")?.key === projectKey) {
-          selectedWorkspaceFolder = null;
-          selectedWorkspacePath = null;
-        }
-      }
-      for (const tab of closingTabs) host.cancelAutoSave(tab.id);
-      const remaining = host.tabs().filter((tab) => !closingIds.has(tab.id)
-        && (tab.workspaceId !== selected.id || (projectKey !== undefined && tab.projectKey !== projectKey)));
+      const result = await closeWorkspaceTabs({
+        tabs: host.tabs, workspaceId: selected.id, projectKey, isDirty: host.isDirty,
+        save: async (tab) => {
+          if (!await host.flushAutoSave(tab.id)) return false;
+          if (!host.isDirty(tab)) return true;
+          host.activate(tab.id);
+          return tab.workspacePath ? host.saveTab(tab.id) : host.saveAs();
+        },
+        commit: async () => {
+          if (projectKey === undefined) {
+            await api.closeWorkspace(selected.id);
+            ++workspaceRequest;
+            workspaceState = null;
+            programa = null;
+            selectedWorkspacePath = null;
+            selectedWorkspaceFolder = null;
+            expandedWorkspaceFolders.clear();
+            rootProjectCollapsed = false;
+          } else {
+            const graph = await api.closeProgramaProject(selected.id, projectKey);
+            adoptPrograma(graph);
+            expandedWorkspaceFolders.delete(programaProjectPath(projectKey));
+            if (programaProjectForPath(graph, selectedWorkspacePath ?? "")?.key === projectKey) {
+              selectedWorkspaceFolder = null;
+              selectedWorkspacePath = null;
+            }
+          }
+        },
+      });
+      if (!result) return false;
+      const { closing, remaining } = result;
+      for (const tab of closing) host.cancelAutoSave(tab.id);
       host.replaceTabs(remaining);
       const next = remaining.find((tab) => tab.id === host.activeId()) ?? remaining[remaining.length - 1];
       host.activate(next?.id ?? host.homeId);
@@ -880,6 +881,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       setStatus(String(error), "error");
       return false;
     } finally {
+      closingRootId = undefined;
       workspaceLoading = false;
       renderWorkspaceExplorer();
     }
@@ -910,7 +912,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   }
 
   async function openWorkspaceFile(entry: WorkspaceFile, options: { preview?: boolean } = {}) {
-    if (!workspaceState) return;
+    if (!workspaceState || workspaceState.id === closingRootId) return;
     await host.fileEdits.run({ workspaceId: workspaceState.id, workspacePath: entry.path },
       () => openAvailableWorkspaceFile(entry, options));
   }
@@ -1819,6 +1821,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     restore: restoreWorkspaceOnStartup,
     openFolder: openWorkspaceFolder,
     close: closeWorkspace,
+    isClosingRootTab: (tab: Tab) => closingRootId !== undefined && tab.workspaceId === closingRootId,
     kind(): "folder" | "project" | "programa" | null {
       if (!workspaceState || workspaceLoading) return null;
       if (hasProgramaManifest(workspaceState.entries)) return "programa";

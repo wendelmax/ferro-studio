@@ -47,6 +47,29 @@ export function workspaceTabsToClose<T extends { workspaceId?: string; projectKe
   return tabs.filter((tab) => tab.workspaceId === workspaceId && (projectKey === undefined || tab.projectKey === projectKey));
 }
 
+/** Fechar um projeto não pode ampliar seu escopo depois de salvar o manifesto. */
+export async function closeWorkspaceTabs<T extends { id: number; workspaceId?: string; projectKey?: string }>(deps: {
+  tabs: () => T[];
+  workspaceId: string;
+  projectKey?: string;
+  isDirty: (tab: T) => boolean;
+  save: (tab: T) => Promise<boolean>;
+  commit: () => Promise<void>;
+}): Promise<{ closing: T[]; remaining: T[] } | null> {
+  const captured = workspaceTabsToClose(deps.tabs(), deps.workspaceId, deps.projectKey);
+  const ids = new Set(captured.map(({ id }) => id));
+  const inScope = (tab: T) => ids.has(tab.id) || (deps.projectKey === undefined && tab.workspaceId === deps.workspaceId);
+  for (const tab of captured) {
+    if (!await deps.save(tab)) return null;
+  }
+  if (deps.tabs().some((tab) => inScope(tab) && deps.isDirty(tab))) return null;
+  await deps.commit();
+  const tabs = deps.tabs();
+  const closing = tabs.filter((tab) => inScope(tab) && !deps.isDirty(tab));
+  const closed = new Set(closing.map(({ id }) => id));
+  return { closing, remaining: tabs.filter((tab) => !closed.has(tab.id)) };
+}
+
 export type WorkspaceEntry =
   | { kind: "folder"; name: string; path: string; entries: WorkspaceEntry[] }
   | { kind: "file"; name: string; path: string };
