@@ -280,7 +280,7 @@ mod tests {
         let (root, entry) = super::create_multi_project_in(&parent.0, "Demo", &options).unwrap();
         let design = fs::read_to_string(root.join(&entry)).unwrap();
         fs::write(
-            root.join("Regras/Regras.fer"),
+            root.join("Regras/regras.fer"),
             "funcao calc() -> inteiro { retorne \"abc\"; }\n",
         )
         .unwrap();
@@ -291,10 +291,10 @@ mod tests {
             inspection
                 .diagnostics
                 .iter()
-                .any(|item| item.file.as_deref() == Some("Regras/Regras.fer"))
+                .any(|item| item.file.as_deref() == Some("Regras/regras.fer"))
         );
         fs::write(
-            root.join("Regras/Regras.fer"),
+            root.join("Regras/regras.fer"),
             "funcao calc() -> inteiro { retorne 1; }\n",
         )
         .unwrap();
