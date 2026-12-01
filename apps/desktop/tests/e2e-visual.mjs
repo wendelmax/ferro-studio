@@ -201,6 +201,23 @@ function e2eHarnessScript(scenario, width, height, runId) {
       && isVisible(document.querySelector(".activity-rail")) && isVisible(document.getElementById("tabs")));
     const code = document.getElementById("code");
     check("code-workspace-visible", isVisible(code));
+    // A vista de exemplos abre por atalho com foco acessível e, ao abrir um
+    // item, cede o espaço central para a nova aba de código.
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "e", code: "KeyE", ctrlKey: true, altKey: true, bubbles: true }));
+    await sleep(180);
+    const ideExamples = document.getElementById("ide-examples-view");
+    check("ide-examples-shortcut-opens-view", isVisible(ideExamples));
+    check("ide-examples-shortcut-focuses-control", document.activeElement === document.getElementById("ide-examples-back"),
+      document.activeElement?.id || document.activeElement?.tagName || "sem foco");
+    await sleep(180);
+    const firstExample = document.querySelector("#ide-examples-browser button[data-example]");
+    check("ide-examples-catalog-loaded", Boolean(firstExample));
+    firstExample?.click();
+    await sleep(60);
+    document.querySelector("#ide-examples-browser [data-example-open]")?.click();
+    await sleep(220);
+    check("ide-examples-open-returns-to-code", !isVisible(ideExamples) && isVisible(code),
+      "view=" + isVisible(ideExamples) + " code=" + isVisible(code));
     {
       const compile = document.getElementById("btn-export");
       check("compile-button", isVisible(compile) && !compile.disabled && compile.textContent.includes("Compilar"));

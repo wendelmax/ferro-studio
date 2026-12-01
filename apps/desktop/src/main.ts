@@ -1049,10 +1049,14 @@ function openExamplesView() {
   }
   ideExamplesView.hidden = false;
   editorArea.classList.add("examples-open");
+  $("ide-examples-back").focus();
 }
-$<HTMLButtonElement>("ide-examples-back").onclick = () => {
+function closeExamplesView() {
   ideExamplesView.hidden = true;
   editorArea.classList.remove("examples-open");
+}
+$<HTMLButtonElement>("ide-examples-back").onclick = () => {
+  closeExamplesView();
   view.focus();
 };
 function applyEditorPreferences(next: EditorPreferences) {
@@ -1335,7 +1339,17 @@ const openExample = (source: string, file: string, workPath: string) =>
 const openDesktopExample = (id: string, name: string, kind: api.ProjectKind) =>
   workspaceExplorer.newDesktopProject({ id, name, kind });
 mountExamples($("home-examples-browser"), openExample, openDesktopExample);
-mountExamples($("ide-examples-browser"), openExample, openDesktopExample);
+mountExamples(
+  $("ide-examples-browser"),
+  (...args) => {
+    closeExamplesView();
+    openExample(...args);
+  },
+  (...args) => {
+    closeExamplesView();
+    openDesktopExample(...args);
+  },
+);
 activate(0);
 applyTheme(themeChoice());
 panelNavigation.showPanel("console");
