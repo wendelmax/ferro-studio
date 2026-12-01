@@ -135,8 +135,8 @@ fn effective_initial<'a>(programa: &'a Programa, session: &ProgramaSession) -> &
 }
 
 fn start_path(project: &Project) -> Option<PathBuf> {
-    if let Some(game) = &project.manifest.game {
-        Some(project.dir.join(game.entry.replace('\\', "/")))
+    if let Some((entry, _)) = project.manifest.entry() {
+        Some(project.dir.join(entry.replace('\\', "/")))
     } else if project.manifest.kind == ProjectKind::Desktop {
         ferro_tela::project::find_screen(&project.dir, &project.manifest.start_window)
             .map(|screen| screen.design)
@@ -194,6 +194,7 @@ fn info(path: &Path, programa: &Programa, session: &ProgramaSession) -> Programa
                     ProjectKind::Desktop => "desktop",
                     ProjectKind::Game => "game",
                     ProjectKind::Library => "library",
+                    ProjectKind::Console => "console",
                 };
                 let purpose = project.manifest.purpose.map(|purpose| match purpose {
                     Purpose::Logic => "logic",
@@ -540,6 +541,9 @@ fn edit_reference(source: &str, reference: &str, add: bool) -> Result<String, St
 #[serde(rename_all = "camelCase")]
 pub struct ProgramaTemplateOptions {
     pub(super) game: bool,
+    /// Aplicativo de console (CLI elaborada).
+    #[serde(default)]
+    pub(super) console: bool,
     pub(super) logic: bool,
     pub(super) resources: bool,
     /// Nome do programa; vazio usa o nome do projeto (como no Visual Studio).
@@ -565,6 +569,7 @@ pub(super) fn create_multi_project_in(
         programa_name: programa_name.clone(),
         project_name: name.to_owned(),
         game: options.game,
+        console: options.console,
         logic: options.logic,
         resources: options.resources,
     };

@@ -343,7 +343,7 @@ fn new_command(args: &[String]) -> ExitCode {
     }
     if args.len() != 1 || args[0] == "-h" || args[0] == "--help" {
         eprintln!(
-            "uso: ferro novo <arquivo.fer>\n     ferro novo --desktop <pasta> [--nome \"Nome do aplicativo\"] [--exemplo contador]\n     ferro novo --jogo <pasta> [--nome \"Nome do jogo\"]\n     ferro novo --programa <pasta> [--jogo]\n     ferro novo --biblioteca <pasta> [--finalidade logica|recursos]"
+            "uso: ferro novo <arquivo.fer>\n     ferro novo --desktop <pasta> [--nome \"Nome do aplicativo\"] [--exemplo contador]\n     ferro novo --jogo <pasta> [--nome \"Nome do jogo\"]\n     ferro novo --programa <pasta> [--jogo | --console]\n     ferro novo --biblioteca <pasta> [--finalidade logica|recursos]"
         );
         return ExitCode::FAILURE;
     }
@@ -404,7 +404,7 @@ fn help_command(args: &[String]) -> ExitCode {
         }
         "depurar" => "uso: ferro depurar [--ponto <linha>]... <arquivo.fer>",
         "novo" => {
-            "uso: ferro novo <arquivo.fer> | --desktop <pasta> [--nome <nome>] | --jogo <pasta> [--nome <nome>]\n     ferro novo --programa <pasta> [--jogo]\n     ferro novo --biblioteca <pasta> [--finalidade logica|recursos]"
+            "uso: ferro novo <arquivo.fer> | --desktop <pasta> [--nome <nome>] | --jogo <pasta> [--nome <nome>]\n     ferro novo --programa <pasta> [--jogo | --console]\n     ferro novo --biblioteca <pasta> [--finalidade logica|recursos]"
         }
         "formatar" => {
             "uso: ferro formatar [--check] <arquivo.fer | .design | .projeto | .programa>"
@@ -799,7 +799,7 @@ fn print_usage() {
            ferro novo --desktop <pasta> [--nome <nome>]       cria um projeto desktop\n\
            ferro novo --desktop <pasta> --exemplo contador    cria o projeto de exemplo\n\
            ferro novo --jogo <pasta> [--nome <nome>]          cria um projeto de jogo 2D\n\
-           ferro novo --programa <pasta> [--jogo]             cria um programa multi-projeto\n\
+           ferro novo --programa <pasta> [--jogo | --console] cria um programa multi-projeto\n\
            ferro novo --biblioteca <pasta> [--finalidade logica|recursos]\n\
            ferro formatar [--check] <arquivo>                 formata .fer, .design, .projeto ou .programa\n\
            ferro exportar-rust <arquivo.fer>                  imprime o Rust gerado\n\

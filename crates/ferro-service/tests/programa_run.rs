@@ -333,12 +333,13 @@ fn novo_programa_com_nome_do_programa_e_do_projeto_liga_e_compila() {
     assert_eq!(project_key("Calculadora Básica"), "CalculadoraBasica");
     assert_eq!(project_key("2048"), "P2048");
     assert_eq!(project_key("Regras"), "RegrasApp");
-    for game in [false, true] {
+    for (game, console) in [(false, false), (true, false), (false, true)] {
         for (logic, resources) in [(false, false), (true, false), (false, true), (true, true)] {
             let spec = ProgramaSpec {
                 programa_name: "Minha Solução".into(),
                 project_name: "Pega Moedas".into(),
                 game,
+                console,
                 logic,
                 resources,
             };
@@ -370,4 +371,60 @@ fn novo_programa_com_nome_do_programa_e_do_projeto_liga_e_compila() {
             ferro_bytecode::compile_ferro(&prepared.analyzed.program).unwrap();
         }
     }
+}
+
+#[test]
+fn aplicativo_de_console_liga_com_a_biblioteca_e_nao_usa_multimidia() {
+    let root = fixture(&[
+        (
+            "a.programa",
+            r#"<Programa Nome="A" Formato="1" ProjetoInicial="App"><Projeto Nome="App" Caminho="App/app.projeto" /><Projeto Nome="Regras" Caminho="Regras/regras.projeto" /></Programa>"#,
+        ),
+        (
+            "App/app.projeto",
+            r#"<Projeto Nome="App" Tipo="Console" Entrada="principal.fer"><Referencia Projeto="Regras" /></Projeto>"#,
+        ),
+        (
+            "App/principal.fer",
+            "funcao inicio() { escreva(Regras.dobro(21)); }",
+        ),
+        // Outro .fer do projeto não entra: só a Entrada, como num jogo.
+        ("App/rascunho.fer", "isto não compila"),
+        (
+            "Regras/regras.projeto",
+            r#"<Projeto Nome="Regras" Tipo="Biblioteca" Finalidade="Logica" />"#,
+        ),
+        (
+            "Regras/regras.fer",
+            "funcao dobro(n: inteiro) -> inteiro { retorne n * 2; }",
+        ),
+    ]);
+    assert!(codes(root.path()).is_empty(), "{:?}", codes(root.path()));
+    let prepared = prepare_programa(root.path(), None).unwrap().unwrap();
+    assert!(prepared.game_window().is_none());
+    assert!(prepared.runs_initial(&root.path().join("Regras/regras.fer")));
+
+    // Sem `inicio`, a partida não roda.
+    fs::write(root.path().join("App/principal.fer"), "funcao outra() {}").unwrap();
+    assert!(!codes(root.path()).is_empty());
+
+    // O terminal não tem janela: Graficos fica para os jogos.
+    fs::write(
+        root.path().join("App/principal.fer"),
+        "funcao inicio() { Graficos.limpar(); }",
+    )
+    .unwrap();
+    assert!(
+        codes(root.path()).contains(&"programa.console-multimedia".to_owned()),
+        "{:?}",
+        codes(root.path())
+    );
+
+    // A Entrada precisa existir.
+    fs::remove_file(root.path().join("App/principal.fer")).unwrap();
+    assert!(
+        codes(root.path()).contains(&"projeto.missing-entry".to_owned()),
+        "{:?}",
+        codes(root.path())
+    );
 }

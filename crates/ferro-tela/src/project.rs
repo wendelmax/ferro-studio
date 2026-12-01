@@ -64,6 +64,9 @@ pub enum ProjectKind {
     Game,
     /// Biblioteca (sem janela inicial, sem jogo).
     Library,
+    /// Aplicativo de console (CLI elaborada): roda o `.fer` de `Entrada` no
+    /// terminal, sem janela nem multimídia, usando as bibliotecas.
+    Console,
 }
 
 /// A finalidade de um projeto biblioteca.
@@ -104,6 +107,14 @@ pub struct GameWindow {
 }
 
 /// O que só um jogo tem.
+/// Um aplicativo de console: o `.fer` com `inicio`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConsoleProject {
+    /// Relativo à pasta do projeto.
+    pub entry: String,
+    pub entry_span: Span,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GameProject {
     /// O `.fer` com o ciclo do jogo, relativo à pasta do projeto.
@@ -132,6 +143,8 @@ pub struct Manifest {
     pub permissions: Vec<String>,
     /// Entrada e janela, num jogo.
     pub game: Option<GameProject>,
+    /// Entrada, num aplicativo de console.
+    pub console: Option<ConsoleProject>,
     pub references: Vec<String>,
     pub resources: Vec<ResourceDecl>,
 }
@@ -184,6 +197,7 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
             "Desktop" => ProjectKind::Desktop,
             "Jogo" => ProjectKind::Game,
             "Biblioteca" => ProjectKind::Library,
+            "Console" => ProjectKind::Console,
             other => {
                 diagnostics.push(
                     Diagnostic::error(
@@ -191,7 +205,7 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
                         format!("Tipo de projeto desconhecido: \"{other}\""),
                         attribute.value_span,
                     )
-                    .with_help("Use `Tipo=\"Desktop\"`, `Tipo=\"Jogo\"` ou `Tipo=\"Biblioteca\"."),
+                    .with_help("Use `Tipo=\"Desktop\"`, `Tipo=\"Jogo\"`, `Tipo=\"Console\"` ou `Tipo=\"Biblioteca\"`."),
                 );
                 ProjectKind::Desktop
             }
@@ -444,12 +458,12 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
             if let Some(found) = root.attribute("Entrada") {
                 diagnostics.push(Diagnostic::error(
                     "projeto.attribute-for-other-kind",
-                    "`Entrada` só vale em um projeto de jogo (`Tipo=\"Jogo\"`)",
+                    "`Entrada` só vale em um jogo ou aplicativo de console (`Tipo=\"Jogo\"` ou `Tipo=\"Console\"`)",
                     found.name.span,
                 ));
             }
         }
-        ProjectKind::Game => {
+        ProjectKind::Game | ProjectKind::Console => {
             if let Some(found) = root.attribute("JanelaInicial") {
                 diagnostics.push(Diagnostic::error(
                     "projeto.attribute-for-other-kind",
@@ -462,7 +476,7 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
             if let Some(found) = root.attribute("Entrada") {
                 diagnostics.push(Diagnostic::error(
                     "projeto.attribute-for-other-kind",
-                    "`Entrada` só vale em um projeto de jogo (`Tipo=\"Jogo\"`)",
+                    "`Entrada` só vale em um jogo ou aplicativo de console (`Tipo=\"Jogo\"` ou `Tipo=\"Console\"`)",
                     found.name.span,
                 ));
             }
@@ -480,7 +494,12 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
         .then(|| game(root, window_element, name.as_deref(), diagnostics))
         .flatten();
 
-    let start = if kind == ProjectKind::Game || kind == ProjectKind::Library {
+    let console = (kind == ProjectKind::Console)
+        .then(|| entry(root, diagnostics))
+        .flatten()
+        .map(|(entry, entry_span)| ConsoleProject { entry, entry_span });
+
+    let start = if kind != ProjectKind::Desktop {
         None
     } else {
         required(
@@ -528,9 +547,13 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
 
     let (start_window, start_window_span) = match kind {
         ProjectKind::Desktop => (start?.value.clone(), start?.value_span),
-        ProjectKind::Game | ProjectKind::Library => (String::new(), root.name.span),
+        ProjectKind::Game | ProjectKind::Library | ProjectKind::Console => {
+            (String::new(), root.name.span)
+        }
     };
-    if kind == ProjectKind::Game && game.is_none() {
+    if (kind == ProjectKind::Game && game.is_none())
+        || (kind == ProjectKind::Console && console.is_none())
+    {
         return None;
     }
     Some(Manifest {
@@ -543,6 +566,7 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
         icon,
         permissions,
         game,
+        console,
         references,
         resources,
     })
@@ -555,24 +579,7 @@ fn game(
     name: Option<&str>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Option<GameProject> {
-    let entry = required(
-        root.attribute("Entrada"),
-        "Entrada",
-        root.name.span,
-        diagnostics,
-    )?;
-    let path = entry.value.trim();
-    if !is_resource_path(path) || !path.ends_with(".fer") {
-        diagnostics.push(
-            Diagnostic::error(
-                "projeto.invalid-entry",
-                format!("Entrada inválida: \"{}\"", entry.value),
-                entry.value_span,
-            )
-            .with_help("Use o caminho de um arquivo .fer dentro da pasta do projeto, como \"principal.fer\"."),
-        );
-        return None;
-    }
+    let (entry_path, entry_span) = entry(root, diagnostics)?;
     let mut game_window = GameWindow {
         title: name.unwrap_or("Jogo").to_owned(),
         width: 800,
@@ -631,10 +638,47 @@ fn game(
         }
     }
     Some(GameProject {
-        entry: path.to_owned(),
-        entry_span: entry.value_span,
+        entry: entry_path,
+        entry_span,
         window: game_window,
     })
+}
+
+/// O `.fer` de `Entrada` (jogo ou console), relativo à pasta do projeto.
+fn entry(root: &crate::ast::Element, diagnostics: &mut Vec<Diagnostic>) -> Option<(String, Span)> {
+    let entry = required(
+        root.attribute("Entrada"),
+        "Entrada",
+        root.name.span,
+        diagnostics,
+    )?;
+    let path = entry.value.trim();
+    if !is_resource_path(path) || !path.ends_with(".fer") {
+        diagnostics.push(
+            Diagnostic::error(
+                "projeto.invalid-entry",
+                format!("Entrada inválida: \"{}\"", entry.value),
+                entry.value_span,
+            )
+            .with_help("Use o caminho de um arquivo .fer dentro da pasta do projeto, como \"principal.fer\"."),
+        );
+        return None;
+    }
+    Some((path.to_owned(), entry.value_span))
+}
+
+impl Manifest {
+    /// O `.fer` de `Entrada` de um jogo ou aplicativo de console.
+    pub fn entry(&self) -> Option<(&str, Span)> {
+        self.game
+            .as_ref()
+            .map(|game| (game.entry.as_str(), game.entry_span))
+            .or_else(|| {
+                self.console
+                    .as_ref()
+                    .map(|console| (console.entry.as_str(), console.entry_span))
+            })
+    }
 }
 
 /// Confere se a `Entrada` de um jogo está entre os arquivos do projeto
@@ -732,7 +776,7 @@ fn check_name(attribute: &Attribute, diagnostics: &mut Vec<Diagnostic>) -> Optio
 /// (caminhos relativos à pasta do projeto, como `JanelaPrincipal.design` ou
 /// `JanelaPrincipal.tela/JanelaPrincipal.design`).
 pub fn check_start_window(manifest: &Manifest, design_files: &[&str]) -> Option<Diagnostic> {
-    if manifest.kind == ProjectKind::Game {
+    if manifest.kind != ProjectKind::Desktop {
         return None;
     }
     let start = manifest.start_window.as_str();
@@ -1057,6 +1101,10 @@ pub fn example_template(id: &str, name: &str) -> Result<Template, String> {
             "<Projeto Tipo=\"Biblioteca\" Nome=\"{name}\" Versao=\"0.1.0\" Finalidade=\"Recursos\" />\n",
             name = escape(name, false),
         ),
+        ProjectKind::Console => format!(
+            "<Projeto Tipo=\"Console\" Nome=\"{name}\" Versao=\"0.1.0\" Entrada=\"principal.fer\" />\n",
+            name = escape(name, false),
+        ),
     };
     let mut files = vec![TemplateFile {
         path: format!("{}.{MANIFEST_EXTENSION}", file_stem(name)),
@@ -1138,6 +1186,8 @@ pub struct ProgramaSpec {
     pub project_name: String,
     /// Jogo 2D (`true`) ou aplicativo com janelas.
     pub game: bool,
+    /// Aplicativo de console (CLI elaborada); vale mais que `game`.
+    pub console: bool,
     /// Biblioteca de lógica `Regras`.
     pub logic: bool,
     /// Biblioteca de recursos `Sprites`.
@@ -1259,7 +1309,25 @@ pub fn programa_template(spec: &ProgramaSpec) -> Result<(Template, String), Stri
     let mut directories = vec![key.clone()];
 
     // O projeto de partida.
-    let open_path = if spec.game {
+    let open_path = if spec.console {
+        let manifest = format(format!(
+            "<Projeto Tipo=\"Console\" Nome=\"{name}\" Versao=\"0.1.0\" Entrada=\"{CONSOLE_ENTRY}\" Formato=\"1\" />\n",
+            name = escape(project_name, false),
+        ))?;
+        files.push(TemplateFile {
+            path: format!("{key}/{}.{MANIFEST_EXTENSION}", file_stem(project_name)),
+            content: with_references(&manifest, &libraries)?,
+        });
+        files.push(TemplateFile {
+            path: format!("{key}/{CONSOLE_ENTRY}"),
+            content: if spec.logic {
+                CONSOLE_RULES_TEMPLATE.to_owned()
+            } else {
+                CONSOLE_TEMPLATE.to_owned()
+            },
+        });
+        format!("{key}/{CONSOLE_ENTRY}")
+    } else if spec.game {
         // O modelo completo usa as duas bibliotecas; sem elas, o ciclo simples.
         let full = spec.logic && spec.resources;
         let manifest = format(format!(
@@ -1316,7 +1384,7 @@ pub fn programa_template(spec: &ProgramaSpec) -> Result<(Template, String), Stri
         });
         files.push(TemplateFile {
             path: "Regras/regras.fer".into(),
-            content: if spec.game {
+            content: if spec.game && !spec.console {
                 GAME_RULES_TEMPLATE.to_owned()
             } else {
                 LOGIC_LIBRARY_TEMPLATE.to_owned()
@@ -1392,6 +1460,13 @@ pub fn programa_template(spec: &ProgramaSpec) -> Result<(Template, String), Stri
 /// O ciclo de jogo sem bibliotecas, para um jogo criado sem Regras e Sprites.
 const GAME_SIMPLE_TEMPLATE: &str = include_str!("../assets/modelos/jogo/simples.fer");
 /// A biblioteca de lógica de um aplicativo novo.
+/// A entrada de um aplicativo de console.
+pub const CONSOLE_ENTRY: &str = "principal.fer";
+
+const CONSOLE_TEMPLATE: &str = "// Aplicativo de console: roda no terminal, lendo e escrevendo texto.\n\nfuncao inicio() {\n    escreva(\"Como você se chama? \");\n    seja mutavel nome: cadeia = \"\";\n    leia(nome);\n    escreva(\"Olá, \", nome, \"!\\n\");\n}\n";
+
+const CONSOLE_RULES_TEMPLATE: &str = "// Aplicativo de console: lê e escreve no terminal; as contas ficam na\n// biblioteca Regras, chamada pelo nome do projeto.\n\nfuncao inicio() {\n    escreva(\"Digite um número: \");\n    seja mutavel numero: inteiro = 0;\n    leia(numero);\n    escreva(\"O dobro é \", Regras.dobro(numero), \"\\n\");\n}\n";
+
 const LOGIC_LIBRARY_TEMPLATE: &str = "// Regras do programa: funções de lógica, sem telas nem entrada.\n// Outros projetos as chamam pelo nome do projeto: Regras.dobro(21).\n\nfuncao dobro(numero: inteiro) -> inteiro {\n    retorne numero * 2;\n}\n";
 
 /// Um exemplo `.programa`: os arquivos como estão, com as pastas de cada

@@ -63,6 +63,22 @@ fn export_library_with_namespaces(
     ))
 }
 
+/// O `main.rs` de um aplicativo de console: o `inicio` do projeto, chamando
+/// as bibliotecas pelos crates do workspace.
+fn export_console_main(
+    sources: &[&str],
+    namespaces: &[Namespace],
+) -> Result<String, Vec<Diagnostic>> {
+    let source = sources.join("\n");
+    let options = LowerOptions {
+        require_entry: true,
+        namespaces: namespaces.to_vec(),
+        ..LowerOptions::default()
+    };
+    let program = crate::lower_for_export(&source, &options, &[])?;
+    Ok(crate::codegen::render_ferro_with_map(&program).code)
+}
+
 /// Por padrão, imagens de tela são relativas à pasta com a chave do crate.
 pub fn export_programa_cargo(
     root: &Path,
@@ -182,6 +198,29 @@ pub fn export_programa_cargo_with_project_dirs(
                         .push((format!("{key}/ui/{}", slash_path(&image)), bytes));
                 }
                 screen.files
+            }
+            ProjectKind::Console => {
+                let manifest = format!(
+                    "{}\n[dependencies]\n{path_dependencies}",
+                    crate::cargo_package_header(package_name)
+                );
+                let sources = project
+                    .sources
+                    .iter()
+                    .map(|(_, code)| code.as_str())
+                    .collect::<Vec<_>>();
+                let main = export_console_main(&sources, &namespaces).map_err(|diagnostics| {
+                    let joined = sources.join("\n");
+                    diagnostics
+                        .iter()
+                        .map(|d| d.render(&joined, key))
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                })?;
+                vec![
+                    ("Cargo.toml".into(), manifest),
+                    ("src/main.rs".into(), main),
+                ]
             }
             ProjectKind::Library | ProjectKind::Game => {
                 let manifest = format!(

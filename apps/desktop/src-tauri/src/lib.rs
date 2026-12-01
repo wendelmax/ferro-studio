@@ -292,6 +292,7 @@ fn desktop_example_projects() -> Vec<DesktopExample> {
                 ferro_tela::project::ProjectKind::Desktop => "janelas",
                 ferro_tela::project::ProjectKind::Game => "jogo",
                 ferro_tela::project::ProjectKind::Library => "biblioteca",
+                ferro_tela::project::ProjectKind::Console => "console",
             },
         })
         .collect()
@@ -908,8 +909,13 @@ fn debug_ferro_rs(
         let (_, programa) = session
             .programa_for_run(&context.workspace_id, &context.manifest_path)
             .map_err(diagnostic)?;
-        if programa.initial_project().manifest.kind != ferro_tela::project::ProjectKind::Game {
-            return Err(diagnostic("O projeto de partida não é um jogo.".into()));
+        if !matches!(
+            programa.initial_project().manifest.kind,
+            ferro_tela::project::ProjectKind::Game | ferro_tela::project::ProjectKind::Console
+        ) {
+            return Err(diagnostic(
+                "O projeto de partida não é um jogo nem um aplicativo de console.".into(),
+            ));
         }
         let file = workspace::checked_file(
             &programa.root,

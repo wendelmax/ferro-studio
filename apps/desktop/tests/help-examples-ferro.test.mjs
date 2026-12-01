@@ -91,7 +91,7 @@ test("HTML help topics and help.ts reference .fer examples with zero broken link
 
   assert.equal(resolvedFiles.size, 79, `esperava 79 referencias unicas, encontrou ${resolvedFiles.size}`);
   assert.equal(exemploCount, 46);
-  assert.equal(sintaxeCount, 47);
+  assert.equal(sintaxeCount, 48);
 
   const helpTs = fs.readFileSync(helpTsPath, "utf8");
   assert.ok(helpTs.includes("./help-assets/recursos/exemplos-ferro/**/*.fer"));

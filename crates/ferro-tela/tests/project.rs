@@ -772,3 +772,31 @@ fn biblioteca_de_recursos_ganha_um_recurso_por_arquivo_novo() {
         .is_err()
     );
 }
+
+#[test]
+fn aplicativo_de_console_tem_entrada_e_nao_tem_janela() {
+    use ferro_tela::project::ProjectKind;
+    let analysis =
+        analyze_manifest("<Projeto Nome=\"Calc\" Tipo=\"Console\" Entrada=\"principal.fer\" />");
+    let manifest = analysis.manifest.expect("manifesto válido");
+    assert_eq!(manifest.kind, ProjectKind::Console);
+    assert_eq!(
+        manifest.entry().map(|(entry, _)| entry),
+        Some("principal.fer")
+    );
+    assert!(manifest.game.is_none());
+
+    let missing = analyze_manifest("<Projeto Nome=\"Calc\" Tipo=\"Console\" />");
+    assert!(missing.manifest.is_none());
+    let window = analyze_manifest(
+        "<Projeto Nome=\"Calc\" Tipo=\"Console\" Entrada=\"principal.fer\" JanelaInicial=\"Janela\" />",
+    );
+    assert!(
+        window
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "projeto.attribute-for-other-kind"),
+        "{:?}",
+        window.diagnostics
+    );
+}

@@ -577,11 +577,15 @@ impl Loader {
 
     fn check_game_entries(&mut self, root: &Path, projects: &BTreeMap<String, Project>) {
         for project in projects.values() {
-            let Some(game) = &project.manifest.game else {
+            let Some((entry, entry_span)) = project.manifest.entry() else {
                 continue;
             };
-            let valid =
-                checked_path(root, &project.dir, &game.entry).is_ok_and(|path| path.is_file());
+            let what = if project.manifest.kind == ProjectKind::Console {
+                "aplicativo de console"
+            } else {
+                "jogo"
+            };
+            let valid = checked_path(root, &project.dir, entry).is_ok_and(|path| path.is_file());
             if valid {
                 continue;
             }
@@ -592,10 +596,10 @@ impl Loader {
                 Diagnostic::error(
                     "projeto.missing-entry",
                     format!(
-                        "O arquivo de entrada `{}` do jogo `{}` não existe dentro da raiz",
-                        game.entry, project.key
+                        "O arquivo de entrada `{}` do {what} `{}` não existe dentro da raiz",
+                        entry, project.key
                     ),
-                    game.entry_span,
+                    entry_span,
                 )
                 .with_help(
                     "Crie o arquivo ou aponte `Entrada` para um `.fer` da pasta do projeto.",
@@ -655,7 +659,7 @@ impl Loader {
                 ),
                 Span::default(),
             )
-            .with_help("Escolha um projeto `Desktop` ou `Jogo` em `ProjetoInicial`."),
+            .with_help("Escolha um projeto `Desktop`, `Jogo` ou `Console` em `ProjetoInicial`."),
             &path,
             &text,
         );
@@ -735,12 +739,14 @@ impl Loader {
         let project_dirs: BTreeSet<&Path> = projects.values().map(|p| p.dir.as_path()).collect();
         for key in order {
             let project = &projects[key];
-            if project.manifest.kind == ProjectKind::Game {
+            if matches!(
+                project.manifest.kind,
+                ProjectKind::Game | ProjectKind::Console
+            ) {
                 let entry = project
                     .manifest
-                    .game
-                    .as_ref()
-                    .and_then(|game| checked_path(root, &project.dir, &game.entry).ok());
+                    .entry()
+                    .and_then(|(entry, _)| checked_path(root, &project.dir, entry).ok());
                 let Some(path) = entry else {
                     continue;
                 };
@@ -865,15 +871,34 @@ impl Loader {
     fn check_pure_logic(&mut self, projects: &BTreeMap<String, Project>, sources: &[SourceFile]) {
         const MULTIMEDIA: &[&str] = &["Graficos", "Teclado", "Mouse", "Sons"];
         for source in sources {
-            let pure = projects.get(&source.project).is_some_and(|project| {
-                project.manifest.kind == ProjectKind::Library
-                    && project.manifest.purpose == Some(Purpose::Logic)
-            });
+            let Some(project) = projects.get(&source.project) else {
+                continue;
+            };
+            let console = project.manifest.kind == ProjectKind::Console;
+            let pure = console
+                || (project.manifest.kind == ProjectKind::Library
+                    && project.manifest.purpose == Some(Purpose::Logic));
             if !pure {
                 continue;
             }
             if let Some((module, span)) = module_uses(&source.text, MULTIMEDIA).into_iter().next() {
                 let text = source.text.clone();
+                if console {
+                    self.add_file(
+                        Diagnostic::error(
+                            "programa.console-multimedia",
+                            format!(
+                                "O aplicativo de console `{}` não usa `{module}`: ele roda no terminal, sem janela",
+                                source.project
+                            ),
+                            span,
+                        )
+                        .with_help("Para desenhar e ler o teclado em tempo real, crie um projeto `Tipo=\"Jogo\"`."),
+                        &source.path,
+                        &text,
+                    );
+                    continue;
+                }
                 self.add_file(
                     Diagnostic::error(
                         "programa.logic-multimedia",
@@ -1238,7 +1263,8 @@ fn analyze_entry(
         let code_behind = screen.filter(|_| source.project == programa.initial);
         let options = LowerOptions {
             source_id: source.id,
-            require_entry: source.project == programa.initial && initial_kind == ProjectKind::Game,
+            require_entry: source.project == programa.initial
+                && matches!(initial_kind, ProjectKind::Game | ProjectKind::Console),
             namespaces: namespaces.clone(),
             ..code_behind.map_or_else(LowerOptions::default, |(_, design, _)| {
                 ferro_tela::codebehind::lower_options(design)

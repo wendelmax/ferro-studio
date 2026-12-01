@@ -138,16 +138,33 @@ pub(crate) fn new_project(args: &[String], game: bool) -> ExitCode {
 }
 
 pub(crate) fn new_programa(args: &[String]) -> ExitCode {
-    let (folder, game) = match args {
-        [folder] if !folder.starts_with('-') => (Path::new(folder), false),
-        [folder, flag] if !folder.starts_with('-') && flag == "--jogo" => (Path::new(folder), true),
+    let (folder, game, console) = match args {
+        [folder] if !folder.starts_with('-') => (Path::new(folder), false, false),
+        [folder, flag] if !folder.starts_with('-') && flag == "--jogo" => {
+            (Path::new(folder), true, false)
+        }
+        [folder, flag] if !folder.starts_with('-') && flag == "--console" => {
+            (Path::new(folder), false, true)
+        }
         _ => {
-            eprintln!("uso: ferro novo --programa <pasta> [--jogo]");
+            eprintln!("uso: ferro novo --programa <pasta> [--jogo | --console]");
             return ExitCode::FAILURE;
         }
     };
     let built = (|| {
         let name = folder_name(folder)?;
+        if console {
+            // O aplicativo de console `App`, com as regras na biblioteca `Regras`.
+            let spec = project::ProgramaSpec {
+                programa_name: name.to_owned(),
+                project_name: "App".into(),
+                game: false,
+                console: true,
+                logic: true,
+                resources: false,
+            };
+            return Ok((name, project::programa_template(&spec)?.0));
+        }
         if game {
             return Ok((name, project::game_template(name)?));
         }

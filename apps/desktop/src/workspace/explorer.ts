@@ -762,7 +762,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
   function chosenProjectKind(): api.ProjectKind {
     const chosen = document.querySelector<HTMLInputElement>('input[name="project-kind"]:checked')?.value;
-    return chosen === "programa" || chosen === "jogo" ? chosen : "janelas";
+    return chosen === "programa" || chosen === "jogo" || chosen === "console" ? chosen : "janelas";
   }
 
   /** Aplicativo e jogo nascem num programa: nome do programa e bibliotecas (o jogo já com as duas). */
@@ -770,8 +770,10 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     const kind = chosenProjectKind();
     const inPrograma = !desktopProjectExample && kind !== "programa";
     $("desktop-programa-options").hidden = !inPrograma;
-    $<HTMLInputElement>("desktop-programa-logic").checked = kind === "jogo";
+    // O console já vem com as regras; sem janela, não usa sprites nem sons.
+    $<HTMLInputElement>("desktop-programa-logic").checked = kind === "jogo" || kind === "console";
     $<HTMLInputElement>("desktop-programa-resources").checked = kind === "jogo";
+    $("desktop-programa-resources-label").hidden = kind === "console";
     if (!programaNameEdited) {
       $<HTMLInputElement>("desktop-programa-name").value = $<HTMLInputElement>("desktop-project-name").value;
     }
@@ -800,6 +802,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       // Aplicativo e jogo: o programa com o nome dele e as bibliotecas escolhidas.
       const options = !desktopProjectExample && kind !== "programa" ? {
         game: kind === "jogo",
+        console: kind === "console",
         logic: $<HTMLInputElement>("desktop-programa-logic").checked,
         resources: $<HTMLInputElement>("desktop-programa-resources").checked,
         programaName: $<HTMLInputElement>("desktop-programa-name").value.trim() || name,
