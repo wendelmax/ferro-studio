@@ -104,6 +104,28 @@ pub fn export_game_cargo_project(
     Ok(cargo_project(generated, requested_name, true, resources))
 }
 
+/// Os caminhos das fontes que o código carrega com `carregar_fonte("...")`
+/// (texto literal): a exportação de jogos copia esses arquivos junto.
+pub fn game_font_literals(source: &str) -> Vec<String> {
+    let mut paths = Vec::new();
+    for (at, _) in source.match_indices("carregar_fonte") {
+        let rest = source[at + "carregar_fonte".len()..].trim_start();
+        let Some(rest) = rest.strip_prefix('(').map(str::trim_start) else {
+            continue;
+        };
+        let Some(rest) = rest.strip_prefix('"') else {
+            continue;
+        };
+        if let Some(end) = rest.find('"') {
+            let path = &rest[..end];
+            if !path.is_empty() && !path.contains('\\') && !paths.iter().any(|p| p == path) {
+                paths.push(path.to_owned());
+            }
+        }
+    }
+    paths
+}
+
 /// O programa usa Graficos, Teclado, Mouse ou Sons (vira jogo Macroquad na
 /// exportação)? `false` também quando ele não compila.
 pub fn is_game_source(source: &str) -> bool {
@@ -132,7 +154,7 @@ fn cargo_project(
     let mut files = Vec::new();
     let readme_md = if game {
         cargo_toml.push_str(
-            "\n[dependencies]\n# Janela, desenho, teclado, mouse e som do jogo.\nmacroquad = { version = \"0.4\", features = [\"audio\"] }\n# Medida do texto, como na VM do Ferro Studio.\nfontdue = \"0.9\"\n",
+            "\n[dependencies]\n# Janela, desenho, teclado, mouse e som do jogo.\nmacroquad = { version = \"0.4\", features = [\"audio\"] }\n# Medida do texto, como na VM do Ferro Studio.\nfontdue = \"0.9\"\n# Imagens (PNG, JPEG, GIF animado), transformações e salvar_imagem.\nimage = { version = \"0.24\", default-features = false, features = [\"png\", \"jpeg\", \"gif\"] }\n",
         );
         files.extend(
             GAME_FONTS
@@ -141,7 +163,7 @@ fn cargo_project(
         );
         files.extend(resources);
         format!(
-            "# {package_name}\n\nJogo Rust gerado a partir de Ferro, com [Macroquad](https://macroquad.rs).\n\n## Como executar\n\n```bash\ncargo run --release\n```\n\nAs imagens e os sons ficam nas pastas copiadas junto; rode a partir desta pasta, ou deixe as pastas ao lado do executável.\n"
+            "# {package_name}\n\nJogo Rust gerado a partir de Ferro, com [Macroquad](https://macroquad.rs).\n\n## Como executar\n\n```bash\ncargo run --release\n```\n\nAs imagens e os sons ficam nas pastas copiadas junto; rode a partir desta pasta, ou deixe as pastas ao lado do executável.\n\n## Sons\n\nO áudio do Macroquad não posiciona a reprodução: `pausar_som`, voltar a tocar depois da pausa e `definir_posicao_atual_musica` continuam do ponto certo em arquivos WAV; nos outros formatos (OGG) o som recomeça do início. `obter_tamanho_musica` funciona com WAV e OGG.\n"
         )
     } else {
         format!(
@@ -332,6 +354,19 @@ pub const GAME_FUNCTIONS: &[(&str, &str)] = &[
     ("Graficos", "altura_imagem"),
     ("Graficos", "desenhar_imagem"),
     ("Graficos", "desenhar_porcao_imagem"),
+    ("Graficos", "renderizar_imagem"),
+    ("Graficos", "obter_cor_pixel"),
+    ("Graficos", "transformar_imagem"),
+    ("Graficos", "transformar_porcao_imagem"),
+    ("Graficos", "redimensionar_imagem"),
+    ("Graficos", "salvar_imagem"),
+    ("Graficos", "proximo_frame_gif"),
+    ("Graficos", "obter_intervalo_gif"),
+    ("Graficos", "obter_numero_quadros_gif"),
+    ("Graficos", "obter_numero_quadro_atual_gif"),
+    ("Graficos", "obter_quadro_gif"),
+    ("Graficos", "definir_quadro_gif"),
+    ("Graficos", "carregar_fonte"),
     ("Teclado", "tecla_pressionada"),
     ("Teclado", "alguma_tecla_pressionada"),
     ("Teclado", "ler_tecla"),
@@ -347,6 +382,11 @@ pub const GAME_FUNCTIONS: &[(&str, &str)] = &[
     ("Sons", "liberar_som"),
     ("Sons", "reproduzir_som"),
     ("Sons", "interromper_som"),
+    ("Sons", "pausar_som"),
+    ("Sons", "obter_tamanho_musica"),
+    ("Sons", "obter_posicao_atual_musica"),
+    ("Sons", "definir_posicao_atual_musica"),
+    ("Sons", "obter_volume_reproducao"),
     ("Sons", "definir_volume"),
     ("Sons", "obter_volume"),
     ("Sons", "definir_volume_reproducao"),

@@ -8,6 +8,7 @@ mod __ferro_jogo {
     use std::cell::RefCell;
     use std::collections::{HashMap, HashSet};
     use std::sync::{Arc, Condvar, Mutex, OnceLock, mpsc};
+    use std::time::Instant;
 
     use macroquad::prelude as mq;
 
@@ -93,7 +94,9 @@ mod __ferro_jogo {
             x: f32,
             y: f32,
             angle: f32,
-            style: u8,
+            /// Índice da fonte: 0 a 3 as embutidas (pelo estilo), depois as
+            /// carregadas com `carregar_fonte`.
+            font: usize,
             size: f32,
             color: [f32; 4],
             underline: Option<((f32, f32), (f32, f32))>,
@@ -121,11 +124,28 @@ mod __ferro_jogo {
 
     enum Command {
         Resize(i32, i32),
+        /// `renderizar_imagem`: desenha o quadro numa imagem e devolve os pixels.
+        Snapshot {
+            frame: Frame,
+            width: i32,
+            height: i32,
+            reply: mpsc::Sender<Vec<u8>>,
+        },
+        LoadFont(usize, Vec<u8>),
         FullScreen(bool),
         Cursor(bool),
         LoadSound(i32, Vec<u8>),
         ReleaseSound(i32),
         Play { sound: i32, looped: bool, volume: f32 },
+        /// Toca a partir do meio: `cut` é o WAV recortado; com `looped`, depois
+        /// dele o som inteiro repete (`after` segundos depois).
+        PlayFrom {
+            sound: i32,
+            cut: Vec<u8>,
+            looped: bool,
+            volume: f32,
+            after: f64,
+        },
         Stop(i32),
         Volume(i32, f32),
         Tone(Vec<u8>),
@@ -179,17 +199,49 @@ mod __ferro_jogo {
         size: f32,
         style: u8,
         draws: Vec<Draw>,
-        images: HashMap<i32, Arc<Picture>>,
-        uploaded: HashSet<i32>,
+        images: HashMap<i32, Animation>,
+        uploaded: HashSet<u32>,
         uploads: Vec<(u32, Arc<Picture>)>,
         releases: Vec<u32>,
         next_image: i32,
-        sounds: HashMap<i32, String>,
+        next_uid: u32,
+        sounds: HashMap<i32, Clip>,
         next_sound: i32,
-        next_playback: i32,
-        playbacks: HashMap<i32, i32>,
         volume: i32,
         fonts: Vec<fontdue::Font>,
+        /// Fontes do aluno (`carregar_fonte`): família e fonte; a de índice
+        /// `i` é a fonte `4 + i` na janela.
+        loaded_fonts: Vec<(String, fontdue::Font)>,
+        family: String,
+    }
+
+    /// Uma imagem: um quadro, ou os quadros de um GIF animado (com o
+    /// intervalo de cada um em centésimos de segundo).
+    struct Animation {
+        frames: Vec<(u32, Arc<Picture>, i32)>,
+        gif: bool,
+        current: usize,
+        last_draw_ms: u64,
+    }
+
+    /// Um som carregado: como na VM, o endereço do som é o da reprodução.
+    struct Clip {
+        path: String,
+        wav: Option<Arc<Wav>>,
+        duration_ms: u64,
+        volume: i32,
+        start_ms: u64,
+        playing: Option<Instant>,
+        looping: bool,
+        resume: bool,
+    }
+
+    /// O cabeçalho e as amostras de um WAV PCM, para recortar.
+    struct Wav {
+        format: Vec<u8>,
+        data: Vec<u8>,
+        byte_rate: u64,
+        block: u64,
     }
 
     thread_local! {
@@ -210,11 +262,12 @@ mod __ferro_jogo {
             uploads: Vec::new(),
             releases: Vec::new(),
             next_image: 0,
+            next_uid: 0,
             sounds: HashMap::new(),
             next_sound: 0,
-            next_playback: 0,
-            playbacks: HashMap::new(),
             volume: 100,
+            loaded_fonts: Vec::new(),
+            family: String::new(),
             fonts: FONTS
                 .iter()
                 .map(|bytes| {
@@ -289,8 +342,20 @@ mod __ferro_jogo {
             }
         }
 
+        /// A fonte do texto: a carregada com a família escolhida, ou a
+        /// embutida do estilo.
+        fn font_index(&self) -> usize {
+            self.loaded_fonts
+                .iter()
+                .position(|(family, _)| family.eq_ignore_ascii_case(&self.family))
+                .map_or((self.style & (BOLD | ITALIC)) as usize, |i| FONTS.len() + i)
+        }
+
         fn font(&self) -> &fontdue::Font {
-            &self.fonts[(self.style & (BOLD | ITALIC)) as usize]
+            match self.font_index().checked_sub(FONTS.len()) {
+                Some(i) => &self.loaded_fonts[i].1,
+                None => &self.fonts[self.font_index()],
+            }
         }
 
         fn text_width(&self, text: &str) -> i32 {
@@ -590,7 +655,7 @@ mod __ferro_jogo {
                 x: origin.0,
                 y: origin.1,
                 angle: g.rotation,
-                style: g.style & (BOLD | ITALIC),
+                font: g.font_index(),
                 size: g.size,
                 color: paint.first(),
                 underline,
@@ -599,7 +664,71 @@ mod __ferro_jogo {
         });
     }
 
-    pub fn definir_fonte_texto(_fonte: &str) {}
+    pub fn definir_fonte_texto(fonte: &str) {
+        with(|g| g.family = fonte.to_owned());
+    }
+
+    /// Nome da família de uma fonte TrueType (tabela `name`: família
+    /// tipográfica, ou a família).
+    fn family_name(bytes: &[u8]) -> Option<String> {
+        let u16_at = |at: usize| Some(u16::from_be_bytes(bytes.get(at..at + 2)?.try_into().ok()?));
+        let u32_at = |at: usize| Some(u32::from_be_bytes(bytes.get(at..at + 4)?.try_into().ok()?));
+        let tables = u16_at(4)? as usize;
+        let name = (0..tables).find_map(|i| {
+            let entry = 12 + i * 16;
+            (bytes.get(entry..entry + 4)? == b"name").then(|| u32_at(entry + 8))?
+        })? as usize;
+        let count = u16_at(name + 2)? as usize;
+        let strings = name + u16_at(name + 4)? as usize;
+        let mut found: [Option<String>; 2] = [None, None];
+        for i in 0..count {
+            let record = name + 6 + i * 12;
+            let (platform, id) = (u16_at(record)?, u16_at(record + 6)?);
+            let slot = match id {
+                16 => 0,
+                1 => 1,
+                _ => continue,
+            };
+            let (length, offset) = (u16_at(record + 8)? as usize, u16_at(record + 10)? as usize);
+            let raw = bytes.get(strings + offset..strings + offset + length)?;
+            let text = if platform == 0 || platform == 3 {
+                let units: Vec<u16> = raw
+                    .chunks_exact(2)
+                    .map(|c| u16::from_be_bytes([c[0], c[1]]))
+                    .collect();
+                String::from_utf16_lossy(&units)
+            } else {
+                raw.iter().map(|&b| b as char).collect()
+            };
+            if found[slot].is_none() && !text.is_empty() {
+                found[slot] = Some(text);
+            }
+        }
+        let [typographic, family] = found;
+        typographic.or(family)
+    }
+
+    pub fn carregar_fonte(caminho: &str) -> Result<bool, String> {
+        let bytes = read_asset(caminho).ok_or_else(|| format!("A fonte '{caminho}' não foi encontrada"))?;
+        let failure = || format!("Não foi possível carregar a fonte '{caminho}'");
+        let family = family_name(&bytes).ok_or_else(failure)?;
+        let font = fontdue::Font::from_bytes(bytes.as_slice(), fontdue::FontSettings::default())
+            .map_err(|_| failure())?;
+        let index = with(|g| {
+            match g.loaded_fonts.iter().position(|(name, _)| *name == family) {
+                Some(i) => {
+                    g.loaded_fonts[i].1 = font;
+                    i
+                }
+                None => {
+                    g.loaded_fonts.push((family, font));
+                    g.loaded_fonts.len() - 1
+                }
+            }
+        });
+        command(Command::LoadFont(FONTS.len() + index, bytes));
+        Ok(true)
+    }
 
     pub fn definir_tamanho_texto(tamanho: f64) {
         with(|g| g.size = tamanho as f32);
@@ -628,37 +757,111 @@ mod __ferro_jogo {
         })
     }
 
-    pub fn carregar_imagem(caminho: &str) -> Result<i32, String> {
-        let bytes = read_asset(caminho).ok_or_else(|| format!("Não encontrei a imagem `{caminho}`"))?;
-        let image = mq::Image::from_file_with_format(&bytes, None)
-            .map_err(|_| format!("Não foi possível ler a imagem `{caminho}`"))?;
-        let picture = Arc::new(Picture {
-            width: image.width,
-            height: image.height,
-            rgba: image.bytes,
-        });
-        Ok(with(|g| {
+    /// Milissegundos desde o começo do jogo (o avanço dos GIFs).
+    fn elapsed_ms() -> u64 {
+        static START: OnceLock<Instant> = OnceLock::new();
+        START.get_or_init(Instant::now).elapsed().as_millis() as u64
+    }
+
+    fn to_picture(pixels: image::RgbaImage) -> Arc<Picture> {
+        Arc::new(Picture {
+            width: pixels.width().min(u16::MAX as u32) as u16,
+            height: pixels.height().min(u16::MAX as u32) as u16,
+            rgba: pixels.into_raw(),
+        })
+    }
+
+    fn to_rgba(picture: &Picture) -> image::RgbaImage {
+        image::RgbaImage::from_raw(picture.width as u32, picture.height as u32, picture.rgba.clone())
+            .expect("pixels da imagem")
+    }
+
+    /// Guarda a imagem (os quadros e o intervalo de cada um) e devolve o endereço.
+    fn add_image(frames: Vec<(image::RgbaImage, i32)>, gif: bool) -> i32 {
+        with(|g| {
+            let frames = frames
+                .into_iter()
+                .map(|(pixels, delay)| {
+                    let uid = g.next_uid;
+                    g.next_uid += 1;
+                    (uid, to_picture(pixels), delay)
+                })
+                .collect();
             let id = g.next_image;
             g.next_image += 1;
-            g.images.insert(id, picture);
+            g.images.insert(
+                id,
+                Animation {
+                    frames,
+                    gif,
+                    current: 0,
+                    last_draw_ms: 0,
+                },
+            );
             id
-        }))
+        })
+    }
+
+    /// Quadros e intervalos (centésimos de segundo). GIFs com um só quadro
+    /// são imagens comuns.
+    fn decode(bytes: &[u8]) -> Option<Vec<(image::RgbaImage, i32)>> {
+        if image::guess_format(bytes).ok()? == image::ImageFormat::Gif {
+            use image::AnimationDecoder;
+            let decoder = image::codecs::gif::GifDecoder::new(std::io::Cursor::new(bytes)).ok()?;
+            let frames = decoder.into_frames().collect_frames().ok()?;
+            if !frames.is_empty() {
+                return Some(
+                    frames
+                        .into_iter()
+                        .map(|frame| {
+                            let (num, den) = frame.delay().numer_denom_ms();
+                            let ms = num.checked_div(den).unwrap_or(0);
+                            (frame.into_buffer(), (ms / 10) as i32)
+                        })
+                        .collect(),
+                );
+            }
+        }
+        Some(vec![(image::load_from_memory(bytes).ok()?.to_rgba8(), 0)])
+    }
+
+    pub fn carregar_imagem(caminho: &str) -> Result<i32, String> {
+        let bytes = read_asset(caminho).ok_or_else(|| format!("A imagem '{caminho}' não foi encontrada"))?;
+        let frames =
+            decode(&bytes).ok_or_else(|| format!("Ocorreu um erro ao carregar a imagem '{caminho}'"))?;
+        let gif = frames.len() > 1;
+        Ok(add_image(frames, gif))
     }
 
     pub fn liberar_imagem(imagem: i32) {
         with(|g| {
-            g.images.remove(&imagem);
-            if g.uploaded.remove(&imagem) {
-                g.releases.push(imagem as u32);
+            if let Some(animation) = g.images.remove(&imagem) {
+                for (uid, _, _) in animation.frames {
+                    if g.uploaded.remove(&uid) {
+                        g.releases.push(uid);
+                    }
+                }
             }
         });
     }
 
+    const NO_IMAGE: &str = "O endereço de memória especificado não aponta para uma imagem";
+
+    /// Os pixels do quadro atual.
     fn picture(g: &State, imagem: i32) -> Result<Arc<Picture>, String> {
         g.images
             .get(&imagem)
-            .cloned()
-            .ok_or_else(|| "A imagem não existe".to_string())
+            .map(|a| Arc::clone(&a.frames[a.current].1))
+            .ok_or_else(|| NO_IMAGE.to_string())
+    }
+
+    fn gif(g: &mut State, imagem: i32) -> Result<&mut Animation, String> {
+        let animation = g.images.get_mut(&imagem).ok_or_else(|| NO_IMAGE.to_string())?;
+        if animation.gif {
+            Ok(animation)
+        } else {
+            Err("O endereço de memória especificado aponta para uma imagem, mas esta imagem não é um GIF animado".into())
+        }
     }
 
     pub fn largura_imagem(imagem: i32) -> Result<i32, String> {
@@ -670,13 +873,24 @@ mod __ferro_jogo {
     }
 
     fn draw_image(imagem: i32, x: i32, y: i32, crop: Option<(i32, i32, i32, i32)>) {
+        let now = elapsed_ms() + 1;
         with(|g| {
             require_window(g);
-            let Ok(picture) = picture(g, imagem) else {
-                fail("A imagem não existe");
+            // GIFs avançam sozinhos conforme o intervalo do quadro.
+            let Some(animation) = g.images.get_mut(&imagem) else {
+                fail(NO_IMAGE);
             };
-            if g.uploaded.insert(imagem) {
-                g.uploads.push((imagem as u32, Arc::clone(&picture)));
+            if animation.gif {
+                let interval = animation.frames[animation.current].2 as u64 * 10;
+                if now.saturating_sub(animation.last_draw_ms) >= interval {
+                    animation.current = (animation.current + 1) % animation.frames.len();
+                    animation.last_draw_ms = now;
+                }
+            }
+            let (uid, picture, _) = &animation.frames[animation.current];
+            let (uid, picture) = (*uid, Arc::clone(picture));
+            if g.uploaded.insert(uid) {
+                g.uploads.push((uid, Arc::clone(&picture)));
             }
             let (source, w, h) = match crop {
                 Some((sx, sy, w, h)) => (
@@ -687,7 +901,7 @@ mod __ferro_jogo {
                 None => (None, picture.width as i32, picture.height as i32),
             };
             let draw = Draw::Image {
-                id: imagem as u32,
+                id: uid,
                 dest: (x as f32, y as f32, w as f32, h as f32),
                 source,
                 opacity: g.opacity as f32 / 255.0,
@@ -703,6 +917,261 @@ mod __ferro_jogo {
 
     pub fn desenhar_porcao_imagem(x: i32, y: i32, sx: i32, sy: i32, largura: i32, altura: i32, imagem: i32) {
         draw_image(imagem, x, y, Some((sx, sy, largura, altura)));
+    }
+
+    /// `Graficos.renderizar_imagem`: o que foi desenhado desde o último
+    /// `renderizar` vira uma imagem, em vez de ir para a tela.
+    pub fn renderizar_imagem(largura: i32, altura: i32) -> Result<i32, String> {
+        if largura <= 0 || altura <= 0 {
+            return Err(format!("Width ({largura}) and height ({altura}) cannot be <= 0"));
+        }
+        let frame = with(|g| Frame {
+            uploads: std::mem::take(&mut g.uploads),
+            releases: std::mem::take(&mut g.releases),
+            draws: std::mem::take(&mut g.draws),
+        });
+        let (reply, answer) = mpsc::channel();
+        command(Command::Snapshot {
+            frame,
+            width: largura,
+            height: altura,
+            reply,
+        });
+        let rgba = answer
+            .recv()
+            .map_err(|_| "A janela gráfica não devolveu a imagem".to_string())?;
+        let pixels = image::RgbaImage::from_raw(largura as u32, altura as u32, rgba)
+            .ok_or_else(|| "A janela gráfica devolveu uma imagem inválida".to_string())?;
+        Ok(add_image(vec![(pixels, 0)], false))
+    }
+
+    pub fn obter_cor_pixel(imagem: i32, x: i32, y: i32) -> Result<i32, String> {
+        let picture = with(|g| picture(g, imagem))?;
+        if x < 0 || y < 0 || x >= picture.width as i32 || y >= picture.height as i32 {
+            return Err("Você tentou acessar um índice de vetor ou matriz inválido.".into());
+        }
+        let at = (y as usize * picture.width as usize + x as usize) * 4;
+        let [r, g, b, a] = [0, 1, 2, 3].map(|i| picture.rgba[at + i] as u32);
+        Ok(((a << 24) | (r << 16) | (g << 8) | b) as i32)
+    }
+
+    pub fn transformar_imagem(
+        imagem: i32,
+        espelhar_h: bool,
+        espelhar_v: bool,
+        rotacao: i32,
+        cor_ignorada: i32,
+    ) -> Result<i32, String> {
+        let current = with(|g| picture(g, imagem))?;
+        let pixels = to_rgba(&current);
+        let transformed = transform(pixels, espelhar_h, espelhar_v, rotacao, cor_ignorada);
+        Ok(add_image(vec![(transformed, 0)], false))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn transformar_porcao_imagem(
+        imagem: i32,
+        x: i32,
+        y: i32,
+        largura: i32,
+        altura: i32,
+        espelhar_h: bool,
+        espelhar_v: bool,
+        rotacao: i32,
+        cor_ignorada: i32,
+    ) -> Result<i32, String> {
+        let source = with(|g| picture(g, imagem))?;
+        if largura <= 0 || altura <= 0 {
+            return Err(format!("Width ({largura}) and height ({altura}) cannot be <= 0"));
+        }
+        let source = to_rgba(&source);
+        let mut part = image::RgbaImage::new(largura as u32, altura as u32);
+        for (px, py, pixel) in part.enumerate_pixels_mut() {
+            let (sx, sy) = (x + px as i32, y + py as i32);
+            if sx >= 0 && sy >= 0 && (sx as u32) < source.width() && (sy as u32) < source.height() {
+                *pixel = *source.get_pixel(sx as u32, sy as u32);
+            }
+        }
+        let transformed = transform(part, espelhar_h, espelhar_v, rotacao, cor_ignorada);
+        Ok(add_image(vec![(transformed, 0)], false))
+    }
+
+    /// Cor ignorada (fica transparente), espelhamento e rotação, nessa ordem,
+    /// como na VM.
+    fn transform(
+        mut pixels: image::RgbaImage,
+        flip_h: bool,
+        flip_v: bool,
+        degrees: i32,
+        ignored: i32,
+    ) -> image::RgbaImage {
+        if ignored != 0 {
+            let key = (ignored as u32 & 0x00FF_FFFF).to_be_bytes();
+            for pixel in pixels.pixels_mut() {
+                if pixel.0[..3] == key[1..] {
+                    *pixel = image::Rgba([0, 0, 0, 0]);
+                }
+            }
+        }
+        if flip_h {
+            image::imageops::flip_horizontal_in_place(&mut pixels);
+        }
+        if flip_v {
+            image::imageops::flip_vertical_in_place(&mut pixels);
+        }
+        if degrees % 360 != 0 {
+            pixels = rotate(&pixels, ((degrees % 360) as f64).to_radians());
+        }
+        pixels
+    }
+
+    /// Rotação com a imagem resultante do tamanho da caixa que contém a
+    /// imagem girada.
+    fn rotate(source: &image::RgbaImage, angle: f64) -> image::RgbaImage {
+        let (w, h) = (source.width() as f64, source.height() as f64);
+        let (sin, cos) = angle.sin_cos();
+        let corners = [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]
+            .map(|(x, y)| (x * cos - y * sin, x * sin + y * cos));
+        let min_x = corners.iter().map(|c| c.0).fold(0.0, f64::min);
+        let min_y = corners.iter().map(|c| c.1).fold(0.0, f64::min);
+        let max_x = corners.iter().map(|c| c.0).fold(f64::MIN, f64::max);
+        let max_y = corners.iter().map(|c| c.1).fold(f64::MIN, f64::max);
+        let (out_w, out_h) = (
+            (max_x - min_x).round().max(1.0) as u32,
+            (max_y - min_y).round().max(1.0) as u32,
+        );
+        let mut out = image::RgbaImage::new(out_w, out_h);
+        for (px, py, pixel) in out.enumerate_pixels_mut() {
+            let (dx, dy) = (px as f64 + 0.5 + min_x, py as f64 + 0.5 + min_y);
+            let (sx, sy) = (dx * cos + dy * sin, -dx * sin + dy * cos);
+            *pixel = sample(source, sx - 0.5, sy - 0.5);
+        }
+        out
+    }
+
+    /// Amostragem bilinear; fora da imagem é transparente.
+    fn sample(source: &image::RgbaImage, x: f64, y: f64) -> image::Rgba<u8> {
+        let (x0, y0) = (x.floor(), y.floor());
+        let (fx, fy) = (x - x0, y - y0);
+        let get = |ix: f64, iy: f64| -> [f64; 4] {
+            if ix < 0.0 || iy < 0.0 || ix >= source.width() as f64 || iy >= source.height() as f64 {
+                [0.0; 4]
+            } else {
+                source.get_pixel(ix as u32, iy as u32).0.map(f64::from)
+            }
+        };
+        let (a, b, c, d) = (
+            get(x0, y0),
+            get(x0 + 1.0, y0),
+            get(x0, y0 + 1.0),
+            get(x0 + 1.0, y0 + 1.0),
+        );
+        let mut out = [0u8; 4];
+        for i in 0..4 {
+            let top = a[i] * (1.0 - fx) + b[i] * fx;
+            let bottom = c[i] * (1.0 - fx) + d[i] * fx;
+            out[i] = (top * (1.0 - fy) + bottom * fy).round().clamp(0.0, 255.0) as u8;
+        }
+        image::Rgba(out)
+    }
+
+    pub fn redimensionar_imagem(imagem: i32, largura: i32, altura: i32, qualidade: bool) -> Result<i32, String> {
+        let (mut w, mut h) = (largura, altura);
+        let impossible = || "Impossível transformar imagem para estas dimensões".to_string();
+        if w <= 0 && h <= 0 {
+            return Err(impossible());
+        }
+        let (frames, gif) = with(|g| {
+            g.images
+                .get(&imagem)
+                .map(|a| (a.frames.clone(), a.gif))
+                .ok_or_else(|| NO_IMAGE.to_string())
+        })?;
+        let (ow, oh) = (frames[0].1.width as f64, frames[0].1.height as f64);
+        if h == 0 && w != 0 {
+            h = (oh * (w as f64 / ow)) as i32;
+        } else if h != 0 && w == 0 {
+            w = (ow * (h as f64 / oh)) as i32;
+        }
+        if w <= 0 || h <= 0 {
+            return Err(impossible());
+        }
+        // Catmull-Rom: o filtro cúbico, o mesmo da VM.
+        let filter = if qualidade {
+            image::imageops::FilterType::CatmullRom
+        } else {
+            image::imageops::FilterType::Nearest
+        };
+        let resized = frames
+            .iter()
+            .map(|(_, picture, delay)| {
+                (
+                    image::imageops::resize(&to_rgba(picture), w as u32, h as u32, filter),
+                    *delay,
+                )
+            })
+            .collect();
+        Ok(add_image(resized, gif))
+    }
+
+    pub fn salvar_imagem(imagem: i32, caminho: &str) -> Result<bool, String> {
+        let current = with(|g| picture(g, imagem))?;
+        let pixels = to_rgba(&current);
+        let path = std::path::Path::new(caminho);
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        pixels
+            .save_with_format(path, image::ImageFormat::Png)
+            .map(|_| true)
+            .map_err(|e| format!("Erro ao salvar a imagem: {e}"))
+    }
+
+    pub fn proximo_frame_gif(imagem: i32) {
+        with(|g| match gif(g, imagem) {
+            Ok(animation) => animation.current = (animation.current + 1) % animation.frames.len(),
+            Err(error) => fail(&error),
+        });
+    }
+
+    pub fn obter_intervalo_gif(imagem: i32) -> Result<i32, String> {
+        with(|g| gif(g, imagem).map(|a| a.frames[a.current].2))
+    }
+
+    pub fn obter_numero_quadros_gif(imagem: i32) -> Result<i32, String> {
+        with(|g| gif(g, imagem).map(|a| a.frames.len() as i32))
+    }
+
+    pub fn obter_numero_quadro_atual_gif(imagem: i32) -> Result<i32, String> {
+        with(|g| gif(g, imagem).map(|a| a.current as i32))
+    }
+
+    fn bad_frame(count: usize) -> String {
+        format!("O índice do quadro é invalido. Esta imagem GIF possui apenas {count} quadros")
+    }
+
+    pub fn obter_quadro_gif(imagem: i32, quadro: i32) -> Result<i32, String> {
+        let picture = with(|g| {
+            let animation = gif(g, imagem)?;
+            usize::try_from(quadro)
+                .ok()
+                .and_then(|i| animation.frames.get(i))
+                .map(|frame| Arc::clone(&frame.1))
+                .ok_or_else(|| bad_frame(animation.frames.len()))
+        })?;
+        Ok(add_image(vec![(to_rgba(&picture), 0)], false))
+    }
+
+    pub fn definir_quadro_gif(imagem: i32, quadro: i32) -> Result<bool, String> {
+        with(|g| {
+            let animation = gif(g, imagem)?;
+            let count = animation.frames.len();
+            if quadro < 0 || quadro as usize >= count {
+                return Err(bad_frame(count));
+            }
+            animation.current = quadro as usize;
+            Ok(true)
+        })
     }
 
     // ------------------------------------------------------------ Teclado
@@ -788,20 +1257,103 @@ mod __ferro_jogo {
 
     // --------------------------------------------------------------- Sons
 
+    /// Lê um WAV PCM: o bloco `fmt ` e as amostras.
+    fn parse_wav(bytes: &[u8]) -> Option<Wav> {
+        if bytes.get(0..4)? != b"RIFF" || bytes.get(8..12)? != b"WAVE" {
+            return None;
+        }
+        let (mut at, mut format, mut data) = (12, None, None);
+        while at + 8 <= bytes.len() {
+            let id = &bytes[at..at + 4];
+            let size = u32::from_le_bytes(bytes[at + 4..at + 8].try_into().ok()?) as usize;
+            let body = bytes.get(at + 8..(at + 8 + size).min(bytes.len()))?;
+            match id {
+                b"fmt " => format = Some(body.to_vec()),
+                b"data" => data = Some(body.to_vec()),
+                _ => {}
+            }
+            at += 8 + size + (size & 1);
+        }
+        let format = format?;
+        let byte_rate = u32::from_le_bytes(format.get(8..12)?.try_into().ok()?) as u64;
+        let block = u16::from_le_bytes(format.get(12..14)?.try_into().ok()?).max(1) as u64;
+        (byte_rate > 0).then(|| Wav {
+            format,
+            data: data.unwrap_or_default(),
+            byte_rate,
+            block,
+        })
+    }
+
+    impl Wav {
+        fn duration_ms(&self) -> u64 {
+            self.data.len() as u64 * 1000 / self.byte_rate
+        }
+
+        /// O WAV a partir de `start_ms`.
+        fn cut(&self, start_ms: u64) -> Vec<u8> {
+            let from = ((start_ms * self.byte_rate / 1000) / self.block * self.block)
+                .min(self.data.len() as u64) as usize;
+            let data = &self.data[from..];
+            let mut out = Vec::with_capacity(28 + self.format.len() + data.len());
+            out.extend_from_slice(b"RIFF");
+            out.extend_from_slice(&((20 + self.format.len() + data.len()) as u32).to_le_bytes());
+            out.extend_from_slice(b"WAVEfmt ");
+            out.extend_from_slice(&(self.format.len() as u32).to_le_bytes());
+            out.extend_from_slice(&self.format);
+            out.extend_from_slice(b"data");
+            out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+            out.extend_from_slice(data);
+            out
+        }
+    }
+
+    /// Duração de um Ogg Vorbis: a posição (em amostras) da última página
+    /// sobre a taxa do cabeçalho de identificação.
+    fn ogg_duration_ms(bytes: &[u8]) -> Option<u64> {
+        if bytes.get(0..4)? != b"OggS" {
+            return None;
+        }
+        let header = bytes.windows(7).position(|w| w == b"\x01vorbis")?;
+        let rate = u32::from_le_bytes(bytes.get(header + 12..header + 16)?.try_into().ok()?) as u64;
+        let last = bytes.windows(4).rposition(|w| w == b"OggS")?;
+        let granule = u64::from_le_bytes(bytes.get(last + 6..last + 14)?.try_into().ok()?);
+        (rate > 0 && granule != u64::MAX).then(|| granule * 1000 / rate)
+    }
+
     pub fn carregar_som(caminho: &str) -> Result<i32, String> {
         if let Some(id) = with(|g| {
             g.sounds
                 .iter()
-                .find(|(_, path)| path.as_str() == caminho)
+                .find(|(_, clip)| clip.path == caminho)
                 .map(|(id, _)| *id)
         }) {
             return Ok(id);
         }
-        let bytes = read_asset(caminho).ok_or_else(|| format!("Não encontrei o som `{caminho}`"))?;
+        let bytes = read_asset(caminho).ok_or_else(|| {
+            format!("Não foi possível criar ou abrir uma linha de execução de áudio para {caminho}")
+        })?;
+        let wav = parse_wav(&bytes).map(Arc::new);
+        let duration_ms = match &wav {
+            Some(wav) => wav.duration_ms(),
+            None => ogg_duration_ms(&bytes).unwrap_or(0),
+        };
         let id = with(|g| {
             let id = g.next_sound;
             g.next_sound += 1;
-            g.sounds.insert(id, caminho.to_owned());
+            g.sounds.insert(
+                id,
+                Clip {
+                    path: caminho.to_owned(),
+                    wav,
+                    duration_ms,
+                    volume: 100,
+                    start_ms: 0,
+                    playing: None,
+                    looping: false,
+                    resume: false,
+                },
+            );
             id
         });
         command(Command::LoadSound(id, bytes));
@@ -813,46 +1365,142 @@ mod __ferro_jogo {
         command(Command::ReleaseSound(som));
     }
 
-    fn gain(master: i32) -> f32 {
-        (master.clamp(0, 100) as f32 / 100.0).powi(3)
+    /// Volume geral e do som, com a curva da VM (terceira potência).
+    fn gain(master: i32, clip: i32) -> f32 {
+        (master.clamp(0, 100) as f32 * clip.clamp(0, 100) as f32 / 10_000.0).powi(3)
     }
 
-    pub fn reproduzir_som(som: i32, repetir: bool) -> Result<i32, String> {
-        let (playback, volume) = with(|g| {
-            if !g.sounds.contains_key(&som) {
-                return Err("O som não existe".to_string());
+    impl Clip {
+        /// A posição como na VM: no fim quando acabou, a volta atual quando repete.
+        fn position_ms(&self) -> u64 {
+            let Some(started) = self.playing else {
+                return self.start_ms;
+            };
+            let elapsed = self.start_ms + started.elapsed().as_millis() as u64;
+            if self.duration_ms == 0 {
+                elapsed
+            } else if self.looping {
+                elapsed % self.duration_ms
+            } else {
+                elapsed.min(self.duration_ms)
             }
-            let playback = g.next_playback;
-            g.next_playback += 1;
-            g.playbacks.insert(playback, som);
-            Ok((playback, gain(g.volume)))
-        })?;
-        command(Command::Play {
-            sound: som,
-            looped: repetir,
-            volume,
-        });
-        Ok(playback)
-    }
+        }
 
-    pub fn interromper_som(reproducao: i32) {
-        if let Some(som) = with(|g| g.playbacks.remove(&reproducao)) {
-            command(Command::Stop(som));
+        fn start_at(&mut self, id: i32, start_ms: u64, looping: bool, master: i32) {
+            let volume = gain(master, self.volume);
+            command(Command::Stop(id));
+            match &self.wav {
+                Some(wav) if start_ms > 0 => command(Command::PlayFrom {
+                    sound: id,
+                    cut: wav.cut(start_ms),
+                    looped: looping,
+                    volume,
+                    after: self.duration_ms.saturating_sub(start_ms) as f64 / 1000.0,
+                }),
+                // Só os WAV podem começar do meio; os outros recomeçam.
+                _ => command(Command::Play {
+                    sound: id,
+                    looped: looping,
+                    volume,
+                }),
+            }
+            self.start_ms = if self.wav.is_some() { start_ms } else { 0 };
+            self.playing = Some(Instant::now());
+            self.looping = looping;
+            self.resume = false;
         }
     }
 
+    pub fn reproduzir_som(som: i32, repetir: bool) -> Result<i32, String> {
+        with(|g| {
+            let master = g.volume;
+            let clip = g
+                .sounds
+                .get_mut(&som)
+                .ok_or_else(|| format!("Endereço de som inválido ({som})!"))?;
+            let start = if clip.resume { clip.position_ms() } else { 0 };
+            clip.start_at(som, start, repetir, master);
+            Ok(som)
+        })
+    }
+
+    pub fn pausar_som(som: i32) {
+        with(|g| {
+            if let Some(clip) = g.sounds.get_mut(&som) {
+                if clip.playing.is_some() {
+                    clip.start_ms = clip.position_ms();
+                    clip.playing = None;
+                    command(Command::Stop(som));
+                }
+                clip.resume = true;
+            }
+        });
+    }
+
+    pub fn interromper_som(som: i32) {
+        with(|g| {
+            if let Some(clip) = g.sounds.get_mut(&som) {
+                clip.start_ms = clip.position_ms();
+                clip.playing = None;
+                clip.resume = false;
+                command(Command::Stop(som));
+            }
+        });
+    }
+
+    pub fn obter_tamanho_musica(som: i32) -> i32 {
+        with(|g| g.sounds.get(&som).map_or(0, |clip| clip.duration_ms.min(i32::MAX as u64) as i32))
+    }
+
+    pub fn obter_posicao_atual_musica(som: i32) -> i32 {
+        with(|g| g.sounds.get(&som).map_or(0, |clip| clip.position_ms().min(i32::MAX as u64) as i32))
+    }
+
+    pub fn definir_posicao_atual_musica(som: i32, posicao: i32) -> Result<bool, String> {
+        with(|g| {
+            let master = g.volume;
+            if let Some(clip) = g.sounds.get_mut(&som) {
+                let mut start = posicao.max(0) as u64;
+                if clip.duration_ms > 0 {
+                    start = start.min(clip.duration_ms);
+                }
+                if clip.playing.is_some() {
+                    let looping = clip.looping;
+                    clip.start_at(som, start, looping, master);
+                } else {
+                    clip.start_ms = start;
+                    clip.resume = true;
+                }
+            }
+        });
+        Ok(true)
+    }
+
     pub fn definir_volume(volume: i32) {
-        with(|g| g.volume = volume.clamp(0, 100));
+        with(|g| {
+            g.volume = volume;
+            for (id, clip) in &g.sounds {
+                command(Command::Volume(*id, gain(volume, clip.volume)));
+            }
+        });
     }
 
     pub fn obter_volume() -> i32 {
         with(|g| g.volume)
     }
 
-    pub fn definir_volume_reproducao(reproducao: i32, volume: i32) {
-        if let Some(som) = with(|g| g.playbacks.get(&reproducao).copied()) {
-            command(Command::Volume(som, gain(volume)));
-        }
+    pub fn definir_volume_reproducao(som: i32, volume: i32) {
+        with(|g| {
+            let master = g.volume;
+            if let Some(clip) = g.sounds.get_mut(&som) {
+                clip.volume = volume.clamp(0, 100);
+                command(Command::Volume(som, gain(master, clip.volume)));
+            }
+        });
+    }
+
+    pub fn obter_volume_reproducao(som: i32) -> i32 {
+        with(|g| g.sounds.get(&som).map_or(-1, |clip| clip.volume))
     }
 
     const RATE: u32 = 44_100;
@@ -894,7 +1542,7 @@ mod __ferro_jogo {
         if frequencia <= 0 || duracao <= 0 {
             return;
         }
-        let gain = with(|g| gain(g.volume)) * 0.25;
+        let gain = with(|g| gain(g.volume, 100)) * 0.25;
         let count = (RATE as u64 * duracao.min(10_000) as u64 / 1000) as usize;
         let step = std::f32::consts::TAU * frequencia as f32 / RATE as f32;
         let mut samples: Vec<f32> = (0..count).map(|i| (i as f32 * step).sin() * gain).collect();
@@ -908,7 +1556,7 @@ mod __ferro_jogo {
         if duracao <= 0 {
             return;
         }
-        let gain = with(|g| gain(g.volume)) * (volume.clamp(0, 100) as f32 / 100.0) * 0.5;
+        let gain = with(|g| gain(g.volume, 100)) * (volume.clamp(0, 100) as f32 / 100.0) * 0.5;
         let count = (RATE as u64 * duracao.min(10_000) as u64 / 1000) as usize;
         let brightness = brilho.clamp(0, 100) as f32 / 100.0;
         let cutoff = 150.0 * 60f32.powf(brightness);
@@ -957,12 +1605,17 @@ mod __ferro_jogo {
             .expect("thread do programa");
 
         mq::prevent_quit();
-        let fonts: Vec<mq::Font> = FONTS
+        let mut fonts: Vec<mq::Font> = FONTS
             .iter()
             .map(|bytes| mq::load_ttf_font_from_bytes(bytes).expect("fonte embutida"))
             .collect();
         let mut textures: HashMap<u32, mq::Texture2D> = HashMap::new();
         let mut sounds: HashMap<i32, macroquad::audio::Sound> = HashMap::new();
+        // O pedaço que toca depois de um `definir_posicao_atual_musica` ou de
+        // voltar da pausa, e quando o som inteiro volta a repetir.
+        let mut cuts: HashMap<i32, macroquad::audio::Sound> = HashMap::new();
+        let mut loops: Vec<(f64, i32, f32)> = Vec::new();
+        let mut snapshots: Vec<(mq::RenderTarget, mpsc::Sender<Vec<u8>>)> = Vec::new();
         let mut tones: Vec<macroquad::audio::Sound> = Vec::new();
         let mut scene: Vec<Draw> = Vec::new();
         let mut mouse = (i32::MIN, i32::MIN);
@@ -980,6 +1633,38 @@ mod __ferro_jogo {
                     Command::Resize(w, h) => mq::request_new_screen_size(w as f32, h as f32),
                     Command::FullScreen(on) => mq::set_fullscreen(on),
                     Command::Cursor(on) => mq::show_mouse(on),
+                    Command::LoadFont(index, bytes) => {
+                        if let Ok(font) = mq::load_ttf_font_from_bytes(&bytes) {
+                            if index < fonts.len() {
+                                fonts[index] = font;
+                            } else {
+                                fonts.push(font);
+                            }
+                        }
+                    }
+                    Command::Snapshot {
+                        frame,
+                        width,
+                        height,
+                        reply,
+                    } => {
+                        apply_frame(&mut textures, frame.releases, frame.uploads);
+                        let target = mq::render_target(width as u32, height as u32);
+                        target.texture.set_filter(mq::FilterMode::Nearest);
+                        let mut camera = mq::Camera2D::from_display_rect(mq::Rect::new(
+                            0.0,
+                            0.0,
+                            width as f32,
+                            height as f32,
+                        ));
+                        camera.render_target = Some(target.clone());
+                        mq::set_camera(&camera);
+                        mq::clear_background(mq::BLACK);
+                        draw(&frame.draws, &fonts, &textures);
+                        mq::set_default_camera();
+                        // Os pixels só existem depois que o quadro é desenhado.
+                        snapshots.push((target, reply));
+                    }
                     Command::LoadSound(id, bytes) => {
                         if let Ok(sound) = macroquad::audio::load_sound_from_bytes(&bytes).await {
                             sounds.insert(id, sound);
@@ -987,6 +1672,24 @@ mod __ferro_jogo {
                     }
                     Command::ReleaseSound(id) => {
                         sounds.remove(&id);
+                    }
+                    Command::PlayFrom {
+                        sound,
+                        cut,
+                        looped,
+                        volume,
+                        after,
+                    } => {
+                        if let Ok(piece) = macroquad::audio::load_sound_from_bytes(&cut).await {
+                            macroquad::audio::play_sound(
+                                &piece,
+                                macroquad::audio::PlaySoundParams { looped: false, volume },
+                            );
+                            cuts.insert(sound, piece);
+                            if looped {
+                                loops.push((mq::get_time() + after, sound, volume));
+                            }
+                        }
                     }
                     Command::Play { sound, looped, volume } => {
                         if let Some(sound) = sounds.get(&sound) {
@@ -1000,10 +1703,20 @@ mod __ferro_jogo {
                         if let Some(sound) = sounds.get(&id) {
                             macroquad::audio::stop_sound(sound);
                         }
+                        if let Some(piece) = cuts.remove(&id) {
+                            macroquad::audio::stop_sound(&piece);
+                        }
+                        loops.retain(|(_, sound, _)| *sound != id);
                     }
                     Command::Volume(id, volume) => {
                         if let Some(sound) = sounds.get(&id) {
                             macroquad::audio::set_sound_volume(sound, volume);
+                        }
+                        if let Some(piece) = cuts.get(&id) {
+                            macroquad::audio::set_sound_volume(piece, volume);
+                        }
+                        for item in loops.iter_mut().filter(|(_, sound, _)| *sound == id) {
+                            item.2 = volume;
                         }
                     }
                     Command::Tone(bytes) => {
@@ -1018,17 +1731,24 @@ mod __ferro_jogo {
                     }
                 }
             }
+            // Depois do pedaço tocado, o som inteiro volta a repetir.
+            let now = mq::get_time();
+            loops.retain(|&(when, id, volume)| {
+                if when > now {
+                    return true;
+                }
+                cuts.remove(&id);
+                if let Some(sound) = sounds.get(&id) {
+                    macroquad::audio::play_sound(
+                        sound,
+                        macroquad::audio::PlaySoundParams { looped: true, volume },
+                    );
+                }
+                false
+            });
             // Um quadro por volta: o programa anda no ritmo da tela.
             if let Ok(frame) = received.try_recv() {
-                for id in frame.releases {
-                    textures.remove(&id);
-                }
-                for (id, picture) in frame.uploads {
-                    let texture =
-                        mq::Texture2D::from_rgba8(picture.width, picture.height, &picture.rgba);
-                    texture.set_filter(mq::FilterMode::Nearest);
-                    textures.insert(id, texture);
-                }
+                apply_frame(&mut textures, frame.releases, frame.uploads);
                 scene = frame.draws;
             }
             mq::clear_background(mq::BLACK);
@@ -1046,6 +1766,29 @@ mod __ferro_jogo {
             }
             draw(&scene, &fonts, &textures);
             mq::next_frame().await;
+            for (target, reply) in snapshots.drain(..) {
+                let mut image = target.texture.get_texture_data();
+                // A textura de um alvo de desenho vem de baixo para cima.
+                let row = image.width as usize * 4;
+                let rows: Vec<Vec<u8>> = image.bytes.chunks(row).rev().map(<[u8]>::to_vec).collect();
+                image.bytes = rows.concat();
+                let _ = reply.send(image.bytes);
+            }
+        }
+    }
+
+    fn apply_frame(
+        textures: &mut HashMap<u32, mq::Texture2D>,
+        releases: Vec<u32>,
+        uploads: Vec<(u32, Arc<Picture>)>,
+    ) {
+        for id in releases {
+            textures.remove(&id);
+        }
+        for (id, picture) in uploads {
+            let texture = mq::Texture2D::from_rgba8(picture.width, picture.height, &picture.rgba);
+            texture.set_filter(mq::FilterMode::Nearest);
+            textures.insert(id, texture);
         }
     }
 
@@ -1191,7 +1934,7 @@ mod __ferro_jogo {
                     x,
                     y,
                     angle,
-                    style,
+                    font,
                     size,
                     color: c,
                     underline,
@@ -1202,7 +1945,7 @@ mod __ferro_jogo {
                         *x,
                         *y,
                         mq::TextParams {
-                            font: fonts.get(*style as usize),
+                            font: fonts.get(*font),
                             font_size: (size * dpi).round().max(1.0) as u16,
                             font_scale: 1.0 / dpi,
                             rotation: *angle,

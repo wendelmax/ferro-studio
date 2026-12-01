@@ -262,6 +262,21 @@ pub fn export_prepared_game(
             resources.push((relative, bytes));
         }
     }
+    // As fontes de `carregar_fonte("...")`, com o caminho que o código usa.
+    for (_, text) in prepared.analyzed.sources.values() {
+        for path in ferro_rust::game_font_literals(text) {
+            let file = prepared.programa.root.join(&path);
+            let inside = std::path::Path::new(&path)
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)));
+            if inside
+                && !resources.iter().any(|(p, _)| *p == path)
+                && let Ok(bytes) = std::fs::read(&file)
+            {
+                resources.push((path, bytes));
+            }
+        }
+    }
     let window = ferro_rust::GameWindow {
         title,
         width,
