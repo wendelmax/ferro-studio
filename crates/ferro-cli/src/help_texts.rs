@@ -5,7 +5,7 @@ pub fn topic(id: &str) -> Option<&'static str> {
             "Um .fer avulso tem funcao inicio() e dispensa manifesto. Use ferro executar <arquivo.fer> ou ferro validar <pasta> para validar fontes como principal.fer."
         }
         "programa" => {
-            "Um .programa lista projetos .projeto por caminho relativo na mesma raiz e define ProjetoInicial. Use ferro novo --programa <pasta> [--jogo], ferro validar <arquivo.programa> ou ferro executar <arquivo.programa> [--projeto <chave>]."
+            "Um .programa lista projetos .projeto por caminho relativo na mesma raiz e define ProjetoInicial. Projetos de partida: Desktop (telas), Jogo (janela 2D) ou Console (terminal, sem multimídia). Use ferro novo --programa <pasta> [--jogo | --console], ferro validar <arquivo.programa> ou ferro executar <arquivo.programa> [--projeto <chave>]."
         }
         "projeto" => {
             "O manifesto .projeto descreve um projeto Desktop, Jogo ou Biblioteca. Desktop indica JanelaInicial; Jogo indica Entrada e <Janela>; Biblioteca não tem ponto de partida."

@@ -439,9 +439,9 @@ export interface DesktopProjectCreated {
   openPath: string;
 }
 /** `programa`: console, com `principal.fer`; `janelas`: projeto desktop com designer. */
-export type ProjectKind = "programa" | "janelas" | "jogo" | "biblioteca";
+export type ProjectKind = "programa" | "console" | "janelas" | "jogo" | "biblioteca";
 /** Programa do aplicativo ou do jogo: as bibliotecas e o nome (vazio usa o do projeto). */
-export type ProgramaTemplateOptions = { game: boolean; logic: boolean; resources: boolean; programaName?: string };
+export type ProgramaTemplateOptions = { game: boolean; console?: boolean; logic: boolean; resources: boolean; programaName?: string };
 /**
  * Pede o local ao usuário e cria o projeto; `null` se a escolha for cancelada.
  * Com `example`, cria a partir de um projeto de exemplo (sempre com janelas).

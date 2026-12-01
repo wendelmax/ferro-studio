@@ -1,12 +1,17 @@
 <title>Jogos, console e linha de comando</title>
 <body>
   <h1>Jogos, console e linha de comando</h1>
-  <p>Um <code>Tipo="Jogo"</code> com <code>Entrada</code> e <code>Janela</code> funciona isoladamente ou como projeto de partida de um <code>.programa</code>, com as bibliotecas referenciadas. A VM é o caminho padrão de execução. Scripts de console continuam como <code>.fer</code> avulsos.</p>
+  <p>Um <code>Tipo="Jogo"</code> com <code>Entrada</code> e <code>Janela</code> funciona isoladamente ou como projeto de partida de um <code>.programa</code>, com as bibliotecas referenciadas. A VM é o caminho padrão de execução. Scripts de console curtos continuam como <code>.fer</code> avulsos.</p>
+  <p><b>Aplicativo de console:</b> um <code>Tipo="Console"</code> com <code>Entrada</code> é a CLI elaborada: o <code>.fer</code> de entrada lê e escreve no terminal (na IDE, no Console) e chama as bibliotecas do programa pelo nome, como <code>Regras.dobro(21)</code>. Ele não usa <code>Graficos</code>, <code>Teclado</code>, <code>Mouse</code> nem <code>Sons</code>: para isso, crie um jogo. Pode ser o projeto de partida, executar pela VM, depurar e <b>Executar como Rust</b>.</p>
+  <code class="codigo-ferro" data-type='sintaxe' data-title="Manifesto de um aplicativo de console">&lt;Projeto Nome="App" Tipo="Console" Entrada="principal.fer"&gt;
+    &lt;Referencia Projeto="Regras" /&gt;
+&lt;/Projeto&gt;</code>
   <code class="codigo-ferro" data-type='sintaxe' data-title="Criar, validar e executar pela linha de comando">ferro novo --programa Arcade --jogo
+ferro novo --programa Calculadora --console
 ferro validar Arcade
 ferro executar &lt;arquivo.programa&gt; [--projeto &lt;chave&gt;]
 ferro executar &lt;arquivo.projeto&gt;</code>
   <p><b>Jogo nativo:</b> <code>ferro exportar-cargo &lt;pasta raiz do programa&gt; &lt;destino&gt;</code> ou <b>Exportar jogo para Rust (Macroquad)</b> na IDE gera um projeto Cargo para o jogo de partida e as bibliotecas ligadas. O comando também aceita um <code>.fer</code> avulso que usa multimídia.</p>
-  <p><b>Workspace Cargo:</b> <code>ferro exportar-cargo &lt;arquivo.programa&gt; &lt;destino&gt;</code> ou a exportação do programa no Explorador gera um workspace completo, não o binário Macroquad. Na IDE, <b>Executar como Rust</b> pelo workspace Cargo permanece indisponível quando a partida é Jogo. A integração do binário de jogo no workspace e a CLI elaborada ficam para a issue #387.</p>
+  <p><b>Workspace Cargo:</b> <code>ferro exportar-cargo &lt;arquivo.programa&gt; &lt;destino&gt;</code> ou a exportação do programa no Explorador gera um workspace completo, não o binário Macroquad. Um aplicativo de console vira um binário do workspace (<code>src/main.rs</code>) com as bibliotecas como dependências <code>path</code>. Na IDE, <b>Executar como Rust</b> pelo workspace Cargo funciona com partida Desktop ou Console; com partida Jogo, use a VM ou o jogo nativo.</p>
   <code class="codigo-ferro" data-type='exemplo' data-title="Jogo simples em um único arquivo" data-file="../../recursos/exemplos-ferro/jogos/exemplo2.fer"></code>
 </body>

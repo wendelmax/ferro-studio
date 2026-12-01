@@ -9,7 +9,7 @@ export interface ProgramaNamespace {
 export interface ProgramaInfoProject {
   key: string;
   displayName: string;
-  kind: "desktop" | "game" | "library";
+  kind: "desktop" | "game" | "library" | "console";
   purpose: "logic" | "resources" | "game" | null;
   references: string[];
   isInitial: boolean;
@@ -452,6 +452,7 @@ export function explorerIconName(entry: ExplorerEntry, expanded = false): string
     case "project":
       if (entry.info.kind === "game") return "tree-jogo";
       if (entry.info.kind === "desktop") return "tree-app";
+      if (entry.info.kind === "console") return "tree-console";
       if (entry.info.purpose === "resources") return "tree-recursos";
       if (entry.info.purpose === "game") return "tree-biblioteca-jogo";
       return "tree-logica";
@@ -488,7 +489,7 @@ function fileIconName(name: string): string {
 export function explorerIconTone(entry: ExplorerEntry): string {
   const name = explorerIconName(entry);
   if (name === "tree-programa") return "programa";
-  if (name === "tree-app" || name === "tree-tela" || name === "tree-design") return "app";
+  if (name === "tree-app" || name === "tree-tela" || name === "tree-design" || name === "tree-console") return "app";
   if (name === "tree-jogo" || name === "tree-biblioteca-jogo") return "jogo";
   if (name === "tree-logica" || name === "tree-recursos") return "biblioteca";
   if (name === "folder" || name === "folder-open") return "pasta";

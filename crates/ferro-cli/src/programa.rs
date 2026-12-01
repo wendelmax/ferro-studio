@@ -106,7 +106,7 @@ pub(crate) fn source_errors(programa: &Programa) -> BTreeSet<String> {
     for (key, project) in &programa.projects {
         graph.initial.clone_from(key);
         match project.manifest.kind {
-            ProjectKind::Game | ProjectKind::Library => {
+            ProjectKind::Game | ProjectKind::Library | ProjectKind::Console => {
                 if let Err(diagnostics) = analyze_programa_sources(&graph) {
                     extend_errors(&mut errors, programa, &project.path, diagnostics);
                 }

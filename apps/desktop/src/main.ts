@@ -615,7 +615,7 @@ const screenExecution = createScreenExecution({
 });
 function editorProgramaVm(tab: Tab, debug = true): api.ProgramaVmContext | undefined {
   const current = workspaceExplorer.currentPrograma();
-  if (!current || current.workspaceId !== tab.workspaceId || current.initial.kind !== "game"
+  if (!current || current.workspaceId !== tab.workspaceId || (current.initial.kind !== "game" && current.initial.kind !== "console")
     || !tab.workspacePath || tab.language !== "ferro-rust"
     || !current.programa.projects.some((project) => project.key === tab.projectKey && (debug || project.kind !== "library"))) return;
   return { workspaceId: current.workspaceId, manifestPath: current.programa.manifestPath, relativeSource: tab.workspacePath };
@@ -663,6 +663,12 @@ async function runWorkspacePrograma(asRust: boolean) {
   const { workspaceId, programa, initial } = current;
   if (asRust && (initial.kind === "game" || toolchainState.cargoAvailable() !== true)) {
     setStatus(initial.kind === "game" ? GAME_CARGO_RUN_HINT : "Instale Cargo para executar como Rust.", "error");
+    return;
+  }
+  // Console: roda pela VM da IDE, com a entrada e a saída no console.
+  if (initial.kind === "console" && !asRust) {
+    await workspaceExplorer.showInitial();
+    if (activeTab()?.projectKey === initial.key) await runProgram(false, false);
     return;
   }
   runState.ferroRunPending = true;

@@ -119,13 +119,14 @@ fn select<'a>(programa: &'a Programa, project: Option<&str>) -> Result<&'a str, 
 enum Launch {
     Desktop { programa: Programa, dir: PathBuf },
     Game(Game),
+    Console(Console),
 }
 
 impl Launch {
     fn new(mut programa: Programa, project: Option<&str>) -> Result<Self, String> {
         programa.initial = select(&programa, project)?.to_owned();
         let selected = programa.initial_project();
-        if let Some(game) = &selected.manifest.game {
+        if selected.manifest.game.is_some() || selected.manifest.console.is_some() {
             let analyzed = analyze_programa_sources(&programa).map_err(|errors| {
                 let sources = programa
                     .sources
@@ -151,18 +152,24 @@ impl Launch {
                     )],
                 )
             })?;
-            Ok(Self::Game(Game {
-                module,
-                window: game.window.clone(),
-                sources,
-                programa_arquivos: Some(
-                    selected
-                        .manifest
-                        .permissions
-                        .iter()
-                        .any(|p| p == "Arquivos"),
-                ),
-            }))
+            let arquivos = selected
+                .manifest
+                .permissions
+                .iter()
+                .any(|p| p == "Arquivos");
+            Ok(match &selected.manifest.game {
+                Some(game) => Self::Game(Game {
+                    module,
+                    window: game.window.clone(),
+                    sources,
+                    programa_arquivos: Some(arquivos),
+                }),
+                None => Self::Console(Console {
+                    module,
+                    sources,
+                    arquivos,
+                }),
+            })
         } else {
             Ok(Self::Desktop {
                 dir: selected.dir.clone(),
@@ -177,7 +184,35 @@ impl Launch {
                 crate::janela::run_programa_screen(programa, &dir, files_dir)
             }
             Self::Game(game) => game.run(root.to_path_buf(), files_dir.to_path_buf()),
+            Self::Console(console) => console.run(root, files_dir),
         }
+    }
+}
+
+/// Um aplicativo de console: a VM no terminal, sem janela.
+pub(crate) struct Console {
+    pub module: ferro_bytecode::Module,
+    pub sources: ferro_service::Sources,
+    pub arquivos: bool,
+}
+
+impl Console {
+    fn run(self, root: &Path, files_dir: &Path) -> Result<(), String> {
+        let mut io = StdIo;
+        let vm = Vm::new(&self.module, &mut io).with_working_dir(root);
+        let mut vm = if self.arquivos {
+            vm.with_confined_ferro_workspace_dir(files_dir)
+        } else {
+            vm.with_ferro_workspace_denied(
+                "Serviço não permitido: acrescente `Arquivos` em `Permissoes` no .projeto.",
+            )
+        };
+        vm.run().map_err(|error| {
+            render_diagnostics(
+                &self.sources,
+                [Diagnostic::error("exec.error", error.message, error.span)],
+            )
+        })
     }
 }
 

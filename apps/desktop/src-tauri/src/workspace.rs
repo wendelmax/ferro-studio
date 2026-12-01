@@ -67,6 +67,7 @@ mod tests {
     fn workspace_programa_edits_references_but_keeps_selection_and_closing_in_session() {
         let parent = TempDir::new();
         let options = super::ProgramaTemplateOptions {
+            console: false,
             game: true,
             logic: true,
             resources: true,
@@ -272,6 +273,7 @@ mod tests {
     fn library_items_become_resources_of_the_programa_library() {
         let parent = TempDir::new();
         let options = super::ProgramaTemplateOptions {
+            console: false,
             game: false,
             logic: false,
             resources: true,
@@ -336,9 +338,39 @@ mod tests {
     }
 
     #[test]
+    fn console_programa_template_opens_the_entry_and_lists_a_console_project() {
+        let parent = TempDir::new();
+        let options = super::ProgramaTemplateOptions {
+            game: false,
+            console: true,
+            logic: true,
+            resources: false,
+            programa_name: Some("Calculadora".into()),
+        };
+        let (root, open_path) =
+            super::create_multi_project_in(&parent.0, "Calc", &options).unwrap();
+        assert_eq!(open_path, "Calc/principal.fer");
+        let session = WorkspaceSession::default();
+        let id = session.register(root.clone()).unwrap();
+        let info =
+            serde_json::to_value(session.set_programa_initial(&id, "Calc").unwrap()).unwrap();
+        let start = info["projects"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["key"] == "Calc")
+            .unwrap();
+        assert_eq!(start["kind"], "console");
+        assert_eq!(start["startPath"], "Calc/principal.fer");
+        let main = fs::read_to_string(root.join("Calc/principal.fer")).unwrap();
+        assert!(main.contains("Regras.dobro"), "{main}");
+    }
+
+    #[test]
     fn workspace_programa_diagnostics_identify_the_library_or_the_design() {
         let parent = TempDir::new();
         let options = super::ProgramaTemplateOptions {
+            console: false,
             game: false,
             logic: true,
             resources: false,
@@ -3726,7 +3758,10 @@ pub async fn workspace_create_desktop_project(
         let in_programa = example.is_none()
             && matches!(
                 kind.as_deref(),
-                None | Some("janelas") | Some("jogo") | Some("programa-com-projetos")
+                None | Some("janelas")
+                    | Some("jogo")
+                    | Some("console")
+                    | Some("programa-com-projetos")
             );
         if in_programa {
             let mut options = programa.unwrap_or(ProgramaTemplateOptions {
@@ -3737,6 +3772,12 @@ pub async fn workspace_create_desktop_project(
             });
             if kind.as_deref() != Some("programa-com-projetos") {
                 options.game = game;
+            }
+            // Console: o aplicativo de terminal, com as regras numa biblioteca.
+            if kind.as_deref() == Some("console") {
+                options.console = true;
+                options.game = false;
+                options.resources = false;
             }
             let (root, open_path) = create_multi_project_in(&parent, &name, &options)?;
             let listing = open_workspace_root(&app, &session, root)?;

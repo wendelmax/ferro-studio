@@ -67,7 +67,10 @@ impl PreparedPrograma {
     /// ou o arquivo aberto é do projeto de partida.
     pub fn runs_initial(&self, file: &Path) -> bool {
         let initial = self.programa.initial_project();
-        initial.manifest.kind == ProjectKind::Game || same_or_inside(file, &initial.dir)
+        matches!(
+            initial.manifest.kind,
+            ProjectKind::Game | ProjectKind::Console
+        ) || same_or_inside(file, &initial.dir)
     }
 }
 

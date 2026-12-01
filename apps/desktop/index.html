@@ -646,6 +646,7 @@
         <fieldset id="desktop-project-kind" class="project-kind">
           <legend>Tipo de projeto</legend>
           <label><input type="radio" name="project-kind" value="programa" checked /><span><b>Programa simples (um arquivo)</b>Escreve e lê no Console, a partir da função <code>inicio</code>.</span></label>
+          <label><input type="radio" name="project-kind" value="console" /><span><b>Aplicativo de console</b>Um programa de terminal organizado em projetos: a entrada lê e escreve no Console, as regras ficam numa biblioteca.</span></label>
           <label><input type="radio" name="project-kind" value="janelas" /><span><b>Aplicativo com janelas</b>Uma tela montada no designer, arrastando botões e campos, dentro de um programa.</span></label>
           <label><input type="radio" name="project-kind" value="jogo" /><span><b>Jogo 2D</b>Janela gráfica com teclado, mouse e sons, no ciclo <code>iniciar</code>, <code>atualizar</code> e <code>desenhar</code>, dentro de um programa.</span></label>
         </fieldset>
@@ -658,7 +659,7 @@
           <fieldset class="project-libraries">
             <legend>Bibliotecas</legend>
             <label><input id="desktop-programa-logic" type="checkbox" /> Lógica (<code>Regras</code>)</label>
-            <label><input id="desktop-programa-resources" type="checkbox" /> Recursos (<code>Sprites</code>)</label>
+            <label id="desktop-programa-resources-label"><input id="desktop-programa-resources" type="checkbox" /> Recursos (<code>Sprites</code>)</label>
           </fieldset>
         </div>
         <p id="desktop-project-error" role="status" aria-live="polite" hidden></p>

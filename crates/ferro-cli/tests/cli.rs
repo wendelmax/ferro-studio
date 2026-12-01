@@ -898,3 +898,59 @@ fn exports_a_game_programa_as_a_macroquad_project() {
     );
     assert!(target.join("fontes/LiberationSans-Regular.ttf").is_file());
 }
+
+#[test]
+fn creates_runs_and_exports_a_console_programa() {
+    let dir = TempDir::new();
+    let app = dir.0.join("calc");
+    let created = cli()
+        .args(["novo", "--programa"])
+        .arg(&app)
+        .arg("--console")
+        .output()
+        .unwrap();
+    assert!(created.status.success(), "{created:?}");
+    let manifest = fs::read_to_string(app.join("App/app.projeto")).unwrap();
+    assert!(manifest.contains("Tipo=\"Console\""), "{manifest}");
+    assert!(
+        manifest.contains("<Referencia Projeto=\"Regras\""),
+        "{manifest}"
+    );
+    let valid = cli().arg("validar").arg(&app).output().unwrap();
+    assert!(valid.status.success(), "{valid:?}");
+
+    // Roda no terminal: lê da entrada e usa a biblioteca de regras.
+    let mut child = cli()
+        .arg("executar")
+        .arg(&app)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    {
+        use std::io::Write as _;
+        child.stdin.take().unwrap().write_all(b"21\n").unwrap();
+    }
+    let run = child.wait_with_output().unwrap();
+    assert!(run.status.success(), "{run:?}");
+    assert!(
+        String::from_utf8_lossy(&run.stdout).contains("O dobro é 42"),
+        "{run:?}"
+    );
+
+    let target = dir.0.join("cargo");
+    let exported = cli()
+        .arg("exportar-cargo")
+        .arg(&app)
+        .arg(&target)
+        .output()
+        .unwrap();
+    assert!(exported.status.success(), "{exported:?}");
+    let main = fs::read_to_string(target.join("App/src/main.rs")).unwrap();
+    assert!(main.contains("fn main()"), "{main}");
+    assert!(
+        fs::read_to_string(target.join("App/Cargo.toml"))
+            .unwrap()
+            .contains("path = \"../Regras\"")
+    );
+}
