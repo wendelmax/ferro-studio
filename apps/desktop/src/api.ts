@@ -414,9 +414,9 @@ export const openPrograma = () =>
 export const workspaceProgramaInfo = (workspaceId: string) =>
   invoke<ProgramaInfo | null>("workspace_programa_info", { workspaceId });
 export const addProgramaReference = (workspaceId: string, projectKey: string, reference: string) =>
-  invoke<ProgramaInfo>("workspace_add_reference", { workspaceId, projectKey, reference });
+  invoke<{ info: ProgramaInfo; source: string }>("workspace_add_reference", { workspaceId, projectKey, reference });
 export const removeProgramaReference = (workspaceId: string, projectKey: string, reference: string) =>
-  invoke<ProgramaInfo>("workspace_remove_reference", { workspaceId, projectKey, reference });
+  invoke<{ info: ProgramaInfo; source: string }>("workspace_remove_reference", { workspaceId, projectKey, reference });
 export const setProgramaInitial = (workspaceId: string, projectKey: string) =>
   invoke<ProgramaInfo>("workspace_set_initial", { workspaceId, projectKey });
 export const closeProgramaProject = (workspaceId: string, projectKey: string) =>

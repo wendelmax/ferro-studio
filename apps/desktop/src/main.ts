@@ -45,7 +45,7 @@ import { FERRO_TEMPLATE, tabName } from "./state/tabs";
 import { createTabsShell } from "./state/tabs-shell";
 import { createLanguageControlsView } from "./state/language-controls-view";
 import { createBuildActions } from "./run/build-action";
-import { createExportAction } from "./run/export-action";
+import { createExportAction, createProgramaExportAction, type ProgramaExportOrigin } from "./run/export-action";
 import { showContextMenu } from "./shell/context-menu";
 import { createSplitEditor } from "./editor/split-editor";
 import { editorColors } from "./editor/theme";
@@ -308,13 +308,19 @@ function activate(id: number) {
   }
 }
 
+const protectManifest = EditorState.transactionFilter.of((transaction) => {
+  const tab = activeTab();
+  return transaction.docChanged && tab && fileIO.fileEdits.isLocked(tab) ? [] : transaction;
+});
+const tabExtensions = (language: SourceLanguage) => [...extensions(language), protectManifest];
+
 tabsShell = createTabsShell({
   homeId,
   helpId,
   document,
   container: $("tabs"),
   icon,
-  extensions,
+  extensions: tabExtensions,
   activate,
   helpOpen: () => helpOpen,
   setHelpOpen: (open) => { helpOpen = open; },
@@ -415,13 +421,24 @@ const workspaceFilesShell = createWorkspaceFilesShell({
     homeId,
     flushAutoSave: (tabId) => autoSave?.flush(tabId) ?? Promise.resolve(true),
     cancelAutoSave: (tabId) => autoSave?.cancel(tabId),
+    scheduleAutoSave: (tabId) => autoSave?.schedule(tabId),
     reloadTab: (tab, text) => {
       tab.saved = text;
       if (activeTab() === tab) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
-      else tab.state = EditorState.create({ doc: text, extensions: extensions(tab.language) });
+      else tab.state = EditorState.create({ doc: text, extensions: tabExtensions(tab.language) });
+    },
+    reloadReferenceTab: (tab, text) => {
+      tab.saved = text;
+      // O histórico anterior não pode desfazer a referência gravada pelo backend.
+      const cursor = activeTab() === tab ? view.state.selection.main.head : tab.state.selection.main.head;
+      tab.state = EditorState.create({ doc: text, selection: { anchor: Math.min(cursor, text.length) }, extensions: tabExtensions(tab.language) });
+      if (activeTab() === tab) {
+        view.setState(tab.state);
+        forceLinting(view);
+      }
     },
     runPrograma: (asRust) => runWorkspacePrograma(asRust),
-    exportPrograma: () => exportWorkspacePrograma(),
+    exportPrograma: () => exportWorkspacePrograma({ kind: "explorer" }),
     programaRunAvailability: () => ({ busy: isExecutionBusy(runState), cargo: toolchainState.cargoAvailable() === true }),
     programaChanged: () => {
       const tab = activeTab();
@@ -631,7 +648,7 @@ async function saveProgramaTabs(workspaceId: string) {
     if (!(await (autoSave?.flush(tab.id) ?? Promise.resolve(true)))) return false;
     if (isDirty(tab) && !await fileIO.saveTab(tab.id)) return false;
   }
-  return !modified().length && workspaceExplorer.currentPrograma()?.workspaceId === workspaceId;
+  return !modified().length;
 }
 
 async function runWorkspacePrograma(asRust: boolean) {
@@ -651,7 +668,7 @@ async function runWorkspacePrograma(asRust: boolean) {
   };
   sync();
   try {
-    if (!await saveProgramaTabs(workspaceId)) return;
+    if (!await saveProgramaTabs(workspaceId) || workspaceExplorer.currentPrograma()?.workspaceId !== workspaceId) return;
     if (asRust && !await ask(
       "Cargo compila o workspace gerado e pode acessar a rede e executar scripts de build, macros e dependências na sua conta. Não há sandbox. Continue apenas se confiar no programa.",
       { title: "Executar workspace Cargo sem sandbox", kind: "warning", okLabel: "Executar como Rust", cancelLabel: "Cancelar" },
@@ -684,22 +701,17 @@ async function runWorkspacePrograma(asRust: boolean) {
   }
 }
 
-async function exportWorkspacePrograma(nativeGame = false) {
-  const current = workspaceExplorer.currentPrograma();
-  if (!current || isExecutionBusy(runState)) return;
-  try {
-    if (!await saveProgramaTabs(current.workspaceId)) return;
-    if (nativeGame && current.initial.kind === "game") {
-      const game = await api.exportGameCargo(null, "", current.programa.name, current.workspaceId, current.programa.manifestPath);
-      if (game.kind === "exportado") {
-        setStatus(`Jogo "${game.packageName}" exportado para Rust (Macroquad) em ${game.projectDir}.`, "ok");
-      }
-    } else if (await api.exportProgramaCargo(current.workspaceId, current.programa.manifestPath)) {
-      setStatus("Workspace Cargo exportado.", "ok");
-    }
-  } catch (error) {
-    setStatus(String(error), "error");
-  }
+const exportPrograma = createProgramaExportAction({
+  currentWorkspace: () => workspaceExplorer.currentPrograma()?.workspaceId,
+  load: api.workspaceProgramaInfo,
+  save: saveProgramaTabs,
+  exportNative: (id, path, name) => api.exportGameCargo(null, "", name, id, path),
+  exportWorkspace: api.exportProgramaCargo,
+  setStatus,
+});
+
+async function exportWorkspacePrograma(origin: ProgramaExportOrigin) {
+  if (!isExecutionBusy(runState)) await exportPrograma(origin);
 }
 const runShell = createRunShell({
   activeTab,
@@ -744,7 +756,7 @@ const exportActive = createExportAction({
   currentSource: () => view.state.doc.toString(),
   screen: {
     handles: (tab) => programaExecution.handles(tab) || screenExecution.handles(tab),
-    exportCargo: (tab) => programaExecution.handles(tab) ? exportWorkspacePrograma(true) : screenExecution.exportCargo(tab),
+    exportCargo: (tab) => programaExecution.handles(tab) ? exportWorkspacePrograma({ kind: "tab", workspaceId: tab.workspaceId }) : screenExecution.exportCargo(tab),
   },
   exportFerroRust: api.exportFerroRust,
   exportCargoProject: api.exportCargoProject,
@@ -787,7 +799,7 @@ const buildActions = createBuildActions({
 // projeto com telas); numa tela solta, abre o menu com a exportação para Rust.
 $("btn-export").onclick = (event) => {
   const tab = activeTab();
-  if (tab && programaExecution.handles(tab) && !editorProgramaVm(tab)) void exportWorkspacePrograma(true);
+  if (tab && programaExecution.handles(tab) && !editorProgramaVm(tab)) void exportWorkspacePrograma({ kind: "tab", workspaceId: tab.workspaceId });
   else if (tab && screenExecution.handles(tab) && !tab.workspaceId) buildActions.showMenu(event.currentTarget as HTMLElement);
   else void buildActions.build();
 };
@@ -1343,7 +1355,7 @@ mountIdeCommandShell({
     buildExecutable: () => {
       const tab = activeTab();
       return tab && programaExecution.handles(tab) && !editorProgramaVm(tab)
-        ? exportWorkspacePrograma(true) : buildActions.build();
+        ? exportWorkspacePrograma({ kind: "tab", workspaceId: tab.workspaceId }) : buildActions.build();
     },
     releaseProgram: () => buildActions.openRelease(),
     createInstallers: () => buildActions.openInstallers(),

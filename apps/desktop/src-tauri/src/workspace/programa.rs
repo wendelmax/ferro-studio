@@ -32,6 +32,14 @@ pub(super) struct ProgramaInfoProject {
     folder: String,
     manifest_path: String,
     start_path: Option<String>,
+    owned_paths: Vec<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProgramaReferenceEdit {
+    pub(super) info: ProgramaInfo,
+    pub(super) source: String,
 }
 
 fn relative_name(root: &Path, path: &Path) -> String {
@@ -128,6 +136,41 @@ fn start_path(project: &Project) -> Option<PathBuf> {
     }
 }
 
+pub(super) fn project_for_path<'a>(programa: &'a Programa, path: &Path) -> Option<&'a Project> {
+    if let Some(project) = programa
+        .projects
+        .values()
+        .find(|project| project.path == path)
+    {
+        return Some(project);
+    }
+    let mut starts = programa
+        .projects
+        .values()
+        .filter(|project| start_path(project).as_deref() == Some(path));
+    if let Some(project) = starts.next() {
+        return starts.next().is_none().then_some(project);
+    }
+    let mut sources = programa.sources.iter().filter(|source| source.path == path);
+    if let Some(source) = sources.next() {
+        return sources
+            .next()
+            .is_none()
+            .then(|| &programa.projects[&source.project]);
+    }
+    let mut candidates: Vec<_> = programa
+        .projects
+        .values()
+        .filter(|project| path.starts_with(&project.dir))
+        .collect();
+    candidates.sort_by_key(|project| std::cmp::Reverse(project.dir.components().count()));
+    let first = candidates.first()?;
+    candidates
+        .get(1)
+        .is_none_or(|second| first.dir != second.dir)
+        .then_some(*first)
+}
+
 fn info(path: &Path, programa: &Programa, session: &ProgramaSession) -> ProgramaInfo {
     let initial = effective_initial(programa, session);
     ProgramaInfo {
@@ -160,6 +203,12 @@ fn info(path: &Path, programa: &Programa, session: &ProgramaSession) -> Programa
                     manifest_path: relative_name(&programa.root, &project.path),
                     start_path: start_path(project)
                         .map(|path| relative_name(&programa.root, &path)),
+                    owned_paths: programa
+                        .sources
+                        .iter()
+                        .filter(|source| source.project == project.key)
+                        .map(|source| relative_name(&programa.root, &source.path))
+                        .collect(),
                 }
             })
             .collect(),
@@ -232,7 +281,7 @@ impl WorkspaceSession {
         key: &str,
         reference: &str,
         add: bool,
-    ) -> Result<ProgramaInfo, String> {
+    ) -> Result<ProgramaReferenceEdit, String> {
         self.with_programa(id, |root, path, programa, state| {
             let project = project_for_key(&programa, key)?;
             project_for_key(&programa, reference)?;
@@ -246,7 +295,10 @@ impl WorkspaceSession {
             let written = write_relative_file(root, relative, &updated)
                 .and_then(|()| load_programa(root).map_err(|_| diagnostic_error(root)));
             match written {
-                Ok(programa) => Ok(info(path, &programa, state)),
+                Ok(programa) => Ok(ProgramaReferenceEdit {
+                    info: info(path, &programa, state),
+                    source: updated,
+                }),
                 Err(error) => {
                     write_relative_file(root, relative, &source).map_err(|restore| {
                         format!("{error}\nNão foi possível restaurar o manifesto: {restore}")
@@ -461,7 +513,7 @@ pub fn workspace_add_reference(
     project_key: String,
     reference: String,
     session: State<'_, WorkspaceSession>,
-) -> Result<ProgramaInfo, String> {
+) -> Result<ProgramaReferenceEdit, String> {
     session.edit_programa_reference(&workspace_id, &project_key, &reference, true)
 }
 
@@ -471,7 +523,7 @@ pub fn workspace_remove_reference(
     project_key: String,
     reference: String,
     session: State<'_, WorkspaceSession>,
-) -> Result<ProgramaInfo, String> {
+) -> Result<ProgramaReferenceEdit, String> {
     session.edit_programa_reference(&workspace_id, &project_key, &reference, false)
 }
 
@@ -573,11 +625,7 @@ pub(super) fn inspect_programa_file(
             symbols: vec![],
         }));
     };
-    let target = programa
-        .projects
-        .values()
-        .filter(|project| path.starts_with(&project.dir))
-        .max_by_key(|project| (project.path == path, project.dir.components().count()));
+    let target = project_for_path(&programa, &path);
     if path == manifest_path || target.is_some_and(|p| p.path == path) {
         return Ok(Some(Inspection {
             diagnostics: diagnose_programa(root),
@@ -587,6 +635,7 @@ pub(super) fn inspect_programa_file(
     let Some(target) = target else {
         return Ok(None);
     };
+    let target_kind = target.manifest.kind;
     programa.initial = target.key.clone();
     let mut symbols = vec![];
     let mut design = None;
@@ -601,7 +650,7 @@ pub(super) fn inspect_programa_file(
             };
             file.text = source.into();
             let design_path = path.with_extension(ferro_tela::FILE_EXTENSION);
-            if target.manifest.kind == ProjectKind::Desktop
+            if target_kind == ProjectKind::Desktop
                 && let Ok(safe_design) = checked_file(
                     root,
                     design_path.strip_prefix(root).expect("fonte validada"),
@@ -618,7 +667,7 @@ pub(super) fn inspect_programa_file(
                 analyze_programa_sources(&programa)
             }
         }
-        Some(Kind::Design) if target.manifest.kind == ProjectKind::Desktop => {
+        Some(Kind::Design) if target_kind == ProjectKind::Desktop => {
             let result = analyze_programa_screen(&programa, &path, source);
             design = Some((path.clone(), source.to_owned()));
             result

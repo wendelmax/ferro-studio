@@ -11,6 +11,7 @@ export interface ProgramaInfoProject {
   folder: string;
   manifestPath: string;
   startPath: string | null;
+  ownedPaths?: string[];
 }
 
 export interface ProgramaInfo {
@@ -22,9 +23,17 @@ export interface ProgramaInfo {
 
 export function programaProjectForPath(programa: ProgramaInfo | null, path: string) {
   if (!programa || path === programa.manifestPath) return undefined;
-  return programa.projects.find((project) => project.manifestPath === path)
-    ?? programa.projects.filter((project) => !project.folder || path.startsWith(`${project.folder}/`))
-      .sort((a, b) => b.folder.length - a.folder.length)[0];
+  for (const matches of [
+    (project: ProgramaInfoProject) => project.manifestPath === path,
+    (project: ProgramaInfoProject) => project.startPath === path,
+    (project: ProgramaInfoProject) => project.ownedPaths?.includes(path),
+  ]) {
+    const explicit = programa.projects.filter(matches);
+    if (explicit.length) return explicit.length === 1 ? explicit[0] : undefined;
+  }
+  const nearest = programa.projects.filter((project) => !project.folder || path.startsWith(`${project.folder}/`))
+    .sort((a, b) => b.folder.length - a.folder.length);
+  return nearest[0]?.folder === nearest[1]?.folder ? undefined : nearest[0];
 }
 
 export function workspaceCloseScope(programa: boolean, projectKey?: string, project = false) {
@@ -154,14 +163,14 @@ export function explorerTree(name: string, entries: readonly WorkspaceEntry[], p
       }
     };
     index(entries);
-    const projectFolders = new Set(programa.projects.map((project) => project.folder));
     const manifests = new Set([programa.manifestPath, ...programa.projects.map((project) => project.manifestPath)]);
-    const withoutProjects = (children: readonly WorkspaceEntry[]): WorkspaceEntry[] => children.flatMap((child): WorkspaceEntry[] => {
-      if (child.kind === "file") return manifests.has(child.path) ? [] : [child];
-      if (projectFolders.has(child.path)) return [];
-      const entries = withoutProjects(child.entries);
-      return entries.length || !child.entries.length ? [{ ...child, entries }] : [];
-    });
+    const owners = new Map(collectWorkspaceFiles(entries).map(({ path }) => [path, programaProjectForPath(programa, path)?.key]));
+    const filesFor = (children: readonly WorkspaceEntry[], key?: string): WorkspaceEntry[] =>
+      children.flatMap((child): WorkspaceEntry[] => {
+        if (child.kind === "file") return !manifests.has(child.path) && owners.get(child.path) === key ? [child] : [];
+        const entries = filesFor(child.entries, key);
+        return entries.length ? [{ ...child, entries }] : [];
+      });
     return [{
       kind: "programa", name: programa.name, path: PROGRAMA_ROOT_PATH, manifest: file(programa.manifestPath),
       entries: [
@@ -173,11 +182,11 @@ export function explorerTree(name: string, entries: readonly WorkspaceEntry[], p
             entries: [
               { kind: "references", name: "Referências", path: references, projectKey: info.key, entries:
                 info.references.map((key) => ({ kind: "reference", name: key, path: `${references}/${key}`, projectKey: info.key })) },
-              ...groupScreens(withoutProjects(folders.get(info.folder) ?? [])),
+              ...groupScreens(filesFor(folders.get(info.folder) ?? [], info.key)),
             ],
           };
         }),
-        ...(!projectFolders.has("") ? groupScreens(withoutProjects(entries)) : []),
+        ...groupScreens(filesFor(entries)),
       ],
     }];
   }

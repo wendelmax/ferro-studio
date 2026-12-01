@@ -122,8 +122,13 @@ mod tests {
         let updated = session
             .edit_programa_reference(&id, "App", "Regras", false)
             .unwrap();
+        assert_eq!(
+            updated.source,
+            fs::read_to_string(root.join("App/app.projeto")).unwrap()
+        );
         assert!(
             !updated
+                .info
                 .projects
                 .iter()
                 .find(|p| p.key == "App")
@@ -142,6 +147,32 @@ mod tests {
                 .is_err()
         );
         assert_eq!(fs::read_to_string(project).unwrap(), before);
+    }
+
+    #[test]
+    fn workspace_programa_assigns_distinct_entries_in_a_shared_folder() {
+        let root = TempDir::new();
+        fs::write(
+            root.0.join("arcade.programa"),
+            r#"<Programa Nome="Arcade" Formato="1" ProjetoInicial="A">
+            <Projeto Nome="A" Caminho="a.projeto" /><Projeto Nome="B" Caminho="b.projeto" />
+        </Programa>"#,
+        )
+        .unwrap();
+        for key in ["a", "b"] {
+            fs::write(root.0.join(format!("{key}.projeto")), format!(
+                r#"<Projeto Nome="{key}" Tipo="Jogo" Entrada="{key}.fer"><Janela Titulo="{key}" Largura="300" Altura="200" /></Projeto>"#
+            )).unwrap();
+            fs::write(root.0.join(format!("{key}.fer")), "funcao inicio() {}").unwrap();
+        }
+        let (_, programa) = super::load_workspace_programa(&root.0).unwrap().unwrap();
+        let owner = |name: &str| {
+            super::programa::project_for_path(&programa, &programa.root.join(name))
+                .map(|p| p.key.as_str())
+        };
+        assert_eq!(owner("a.fer"), Some("A"));
+        assert_eq!(owner("b.fer"), Some("B"));
+        assert_eq!(owner("comum.fer"), None);
     }
 
     #[test]
