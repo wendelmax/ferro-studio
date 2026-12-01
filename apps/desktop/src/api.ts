@@ -628,3 +628,14 @@ export const listLibrary = () => invoke<LibraryItem[]>("library_items");
 /** Copia itens da biblioteca para `recursos/` do projeto; devolve os caminhos copiados. */
 export const addLibraryItems = (workspaceId: string, paths: string[]) =>
   invoke<string[]>("library_add", { workspaceId, paths });
+/** Itens cadastrados numa biblioteca de recursos de um `.programa`. */
+export type LibraryProgramaAdded = {
+  /** Constantes para usar no código (`Sprites.moeda`), na ordem dos itens. */
+  constants: string[];
+  copied: number;
+  referenceAdded: boolean;
+  info: ProgramaInfo;
+};
+/** Copia os itens para `recursos/` da biblioteca de recursos e cadastra um `<Recurso>` para cada um. */
+export const addLibraryItemsToPrograma = (workspaceId: string, libraryKey: string, paths: string[], usedBy: string | null) =>
+  invoke<LibraryProgramaAdded>("library_add_to_programa", { workspaceId, libraryKey, paths, usedBy });

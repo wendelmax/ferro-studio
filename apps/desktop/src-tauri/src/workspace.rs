@@ -269,6 +269,73 @@ mod tests {
     }
 
     #[test]
+    fn library_items_become_resources_of_the_programa_library() {
+        let parent = TempDir::new();
+        let options = super::ProgramaTemplateOptions {
+            game: false,
+            logic: false,
+            resources: true,
+            programa_name: None,
+        };
+        let (root, _) = super::create_multi_project_in(&parent.0, "Painel", &options).unwrap();
+        let session = WorkspaceSession::default();
+        let id = session.register(root.clone()).unwrap();
+        let paths = [
+            "sprites/nave_azul.png".to_owned(),
+            "sons/bipe.wav".to_owned(),
+        ];
+        let added = session
+            .add_library_to_programa(&id, "Sprites", &paths, Some("Painel"))
+            .unwrap();
+        assert_eq!(added.constants, ["Sprites.nave_azul", "Sprites.bipe"]);
+        assert_eq!(added.copied, 2);
+        // O modelo já referencia Sprites a partir do projeto de partida.
+        assert!(!added.reference_added);
+        assert!(
+            root.join("Sprites/recursos/sprites/nave_azul.png")
+                .is_file()
+        );
+        assert!(root.join("Sprites/recursos/sons/bipe.wav").is_file());
+        let manifest = fs::read_to_string(root.join("Sprites/sprites.projeto")).unwrap();
+        assert!(manifest.contains("Nome=\"nave_azul\""), "{manifest}");
+        assert!(manifest.contains("Tipo=\"Som\""), "{manifest}");
+        // De novo: nada repetido, nada copiado.
+        let again = session
+            .add_library_to_programa(&id, "Sprites", &paths[..1], Some("Painel"))
+            .unwrap();
+        assert_eq!(again.constants, ["Sprites.nave_azul"]);
+        assert_eq!(again.copied, 0);
+        let manifest = fs::read_to_string(root.join("Sprites/sprites.projeto")).unwrap();
+        assert_eq!(manifest.matches("nave_azul").count(), 2, "{manifest}");
+        // Sem a referência, o projeto que vai usar a ganha.
+        let app = root.join("Painel/painel.projeto");
+        let text = fs::read_to_string(&app).unwrap();
+        fs::write(&app, text.replace("<Referencia Projeto=\"Sprites\" />", "")).unwrap();
+        let referenced = session
+            .add_library_to_programa(
+                &id,
+                "Sprites",
+                &["sprites/moeda.png".to_owned()],
+                Some("Painel"),
+            )
+            .unwrap();
+        assert!(referenced.reference_added);
+        assert!(
+            fs::read_to_string(&app)
+                .unwrap()
+                .contains("<Referencia Projeto=\"Sprites\"")
+        );
+        // Só numa biblioteca de recursos.
+        match session.add_library_to_programa(&id, "Painel", &paths, None) {
+            Err(error) => assert!(
+                error.contains("não é uma biblioteca de recursos"),
+                "{error}"
+            ),
+            Ok(_) => panic!("Painel não é biblioteca de recursos"),
+        }
+    }
+
+    #[test]
     fn workspace_programa_diagnostics_identify_the_library_or_the_design() {
         let parent = TempDir::new();
         let options = super::ProgramaTemplateOptions {
