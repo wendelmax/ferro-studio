@@ -40,7 +40,8 @@ test("Ctrl+. está no editor e a IDE grava a permissão no .projeto", () => {
   const decorations = readFileSync(new URL("../src/editor/decorations.ts", import.meta.url), "utf8");
   assert.match(decorations, /\{ actions: quickFixActions\(info\.fix\) \}/);
   const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
-  assert.match(main, /await api\.addWorkspacePermission\(tab\.workspaceId, design, fix\.module\)/);
+  assert.match(main, /applyWorkspacePermissionFix\(fileIO\.fileEdits, tab\.workspaceId, design, fix\.module,/);
+  assert.match(main, /add: api\.addWorkspacePermission,/);
   const tauri = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
   assert.match(tauri, /workspace::workspace_add_permission,/);
 });

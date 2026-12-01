@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   collectWorkspaceFiles,
+  explorerTree,
   flattenWorkspaceEntries,
   workspaceFileKind,
   workspaceParentFolders,
@@ -10,6 +11,26 @@ import {
   workspaceSourceFileName,
   workspaceSubfolderPath,
 } from "../src/workspace-explorer.ts";
+
+test("programa lista chaves, referências e telas agrupadas sem repetir os projetos", () => {
+  const file = (path) => ({ kind: "file", name: path.split("/").at(-1), path });
+  const folder = (path, entries) => ({ kind: "folder", name: path.split("/").at(-1), path, entries });
+  const entries = [file("demo.programa"), folder("App", [
+    file("App/app.projeto"), file("App/Principal.design"), file("App/Principal.fer"),
+  ]), folder("Lib", [file("Lib/lib.projeto")])];
+  const programa = { name: "Demo", manifestPath: "demo.programa", initial: "Tela", projects: [
+    { key: "Tela", displayName: "A Interface", manifestPath: "App/app.projeto", folder: "App", references: ["Logica"] },
+    { key: "Logica", displayName: "Regras", manifestPath: "Lib/lib.projeto", folder: "Lib", references: [], closed: true },
+  ] };
+  const [root] = explorerTree("Pasta", entries, programa);
+  assert.equal(root.kind, "programa");
+  assert.equal(root.name, "Demo");
+  assert.deepEqual(root.entries.map(({ kind, name }) => [kind, name]), [["project", "Tela"]]);
+  assert.deepEqual(root.entries[0].entries.map(({ kind, name }) => [kind, name]), [
+    ["references", "Referências"], ["screen", "Principal"],
+  ]);
+  assert.equal(root.entries[0].entries[0].entries[0].name, "Logica");
+});
 import { ideSource } from "./support/ide-source.mjs";
 import { ideStyles } from "./support/ide-styles.mjs";
 

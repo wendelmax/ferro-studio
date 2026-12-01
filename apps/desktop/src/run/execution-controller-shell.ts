@@ -39,6 +39,7 @@ export interface ExecutionControllerShellDependencies {
   appendConsole: (text: string) => void;
   /** Execução das telas desktop numa janela própria (ADR 0018). */
   screenExecution?: import("./dispatcher").RunDispatcherDependencies["screenExecution"];
+  programaExecution?: import("./dispatcher").RunDispatcherDependencies["programaExecution"];
   appendProcessOutput: (result: api.FerroRustRunResult | api.CargoProjectRunResult | api.RustSourceRunResult) => void;
   renderMessages: () => void;
   renderExerciseTests: () => void;
@@ -123,6 +124,7 @@ export function createExecutionControllerShell(dependencies: ExecutionController
     hideInput: () => { $<HTMLFormElement>("console-form").hidden = true; },
     runListeners: dependencies.runListeners,
     startVm: api.startFerroRustVm,
+    editorProgramaVm: dependencies.programaExecution?.editorVm,
     registerRun: api.registerFerroRustRun,
     runGeneratedRust: api.runFerroRust,
     setStatus: dependencies.setStatus,
@@ -165,6 +167,7 @@ export function createExecutionControllerShell(dependencies: ExecutionController
     debugStepOver: () => runPresentation.debugCommand(api.debugStepOver),
     stop: () => runPresentation.debuggerCommands.stopProgram(),
     screenExecution: dependencies.screenExecution,
+    programaExecution: dependencies.programaExecution,
   });
 
   const cargoProjectController = createCargoProjectController({

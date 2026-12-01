@@ -6,6 +6,7 @@ export interface WorkspaceExerciseRef {
   id: string;
   path: string;
   preferenceKey: string;
+  projectKey?: string;
   exercise: true;
 }
 
@@ -59,6 +60,7 @@ export function createExerciseTabOpener(dependencies: ExerciseTabDependencies) {
     if (!workspaceExercise) return;
 
     tab.workspaceId = workspaceExercise.id;
+    tab.projectKey = workspaceExercise.projectKey;
     tab.workspaceExercisePath = workspaceExercise.path;
     tab.workspacePreferenceKey = workspaceExercise.preferenceKey;
     dependencies.selectWorkspace(workspaceExercise.id, workspaceExercise.path);

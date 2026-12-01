@@ -3,7 +3,6 @@
 //! (veja [`crate::screen_app`]), e o Exportar grava o projeto Cargo.
 
 use serde::Serialize;
-use std::path::Path;
 use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
 
@@ -15,23 +14,9 @@ pub async fn programa_export_cargo(
     workspace_id: String,
     programa_path: String,
 ) -> Result<Option<ferro_rust::ExportedPrograma>, String> {
-    let workspace = session.root(&workspace_id)?;
+    let session = session.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let manifest =
-            crate::workspace::checked_file(&workspace, Path::new(&programa_path), false)?;
-        if !ferro_formatos::classify_path(&manifest)
-            .is_some_and(|file| file.kind() == ferro_formatos::Kind::Programa)
-        {
-            return Err("Escolha um arquivo .programa da pasta aberta.".into());
-        }
-        let root = manifest.parent().ok_or("O programa não está numa pasta.")?;
-        let programa = ferro_service::programa::load_programa(root).map_err(|diagnostics| {
-            diagnostics
-                .iter()
-                .map(|d| format!("{}: {}", d.code, d.message))
-                .collect::<Vec<_>>()
-                .join("\n")
-        })?;
+        let (_, programa) = session.programa_for_run(&workspace_id, &programa_path)?;
         let exported = ferro_service::programa::export_cargo(&programa)?;
         let Some(selected) = app
             .dialog()

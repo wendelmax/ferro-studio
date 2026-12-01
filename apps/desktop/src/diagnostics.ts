@@ -1,18 +1,27 @@
 import type { DiagnosticInfo } from "./api";
-import { icon } from "./icons";
+import { icon } from "./icons.ts";
 import type { ContextualHelpLevel } from "./contextual-guidance";
-import { diagnosticGuidance } from "./diagnostic-guidance";
+import { diagnosticGuidance } from "./diagnostic-guidance.ts";
+
+type DiagnosticJump = (file: string | undefined, offset: number) => void;
+
+export async function jumpToDiagnostic(
+  file: string | undefined, offset: number,
+  open: (file: string) => Promise<boolean>, goTo: (offset: number) => void,
+) {
+  if (!file || await open(file)) goTo(offset);
+}
 
 function kind(diagnostic: DiagnosticInfo) {
   return diagnostic.severity === "error" ? "Erro" : "Aviso";
 }
 
 function location(diagnostic: DiagnosticInfo) {
-  return `Linha ${diagnostic.start.line}, coluna ${diagnostic.start.column}`;
+  return `${diagnostic.file ? `${diagnostic.file} · ` : ""}Linha ${diagnostic.start.line}, coluna ${diagnostic.start.column}`;
 }
 
 function diagnosticTable(
-  diagnostics: DiagnosticInfo[], jump: (offset: number) => void, helpLevel: ContextualHelpLevel,
+  diagnostics: DiagnosticInfo[], jump: DiagnosticJump, helpLevel: ContextualHelpLevel,
 ) {
   const table = document.querySelector<HTMLTableElement>("#diagnostic-table")!;
   document.querySelector<HTMLElement>("#no-diagnostics")!.hidden = diagnostics.length > 0;
@@ -28,7 +37,7 @@ function diagnosticTable(
     const line = row.insertCell();
     line.className = "diagnostic-line";
     line.title = location(diagnostic);
-    line.textContent = String(diagnostic.start.line);
+    line.textContent = diagnostic.file ? `${diagnostic.file}:${diagnostic.start.line}` : String(diagnostic.start.line);
 
     const message = row.insertCell();
     const button = document.createElement("button");
@@ -37,7 +46,7 @@ function diagnosticTable(
     button.setAttribute("aria-label", `${kind(diagnostic)}. ${location(diagnostic)}. ${diagnostic.message}`);
     button.onclick = (event) => {
       event.stopPropagation();
-      jump(diagnostic.start.offset);
+      jump(diagnostic.file, diagnostic.start.offset);
     };
     message.append(button);
     const guidance = diagnosticGuidance(diagnostic.code, helpLevel);
@@ -57,34 +66,35 @@ function diagnosticTable(
       help.textContent = diagnostic.help;
       message.append(help);
     }
-    row.onclick = () => jump(diagnostic.start.offset);
+    row.onclick = () => jump(diagnostic.file, diagnostic.start.offset);
     return row;
   }));
 }
 
-function errorStrip(diagnostics: DiagnosticInfo[], lines: number, jump: (offset: number) => void) {
+function errorStrip(diagnostics: DiagnosticInfo[], lines: number, jump: DiagnosticJump) {
   const strip = document.querySelector("#error-strip")!;
-  const groups = new Map<number, DiagnosticInfo[]>();
+  const groups = new Map<string, DiagnosticInfo[]>();
   for (const diagnostic of diagnostics) {
-    const line = diagnostic.start.line;
-    const group = groups.get(line) ?? [];
+    const key = `${diagnostic.file ?? ""}:${diagnostic.start.line}`;
+    const group = groups.get(key) ?? [];
     group.push(diagnostic);
-    groups.set(line, group);
+    groups.set(key, group);
   }
-  strip.replaceChildren(...[...groups].map(([line, group]) => {
+  strip.replaceChildren(...[...groups.values()].map((group) => {
     const diagnostic = group.find(({ severity }) => severity === "error") ?? group[0];
+    const line = diagnostic.start.line;
     const marker = document.createElement("button");
     marker.className = `strip-marker ${diagnostic.severity}`;
     marker.title = group.map((d) => `${kind(d)}. ${location(d)}. ${d.message}`).join("\n");
     marker.setAttribute("aria-label", marker.title);
     marker.style.top = `${Math.max(0, Math.min(100, (line - 1) / Math.max(1, lines - 1) * 100))}%`;
-    marker.onclick = () => jump(diagnostic.start.offset);
+    marker.onclick = () => jump(diagnostic.file, diagnostic.start.offset);
     return marker;
   }));
 }
 
 export function renderDiagnostics(
-  diagnostics: DiagnosticInfo[], lines: number, jump: (offset: number) => void,
+  diagnostics: DiagnosticInfo[], lines: number, jump: DiagnosticJump,
   helpLevel: ContextualHelpLevel = "off",
 ) {
   const errors = diagnostics.filter(({ severity }) => severity === "error").length;

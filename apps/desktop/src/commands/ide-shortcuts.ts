@@ -58,7 +58,7 @@ export function createIdeShortcuts(actions: IdeShortcutActions): Shortcut[] {
     { label: "via paleta de comandos", command: "Fechar pasta", matches: () => false, action: actions.closeFolder },
     { label: "via paleta de comandos", command: "Fechar projeto", matches: () => false, action: actions.closeProject },
     { label: "via paleta de comandos", command: "Fechar workspace", matches: () => false, action: actions.closeWorkspace },
-    { label: "via paleta de comandos", command: "Fechar solução", matches: () => false, action: actions.closeSolution },
+    { label: "via paleta de comandos", command: "Fechar programa", matches: () => false, action: actions.closeWorkspace },
     // No editor, Ctrl+. é tratado pelo próprio CodeMirror; aqui fica para a paleta e a lista de atalhos.
     { label: "Ctrl+.", command: "Correção rápida", matches: () => false, action: actions.quickFix },
     { label: "via paleta de comandos", command: "Nova tela", matches: () => false, action: actions.newScreen },
@@ -81,7 +81,7 @@ export function createIdeShortcuts(actions: IdeShortcutActions): Shortcut[] {
   addFileShortcut("N", false, "Novo arquivo", actions.newFile);
   addFileShortcut("N", true, "Novo projeto", actions.newProject);
   addFileShortcut("O", false, "Abrir arquivo", actions.openFile);
-  addFileShortcut("O", true, "Abrir projeto (.projeto)", actions.openProject);
+  addFileShortcut("O", true, "Abrir programa/projeto (.programa, .projeto)", actions.openProject);
   addFileShortcut("E", true, "Mostrar ou ocultar o explorador", actions.toggleExplorer);
   addFileShortcut("S", false, "Salvar", actions.save);
   addFileShortcut("S", true, "Salvar como", actions.saveAs);

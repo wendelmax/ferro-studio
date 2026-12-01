@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createExportAction, packageNameFor } from "../src/run/export-action.ts";
+import * as exports from "../src/run/export-action.ts";
 
 function fixture(tab, generated = { code: "fn main() {}", diagnostic: null }, game = { kind: "naoJogo" }) {
   const calls = [];
@@ -70,4 +71,28 @@ test("cancelling the game export does nothing else", async () => {
   await f.run();
   assert.deepEqual(f.calls, [["jogo", "/p/jogo.fer", "jogo"]]);
   assert.deepEqual(f.status, []);
+});
+
+test("uma aba de A exporta A; o comando explícito do Explorador exporta B", async () => {
+  const calls = [];
+  let explorer = "B";
+  const run = exports.createProgramaExportAction({
+    currentWorkspace: () => explorer,
+    load: async (id) => {
+      calls.push(["load", id]);
+      return { name: id, manifestPath: `${id}.programa`, projects: [{ isInitial: true, kind: id === "A" ? "game" : "desktop" }] };
+    },
+    save: async (id) => { calls.push(["save", id]); explorer = "C"; return true; },
+    exportNative: async (id, path) => { calls.push(["native", id, path]); return {kind: "cancelado"}; },
+    exportWorkspace: async (id, path) => { calls.push(["workspace", id, path]); return true; },
+    setStatus: () => {},
+  });
+  await run({ kind: "tab", workspaceId: "A" });
+  explorer = "B";
+  await run({ kind: "explorer" });
+  await run({ kind: "tab" }); // nunca cai no Explorador
+  assert.deepEqual(calls, [
+    ["save", "A"], ["load", "A"], ["native", "A", "A.programa"],
+    ["save", "B"], ["load", "B"], ["workspace", "B", "B.programa"],
+  ]);
 });

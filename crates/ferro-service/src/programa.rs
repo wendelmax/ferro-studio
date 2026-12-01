@@ -1164,6 +1164,9 @@ pub struct AnalyzedPrograma {
     pub sources: BTreeMap<SourceId, (String, String)>,
 }
 
+/// Identifica os spans da marcação, fora dos IDs das fontes `.fer` do grafo.
+pub const SCREEN_DESIGN_SOURCE_ID: SourceId = SourceId(u32::MAX);
+
 /// Analisa cada fonte alcançável uma única vez e liga as bibliotecas em um
 /// único `Program`. A ordem das bibliotecas é a ordem topológica do grafo.
 pub fn analyze_programa_sources(programa: &Programa) -> Result<AnalyzedPrograma, Vec<Diagnostic>> {
@@ -1176,7 +1179,10 @@ pub fn analyze_programa_screen(
     design_path: &Path,
     design_source: &str,
 ) -> Result<AnalyzedPrograma, Vec<Diagnostic>> {
-    let document = ferro_tela::parse(design_source).map_err(|error| vec![error])?;
+    let document = ferro_tela::parse(design_source).map_err(|mut error| {
+        error.span.source = SCREEN_DESIGN_SOURCE_ID;
+        vec![error]
+    })?;
     let code_path = design_path.with_extension(ferro_formatos::extension(Kind::Source));
     let empty = SourceFile {
         id: SourceId(programa.sources.len() as u32),
@@ -1229,7 +1235,14 @@ fn analyze_entry(
                         document,
                         Some((&source.text, &program)),
                     );
-                    errors.extend(check.design.into_iter().chain(check.code));
+                    errors.extend(check.design.into_iter().map(|mut error| {
+                        error.span.source = SCREEN_DESIGN_SOURCE_ID;
+                        error
+                    }));
+                    errors.extend(check.code.into_iter().map(|mut error| {
+                        error.span.source = source.id;
+                        error
+                    }));
                     main = Some(program);
                 } else if source.project == programa.initial
                     && initial_kind != ProjectKind::Library
