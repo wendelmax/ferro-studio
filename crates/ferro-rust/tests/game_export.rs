@@ -82,15 +82,85 @@ fn um_programa_de_console_continua_sem_dependencias() {
 }
 
 #[test]
-fn funcao_de_jogo_que_falta_tem_mensagem_clara() {
-    let source = "funcao inicio() {\n    Graficos.iniciar_modo_grafico(verdadeiro);\n    seja _ = Graficos.renderizar_imagem(4, 4);\n}\n";
-    let errors = export_ferro_rs_cargo_project(source, "x").unwrap_err();
+fn imagens_gif_fontes_e_posicao_do_som_vao_para_o_runtime() {
+    let source = r#"funcao n(r: Resultado<inteiro, cadeia>) -> inteiro {
+    escolha r {
+        caso Resultado::Ok(v) => { retorne v; }
+        caso Resultado::Erro(_) => { retorne -1; }
+    }
+}
+
+funcao b(r: Resultado<logico, cadeia>) {
+    escolha r {
+        caso Resultado::Ok(_) => {}
+        caso Resultado::Erro(_) => {}
+    }
+}
+
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    seja i = n(Graficos.carregar_imagem("recursos/sprites/nave.gif"));
+    seja _t = n(Graficos.transformar_imagem(i, verdadeiro, falso, 90, 0));
+    seja _p = n(Graficos.transformar_porcao_imagem(i, 0, 0, 8, 8, falso, verdadeiro, 0, 0));
+    seja _r = n(Graficos.redimensionar_imagem(i, 64, 0, verdadeiro));
+    seja _c = n(Graficos.obter_cor_pixel(i, 1, 1));
+    seja _f = n(Graficos.renderizar_imagem(32, 32));
+    b(Graficos.salvar_imagem(i, "saida/nave.png"));
+    Graficos.proximo_frame_gif(i);
+    seja _q = n(Graficos.obter_numero_quadros_gif(i));
+    seja _a = n(Graficos.obter_numero_quadro_atual_gif(i));
+    seja _v = n(Graficos.obter_intervalo_gif(i));
+    seja _o = n(Graficos.obter_quadro_gif(i, 0));
+    b(Graficos.definir_quadro_gif(i, 0));
+    b(Graficos.carregar_fonte("fontes/minha.ttf"));
+    seja s = n(Sons.carregar_som("recursos/sons/musica.wav"));
+    Sons.pausar_som(s);
+    seja _m = Sons.obter_tamanho_musica(s) + Sons.obter_posicao_atual_musica(s);
+    b(Sons.definir_posicao_atual_musica(s, 500));
+    seja _w = Sons.obter_volume_reproducao(s);
+}
+"#;
+    let project = export_ferro_rs_cargo_project(source, "tudo").unwrap();
+    let main = &project.main_rs;
+    for call in [
+        "__ferro_jogo::transformar_imagem(pt_i, true, false, 90_i32, 0_i32)",
+        "__ferro_jogo::transformar_porcao_imagem(pt_i, 0_i32, 0_i32, 8_i32, 8_i32, false, true, 0_i32, 0_i32)",
+        "__ferro_jogo::redimensionar_imagem(pt_i, 64_i32, 0_i32, true)",
+        "__ferro_jogo::obter_cor_pixel(pt_i, 1_i32, 1_i32)",
+        "__ferro_jogo::renderizar_imagem(32_i32, 32_i32)",
+        "__ferro_jogo::salvar_imagem(pt_i, ",
+        "__ferro_jogo::proximo_frame_gif(pt_i)",
+        "__ferro_jogo::obter_quadro_gif(pt_i, 0_i32)",
+        "__ferro_jogo::definir_quadro_gif(pt_i, 0_i32)",
+        "__ferro_jogo::carregar_fonte(",
+        "__ferro_jogo::pausar_som(pt_s)",
+        "__ferro_jogo::obter_tamanho_musica(pt_s)",
+        "__ferro_jogo::obter_posicao_atual_musica(pt_s)",
+        "__ferro_jogo::definir_posicao_atual_musica(pt_s, 500_i32)",
+        "__ferro_jogo::obter_volume_reproducao(pt_s)",
+    ] {
+        assert!(main.contains(call), "falta {call}");
+    }
+    // O runtime decodifica GIF e salva PNG pelo crate `image`.
     assert!(
-        errors[0]
-            .message
-            .contains("jogos ainda não traz `Graficos.renderizar_imagem`"),
+        project.cargo_toml.contains("image = {"),
         "{}",
-        errors[0].message
+        project.cargo_toml
+    );
+    assert!(
+        project.cargo_toml.contains("\"gif\""),
+        "{}",
+        project.cargo_toml
+    );
+    assert!(main.contains("fn renderizar_imagem("), "{main}");
+}
+
+#[test]
+fn fontes_carregadas_com_texto_literal_vao_junto_na_exportacao() {
+    let source = "Graficos.carregar_fonte(\"fontes/minha.ttf\");\nGraficos.carregar_fonte( \"fontes/outra.otf\" );\nGraficos.carregar_fonte(caminho);\nGraficos.carregar_fonte(\"fontes/minha.ttf\");";
+    assert_eq!(
+        ferro_rust::game_font_literals(source),
+        ["fontes/minha.ttf", "fontes/outra.otf"]
     );
 }
 
