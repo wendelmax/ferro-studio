@@ -198,6 +198,67 @@ body:has(#code[hidden]) .titlebar-actions {
   color: var(--error-text);
 }
 
+@media (max-width: 960px) {
+  .titlebar {
+    gap: 4px;
+    padding-inline: 8px 4px;
+  }
+
+  .app-brand {
+    min-width: 0;
+    gap: 0;
+    font-size: 0;
+  }
+
+  .app-brand-mark {
+    font-size: var(--font-size-sm);
+  }
+
+  .titlebar-context {
+    margin-inline-start: 0;
+  }
+
+  .titlebar-workspace-btn {
+    max-width: 100px;
+    padding-inline: 6px;
+  }
+
+  .titlebar-workspace-btn #titlebar-workspace-name {
+    max-width: 62px;
+  }
+
+  .titlebar-drag {
+    min-width: 0;
+  }
+
+  .titlebar-actions {
+    flex: 0 0 auto;
+    gap: 3px;
+    margin-inline-end: 2px;
+  }
+
+  .titlebar-actions button {
+    gap: 0;
+    padding-inline: 5px;
+  }
+
+  .titlebar-actions button > span:not([data-icon]) {
+    display: none;
+  }
+
+  .titlebar-divider {
+    margin-inline: 0;
+  }
+
+  .window-controls {
+    gap: 0;
+  }
+
+  .window-controls button {
+    width: 28px;
+  }
+}
+
 /* Área de trabalho e barra lateral de atividades */
 .workspace {
   flex: 1;

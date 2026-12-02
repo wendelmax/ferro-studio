@@ -34,7 +34,7 @@ export function mountProjectDialogs(info: { version: string; license: string }) 
         updateStatus.textContent = `Versão ${result.latest} disponível. Versão instalada ${result.current}.`;
         updateNotes.textContent = result.notes;
         updateNotes.hidden = !result.notes;
-        updateDownload.textContent = "Baixar atualização";
+        updateDownload.textContent = "Ver versões no GitHub";
       } else if (result.status === "current") {
         updateStatus.textContent = `O Ferro Studio ${result.current} está atualizado.`;
       } else {
