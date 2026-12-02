@@ -167,7 +167,8 @@ function e2eHarnessScript(scenario, width, height, runId) {
       const trail = document.querySelectorAll("#learn-trail .learn-stage");
       check("learn-view", isVisible(document.getElementById("home-learn")) && !isVisible(document.getElementById("home-start")));
       check("learn-trail-stages", trail.length >= 5, "etapas=" + trail.length);
-      check("learn-current-stage-open", Boolean(document.querySelector("#learn-trail .learn-stage.is-current details[open]")));
+      check("learn-current-stage-selected", Boolean(document.querySelector("#learn-trail .learn-stage.is-current [role=tab][aria-selected=true]"))
+        && isVisible(document.getElementById("learn-stage-details")));
       check("learn-no-horizontal-overflow", document.documentElement.scrollWidth <= window.innerWidth + 1,
         "scrollWidth=" + document.documentElement.scrollWidth);
       document.getElementById("learn-continue").click();

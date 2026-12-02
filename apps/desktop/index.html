@@ -188,7 +188,22 @@
             <div class="home-learn-grid">
               <section class="home-column learn-trail-column" aria-labelledby="learn-trail-title">
                 <h2 id="learn-trail-title">Trilha de lições</h2>
-                <ol id="learn-trail" class="learn-trail" data-testid="learn-trail"></ol>
+                <ol id="learn-trail" class="learn-trail" role="tablist" aria-label="Etapas da trilha" aria-orientation="vertical" data-testid="learn-trail"></ol>
+              </section>
+              <section id="learn-stage-details" class="learn-stage-details" role="tabpanel" aria-labelledby="learn-stage-tab-logica">
+                <header class="learn-stage-detail-heading">
+                  <div>
+                    <p id="learn-stage-position" class="learn-stage-position"></p>
+                    <h2 id="learn-stage-detail-title"></h2>
+                  </div>
+                  <p id="learn-stage-detail-description"></p>
+                </header>
+                <p id="learn-stage-detail-progress" class="learn-stage-detail-progress"></p>
+                <ol id="learn-stage-lessons" class="learn-stage-lessons" aria-label="Lições da etapa"></ol>
+                <section id="learn-stage-examples" class="learn-stage-examples" aria-labelledby="learn-stage-examples-title">
+                  <h3 id="learn-stage-examples-title">Explore com exemplos</h3>
+                  <div id="learn-stage-example-links" class="learn-stage-example-links"></div>
+                </section>
               </section>
             </div>
             <div class="learn-more">
