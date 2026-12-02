@@ -1,8 +1,16 @@
 # Ferro Studio
 
-[![CI](https://github.com/wendelmax/ferro-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wendelmax/ferro-studio/actions/workflows/ci.yml)
-[![Versão publicada](https://img.shields.io/github/v/release/wendelmax/ferro-studio?label=vers%C3%A3o%20publicada)](https://github.com/wendelmax/ferro-studio/releases)
-[![Licença LGPL-3.0-only](https://img.shields.io/badge/licen%C3%A7a-LGPL--3.0--only-blue)](LICENSE)
+<p align="center">
+  <img src="apps/desktop/src-tauri/icons/icon.png" alt="Monograma Fe 26 do Ferro Studio" width="144" />
+</p>
+
+<p align="center"><strong>Programe em português. Crie apps e jogos. Evolua para Rust.</strong></p>
+
+<p align="center">
+  <a href="https://github.com/wendelmax/ferro-studio/actions/workflows/ci.yml"><img src="https://github.com/wendelmax/ferro-studio/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+  <a href="https://github.com/wendelmax/ferro-studio/releases"><img src="https://img.shields.io/github/v/release/wendelmax/ferro-studio?label=vers%C3%A3o%20publicada" alt="Versão publicada" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-LGPL--3.0--only-blue" alt="Licença LGPL-3.0-only" /></a>
+</p>
 
 Ambiente educacional para aprender lógica com pseudocódigo em português, usando
 Rust como inspiração e como próxima etapa na evolução do aprendizado.
