@@ -80,14 +80,14 @@ pub fn analyze_scene(source: &str, resources: Option<&[String]>) -> SceneAnalysi
     let name = required_text(root, "Nome", &mut diagnostics);
     let width = required_u32(root, "Largura", &mut diagnostics);
     let height = required_u32(root, "Altura", &mut diagnostics);
-    if let Some(version) = root.attribute("Formato") {
-        if version.value != "1" {
-            diagnostics.push(Diagnostic::error(
-                "scene.invalid-version",
-                "Atributo `Formato` aceita somente a versão `1`",
-                version.value_span,
-            ));
-        }
+    if let Some(version) = root.attribute("Formato")
+        && version.value != "1"
+    {
+        diagnostics.push(Diagnostic::error(
+            "scene.invalid-version",
+            "Atributo `Formato` aceita somente a versão `1`",
+            version.value_span,
+        ));
     }
 
     let resource_names: Option<BTreeSet<&str>> =
@@ -203,16 +203,16 @@ fn parse_object(
             element.name.span,
         ));
     }
-    if let Some(resource) = &image {
-        if resources.is_some_and(|resources| !resources.contains(resource.as_str())) {
-            diagnostics.push(Diagnostic::error(
-                "scene.missing-resource",
-                format!("O recurso de imagem `{resource}` não foi declarado no projeto"),
-                element
-                    .attribute("Recurso")
-                    .map_or(element.name.span, |a| a.value_span),
-            ));
-        }
+    if let Some(resource) = &image
+        && resources.is_some_and(|resources| !resources.contains(resource.as_str()))
+    {
+        diagnostics.push(Diagnostic::error(
+            "scene.missing-resource",
+            format!("O recurso de imagem `{resource}` não foi declarado no projeto"),
+            element
+                .attribute("Recurso")
+                .map_or(element.name.span, |a| a.value_span),
+        ));
     }
     let x = required_number(element, "X", diagnostics)?;
     let y = required_number(element, "Y", diagnostics)?;

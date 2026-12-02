@@ -1760,17 +1760,16 @@ fn scene_object_fields(
             NamespaceValue::Boolean(object.visible),
         ),
     ];
-    if let Some(resource_name) = &object.image {
-        if let Some((resource_project, decl)) =
+    if let Some(resource_name) = &object.image
+        && let Some((resource_project, decl)) =
             find_image_resource(programa, project, resource_name)
-        {
-            let resource = resource_ref(programa, resource_project, decl);
-            fields.push((
-                "imagem".into(),
-                Type::Resource(ResourceKind::Image),
-                NamespaceValue::Resource(resource),
-            ));
-        }
+    {
+        let resource = resource_ref(programa, resource_project, decl);
+        fields.push((
+            "imagem".into(),
+            Type::Resource(ResourceKind::Image),
+            NamespaceValue::Resource(resource),
+        ));
     }
     if let Some(text) = &object.text {
         fields.push((

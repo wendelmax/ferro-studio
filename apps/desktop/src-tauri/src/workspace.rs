@@ -3313,21 +3313,20 @@ fn create_source_file_in_folder(
                     .map(|entry| entry.path())
                     .find(|path| file_kind(path) == Some(Kind::Manifest))
                 {
-                    if let Ok(text) = fs::read_to_string(manifest_path) {
-                        if let Some(game) = ferro_tela::project::analyze_manifest(&text)
+                    if let Ok(text) = fs::read_to_string(manifest_path)
+                        && let Some(game) = ferro_tela::project::analyze_manifest(&text)
                             .manifest
                             .and_then(|manifest| manifest.game)
-                        {
-                            dimensions = (game.window.width as u32, game.window.height as u32);
-                        }
+                    {
+                        dimensions = (game.window.width as u32, game.window.height as u32);
                     }
                     break;
                 }
             }
             use std::io::Write as _;
-            write!(
+            writeln!(
                 file,
-                "<Cena Nome=\"{xml_name}\" Largura=\"{}\" Altura=\"{}\" Formato=\"1\" />\n",
+                "<Cena Nome=\"{xml_name}\" Largura=\"{}\" Altura=\"{}\" Formato=\"1\" />",
                 dimensions.0, dimensions.1
             )
             .map_err(|error| format!("Não foi possível criar a cena: {error}"))?;
