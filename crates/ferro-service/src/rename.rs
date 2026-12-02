@@ -153,6 +153,9 @@ fn collect_ferro_function_calls(
 
     for statement in statements {
         match &statement.kind {
+            StmtKind::Expression(expression) => {
+                collect_ferro_function_calls_in_expr(expression, functions);
+            }
             StmtKind::Declare { initializer, .. } => {
                 if let Some(expression) = initializer {
                     collect_ferro_function_calls_in_expr(expression, functions);
@@ -279,6 +282,16 @@ fn collect_ferro_function_calls_in_expr(
             }
         }
         ExprKind::Field { value, .. } => collect_ferro_function_calls_in_expr(value, functions),
+        ExprKind::ContractCall {
+            receiver,
+            arguments,
+            ..
+        } => {
+            collect_ferro_function_calls_in_expr(receiver, functions);
+            for argument in arguments {
+                collect_ferro_function_calls_in_expr(argument, functions);
+            }
+        }
         ExprKind::Index { index, .. } | ExprKind::VectorGet { index, .. } => {
             collect_ferro_function_calls_in_expr(index, functions)
         }
@@ -477,6 +490,9 @@ fn collect_ferro_rs_statements(
 
     for statement in statements {
         match &statement.kind {
+            StmtKind::Expression(expression) => {
+                collect_ferro_rs_expression(source, expression, declarations, owner, occurrences);
+            }
             StmtKind::Declare { initializer, .. } => {
                 if let Some(initializer) = initializer {
                     collect_ferro_rs_expression(
@@ -673,6 +689,16 @@ fn collect_ferro_rs_expression(
         ExprKind::Call { arguments, .. }
         | ExprKind::HostCall { arguments, .. }
         | ExprKind::LibraryCall { arguments, .. } => {
+            for argument in arguments {
+                collect_ferro_rs_expression(source, argument, declarations, owner, occurrences);
+            }
+        }
+        ExprKind::ContractCall {
+            receiver,
+            arguments,
+            ..
+        } => {
+            collect_ferro_rs_expression(source, receiver, declarations, owner, occurrences);
             for argument in arguments {
                 collect_ferro_rs_expression(source, argument, declarations, owner, occurrences);
             }

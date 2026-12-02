@@ -98,6 +98,7 @@ struct Frame {
     function: u32,
     ip: usize,
     base: usize,
+    dispatch: Option<u32>,
 }
 
 /// Callback opcional de host para resolver chamadas nativas (`Op::CallNative`),
@@ -399,6 +400,7 @@ impl<'a> Vm<'a> {
                 function: module.entry,
                 ip: 0,
                 base: 0,
+                dispatch: None,
             }],
             active_locals,
             tracks_local_visibility,
@@ -634,6 +636,7 @@ impl<'a> Vm<'a> {
             function: index as u32,
             ip: 0,
             base: 0,
+            dispatch: None,
         });
 
         match self.step(step_budget)? {
@@ -1205,7 +1208,11 @@ impl<'a> Vm<'a> {
                     self.pop();
                 }
             }
-            Op::Call { function, argc } => {
+            Op::Call {
+                function,
+                argc,
+                dispatch,
+            } => {
                 if self.frames.len() >= MAX_DEPTH {
                     return Err("Ocorreu um estouro de pilha de memória no programa. \
                          Isto significa que existe alguma função do programa que está \
@@ -1224,6 +1231,55 @@ impl<'a> Vm<'a> {
                     function,
                     ip: 0,
                     base,
+                    dispatch,
+                };
+                self.frames.push(*frame);
+                return Ok(true);
+            }
+            Op::CallContract {
+                dispatch,
+                type_parameter,
+                operation,
+                argc,
+            } => {
+                if self.frames.len() >= MAX_DEPTH {
+                    return Err("Ocorreu um estouro de pilha de memória no programa.".to_string());
+                }
+                let dispatch = if dispatch == u32::MAX {
+                    frame
+                        .dispatch
+                        .ok_or_else(|| "quadro genérico sem tabela de contrato".to_string())?
+                } else {
+                    dispatch
+                };
+                let table = module
+                    .contract_dispatch
+                    .get(dispatch as usize)
+                    .ok_or_else(|| "despacho de contrato inválido".to_string())?;
+                let start = *table
+                    .get(type_parameter as usize)
+                    .ok_or_else(|| "parâmetro de contrato inválido".to_string())?
+                    as usize;
+                let function = *table
+                    .get(start + operation as usize)
+                    .ok_or_else(|| "operação de contrato inválida".to_string())?;
+                let callee = module
+                    .functions
+                    .get(function as usize)
+                    .ok_or_else(|| "função de implementação ausente".to_string())?;
+                let call_base = self.stack.len() - argc as usize;
+                self.stack.resize(
+                    call_base + callee.locals.len().max(argc as usize),
+                    Value::Void,
+                );
+                self.active_locals
+                    .push(vec![!self.tracks_local_visibility; callee.locals.len()]);
+                self.sync(*frame);
+                *frame = Frame {
+                    function,
+                    ip: 0,
+                    base: call_base,
+                    dispatch: None,
                 };
                 self.frames.push(*frame);
                 return Ok(true);

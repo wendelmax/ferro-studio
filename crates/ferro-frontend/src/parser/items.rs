@@ -7,10 +7,18 @@ use super::constants::*;
 use super::{FunctionParameter, FunctionSignature, Parser};
 use crate::lexer::{Kind, Token};
 
+fn implementation_signature_key(
+    contract: hir::ContractId,
+    record: hir::TypeId,
+    operation: usize,
+) -> String {
+    format!("__ferro_impl_{}_{}_{}", contract.0, record.0, operation)
+}
+
 impl Parser {
     pub(super) fn collect_signatures(&mut self) -> Vec<Diagnostic> {
         self.cursor = 0;
-        let mut next_id = 0;
+        self.next_function_id = 0;
         let mut diagnostics = Vec::new();
         self.register_namespace_types();
         let deferred = self.register_external_records();
@@ -23,6 +31,14 @@ impl Parser {
                 }
                 if self.eat_keyword("enum") {
                     self.collect_enum_definition()?;
+                    return Ok(());
+                }
+                if self.eat_keyword("contrato") {
+                    self.collect_contract_definition()?;
+                    return Ok(());
+                }
+                if self.eat_keyword("implemente") {
+                    self.collect_implementation()?;
                     return Ok(());
                 }
                 let (name, span, signature) = self.function_header()?;
@@ -43,8 +59,8 @@ impl Parser {
                     }
                     None
                 } else {
-                    let id = hir::FunctionId(next_id);
-                    next_id += 1;
+                    let id = hir::FunctionId(self.next_function_id);
+                    self.next_function_id += 1;
                     Some(id)
                 };
                 self.signatures
@@ -281,6 +297,7 @@ impl Parser {
         self.bindings.clear();
         self.scopes = vec![HashMap::new()];
         self.return_type = None;
+        self.current_generic_parameters.clear();
         self.in_function = false;
         self.loop_depth = 0;
         self.function_has_syntax_error = false;
@@ -299,6 +316,41 @@ impl Parser {
                 name_span,
             );
         }
+        let mut generic_parameters = Vec::new();
+        if self.eat(&Kind::Less) {
+            loop {
+                let (parameter, parameter_span) = self.identifier()?;
+                self.keyword("que")?;
+                self.keyword("implementa")?;
+                let (contract_name, contract_span) = self.identifier()?;
+                let Some(contract) = self.contracts.iter().find(|c| c.name == contract_name) else {
+                    return self.fail(
+                        "ferro.unknown-contract",
+                        format!("Contrato desconhecido: {contract_name}"),
+                        contract_span,
+                    );
+                };
+                if generic_parameters
+                    .iter()
+                    .any(|p: &hir::GenericParameter| p.name == parameter)
+                {
+                    return self.fail(
+                        "ferro.duplicate-type-parameter",
+                        format!("Parâmetro genérico repetido: {parameter}"),
+                        parameter_span,
+                    );
+                }
+                generic_parameters.push(hir::GenericParameter {
+                    name: parameter,
+                    contract_id: contract.id,
+                    span: to_hir_span(parameter_span.join(contract_span)),
+                });
+                if !self.eat(&Kind::Comma) {
+                    break;
+                }
+            }
+            self.expect(Kind::Greater, "Esperado `>` após parâmetros genéricos")?;
+        }
         self.expect(Kind::LParen, "Esperado `(` após nome da função")?;
         let mut parameters = Vec::new();
         if !matches!(self.current().kind, Kind::RParen) {
@@ -313,7 +365,7 @@ impl Parser {
                     );
                 }
                 self.expect(Kind::Colon, "Esperado `:` entre parâmetro e tipo")?;
-                let ty = self.type_name()?;
+                let ty = self.type_name_with_generics(&generic_parameters)?;
                 parameters.push(FunctionParameter {
                     name: parameter_name,
                     ty,
@@ -327,7 +379,7 @@ impl Parser {
         }
         let close = self.expect(Kind::RParen, "Esperado `)` após parâmetros")?;
         let return_type = if self.eat(&Kind::Arrow) {
-            Some(self.type_name()?)
+            Some(self.type_name_with_generics(&generic_parameters)?)
         } else {
             None
         };
@@ -346,6 +398,7 @@ impl Parser {
                 id: None,
                 parameters,
                 return_type,
+                generic_parameters,
             },
         ))
     }
@@ -427,10 +480,17 @@ impl Parser {
     }
 
     pub(super) fn type_name(&mut self) -> Result<hir::Type, Vec<Diagnostic>> {
+        self.type_name_with_generics(&[])
+    }
+
+    fn type_name_with_generics(
+        &mut self,
+        generic_parameters: &[hir::GenericParameter],
+    ) -> Result<hir::Type, Vec<Diagnostic>> {
         let (name, span) = self.identifier()?;
         if name == "vetor" {
             self.expect(Kind::Less, "Esperado `<` após `vetor`")?;
-            let element = self.type_name()?;
+            let element = self.type_name_with_generics(generic_parameters)?;
             let close_span = self.expect_type_close("Esperado `>` após o tipo do vetor")?;
             return hir::Type::vector_of(element).ok_or_else(|| {
                 vec![Diagnostic::error(
@@ -442,7 +502,7 @@ impl Parser {
         }
         if name == "Opcao" {
             self.expect(Kind::Less, "Esperado `<` após `Opcao`")?;
-            let inner = self.type_name()?;
+            let inner = self.type_name_with_generics(generic_parameters)?;
             let close_span = self.expect_type_close("Esperado `>` após o tipo de `Opcao`")?;
             return Ok(
                 self.intern_builtin_enum(hir::BuiltinEnum::Option(inner), span.join(close_span))
@@ -450,17 +510,21 @@ impl Parser {
         }
         if name == "Resultado" {
             self.expect(Kind::Less, "Esperado `<` após `Resultado`")?;
-            let ok = self.type_name()?;
+            let ok = self.type_name_with_generics(generic_parameters)?;
             self.expect(
                 Kind::Comma,
                 "Esperado `,` entre os tipos de sucesso e erro de `Resultado`",
             )?;
-            let err = self.type_name()?;
+            let err = self.type_name_with_generics(generic_parameters)?;
             let close_span = self.expect_type_close("Esperado `>` após os tipos de `Resultado`")?;
             return Ok(self
                 .intern_builtin_enum(hir::BuiltinEnum::Result { ok, err }, span.join(close_span)));
         }
-        scalar_type(&name)
+        generic_parameters
+            .iter()
+            .position(|parameter| parameter.name == name)
+            .map(|index| hir::Type::TypeParameter(index as u32))
+            .or_else(|| scalar_type(&name))
             .or_else(|| self.record_ids.get(&name).copied().map(hir::Type::Record))
             .or_else(|| self.enum_ids.get(&name).copied().map(hir::Type::Enum))
             .ok_or_else(|| {
@@ -523,6 +587,326 @@ impl Parser {
             fields,
             span,
         });
+        Ok(())
+    }
+
+    fn collect_contract_definition(&mut self) -> Result<(), Vec<Diagnostic>> {
+        let (name, name_span) = self.identifier()?;
+        if self.contracts.iter().any(|item| item.name == name) {
+            return self.fail(
+                "ferro.contract-redeclared",
+                format!("O contrato `{name}` já foi declarado"),
+                name_span,
+            );
+        }
+        let id = hir::ContractId(self.contracts.len() as u32);
+        self.expect(Kind::LBrace, "Esperado `{` após o nome do contrato")?;
+        let mut operations = Vec::new();
+        while !matches!(self.current().kind, Kind::RBrace | Kind::Eof) {
+            let start = self.current().span;
+            self.keyword("funcao")?;
+            let (operation, operation_span) = self.identifier()?;
+            self.expect(Kind::LParen, "Esperado `(` após a operação")?;
+            let mut parameters = Vec::new();
+            if !matches!(self.current().kind, Kind::RParen) {
+                loop {
+                    let (parameter, span) = self.identifier()?;
+                    self.expect(Kind::Colon, "Esperado `:` entre parâmetro e tipo")?;
+                    let ty = self.type_name()?;
+                    parameters.push(hir::ContractParameter {
+                        name: parameter,
+                        ty,
+                        span: to_hir_span(span),
+                    });
+                    if !self.eat(&Kind::Comma) {
+                        break;
+                    }
+                }
+            }
+            let close = self.expect(Kind::RParen, "Esperado `)` após parâmetros")?;
+            let return_type = if self.eat(&Kind::Arrow) {
+                Some(self.type_name()?)
+            } else {
+                None
+            };
+            self.eat(&Kind::Semicolon);
+            let end = if return_type.is_some() {
+                self.previous_span()
+            } else {
+                close.span
+            };
+            if operations
+                .iter()
+                .any(|item: &hir::ContractOperation| item.name == operation)
+            {
+                return self.fail(
+                    "ferro.contract-operation-redeclared",
+                    format!("Operação repetida no contrato: {operation}"),
+                    operation_span,
+                );
+            }
+            operations.push(hir::ContractOperation {
+                name: operation,
+                parameters,
+                return_type,
+                span: to_hir_span(start.join(end)),
+            });
+        }
+        let close = self.expect(Kind::RBrace, "Esperado `}` após operações do contrato")?;
+        self.contracts.push(hir::ContractDef {
+            id,
+            name,
+            operations,
+            span: to_hir_span(name_span.join(close.span)),
+        });
+        Ok(())
+    }
+
+    fn collect_implementation(&mut self) -> Result<(), Vec<Diagnostic>> {
+        let (contract_name, contract_span) = self.identifier()?;
+        self.keyword("para")?;
+        let (record_name, record_span) = self.identifier()?;
+        let Some(contract) = self
+            .contracts
+            .iter()
+            .find(|item| item.name == contract_name)
+            .cloned()
+        else {
+            return self.fail(
+                "ferro.unknown-contract",
+                format!("Contrato desconhecido: {contract_name}"),
+                contract_span,
+            );
+        };
+        let Some(&record_id) = self.record_ids.get(&record_name) else {
+            return self.fail(
+                "ferro.unknown-type",
+                format!("Registro desconhecido: {record_name}"),
+                record_span,
+            );
+        };
+        if self
+            .contract_implementations
+            .iter()
+            .any(|item| item.contract_id == contract.id && item.record_id == record_id)
+        {
+            return self.fail(
+                "ferro.contract-implementation-redeclared",
+                "Este registro já implementa o contrato",
+                record_span,
+            );
+        }
+        self.expect(
+            Kind::LBrace,
+            "Esperado `{` após declaração de implementação",
+        )?;
+        let mut function_ids = vec![None; contract.operations.len()];
+        let mut seen = HashMap::new();
+        while !matches!(self.current().kind, Kind::RBrace | Kind::Eof) {
+            let (name, span, mut signature) = self.function_header()?;
+            if seen.insert(name.clone(), span).is_some() {
+                return self.fail(
+                    "ferro.contract-operation-redeclared",
+                    format!("Operação repetida: {name}"),
+                    span,
+                );
+            }
+            let Some((operation_index, operation)) = contract
+                .operations
+                .iter()
+                .enumerate()
+                .find(|(_, operation)| operation.name == name)
+            else {
+                return self.fail(
+                    "ferro.unknown-contract-operation",
+                    format!("`{name}` não pertence ao contrato `{contract_name}`"),
+                    span,
+                );
+            };
+            if signature.parameters.len() != operation.parameters.len() + 1 {
+                return self.fail(
+                    "ferro.contract-signature-mismatch",
+                    format!(
+                        "`{name}` deve receber `este` e {} parâmetro(s)",
+                        operation.parameters.len()
+                    ),
+                    span,
+                );
+            }
+            for parameter in &mut signature.parameters {
+                parameter.ty = match parameter.ty {
+                    hir::Type::TypeParameter(0) => hir::Type::Record(record_id),
+                    other => other,
+                };
+            }
+            if signature.parameters[0].name != "este"
+                || signature.parameters[0].ty != hir::Type::Record(record_id)
+            {
+                return self.fail(
+                    "ferro.contract-receiver",
+                    "A primeira entrada da operação deve ser `este: Registro`",
+                    signature.parameters[0].span,
+                );
+            }
+            for (actual, expected) in signature
+                .parameters
+                .iter()
+                .skip(1)
+                .zip(&operation.parameters)
+            {
+                if actual.ty != expected.ty {
+                    return self.fail(
+                        "ferro.contract-signature-mismatch",
+                        format!(
+                            "Tipo incorreto no parâmetro `{}` da operação `{name}`",
+                            expected.name
+                        ),
+                        actual.span,
+                    );
+                }
+            }
+            if signature.return_type != operation.return_type {
+                return self.fail(
+                    "ferro.contract-signature-mismatch",
+                    format!("Tipo de retorno incorreto na operação `{name}`"),
+                    span,
+                );
+            }
+            let id = hir::FunctionId(self.next_function_id);
+            self.next_function_id += 1;
+            let signature_key =
+                implementation_signature_key(contract.id, record_id, operation_index);
+            self.signatures.insert(
+                signature_key,
+                FunctionSignature {
+                    id: Some(id),
+                    ..signature
+                },
+            );
+            function_ids[operation_index] = Some(id);
+            self.skip_function_body()?;
+        }
+        let close = self.expect(Kind::RBrace, "Esperado `}` após implementação")?;
+        if seen.len() != contract.operations.len() {
+            return self.fail(
+                "ferro.contract-incomplete",
+                format!("A implementação de `{contract_name}` deve declarar todas as operações"),
+                close.span,
+            );
+        }
+        self.contract_implementations
+            .push(hir::ContractImplementation {
+                contract_id: contract.id,
+                record_id,
+                functions: function_ids.into_iter().map(Option::unwrap).collect(),
+                span: to_hir_span(contract_span.join(close.span)),
+            });
+        Ok(())
+    }
+
+    pub(super) fn parse_implementation_body(
+        &mut self,
+    ) -> Result<Vec<hir::Function>, Vec<Diagnostic>> {
+        let (contract_name, contract_span) = self.identifier()?;
+        self.keyword("para")?;
+        let (record_name, record_span) = self.identifier()?;
+        let contract = self
+            .contracts
+            .iter()
+            .find(|item| item.name == contract_name)
+            .cloned()
+            .ok_or_else(|| {
+                vec![Diagnostic::error(
+                    "ferro.unknown-contract",
+                    format!("Contrato desconhecido: {contract_name}"),
+                    contract_span,
+                )]
+            })?;
+        let record_id = *self.record_ids.get(&record_name).ok_or_else(|| {
+            vec![Diagnostic::error(
+                "ferro.unknown-type",
+                format!("Registro desconhecido: {record_name}"),
+                record_span,
+            )]
+        })?;
+        self.expect(Kind::LBrace, "Esperado `{` após implementação")?;
+        let mut functions = Vec::new();
+        while !matches!(self.current().kind, Kind::RBrace | Kind::Eof) {
+            let (operation_name, header_span, _) = self.function_header()?;
+            let operation_index = contract
+                .operations
+                .iter()
+                .position(|operation| operation.name == operation_name)
+                .ok_or_else(|| {
+                    vec![Diagnostic::error(
+                        "ferro.unknown-contract-operation",
+                        format!("Operação desconhecida: {operation_name}"),
+                        header_span,
+                    )]
+                })?;
+            let key = implementation_signature_key(contract.id, record_id, operation_index);
+            let signature = self.signatures.get(&key).cloned().ok_or_else(|| {
+                vec![Diagnostic::error(
+                    "ferro.contract-implementation-missing",
+                    "Assinatura de implementação não encontrada",
+                    header_span,
+                )]
+            })?;
+            self.begin_function(&signature)?;
+            let (body, tail_expression, body_span) = self.block(true, true)?;
+            let expected_return = signature.return_type;
+            if tail_expression.as_ref().map(|expr| expr.ty) != expected_return
+                && (tail_expression.is_some() || expected_return.is_some())
+            {
+                return self.fail(
+                    "ferro.return-type-mismatch",
+                    format!("Retorno incorreto na operação `{operation_name}`"),
+                    body_span,
+                );
+            }
+            functions.push(hir::Function {
+                id: signature.id.expect("implementação tem id"),
+                source_name: format!("{contract_name}.{record_name}.{operation_name}"),
+                parameters: (0..signature.parameters.len() as u32)
+                    .map(hir::BindingId)
+                    .collect(),
+                bindings: std::mem::take(&mut self.bindings),
+                return_type: signature.return_type,
+                generic_parameters: Vec::new(),
+                body,
+                tail_expression,
+                span: to_hir_span(header_span.join(body_span)),
+            });
+            self.reset_function_state();
+        }
+        let close = self.expect(Kind::RBrace, "Esperado `}` após implementação")?;
+        let _ = close;
+        Ok(functions)
+    }
+
+    pub(super) fn skip_contract_definition(&mut self) -> Result<(), Vec<Diagnostic>> {
+        self.identifier()?;
+        self.skip_braced_block("Contrato não foi fechado")
+    }
+
+    fn skip_braced_block(&mut self, message: &str) -> Result<(), Vec<Diagnostic>> {
+        self.expect(Kind::LBrace, "Esperado `{`")?;
+        let mut depth = 1usize;
+        while depth > 0 {
+            match self.advance() {
+                Token {
+                    kind: Kind::LBrace, ..
+                } => depth += 1,
+                Token {
+                    kind: Kind::RBrace, ..
+                } => depth -= 1,
+                Token {
+                    kind: Kind::Eof,
+                    span,
+                } => return self.fail("ferro.unclosed-block", message, span),
+                _ => {}
+            }
+        }
         Ok(())
     }
 

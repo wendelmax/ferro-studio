@@ -103,6 +103,8 @@ pub enum Type {
     VectorRecord(TypeId),
     Enum(TypeId),
     VectorEnum(TypeId),
+    /// Parâmetro de tipo genérico; o índice aponta para `Function.generic_parameters`.
+    TypeParameter(u32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -128,6 +130,48 @@ pub struct ResourceRef {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TypeId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ContractId(pub u32);
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContractDef {
+    pub id: ContractId,
+    pub name: String,
+    pub operations: Vec<ContractOperation>,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContractOperation {
+    pub name: String,
+    pub parameters: Vec<ContractParameter>,
+    pub return_type: Option<Type>,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContractParameter {
+    pub name: String,
+    pub ty: Type,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContractImplementation {
+    pub contract_id: ContractId,
+    pub record_id: TypeId,
+    /// Funções alinhadas à ordem declarada em `ContractDef::operations`.
+    pub functions: Vec<FunctionId>,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct GenericParameter {
+    pub name: String,
+    pub contract_id: ContractId,
+    pub span: Span,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct RecordDef {
@@ -270,6 +314,8 @@ pub enum LoopControl {
 pub struct Program {
     pub record_types: Vec<RecordDef>,
     pub enum_types: Vec<EnumDef>,
+    pub contracts: Vec<ContractDef>,
+    pub contract_implementations: Vec<ContractImplementation>,
     pub bindings: Vec<Binding>,
     pub body: Vec<Stmt>,
     /// Funções auxiliares. `body` representa o corpo da única função `inicio`.
@@ -285,6 +331,7 @@ pub struct Function {
     /// Inclui parâmetros nos primeiros slots e declarações locais depois deles.
     pub bindings: Vec<Binding>,
     pub return_type: Option<Type>,
+    pub generic_parameters: Vec<GenericParameter>,
     pub body: Vec<Stmt>,
     /// Expressão final sem `;`, interpretada como retorno da função.
     pub tail_expression: Option<Expr>,
@@ -309,6 +356,8 @@ pub struct Stmt {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum StmtKind {
+    /// Expressão de chamada cujo resultado é descartado, como `valor.salvar()`.
+    Expression(Expr),
     Declare {
         binding: BindingId,
         initializer: Option<Expr>,
@@ -467,6 +516,13 @@ pub enum ExprKind {
         function: FunctionId,
         arguments: Vec<Expr>,
     },
+    ContractCall {
+        contract_id: ContractId,
+        operation_index: usize,
+        type_parameter: u32,
+        receiver: Box<Expr>,
+        arguments: Vec<Expr>,
+    },
     HostCall {
         module: String,
         name: String,
@@ -556,6 +612,7 @@ pub fn type_shape(ty: Type, records: &[RecordDef], enums: &[EnumDef]) -> String 
             Type::VectorBoolean => out.push_str("vetor<logico>"),
             Type::VectorString => out.push_str("vetor<cadeia>"),
             Type::VectorCharacter => out.push_str("vetor<caracter>"),
+            Type::TypeParameter(index) => out.push_str(&format!("parametro#{index}")),
             Type::VectorRecord(id) => {
                 out.push_str("vetor<");
                 go(Type::Record(id), records, enums, depth, out);

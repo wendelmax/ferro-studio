@@ -358,6 +358,9 @@ pub(super) fn render_expr(expr: &Expr, program: &Program, ferro: bool) -> Mapped
                 (other, _) => vec![ExpressionPart::Text(format!("__ferro_telas::{other}()"))],
             }
         }
+        ExprKind::ContractCall { .. } => vec![ExpressionPart::Text(
+            "unimplemented!(\"operações de contrato são executadas pela VM Ferro\")".into(),
+        )],
         ExprKind::LibraryCall {
             project,
             name,

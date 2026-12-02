@@ -17,6 +17,8 @@ fn compiles_resource_literals_to_module_pool_indices() {
     let program = hir::Program {
         record_types: vec![],
         enum_types: vec![],
+        contracts: vec![],
+        contract_implementations: vec![],
         bindings: vec![],
         body: vec![hir::Stmt {
             kind: hir::StmtKind::Write(vec![literal.clone(), literal]),
@@ -44,6 +46,8 @@ fn compiles_hir_to_a_vm_function_with_binding_names_and_source_spans() {
     let program = hir::Program {
         record_types: vec![],
         enum_types: vec![],
+        contracts: vec![],
+        contract_implementations: vec![],
         bindings: vec![hir::Binding {
             id: hir::BindingId(0),
             source_name: "idade".into(),
@@ -102,6 +106,8 @@ fn compiles_boolean_short_circuit_and_loop_control_to_jumps() {
     let program = hir::Program {
         record_types: vec![],
         enum_types: vec![],
+        contracts: vec![],
+        contract_implementations: vec![],
         bindings: vec![],
         body: vec![hir::Stmt {
             kind: hir::StmtKind::While {
@@ -140,6 +146,8 @@ fn tracks_shadowed_binding_lifetimes_with_visibility_opcodes() {
     let program = hir::Program {
         record_types: vec![],
         enum_types: vec![],
+        contracts: vec![],
+        contract_implementations: vec![],
         bindings: vec![
             hir::Binding {
                 id: hir::BindingId(0),
@@ -251,6 +259,8 @@ fn compiles_string_concatenation_and_continue_with_mapped_source_spans() {
     let program = hir::Program {
         record_types: vec![],
         enum_types: vec![],
+        contracts: vec![],
+        contract_implementations: vec![],
         bindings: vec![],
         body: vec![
             hir::Stmt {

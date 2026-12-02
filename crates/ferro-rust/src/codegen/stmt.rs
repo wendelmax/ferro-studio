@@ -18,6 +18,10 @@ pub(super) fn render_statements(
     for statement in statements {
         let start = output.len();
         match &statement.kind {
+            StmtKind::Expression(expression) => {
+                push_expr(output, mappings, expression, program, true, ferro);
+                output.push_str(";\n");
+            }
             StmtKind::Declare {
                 binding,
                 initializer,
@@ -247,6 +251,9 @@ pub(super) fn render_statements(
                     Type::Record(_) => unreachable!("leitura de registro ainda não suportada"),
                     Type::Enum(_) => unreachable!("leitura de enum ainda não suportada"),
                     Type::Resource(_) => unreachable!("leitura de recurso não é suportada"),
+                    Type::TypeParameter(_) => {
+                        unreachable!("leitura de tipo genérico não é suportada")
+                    }
                 };
                 output.push_str(&format!(
                     "{indent}let {input} = __ferro_read_line(\"{label}\");\n"

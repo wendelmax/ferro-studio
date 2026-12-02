@@ -121,6 +121,7 @@ pub(super) fn rust_type(ty: Type, program: &Program) -> String {
             .find(|definition| definition.id == id)
             .map(|definition| rust_ident(&definition.name))
             .unwrap_or_else(|| "__invalid_record".into()),
+        Type::TypeParameter(index) => format!("T{index}"),
         Type::VectorRecord(id) => program
             .record_types
             .iter()
@@ -199,7 +200,9 @@ pub(super) fn map_type(ty: Type) -> crate::Ty {
         | Type::VectorCharacter
         | Type::VectorRecord(_)
         | Type::VectorEnum(_) => unreachable!("vetor não possui tipo escalar"),
-        Type::Record(_) | Type::Enum(_) => unreachable!("tipo nominal não possui tipo escalar"),
+        Type::Record(_) | Type::Enum(_) | Type::TypeParameter(_) => {
+            unreachable!("tipo nominal ou genérico não possui tipo escalar")
+        }
     }
 }
 
@@ -241,6 +244,7 @@ pub(super) fn program_uses_host_module(program: &Program, target: &str) -> bool 
 
 fn stmts_use_host_module(stmts: &[Stmt], target: &str) -> bool {
     stmts.iter().any(|stmt| match &stmt.kind {
+        StmtKind::Expression(expression) => expr_uses_host_module(expression, target),
         StmtKind::Declare { initializer, .. } => initializer
             .as_ref()
             .is_some_and(|expr| expr_uses_host_module(expr, target)),
@@ -325,6 +329,16 @@ fn expr_uses_host_module(expr: &Expr, target: &str) -> bool {
         } => arguments
             .iter()
             .any(|arg| expr_uses_host_module(arg, target)),
+        ExprKind::ContractCall {
+            receiver,
+            arguments,
+            ..
+        } => {
+            expr_uses_host_module(receiver, target)
+                || arguments
+                    .iter()
+                    .any(|arg| expr_uses_host_module(arg, target))
+        }
         ExprKind::Field { value, .. }
         | ExprKind::Index { index: value, .. }
         | ExprKind::VectorGet { index: value, .. }

@@ -1319,6 +1319,8 @@ fn analyze_entry(
     let main = main.unwrap_or_else(|| Program {
         record_types: Vec::new(),
         enum_types: Vec::new(),
+        contracts: Vec::new(),
+        contract_implementations: Vec::new(),
         bindings: Vec::new(),
         body: Vec::new(),
         functions: Vec::new(),

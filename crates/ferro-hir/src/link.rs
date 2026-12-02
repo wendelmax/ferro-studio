@@ -37,6 +37,33 @@ pub fn link(libraries: &[(String, Program)], main: Program) -> Result<Program, V
                 .with_help("As bibliotecas expõem apenas funções auxiliares."),
             );
         }
+        let contract_span = program
+            .contracts
+            .first()
+            .map(|contract| contract.span)
+            .or_else(|| {
+                program
+                    .contract_implementations
+                    .first()
+                    .map(|implementation| implementation.span)
+            })
+            .or_else(|| {
+                program
+                    .functions
+                    .iter()
+                    .find(|function| !function.generic_parameters.is_empty())
+                    .map(|function| function.span)
+            });
+        if let Some(span) = contract_span {
+            errors.push(
+                Diagnostic::error(
+                    "ferro.link-library-contract-unsupported",
+                    format!("Contratos e funções genéricas limitadas ainda não podem ser exportados pela biblioteca `{key}`"),
+                    span,
+                )
+                .with_help("Use contratos e funções genéricas no arquivo principal do programa nesta versão."),
+            );
+        }
         match groups.iter_mut().find(|(group_key, _)| group_key == key) {
             Some((_, files)) => files.push(program.clone()),
             None => groups.push((key.clone(), vec![program.clone()])),
@@ -146,6 +173,8 @@ pub fn link(libraries: &[(String, Program)], main: Program) -> Result<Program, V
     let mut merged = Program {
         record_types: Vec::new(),
         enum_types: Vec::new(),
+        contracts: main.contracts.clone(),
+        contract_implementations: main.contract_implementations.clone(),
         bindings: main.bindings.clone(),
         body: main.body.clone(),
         functions: Vec::new(),
@@ -352,6 +381,16 @@ fn rewrite_types_in_expr(expr: Option<&mut Expr>, map: &dyn Fn(TypeId) -> TypeId
                 rewrite_types_in_expr(Some(item), map);
             }
         }
+        ExprKind::ContractCall {
+            receiver,
+            arguments,
+            ..
+        } => {
+            rewrite_types_in_expr(Some(receiver), map);
+            for argument in arguments {
+                rewrite_types_in_expr(Some(argument), map);
+            }
+        }
         ExprKind::Field { value, .. }
         | ExprKind::Try { operand: value }
         | ExprKind::Parenthesized(value) => rewrite_types_in_expr(Some(value), map),
@@ -389,6 +428,7 @@ fn rewrite_types_in_expr(expr: Option<&mut Expr>, map: &dyn Fn(TypeId) -> TypeId
 
 fn rewrite_types_in_stmt(stmt: &mut Stmt, map: &dyn Fn(TypeId) -> TypeId) {
     match &mut stmt.kind {
+        StmtKind::Expression(expression) => rewrite_types_in_expr(Some(expression), map),
         StmtKind::Declare { initializer, .. } | StmtKind::Return { value: initializer } => {
             rewrite_types_in_expr(initializer.as_mut(), map);
         }
@@ -458,6 +498,13 @@ fn rewrite_program(
     symbols: &Symbols,
     errors: &mut Vec<Diagnostic>,
 ) {
+    for implementation in &mut program.contract_implementations {
+        for function in &mut implementation.functions {
+            if let Some(id) = ids.get(function) {
+                *function = *id;
+            }
+        }
+    }
     for stmt in &mut program.body {
         rewrite_stmt(stmt, ids, symbols, errors);
     }
@@ -488,6 +535,16 @@ fn rewrite_expr(
             if let Some(id) = ids.get(function) {
                 *function = *id;
             }
+            for argument in arguments {
+                rewrite_expr(Some(argument), ids, symbols, errors);
+            }
+        }
+        ExprKind::ContractCall {
+            receiver,
+            arguments,
+            ..
+        } => {
+            rewrite_expr(Some(receiver), ids, symbols, errors);
             for argument in arguments {
                 rewrite_expr(Some(argument), ids, symbols, errors);
             }
@@ -578,6 +635,7 @@ fn rewrite_stmt(
     let span = stmt.span;
     let mut library_call = None;
     match &mut stmt.kind {
+        StmtKind::Expression(expression) => rewrite_expr(Some(expression), ids, symbols, errors),
         StmtKind::Call {
             function,
             arguments,
@@ -713,6 +771,7 @@ mod tests {
                 ty: Type::Integer,
                 span: Span::default(),
             }),
+            generic_parameters: vec![],
             span: Span::default(),
         }
     }
@@ -731,6 +790,8 @@ mod tests {
         Program {
             record_types: vec![],
             enum_types: vec![],
+            contracts: vec![],
+            contract_implementations: vec![],
             bindings: vec![],
             body: vec![],
             functions: vec![function(0, "calcular")],
@@ -742,6 +803,8 @@ mod tests {
         Program {
             record_types: vec![],
             enum_types: vec![],
+            contracts: vec![],
+            contract_implementations: vec![],
             bindings: vec![],
             body: vec![],
             functions: vec![],

@@ -26,6 +26,7 @@ struct LoopFrame {
 }
 
 struct Compiler<'a> {
+    program: &'a hir::Program,
     code: Vec<Op>,
     spans: Vec<Span>,
     nodes: Vec<Option<InstructionMapping>>,
@@ -37,6 +38,7 @@ struct Compiler<'a> {
     scope_locals: Vec<Vec<u32>>,
     scope_shadowed: Vec<Vec<u32>>,
     function_vector_parameters: Vec<Vec<bool>>,
+    contract_dispatch: &'a mut Vec<Vec<u32>>,
 }
 
 fn compile_program(program: &hir::Program) -> Result<Module, FerroCompileError> {
@@ -44,6 +46,7 @@ fn compile_program(program: &hir::Program) -> Result<Module, FerroCompileError> 
     let mut strings = Vec::new();
     let mut natives = Vec::new();
     let mut resources = Vec::new();
+    let mut contract_dispatch = Vec::new();
     let mut ordered: Vec<_> = program.functions.iter().collect();
     ordered.sort_by_key(|function| function.id.0);
     let function_vector_parameters: Vec<Vec<bool>> = ordered
@@ -54,7 +57,11 @@ fn compile_program(program: &hir::Program) -> Result<Module, FerroCompileError> 
                 .iter()
                 .map(|id| {
                     let ty = function.bindings[id.0 as usize].ty;
-                    ty.is_vector() || matches!(ty, hir::Type::Record(_) | hir::Type::Enum(_))
+                    ty.is_vector()
+                        || matches!(
+                            ty,
+                            hir::Type::Record(_) | hir::Type::Enum(_) | hir::Type::TypeParameter(_)
+                        )
                 })
                 .collect()
         })
@@ -75,6 +82,7 @@ fn compile_program(program: &hir::Program) -> Result<Module, FerroCompileError> 
             program,
             &mut natives,
             &mut resources,
+            &mut contract_dispatch,
         )?;
         let base = strings.len() as u32;
         let mut compiled = compiled;
@@ -99,6 +107,7 @@ fn compile_program(program: &hir::Program) -> Result<Module, FerroCompileError> 
         program,
         &mut natives,
         &mut resources,
+        &mut contract_dispatch,
     )?;
     let base = strings.len() as u32;
     let mut compiled = compiled;
@@ -117,6 +126,7 @@ fn compile_program(program: &hir::Program) -> Result<Module, FerroCompileError> 
         resources,
         natives,
         native_consts: vec![],
+        contract_dispatch,
     })
 }
 
@@ -124,9 +134,10 @@ impl<'a> Compiler<'a> {
     fn new(
         bindings: &[hir::Binding],
         function_vector_parameters: Vec<Vec<bool>>,
-        program: &hir::Program,
+        program: &'a hir::Program,
         natives: &'a mut Vec<NativeRef>,
         resources: &'a mut Vec<hir::ResourceRef>,
+        contract_dispatch: &'a mut Vec<Vec<u32>>,
     ) -> Self {
         let locals = bindings
             .iter()
@@ -135,13 +146,17 @@ impl<'a> Compiler<'a> {
                 ty: classic_type(binding.ty.vector_element().unwrap_or(binding.ty)),
                 dims: u8::from(
                     binding.ty.is_vector()
-                        || matches!(binding.ty, hir::Type::Record(_) | hir::Type::Enum(_)),
+                        || matches!(
+                            binding.ty,
+                            hir::Type::Record(_) | hir::Type::Enum(_) | hir::Type::TypeParameter(_)
+                        ),
                 ),
                 by_ref: false,
                 ferro_debug: debug_type(binding.ty, program),
             })
             .collect();
         Self {
+            program,
             code: Vec::new(),
             spans: Vec::new(),
             nodes: Vec::new(),
@@ -153,6 +168,7 @@ impl<'a> Compiler<'a> {
             scope_locals: vec![Vec::new()],
             scope_shadowed: vec![Vec::new()],
             function_vector_parameters,
+            contract_dispatch,
         }
     }
 
@@ -182,9 +198,10 @@ impl<'a> Compiler<'a> {
         arity: u32,
         span: hir::Span,
         function_vector_parameters: Vec<Vec<bool>>,
-        program: &hir::Program,
+        program: &'a hir::Program,
         natives: &'a mut Vec<NativeRef>,
         resources: &'a mut Vec<hir::ResourceRef>,
+        contract_dispatch: &'a mut Vec<Vec<u32>>,
     ) -> Result<(Function, Vec<String>), FerroCompileError> {
         let mut self_ = Self::new(
             bindings,
@@ -192,6 +209,7 @@ impl<'a> Compiler<'a> {
             program,
             natives,
             resources,
+            contract_dispatch,
         );
         for local in 0..arity {
             self_.emit(
@@ -285,6 +303,10 @@ impl<'a> Compiler<'a> {
     fn stmt(&mut self, stmt: &hir::Stmt) -> Result<(), FerroCompileError> {
         use hir::StmtKind as S;
         match &stmt.kind {
+            S::Expression(expression) => {
+                self.expr(expression)?;
+                self.emit(Op::Pop, stmt.span);
+            }
             S::Declare {
                 binding,
                 initializer,
@@ -478,10 +500,12 @@ impl<'a> Compiler<'a> {
                         self.expr(arg)?;
                     }
                 }
+                let dispatch = self.dispatch_for_call(function.0, arguments, stmt.span)?;
                 self.emit(
                     Op::Call {
                         function: function.0,
                         argc: arguments.len() as u32,
+                        dispatch,
                     },
                     stmt.span,
                 );
@@ -781,10 +805,33 @@ impl<'a> Compiler<'a> {
                         self.expr(arg)?;
                     }
                 }
+                let dispatch = self.dispatch_for_call(function.0, arguments, expr.span)?;
                 self.emit(
                     Op::Call {
                         function: function.0,
                         argc: arguments.len() as u32,
+                        dispatch,
+                    },
+                    expr.span,
+                );
+            }
+            E::ContractCall {
+                type_parameter,
+                operation_index,
+                receiver,
+                arguments,
+                ..
+            } => {
+                self.expr_for_value(receiver)?;
+                for argument in arguments {
+                    self.expr_for_value(argument)?;
+                }
+                self.emit(
+                    Op::CallContract {
+                        dispatch: u32::MAX,
+                        type_parameter: *type_parameter,
+                        operation: *operation_index as u32,
+                        argc: arguments.len() as u32 + 1,
                     },
                     expr.span,
                 );
@@ -947,9 +994,72 @@ impl<'a> Compiler<'a> {
         Ok(())
     }
 
+    fn dispatch_for_call(
+        &mut self,
+        function_id: u32,
+        arguments: &[hir::Expr],
+        span: hir::Span,
+    ) -> Result<Option<u32>, FerroCompileError> {
+        let Some(function) = self
+            .program
+            .functions
+            .iter()
+            .find(|function| function.id.0 == function_id)
+        else {
+            return Ok(None);
+        };
+        if function.generic_parameters.is_empty() {
+            return Ok(None);
+        }
+        let mut table = Vec::new();
+        let mut starts = vec![u32::MAX; function.generic_parameters.len()];
+        for (argument, parameter_id) in arguments.iter().zip(&function.parameters) {
+            let parameter = &function.bindings[parameter_id.0 as usize];
+            let hir::Type::TypeParameter(index) = parameter.ty else {
+                continue;
+            };
+            let hir::Type::Record(record_id) = argument.ty else {
+                return Err(FerroCompileError {
+                    message: "parâmetro genérico contratual exige um registro".into(),
+                    span: argument.span,
+                });
+            };
+            let contract_id = function.generic_parameters[index as usize].contract_id;
+            let implementation = self
+                .program
+                .contract_implementations
+                .iter()
+                .find(|implementation| {
+                    implementation.contract_id == contract_id
+                        && implementation.record_id == record_id
+                })
+                .ok_or_else(|| FerroCompileError {
+                    message: "implementação de contrato não encontrada".into(),
+                    span: argument.span,
+                })?;
+            starts[index as usize] = table.len() as u32;
+            table.extend(implementation.functions.iter().map(|function| function.0));
+        }
+        if starts.contains(&u32::MAX) {
+            return Err(FerroCompileError {
+                message: "não foi possível inferir o tipo genérico no ponto de chamada".into(),
+                span,
+            });
+        }
+        let index = self.contract_dispatch.len() as u32;
+        let metadata_len = starts.len() as u32;
+        let starts = starts.into_iter().map(|start| start + metadata_len);
+        self.contract_dispatch.push(starts.chain(table).collect());
+        Ok(Some(index))
+    }
+
     fn expr_for_value(&mut self, expr: &hir::Expr) -> Result<(), FerroCompileError> {
         self.expr(expr)?;
-        if (expr.ty.is_vector() || matches!(expr.ty, hir::Type::Record(_) | hir::Type::Enum(_)))
+        if (expr.ty.is_vector()
+            || matches!(
+                expr.ty,
+                hir::Type::Record(_) | hir::Type::Enum(_) | hir::Type::TypeParameter(_)
+            ))
             && !matches!(
                 expr.kind,
                 hir::ExprKind::VectorLiteral(_)
@@ -1010,6 +1120,7 @@ fn classic_type(ty: hir::Type) -> ValueType {
             unreachable!("tipo vetor precisa ser reduzido ao tipo do elemento")
         }
         hir::Type::Record(_) | hir::Type::Enum(_) => ValueType::Vazio,
+        hir::Type::TypeParameter(_) => ValueType::Vazio,
     }
 }
 
@@ -1018,6 +1129,7 @@ fn debug_type(ty: hir::Type, program: &hir::Program) -> Option<FerroDebugType> {
         hir::Type::VectorRecord(id) => (hir::Type::Record(id), true),
         hir::Type::VectorEnum(id) => (hir::Type::Enum(id), true),
         hir::Type::Record(_) | hir::Type::Enum(_) => (ty, false),
+        hir::Type::TypeParameter(_) => return None,
         _ => return None,
     };
     match element {
@@ -1114,6 +1226,7 @@ fn debug_type_label(ty: hir::Type, program: &hir::Program) -> String {
         hir::Type::VectorEnum(id) => {
             format!("vetor<{}>", debug_type_label(hir::Type::Enum(id), program))
         }
+        hir::Type::TypeParameter(index) => format!("T{index}"),
     }
 }
 

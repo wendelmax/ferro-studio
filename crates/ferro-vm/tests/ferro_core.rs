@@ -30,11 +30,58 @@ funcao inicio() {
     }
     escreva(fatorial(valor), "|", soma);
 }
+
 "#;
     let module = compile_ferro_source(source);
     let mut io = BufferIo::default();
     run(&module, &mut io).expect("execução FERRO na VM mínima");
     assert_eq!(io.output, "120|12");
+}
+
+#[test]
+fn dispatches_contract_operation_for_inferred_generic_record() {
+    let source = r#"
+registro Caixa {
+    valor: inteiro
+}
+
+contrato Medivel {
+    funcao acrescentar(valor: inteiro) -> inteiro;
+    funcao medir() -> inteiro;
+    funcao registrar();
+}
+
+implemente Medivel para Caixa {
+    funcao medir(este: Caixa) -> inteiro {
+        este.valor
+    }
+
+    funcao registrar(este: Caixa) {
+    }
+
+    funcao acrescentar(este: Caixa, valor: inteiro) -> inteiro {
+        este.valor + valor
+    }
+}
+
+funcao ler<Elemento que implementa Medivel>(item: Elemento) -> inteiro {
+    item.acrescentar(1)
+}
+
+funcao guardar<Elemento que implementa Medivel>(item: Elemento) {
+    item.registrar();
+}
+
+funcao inicio() {
+    seja caixa = Caixa { valor: 42 };
+    guardar(caixa);
+    escreva(ler(caixa));
+}
+"#;
+    let module = compile_ferro_source(source);
+    let mut io = BufferIo::default();
+    run(&module, &mut io).expect("despacho estático por contrato na VM");
+    assert_eq!(io.output, "43");
 }
 
 #[test]
@@ -318,6 +365,7 @@ fn reports_unavailable_native_libraries_when_stdlib_feature_is_disabled() {
             name: "tempo_decorrido".into(),
         }],
         native_consts: vec![],
+        contract_dispatch: vec![],
     };
     let mut io = BufferIo::default();
     let error = run(&module, &mut io).expect_err("chamada nativa sem stdlib deve falhar");

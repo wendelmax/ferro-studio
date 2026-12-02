@@ -391,6 +391,7 @@ fn ferro_type_name(ty: ferro_hir::Type) -> &'static str {
         ferro_hir::Type::VectorRecord(_) => "vetor<registro>",
         ferro_hir::Type::Enum(_) => "enum",
         ferro_hir::Type::VectorEnum(_) => "vetor<enum>",
+        ferro_hir::Type::TypeParameter(_) => "tipo genérico",
     }
 }
 
