@@ -30,6 +30,7 @@ import {
   workspaceRenameFileName,
   workspaceSourceFileName,
   workspaceSubfolderPath,
+  validateDesktopProjectName,
   workspaceCloseScope,
   explorerFolderTree,
   explorerIconName,
@@ -106,6 +107,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   const expandedWorkspaceFolders = new Set<string>();
   let workspaceError: string | null = null;
   let workspaceFileCreationPending = false;
+  let desktopProjectCreationPending = false;
+  let screenCreationPending = false;
   let workspaceExportPending = false;
   let workspaceRenameTarget: WorkspaceFile | null = null;
   let workspaceRenamePending = false;
@@ -739,6 +742,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
   /** Diálogo "Novo projeto": tipo e nome, depois o local no seletor do sistema. */
   function openDesktopProjectDialog(example: { id: string; name: string; kind?: api.ProjectKind } | null = null) {
+    if (desktopProjectCreationPending) return;
     const dialog = $<HTMLDialogElement>("desktop-project-dialog");
     $<HTMLFormElement>("desktop-project-form").reset();
     programaNameEdited = false;
@@ -753,6 +757,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     }
     syncDesktopProjectKind();
     showDesktopProjectError(null);
+    $<HTMLInputElement>("desktop-project-name").setAttribute("aria-invalid", "false");
+    $<HTMLInputElement>("desktop-programa-name").setAttribute("aria-invalid", "false");
     dialog.showModal();
     $<HTMLInputElement>("desktop-project-name").focus();
   }
@@ -787,31 +793,45 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
   async function submitDesktopProjectDialog(event: SubmitEvent) {
     event.preventDefault();
-    if (workspaceLoading) return;
-    const name = $<HTMLInputElement>("desktop-project-name").value.trim();
-    if (!name) {
-      showDesktopProjectError("Informe o nome do projeto.");
+    if (workspaceLoading || desktopProjectCreationPending) return;
+    const nameInput = $<HTMLInputElement>("desktop-project-name");
+    const programNameInput = $<HTMLInputElement>("desktop-programa-name");
+    const name = nameInput.value.trim();
+    const kind = chosenProjectKind();
+    const inPrograma = !desktopProjectExample && kind !== "programa";
+    const programName = programNameInput.value.trim() || name;
+    const projectError = validateDesktopProjectName(name);
+    const programError = inPrograma ? validateDesktopProjectName(programName) : null;
+    nameInput.setAttribute("aria-invalid", String(Boolean(projectError)));
+    programNameInput.setAttribute("aria-invalid", String(Boolean(programError)));
+    if (projectError || programError) {
+      showDesktopProjectError(projectError ?? programError);
+      (projectError ? nameInput : programNameInput).focus();
       return;
     }
     const submit = $<HTMLButtonElement>("desktop-project-submit");
+    const cancel = $<HTMLButtonElement>("desktop-project-cancel");
+    const dialog = $<HTMLDialogElement>("desktop-project-dialog");
     const request = ++workspaceRequest;
+    desktopProjectCreationPending = true;
     submit.disabled = true;
+    cancel.disabled = true;
+    dialog.setAttribute("aria-busy", "true");
     showDesktopProjectError(null);
     try {
-      const kind = chosenProjectKind();
       // Aplicativo e jogo: o programa com o nome dele e as bibliotecas escolhidas.
       const options = !desktopProjectExample && kind !== "programa" ? {
         game: kind === "jogo",
         console: kind === "console",
         logic: $<HTMLInputElement>("desktop-programa-logic").checked,
         resources: $<HTMLInputElement>("desktop-programa-resources").checked,
-        programaName: $<HTMLInputElement>("desktop-programa-name").value.trim() || name,
+        programaName: programName,
       } : undefined;
       const created = await api.createDesktopProject(name, desktopProjectExample, kind, options);
       if (request !== workspaceRequest || !created) return;
       const graph = await loadPrograma(created.listing);
       if (request !== workspaceRequest) return;
-      $<HTMLDialogElement>("desktop-project-dialog").close();
+      dialog.close();
       workspaceState = created.listing;
       adoptPrograma(graph);
       workspaceError = null;
@@ -833,7 +853,10 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         showDesktopProjectError(typeof message === "string" ? message : String(message));
       }
     } finally {
+      desktopProjectCreationPending = false;
+      dialog.removeAttribute("aria-busy");
       submit.disabled = false;
+      cancel.disabled = false;
     }
   }
 
@@ -1061,11 +1084,12 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     setStatus(`Aberto: ${entry.path}`, "ok");
   }
 
-  function showWorkspaceCreateError(message: string | null) {
+  function showWorkspaceCreateError(message: string | null, invalidField: "name" | "folder" | null = null) {
     const error = $("workspace-create-error");
     error.textContent = message ?? "";
     error.hidden = !message;
-    $("workspace-create-name").setAttribute("aria-invalid", String(Boolean(message)));
+    $("workspace-create-name").setAttribute("aria-invalid", String(invalidField === "name"));
+    $("workspace-create-folder").setAttribute("aria-invalid", String(invalidField === "folder"));
   }
 
   function showWorkspaceRenameError(message: string | null) {
@@ -1430,6 +1454,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   }
 
   function openScreenCreateDialog() {
+    if (screenCreationPending) return;
     if (!workspaceState) {
       setStatus("Abra ou crie um projeto para adicionar telas.", "error");
       return;
@@ -1444,22 +1469,31 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
   async function submitScreenCreateDialog(event: SubmitEvent) {
     event.preventDefault();
+    if (screenCreationPending) return;
     const workspace = workspaceState;
     if (!workspace) return;
     const name = $<HTMLInputElement>("screen-create-name").value.trim();
     const submit = $<HTMLButtonElement>("screen-create-submit");
+    const cancel = $<HTMLButtonElement>("screen-create-cancel");
+    const dialog = $<HTMLDialogElement>("screen-create-dialog");
+    screenCreationPending = true;
     submit.disabled = true;
+    cancel.disabled = true;
+    dialog.setAttribute("aria-busy", "true");
     showScreenCreateError(null);
     try {
       const created = await api.createWorkspaceScreen(workspace.id, name, screenTargetFolder() || null);
       if (workspaceState?.id !== workspace.id) return;
-      $<HTMLDialogElement>("screen-create-dialog").close();
+      dialog.close();
       await showScreen(created);
       setStatus(`Tela criada: ${name}`, "ok");
     } catch (error) {
       showScreenCreateError(String(error).replace(/^Error: /, ""));
     } finally {
+      screenCreationPending = false;
+      dialog.removeAttribute("aria-busy");
       submit.disabled = false;
+      cancel.disabled = false;
     }
   }
 
@@ -1711,6 +1745,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
   async function submitWorkspaceCreateDialog(event: SubmitEvent) {
     event.preventDefault();
+    if (workspaceFileCreationPending) return;
     const selected = workspaceState;
     if (!selected) return;
 
@@ -1721,14 +1756,20 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     let folder: string;
     try {
       fileName = workspaceSourceFileName(name.value, language);
-      folder = workspaceSubfolderPath(folderInput.value);
     } catch (error) {
-      showWorkspaceCreateError(String(error).replace(/^Error: /, ""));
+      showWorkspaceCreateError(String(error).replace(/^Error: /, ""), "name");
       if (folderInput.value.trim() && /[\\/]|\.\./.test(folderInput.value)) folderInput.focus();
       else name.focus();
       return;
     }
 
+    try {
+      folder = workspaceSubfolderPath(folderInput.value);
+    } catch (error) {
+      showWorkspaceCreateError(String(error).replace(/^Error: /, ""), "folder");
+      folderInput.focus();
+      return;
+    }
     const submit = $<HTMLButtonElement>("workspace-create-submit");
     const cancel = $<HTMLButtonElement>("workspace-create-cancel");
     workspaceFileCreationPending = true;
@@ -1785,18 +1826,28 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   $("workspace-view-pastas").onclick = () => setExplorerView("pastas");
   $("desktop-project-kind").onchange = syncDesktopProjectKind;
   $("desktop-project-name").addEventListener("input", () => {
+    $<HTMLInputElement>("desktop-project-name").setAttribute("aria-invalid", "false");
+    showDesktopProjectError(null);
     if (!programaNameEdited) {
       $<HTMLInputElement>("desktop-programa-name").value = $<HTMLInputElement>("desktop-project-name").value;
+      $<HTMLInputElement>("desktop-programa-name").setAttribute("aria-invalid", "false");
     }
   });
   $("desktop-programa-name").addEventListener("input", () => {
     programaNameEdited = true;
+    $<HTMLInputElement>("desktop-programa-name").setAttribute("aria-invalid", "false");
+    showDesktopProjectError(null);
   });
   $("home-new-project").onclick = () => openDesktopProjectDialog();
   $("workspace-new-project").onclick = () => openDesktopProjectDialog();
   $("btn-new-project").onclick = () => openDesktopProjectDialog();
   $("desktop-project-form").addEventListener("submit", (event) => void submitDesktopProjectDialog(event as SubmitEvent));
-  $<HTMLButtonElement>("desktop-project-cancel").onclick = () => $<HTMLDialogElement>("desktop-project-dialog").close();
+  $("desktop-project-dialog").addEventListener("cancel", (event) => {
+    if (desktopProjectCreationPending) event.preventDefault();
+  });
+  $<HTMLButtonElement>("desktop-project-cancel").onclick = () => {
+    if (!desktopProjectCreationPending) $<HTMLDialogElement>("desktop-project-dialog").close();
+  };
   $("workspace-open-folder").onclick = () => void openWorkspaceFolder();
   $("workspace-refresh").onclick = () => void refreshWorkspace();
   $("workspace-export").onclick = openWorkspaceExportDialog;
@@ -1824,7 +1875,12 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   $("screen-rename-form").addEventListener("submit", (event) => void submitScreenRenameDialog(event as SubmitEvent));
   $<HTMLButtonElement>("screen-rename-cancel").onclick = () => $<HTMLDialogElement>("screen-rename-dialog").close();
   $("screen-create-form").addEventListener("submit", (event) => void submitScreenCreateDialog(event as SubmitEvent));
-  $<HTMLButtonElement>("screen-create-cancel").onclick = () => $<HTMLDialogElement>("screen-create-dialog").close();
+  $("screen-create-dialog").addEventListener("cancel", (event) => {
+    if (screenCreationPending) event.preventDefault();
+  });
+  $<HTMLButtonElement>("screen-create-cancel").onclick = () => {
+    if (!screenCreationPending) $<HTMLDialogElement>("screen-create-dialog").close();
+  };
   $("workspace-create-form").addEventListener("submit", (event) => void submitWorkspaceCreateDialog(event as SubmitEvent));
   $("workspace-create-dialog").addEventListener("cancel", (event) => {
     if (workspaceFileCreationPending) event.preventDefault();

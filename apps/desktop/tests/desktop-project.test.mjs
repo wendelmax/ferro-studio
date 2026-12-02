@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createIdeShortcuts } from "../src/commands/ide-shortcuts.ts";
 import { ideSource } from "./support/ide-source.mjs";
+import { validateDesktopProjectName } from "../src/workspace-explorer.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const api = readFileSync(new URL("../src/api.ts", import.meta.url), "utf8");
@@ -49,6 +50,33 @@ test("the dialog asks for the name before the system folder picker", () => {
   assert.match(tauri, /workspace::workspace_create_desktop_project,/);
 });
 
+test("validates project and program folder names before opening the folder picker", () => {
+  assert.equal(validateDesktopProjectName("Calculadora 2"), null);
+  assert.equal(validateDesktopProjectName("Ação"), null);
+  assert.match(validateDesktopProjectName("   "), /nome/i);
+  assert.match(validateDesktopProjectName("nome\nnovo"), /quebras de linha/i);
+  assert.match(validateDesktopProjectName("🙂"), /letra ou um número/i);
+  assert.match(validateDesktopProjectName("../fora"), /pasta/i);
+  assert.match(validateDesktopProjectName("nome."), /ponto/i);
+  assert.match(validateDesktopProjectName("a".repeat(65)), /64 caracteres/i);
+  const submit = ideSource().match(/async function submitDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  assert.match(submit, /validateDesktopProjectName\(programName\)/);
+  assert.ok(submit.indexOf("validateDesktopProjectName(name)") < submit.indexOf("api.createDesktopProject"));
+});
+
+test("creation dialogs block duplicate submits and cancellation while work is pending", () => {
+  const source = ideSource();
+  const projectSubmit = source.match(/async function submitDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  const screenSubmit = source.match(/async function submitScreenCreateDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  const fileSubmit = source.match(/async function submitWorkspaceCreateDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  assert.match(projectSubmit, /desktopProjectCreationPending\) return/);
+  assert.match(screenSubmit, /screenCreationPending\) return/);
+  assert.match(fileSubmit, /workspaceFileCreationPending\) return/);
+  assert.match(source, /if \(desktopProjectCreationPending\) event\.preventDefault\(\)/);
+  assert.match(source, /if \(screenCreationPending\) event\.preventDefault\(\)/);
+  assert.match(source, /if \(workspaceFileCreationPending\) event\.preventDefault\(\)/);
+});
+
 test("a created project opens as workspace with its first screen", () => {
   const submit = ideSource().match(/async function submitDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
   assert.match(submit, /api\.createDesktopProject\(name, desktopProjectExample, kind, options\)/);
@@ -57,6 +85,8 @@ test("a created project opens as workspace with its first screen", () => {
   assert.match(submit, /selectedWorkspacePath = created\.openPath;/);
   assert.match(submit, /await openWorkspaceFile\(/);
   assert.match(submit, /showDesktopProjectError\(/);
+  assert.match(submit, /validateDesktopProjectName\(/);
+  assert.match(submit, /desktopProjectCreationPending/);
 });
 
 test("projetos de exemplo abrem o mesmo diálogo, com o nome já preenchido", () => {

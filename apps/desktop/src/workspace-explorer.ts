@@ -342,6 +342,27 @@ export function workspaceFileMarker(path: string): string {
   return "Fe";
 }
 
+/** Validação local alinhada ao nome de pasta aceito pelo backend. */
+export function validateDesktopProjectName(name: string): string | null {
+  const trimmed = name.trim();
+  if (!trimmed) return "Informe o nome do projeto.";
+  if ([...trimmed].length > 64) return "O nome do projeto pode ter no máximo 64 caracteres.";
+  if (/\p{Cc}/u.test(trimmed)) return "O nome do projeto não pode ter quebras de linha nem tabulações.";
+  if (/[\\/:*?"<>|]/.test(trimmed)) {
+    return "O nome do projeto será o nome da pasta e não pode conter barras ou caracteres reservados.";
+  }
+  if (trimmed.startsWith(".") || trimmed.endsWith(".")) {
+    return "O nome do projeto não pode começar nem terminar com ponto.";
+  }
+  const asciiName = trimmed.toLocaleLowerCase("pt-BR").replace(/[áàâãä]/g, "a")
+    .replace(/[éèêë]/g, "e").replace(/[íìîï]/g, "i").replace(/[óòôõö]/g, "o")
+    .replace(/[úùûü]/g, "u").replace(/ç/g, "c").replace(/ñ/g, "n");
+  if (!/[a-z0-9]/.test(asciiName)) {
+    return "O nome do projeto precisa ter ao menos uma letra ou um número.";
+  }
+  return null;
+}
+
 export function workspaceSourceFileName(name: string, kind: "source" | "rust"): string {
   const trimmed = name.trim();
   if (!trimmed || trimmed === "." || trimmed === ".." || /[\\/]/.test(trimmed)) {
