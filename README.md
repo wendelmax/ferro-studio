@@ -1,8 +1,16 @@
 # Ferro Studio
 
-[![CI](https://github.com/wendelmax/ferro-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wendelmax/ferro-studio/actions/workflows/ci.yml)
-[![Versão publicada](https://img.shields.io/github/v/release/wendelmax/ferro-studio?label=vers%C3%A3o%20publicada)](https://github.com/wendelmax/ferro-studio/releases)
-[![Licença LGPL-3.0-only](https://img.shields.io/badge/licen%C3%A7a-LGPL--3.0--only-blue)](LICENSE)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/wendelmax/ferro-studio/main/apps/desktop/src-tauri/icons/icon.png" alt="Monograma Fe 26 do Ferro Studio" width="144" />
+</p>
+
+<p align="center"><strong>Programe em português. Crie apps e jogos. Evolua para Rust.</strong></p>
+
+<p align="center">
+  <a href="https://github.com/wendelmax/ferro-studio/actions/workflows/ci.yml"><img src="https://github.com/wendelmax/ferro-studio/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+  <a href="https://github.com/wendelmax/ferro-studio/releases"><img src="https://img.shields.io/github/v/release/wendelmax/ferro-studio?label=vers%C3%A3o%20publicada" alt="Versão publicada" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-LGPL--3.0--only-blue" alt="Licença LGPL-3.0-only" /></a>
+</p>
 
 Ambiente educacional para aprender lógica com pseudocódigo em português, usando
 Rust como inspiração e como próxima etapa na evolução do aprendizado.
@@ -23,7 +31,7 @@ profissionalmente.
   código em português, ver erros enquanto digitam e acompanhar a execução passo
   a passo.
 - **Professores** que buscam uma trilha progressiva de lógica até Rust, com
-  ajuda integrada, catálogo de 119+ exemplos `.fer`, janela gráfica/áudio,
+  ajuda integrada, catálogo de 42 exemplos `.fer` e 6 projetos de desktop e jogos, janela gráfica/áudio,
   telas desktop com designer visual e exercícios `.licao` com correção
   automática.
 - **Quem quer chegar ao Rust**: o Ferro ensina conceitos essenciais do
@@ -69,7 +77,7 @@ partir de um `.fer`.
 - Console com entrada de dados (`leia`) e parâmetros de execução.
 - Depurador com pontos de parada, execução passo a passo, pilha de chamadas e inspeção de variáveis, vetores, registros e enums.
 - Janela gráfica para programas que usam `Graficos`, `Teclado` e `Mouse`, reprodução de áudio com `Sons` e telas desktop (`.design` + código) com designer visual.
-- Ajuda integrada em português, catálogo de 119+ exemplos `.fer`, 8 dicas ilustradas da IDE e 14 exercícios `.licao` com correção automática.
+- Ajuda integrada em português, catálogo de 42 exemplos `.fer` e 6 projetos de desktop e jogos, 8 dicas ilustradas da IDE e 14 exercícios `.licao` com correção automática.
 - Ponte lado a lado Ferro ↔ Rust com mapeamento de origem (`MappingGutter`), diff de traduções e desvinculação segura para editar `.rs` independente.
 - Execução de arquivos Rust avulsos e projetos Cargo (`cargo check` / `cargo test` / `cargo run`).
 - Temas padronizados com contraste WCAG AA (`>= 4,5:1`): `Sistema` automático (VS Code Light/Dark Modern), `IntelliJ Rust Dark/Light`, `GitHub`, `One Dark Pro`, `Dracula`, `Catppuccin Mocha`, `Night Owl`, `Alto contraste` e editor de temas personalizados.
