@@ -4,7 +4,7 @@ use ferro_hir::{Diagnostic, Span};
 use crate::lexer::Kind;
 
 pub(super) fn is_top_level_start(kind: &Kind) -> bool {
-    matches!(kind, Kind::Ident(keyword) if matches!(keyword.as_str(), "funcao" | "registro" | "enum"))
+    matches!(kind, Kind::Ident(keyword) if matches!(keyword.as_str(), "funcao" | "registro" | "enum" | "contrato" | "implemente"))
 }
 
 pub(super) fn can_start_expression(kind: &Kind) -> bool {
@@ -235,6 +235,7 @@ pub(super) fn type_label(ty: hir::Type) -> &'static str {
         hir::Type::VectorString => "vetor<cadeia>",
         hir::Type::VectorCharacter => "vetor<caracter>",
         hir::Type::Record(_) => "registro",
+        hir::Type::TypeParameter(_) => "tipo genérico",
         hir::Type::VectorRecord(_) => "vetor<registro>",
         hir::Type::Enum(_) => "enum",
         hir::Type::VectorEnum(_) => "vetor<enum>",

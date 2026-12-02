@@ -425,6 +425,7 @@ fn find_host_call_in_stmts<'a>(
     use ferro_hir::StmtKind as S;
     for stmt in stmts {
         let found = match &stmt.kind {
+            S::Expression(expression) => find_host_call_in_expr(expression, extra),
             S::Declare { initializer, .. } => initializer
                 .as_ref()
                 .and_then(|item| find_host_call_in_expr(item, extra)),
@@ -524,6 +525,15 @@ fn find_host_call_in_expr<'a>(
         } => arguments
             .iter()
             .find_map(|item| find_host_call_in_expr(item, extra)),
+        E::ContractCall {
+            receiver,
+            arguments,
+            ..
+        } => find_host_call_in_expr(receiver, extra).or_else(|| {
+            arguments
+                .iter()
+                .find_map(|item| find_host_call_in_expr(item, extra))
+        }),
         E::Field { value, .. }
         | E::Index { index: value, .. }
         | E::VectorGet { index: value, .. }

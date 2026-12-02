@@ -149,6 +149,17 @@ pub enum Op {
     Call {
         function: u32,
         argc: u32,
+        /// Tabela de despacho concreta para função limitada por contrato.
+        dispatch: Option<u32>,
+    },
+    /// Chamada de uma operação de contrato, selecionada pelo dispatcher
+    /// associado ao parâmetro genérico do quadro atual.
+    CallContract {
+        /// Índice em [`Module::contract_dispatch`].
+        dispatch: u32,
+        type_parameter: u32,
+        operation: u32,
+        argc: u32,
     },
     /// Índice em [`Module::natives`].
     CallNative {
@@ -258,6 +269,9 @@ pub struct Module {
     pub resources: Vec<ResourceRef>,
     pub natives: Vec<NativeRef>,
     pub native_consts: Vec<NativeRef>,
+    /// Tabelas de operações concretas para chamadas genéricas limitadas por
+    /// contrato. Cada tabela é escolhida no call site, sem objeto dyn.
+    pub contract_dispatch: Vec<Vec<u32>>,
 }
 
 impl Module {

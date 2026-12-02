@@ -304,6 +304,32 @@ impl Parser {
                 .get(self.cursor + 1)
                 .is_some_and(|token| matches!(token.kind, Kind::Dot))
             {
+                if self.lookup(keyword).is_some()
+                    && matches!(
+                        self.tokens.get(self.cursor + 2).map(|token| &token.kind),
+                        Some(Kind::Ident(_))
+                    )
+                    && matches!(
+                        self.tokens.get(self.cursor + 3).map(|token| &token.kind),
+                        Some(Kind::LParen)
+                    )
+                {
+                    let expression = self.expression(0)?;
+                    if !matches!(&expression.kind, hir::ExprKind::ContractCall { .. }) {
+                        return self.fail(
+                            "ferro.expected-statement",
+                            "Esperada operação de contrato",
+                            syntax_span(expression.span),
+                        );
+                    }
+                    let call_span = syntax_span(expression.span);
+                    let end =
+                        self.expect(Kind::Semicolon, "Esperado `;` após operação de contrato")?;
+                    return Ok(hir::Stmt {
+                        kind: hir::StmtKind::Expression(expression),
+                        span: to_hir_span(call_span.join(end.span)),
+                    });
+                }
                 // Ordem igual à das expressões: binding local, módulo embutido
                 // e só depois namespace de projeto.
                 if self.lookup(keyword).is_some() {

@@ -24,12 +24,16 @@ pub(super) struct Parser {
     scopes: Vec<HashMap<String, Symbol>>,
     loop_depth: usize,
     signatures: HashMap<String, FunctionSignature>,
+    next_function_id: u32,
+    current_generic_parameters: Vec<hir::GenericParameter>,
     return_type: Option<hir::Type>,
     in_function: bool,
     record_types: Vec<hir::RecordDef>,
     record_ids: HashMap<String, hir::TypeId>,
     enum_types: Vec<hir::EnumDef>,
     enum_ids: HashMap<String, hir::TypeId>,
+    contracts: Vec<hir::ContractDef>,
+    contract_implementations: Vec<hir::ContractImplementation>,
     builtin_enums: HashMap<hir::BuiltinEnum, hir::TypeId>,
     declared_types: HashMap<String, hir::TypeId>,
     next_type_id: u32,
@@ -56,6 +60,7 @@ struct FunctionSignature {
     id: Option<hir::FunctionId>,
     parameters: Vec<FunctionParameter>,
     return_type: Option<hir::Type>,
+    generic_parameters: Vec<hir::GenericParameter>,
 }
 
 #[derive(Clone, Copy)]
@@ -85,12 +90,16 @@ impl Parser {
             scopes: vec![HashMap::new()],
             loop_depth: 0,
             signatures: HashMap::new(),
+            next_function_id: 0,
+            current_generic_parameters: Vec::new(),
             return_type: None,
             in_function: false,
             record_types: vec![],
             record_ids: HashMap::new(),
             enum_types: vec![],
             enum_ids: HashMap::new(),
+            contracts: vec![],
+            contract_implementations: vec![],
             builtin_enums: HashMap::new(),
             declared_types: HashMap::new(),
             next_type_id: 0,
@@ -278,6 +287,23 @@ impl Parser {
                 }
                 continue;
             }
+            if self.eat_keyword("contrato") {
+                if let Err(errors) = self.skip_contract_definition() {
+                    append_unique(&mut diagnostics, errors);
+                    self.synchronize_top_level(item_start);
+                }
+                continue;
+            }
+            if self.eat_keyword("implemente") {
+                match self.parse_implementation_body() {
+                    Ok(implementation_functions) => functions.extend(implementation_functions),
+                    Err(errors) => {
+                        append_unique(&mut diagnostics, errors);
+                        self.synchronize_top_level(item_start);
+                    }
+                }
+                continue;
+            }
             let (name, header_span, _) = match self.function_header() {
                 Ok(header) => header,
                 Err(errors) => {
@@ -304,6 +330,7 @@ impl Parser {
                 self.synchronize_top_level(item_start);
                 continue;
             }
+            self.current_generic_parameters = signature.generic_parameters.clone();
             let (function_body, tail_expression, body_span) = match self.block(true, true) {
                 Ok(block) => block,
                 Err(errors) => {
@@ -367,6 +394,7 @@ impl Parser {
                         .collect(),
                     bindings: local_bindings,
                     return_type: signature.return_type,
+                    generic_parameters: signature.generic_parameters.clone(),
                     body: function_body,
                     tail_expression,
                     span: to_hir_span(function_span),
@@ -393,6 +421,8 @@ impl Parser {
         Ok(hir::Program {
             record_types: std::mem::take(&mut self.record_types),
             enum_types: std::mem::take(&mut self.enum_types),
+            contracts: std::mem::take(&mut self.contracts),
+            contract_implementations: std::mem::take(&mut self.contract_implementations),
             bindings,
             body,
             functions,

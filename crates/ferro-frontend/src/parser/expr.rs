@@ -123,6 +123,99 @@ impl Parser {
             if matches!(self.current().kind, Kind::Dot) {
                 self.advance();
                 let (field_name, field_span) = self.identifier()?;
+                if let hir::Type::TypeParameter(type_parameter) = left.ty {
+                    if !matches!(self.current().kind, Kind::LParen) {
+                        return self.fail(
+                            "ferro.contract-operation-call",
+                            "Operações de contrato são chamadas como função",
+                            field_span,
+                        );
+                    }
+                    let Some(contract_parameter) =
+                        self.current_generic_parameters.get(type_parameter as usize)
+                    else {
+                        return self.fail(
+                            "ferro.unknown-generic-parameter",
+                            "Parâmetro genérico desconhecido",
+                            field_span,
+                        );
+                    };
+                    let Some(contract) = self
+                        .contracts
+                        .iter()
+                        .find(|item| item.id == contract_parameter.contract_id)
+                        .cloned()
+                    else {
+                        return self.fail(
+                            "ferro.unknown-contract",
+                            "Contrato não encontrado",
+                            field_span,
+                        );
+                    };
+                    let Some((operation_index, operation)) = contract
+                        .operations
+                        .iter()
+                        .enumerate()
+                        .find(|(_, item)| item.name == field_name)
+                        .map(|(index, operation)| (index, operation.clone()))
+                    else {
+                        return self.fail(
+                            "ferro.unknown-contract-operation",
+                            format!("Operação `{field_name}` não existe no contrato"),
+                            field_span,
+                        );
+                    };
+                    self.advance();
+                    let mut arguments = Vec::new();
+                    if !matches!(self.current().kind, Kind::RParen) {
+                        loop {
+                            let expected = operation
+                                .parameters
+                                .get(arguments.len())
+                                .map(|parameter| parameter.ty);
+                            arguments.push(self.expression_with_expected(0, expected)?);
+                            if !self.eat(&Kind::Comma) {
+                                break;
+                            }
+                        }
+                    }
+                    let close =
+                        self.expect(Kind::RParen, "Esperado `)` após argumentos da operação")?;
+                    if arguments.len() != operation.parameters.len() {
+                        return self.fail(
+                            "ferro.call-arity",
+                            format!(
+                                "`{field_name}` espera {} argumento(s)",
+                                operation.parameters.len()
+                            ),
+                            field_span.join(close.span),
+                        );
+                    }
+                    for (argument, parameter) in arguments.iter().zip(&operation.parameters) {
+                        if argument.ty != parameter.ty {
+                            return self.fail(
+                                "ferro.call-type-mismatch",
+                                format!("Tipo incompatível para `{}`", parameter.name),
+                                syntax_span(argument.span),
+                            );
+                        }
+                    }
+                    let contract_id = contract.id;
+                    let return_type = operation.return_type.unwrap_or(hir::Type::Unit);
+                    let whole_span = syntax_span(left.span).join(close.span);
+                    left = hir::Expr {
+                        kind: hir::ExprKind::ContractCall {
+                            contract_id,
+                            operation_index,
+                            type_parameter,
+                            receiver: Box::new(left),
+                            arguments,
+                        },
+                        ty: return_type,
+                        span: to_hir_span(whole_span),
+                    };
+                    continue;
+                }
                 let hir::Type::Record(type_id) = left.ty else {
                     return self.fail(
                         "ferro.field-non-record",
@@ -624,6 +717,88 @@ impl Parser {
                             span,
                         )]
                     })?;
+                    if !signature.generic_parameters.is_empty() {
+                        self.advance();
+                        let mut arguments = Vec::new();
+                        if !matches!(self.current().kind, Kind::RParen) {
+                            loop {
+                                arguments.push(self.expression(0)?);
+                                if !self.eat(&Kind::Comma) {
+                                    break;
+                                }
+                            }
+                        }
+                        let close = self.expect(Kind::RParen, "Esperado `)` após argumentos")?;
+                        if arguments.len() != signature.parameters.len() {
+                            return self.fail(
+                                "ferro.call-arity",
+                                format!(
+                                    "A função `{name}` espera {} argumento(s)",
+                                    signature.parameters.len()
+                                ),
+                                span.join(close.span),
+                            );
+                        }
+                        let mut concrete_types = vec![None; signature.generic_parameters.len()];
+                        for (argument, parameter) in arguments.iter().zip(&signature.parameters) {
+                            if let hir::Type::TypeParameter(index) = parameter.ty {
+                                let Some(concrete_type) = concrete_types.get_mut(index as usize)
+                                else {
+                                    return self.fail(
+                                        "ferro.unknown-generic-parameter",
+                                        "Parâmetro genérico inválido na assinatura",
+                                        syntax_span(argument.span),
+                                    );
+                                };
+                                if let Some(previous) = *concrete_type
+                                    && previous != argument.ty
+                                {
+                                    return self.fail("ferro.generic-type-mismatch", "Os argumentos associados ao mesmo parâmetro genérico precisam ter o mesmo tipo", syntax_span(argument.span));
+                                }
+                                *concrete_type = Some(argument.ty);
+                                if let Some(generic) =
+                                    signature.generic_parameters.get(index as usize)
+                                {
+                                    if !self.contract_implementations.iter().any(|implementation| {
+                                        implementation.contract_id == generic.contract_id
+                                            && implementation.record_id
+                                                == match argument.ty {
+                                                    hir::Type::Record(id) => id,
+                                                    _ => hir::TypeId(u32::MAX),
+                                                }
+                                    }) {
+                                        return self.fail(
+                                            "ferro.contract-not-implemented",
+                                            "O tipo do argumento não implementa o contrato exigido",
+                                            syntax_span(argument.span),
+                                        );
+                                    }
+                                }
+                            } else if argument.ty != parameter.ty {
+                                return self.fail(
+                                    "ferro.call-type-mismatch",
+                                    format!("Argumento incompatível com `{}`", parameter.name),
+                                    syntax_span(argument.span),
+                                );
+                            }
+                        }
+                        let function = signature.id.expect("função auxiliar tem id");
+                        let ty = match signature.return_type.unwrap_or(hir::Type::Unit) {
+                            hir::Type::TypeParameter(index) => concrete_types
+                                .get(index as usize)
+                                .and_then(|ty| *ty)
+                                .unwrap_or(hir::Type::Unit),
+                            other => other,
+                        };
+                        return Ok(hir::Expr {
+                            kind: hir::ExprKind::Call {
+                                function,
+                                arguments,
+                            },
+                            ty,
+                            span: to_hir_span(span.join(close.span)),
+                        });
+                    }
                     self.advance();
                     let mut arguments = Vec::new();
                     if !matches!(self.current().kind, Kind::RParen) {
