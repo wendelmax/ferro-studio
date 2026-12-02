@@ -113,6 +113,11 @@
   justify-content: center;
 }
 
+.workspace > .tabs .add-tab .ui-icon {
+  width: 15px;
+  height: 15px;
+}
+
 /* Área principal do editor e extensões CodeMirror */
 .editor-area {
   flex: 1;

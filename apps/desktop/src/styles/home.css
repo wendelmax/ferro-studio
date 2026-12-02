@@ -734,6 +734,11 @@
   font-size: var(--font-size-2xs);
 }
 
+.learn-lesson-marker .ui-icon {
+  width: 13px;
+  height: 13px;
+}
+
 .learn-lesson.is-current .learn-lesson-marker {
   color: var(--accent);
   border-color: var(--accent);

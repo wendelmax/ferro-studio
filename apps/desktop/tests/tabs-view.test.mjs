@@ -46,7 +46,11 @@ function fixture() {
     helpOpen: () => helpOpen,
     tabName: (tab) => tab.path?.split("/").at(-1) ?? tab.exampleName,
     isDirty: (tab) => tab.dirty,
-    icon: () => new FakeElement("span"),
+    icon: (name) => {
+      const element = new FakeElement("span");
+      element.setAttribute("data-icon-name", name);
+      return element;
+    },
     activate: (id) => { activeId = id; events.push(["activate", id]); },
     newTab: () => events.push(["new"]),
     closeTab: (id) => events.push(["close", id]),
@@ -69,7 +73,8 @@ test("tab strip renders home, help, file tabs, and new-file action", () => {
   assert.equal(container.children[0].textContent, "Início");
   assert.equal(container.children[2].title, "/tmp/aula.fer");
   assert.equal(container.children[3].title, "Arquivo ainda não salvo");
-  assert.equal(container.children.at(-1).textContent, "+");
+  assert.equal(container.children.at(-1).children[0].getAttribute("data-icon-name"), "plus");
+  assert.equal(container.children.at(-1).getAttribute("aria-label"), "Novo arquivo");
 });
 
 test("tab strip routes navigation, closing, and new-file actions to the shell", () => {

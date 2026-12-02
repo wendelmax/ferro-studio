@@ -250,7 +250,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       marker.className = "workspace-tree-marker";
       marker.setAttribute("aria-hidden", "true");
       // A seta de abrir e fechar fica antes do ícone, como no Solution Explorer.
-      marker.textContent = isFolder ? (isExpanded ? "▾" : "▸") : "";
+      if (isFolder) marker.replaceChildren(icon(isExpanded ? "chevron-down" : "chevron-right"));
       const glyph = icon(explorerIconName(entry, isExpanded));
       glyph.classList.add("workspace-tree-icon", `tone-${explorerIconTone(entry)}`);
       const label = document.createElement("span");

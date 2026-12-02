@@ -3,19 +3,19 @@
 
 :root,
 .theme-palette {
-  /* Paleta padrão clara baseada em VS Code Light Modern (também lida pelo editor de temas em themes.ts) */
+  /* Paleta padrão clara Ferro: cobre e superfícies neutras inspiradas no Playground. */
   --bg: #ffffff;
   --surface: #f8f8f8;
   --border: #d4d4d4;
   --text: #1f1f1f;
   --muted: #595959;
-  --accent: #005fb8;
+  --accent: #c2410c;
   --accent-text: #ffffff;
   --error: #c72e0f;
   --warning: #8a5a00;
   --ok: #167a32;
-  --input-echo: #005fb8;
-  --tab-active: #d6ebff;
+  --input-echo: #9a3412;
+  --tab-active: #fff7ed;
   --console-surface: #f3f3f3;
   --frame: #2c2c2c;
   --home-border: #d4d4d4;
@@ -28,7 +28,7 @@
   --syntax-logical: #0000df;
   --editor-bg: #ffffff;
   --editor-line: #f3f6fa;
-  --editor-selection: #d6ebff;
+  --editor-selection: #ffedd5;
   --editor-gutter: #5e5e5e;
   --syntax-keyword: #0000df;
   --syntax-type: #126378;
@@ -117,22 +117,22 @@
     --border: #3c3c3c;
     --text: #d4d4d4;
     --muted: #9d9d9d;
-    --accent: #4daafc;
+    --accent: #fb923c;
     --tree-programa: #b48ead;
-    --tree-app: #4daafc;
+    --tree-app: #fb923c;
     --tree-jogo: #73c991;
     --tree-biblioteca: #4ec9b0;
     --tree-pasta: #dcb67a;
     --tree-ferro: #f0883e;
     --tree-rust: #e5a050;
     --tree-midia: #f472b6;
-    --accent-text: #0b1929;
+    --accent-text: #1f1f1f;
     --error: #f48771;
     --error-text: #1f1f1f;
     --warning: #e2b93d;
     --ok: #89d185;
-    --input-echo: #4daafc;
-    --tab-active: #1d3b5a;
+    --input-echo: #fdba74;
+    --tab-active: #2a1d17;
     --console-surface: #181818;
     --frame: #181818;
     --home-border: #3c3c3c;
@@ -145,7 +145,7 @@
     --syntax-logical: #75b7f0;
     --editor-bg: #1f1f1f;
     --editor-line: #282828;
-    --editor-selection: #1d3b5a;
+    --editor-selection: #7c2d12;
     --editor-gutter: #969696;
     --syntax-keyword: #75b7f0;
     --syntax-type: #6ad9c3;
@@ -165,22 +165,22 @@
   --border: #3c3c3c;
   --text: #d4d4d4;
   --muted: #9d9d9d;
-  --accent: #4daafc;
+  --accent: #fb923c;
   --tree-programa: #b48ead;
-  --tree-app: #4daafc;
+  --tree-app: #fb923c;
   --tree-jogo: #73c991;
   --tree-biblioteca: #4ec9b0;
   --tree-pasta: #dcb67a;
   --tree-ferro: #f0883e;
   --tree-rust: #e5a050;
   --tree-midia: #f472b6;
-  --accent-text: #0b1929;
+  --accent-text: #1f1f1f;
   --error: #f48771;
   --error-text: #1f1f1f;
   --warning: #e2b93d;
   --ok: #89d185;
-  --input-echo: #4daafc;
-  --tab-active: #1d3b5a;
+  --input-echo: #fdba74;
+  --tab-active: #2a1d17;
   --console-surface: #181818;
   --frame: #181818;
   --home-border: #3c3c3c;
@@ -193,7 +193,7 @@
   --syntax-logical: #75b7f0;
   --editor-bg: #1f1f1f;
   --editor-line: #282828;
-  --editor-selection: #1d3b5a;
+  --editor-selection: #7c2d12;
   --editor-gutter: #969696;
   --syntax-keyword: #75b7f0;
   --syntax-type: #6ad9c3;

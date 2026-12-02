@@ -85,7 +85,7 @@ export function mountExamples(
       button.type = "button";
       button.dataset.example = entry.file;
       button.dataset.difficulty = level;
-      button.textContent = entry.name;
+      button.append(icon("tree-fer"), document.createTextNode(entry.name));
       button.title = entry.description;
       button.onclick = () => showExample(entry, level);
       button.ondblclick = () => open.click();

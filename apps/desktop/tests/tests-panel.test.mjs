@@ -12,7 +12,7 @@ const exercises = readFileSync(new URL("../src/exercises.ts", import.meta.url), 
 
 test("Tests tab keeps an honest empty state and exposes real cases only for exercises", () => {
   assert.equal(panelContentId("tests"), "tests");
-  assert.match(html, /<button id="tab-tests"[^>]*role="tab"[^>]*aria-controls="tests"[^>]*>Testes<\/button>/);
+  assert.match(html, /<button id="tab-tests"[^>]*role="tab"[^>]*aria-controls="tests"[^>]*><span data-icon="check-square"><\/span>Testes<\/button>/);
   assert.match(html, /<section id="tests"[^>]*role="tabpanel"[^>]*aria-labelledby="tab-tests"/);
   assert.match(html, /id="tests-status"[^>]*role="status"[^>]*>Nenhum teste configurado\.<\/p>/);
   assert.match(html, /<button id="tests-run"[^>]*hidden[^>]*>Executar casos<\/button>/);

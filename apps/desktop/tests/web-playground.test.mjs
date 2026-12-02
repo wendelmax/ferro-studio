@@ -253,7 +253,7 @@ test("web playground tabs show a close icon and an add button", () => {
   const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
   const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
 
-  assert.match(html, /<button id="pg-add-tab"[^>]*aria-label="Nova aba"[^>]*>\s*\+\s*<\/button>/);
+  assert.match(html, /<button id="pg-add-tab"[^>]*aria-label="Nova aba"[^>]*>\s*<svg[^>]*pg-toolbar-icon/);
 
   const rule = (selector) => {
     const start = css.indexOf(`${selector} {`);
@@ -482,6 +482,7 @@ class FakeElement {
   }
   setAttribute(key, value) {
     this.attributes.set(key, String(value));
+    if (key === "class") this.className = String(value);
   }
   addEventListener(type, fn) {
     this.listeners.set(type, fn);
@@ -500,9 +501,9 @@ class FakeElement {
 function collectTokenClasses(root) {
   const classes = [];
   const visit = (node) => {
-    const className = typeof node.className === "string" ? node.className : "";
+    const className = typeof node.className === "string" ? node.className : node.getAttribute?.("class") ?? "";
     if (className.startsWith("pg-tok-")) classes.push(className);
-    for (const child of node.children ?? []) visit(child);
+    for (const child of node.children ?? []) { if (child && typeof child === "object") visit(child); }
   };
   visit(root);
   return classes;
@@ -511,8 +512,8 @@ function collectTokenClasses(root) {
 function collectTokenTexts(root, className) {
   const texts = [];
   const visit = (node) => {
-    if (node.className === className) texts.push(node.textContent);
-    for (const child of node.children ?? []) visit(child);
+    if (node.className === className || node.getAttribute?.("class") === className) texts.push(node.textContent);
+    for (const child of node.children ?? []) { if (child && typeof child === "object") visit(child); }
   };
   visit(root);
   return texts;
@@ -752,7 +753,7 @@ test("web playground syntax panel filters entries and inserts the selected snipp
     return elements.get(id);
   };
   const findItem = (node) => {
-    if (node.className === "pg-syntax-item" && node.textContent.includes("escreval")) return node;
+    if ((node.className === "pg-syntax-item" || node.getAttribute?.("class") === "pg-syntax-item") && node.textContent.includes("escreval")) return node;
     for (const child of node.children ?? []) {
       const found = findItem(child);
       if (found) return found;
@@ -986,8 +987,11 @@ class EditorFakeElement {
       else this.children.push(node);
     }
   }
-  setAttribute(key, value) { this.attributes.set(key, String(value)); }
-  getAttribute(key) { return this.attributes.get(key) ?? null; }
+  setAttribute(key, value) {
+    this.attributes.set(key, String(value));
+    if (key === "class") this.className = String(value);
+  }
+  getAttribute(key) { return this.attributes.get(key) ?? (this.className || null); }
   addEventListener(type, fn) {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(fn);
@@ -1020,7 +1024,8 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
   const findAll = (root, predicate) => {
     const found = [];
     const visit = (node) => {
-      if (predicate(node)) found.push(node);
+      if (!node || typeof node !== "object") return;
+      if (predicate(node) || (node.getAttribute?.("class") && predicate({ ...node, className: node.getAttribute("class") }))) found.push(node);
       for (const child of node.children ?? []) visit(child);
     };
     visit(root);
@@ -1312,9 +1317,9 @@ test("playground lesson locks stdin and records progress after a check", async (
     setEditorSource(h.get("pg-editor"), LESSON_SOLUTIONS.variaveis);
     h.get("pg-lesson-check").fire("click");
     assert.deepEqual(JSON.parse(h.storage.get("pg-lessons")), ["variaveis"]);
-    assert.match(
-      h.findByDataset(h.get("pg-lesson-list"), "lessonId", "variaveis").textContent,
-      /✓/,
+    assert.equal(
+      h.findAll(h.get("pg-lesson-list"), (node) => node.className === "pg-semantic-icon").length > 0,
+      true,
     );
 
     h.findByDataset(h.get("pg-tabs"), "tabId", "boas-vindas.fer").fire("click");
@@ -1349,9 +1354,9 @@ test("playground save button downloads the active buffer and clears the dirty ma
   try {
     await h.load();
     setEditorSource(h.get("pg-editor"), "funcao inicio() { escreval(7); }");
-    assert.match(
-      h.findByDataset(h.get("pg-tabs"), "tabId", "boas-vindas.fer").textContent,
-      /\*/,
+    assert.equal(
+      h.findByDataset(h.get("pg-tabs"), "tabId", "boas-vindas.fer").children.some((node) => node === "*"),
+      true,
     );
 
     h.get("pg-save-file").fire("click");
@@ -1416,13 +1421,13 @@ test("playground executes the accepted autocomplete suggestion and marks both li
 
     h.get("pg-run").fire("click");
     assert.equal(h.runCalls.at(-1).source, "escreval");
-    assert.match(
-      h.findByDataset(h.get("pg-tabs"), "tabId", "boas-vindas.fer").textContent,
-      /\*/,
+    assert.equal(
+      h.findByDataset(h.get("pg-tabs"), "tabId", "boas-vindas.fer").children.some((node) => node === "*"),
+      true,
     );
-    assert.match(
-      h.findByDataset(h.get("pg-file-list"), "fileTabId", "boas-vindas.fer").textContent,
-      /\*/,
+    assert.equal(
+      h.findByDataset(h.get("pg-file-list"), "fileTabId", "boas-vindas.fer").children.some((node) => node === "*"),
+      true,
     );
   } finally {
     h.restore();

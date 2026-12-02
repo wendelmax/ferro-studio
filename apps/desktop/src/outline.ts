@@ -1,4 +1,5 @@
 import type { SymbolInfo, SymbolKind } from "./api";
+import { icon } from "./icons.ts";
 
 export const symbolKindLabels: Record<SymbolKind, string> = {
   library: "Biblioteca",
@@ -59,7 +60,7 @@ export function mountOutline(jump: (offset: number) => void, rename: (offset: nu
       nested.append(...children);
       nested.hidden = collapsed.has(key) && !query && !kind.value && !type.value;
       const update = () => {
-        expand.textContent = nested.hidden ? "▸" : "▾";
+        expand.replaceChildren(icon(nested.hidden ? "chevron-right" : "chevron-down"));
         expand.setAttribute("aria-expanded", String(!nested.hidden));
         expand.setAttribute("aria-label", `${nested.hidden ? "Expandir" : "Recolher"} ${symbol.name}`);
       };
