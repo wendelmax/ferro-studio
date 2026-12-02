@@ -1649,7 +1649,9 @@ mod __ferro_jogo {
                         reply,
                     } => {
                         apply_frame(&mut textures, frame.releases, frame.uploads);
-                        let target = mq::render_target(width as u32, height as u32);
+                        // Com MSAA 4x, como a janela: as bordas saem suavizadas
+                        // como na VM.
+                        let target = mq::render_target_msaa(width as u32, height as u32);
                         target.texture.set_filter(mq::FilterMode::Nearest);
                         let mut camera = mq::Camera2D::from_display_rect(mq::Rect::new(
                             0.0,
@@ -1659,7 +1661,8 @@ mod __ferro_jogo {
                         ));
                         camera.render_target = Some(target.clone());
                         mq::set_camera(&camera);
-                        mq::clear_background(mq::BLACK);
+                        // O que não foi desenhado fica transparente, como na VM.
+                        mq::clear_background(mq::Color::new(0.0, 0.0, 0.0, 0.0));
                         draw(&frame.draws, &fonts, &textures);
                         mq::set_default_camera();
                         // Os pixels só existem depois que o quadro é desenhado.

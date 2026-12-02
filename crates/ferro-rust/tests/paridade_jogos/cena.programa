@@ -1,0 +1,3 @@
+<Programa Nome="cena" Formato="1" ProjetoInicial="Jogo">
+    <Projeto Nome="Jogo" Caminho="Jogo/jogo.projeto" />
+</Programa>

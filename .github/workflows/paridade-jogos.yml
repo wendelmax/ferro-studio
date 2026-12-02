@@ -1,0 +1,76 @@
+name: Paridade jogos
+
+# Compara um jogo rodando na VM (ferro executar, com a janela de jogo do
+# executor) com o mesmo jogo exportado para Rust com Macroquad: os pixels de
+# cada operação de desenho e a entrada (tecla e clique). Compilar o Macroquad
+# leva alguns minutos, por isso este workflow só roda quando muda o runtime
+# dos jogos, o executor ou o cenário.
+
+on:
+  pull_request:
+    paths:
+      - 'crates/ferro-rust/src/codegen/jogo_runtime.rs'
+      - 'crates/ferro-rust/src/codegen/mod.rs'
+      - 'crates/ferro-executor/src/**'
+      - 'crates/ferro-vm/src/stdlib/graficos.rs'
+      - 'crates/ferro-vm/src/stdlib/fontes.rs'
+      - 'crates/ferro-vm/src/stdlib/teclado_mouse.rs'
+      - 'crates/ferro-rust/tests/paridade_jogos/**'
+      - 'scripts/paridade-jogos.mjs'
+      - '.github/workflows/paridade-jogos.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'crates/ferro-rust/src/codegen/jogo_runtime.rs'
+      - 'crates/ferro-rust/src/codegen/mod.rs'
+      - 'crates/ferro-executor/src/**'
+      - 'crates/ferro-vm/src/stdlib/graficos.rs'
+      - 'crates/ferro-vm/src/stdlib/fontes.rs'
+      - 'crates/ferro-vm/src/stdlib/teclado_mouse.rs'
+      - 'crates/ferro-rust/tests/paridade_jogos/**'
+      - 'scripts/paridade-jogos.mjs'
+      - '.github/workflows/paridade-jogos.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: paridade-jogos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  paridade:
+    name: Paridade VM × Macroquad
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Dependências do sistema
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::Retries=2 install -y imagemagick xauth libasound2-dev libgl1-mesa-dev libgl1-mesa-dri libx11-dev libxi-dev libxcursor-dev libxrandr-dev libxkbcommon-dev xvfb xdotool
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          cache-directories: ${{ runner.temp }}/paridade-jogos-target
+      - name: CLI ferro (VM e janela de jogo)
+        run: cargo build --release --locked -p ferro-cli
+      - name: VM × jogo exportado
+        env:
+          FERRO: target/release/ferro
+          CARGO_TARGET_DIR: ${{ runner.temp }}/paridade-jogos-target
+        run: xvfb-run -a -s "-screen 0 1280x900x24" node scripts/paridade-jogos.mjs "${{ runner.temp }}/paridade-jogos"
+      - name: Quadros comparados
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paridade-jogos
+          path: ${{ runner.temp }}/paridade-jogos/*.ppm
+          if-no-files-found: ignore
