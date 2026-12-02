@@ -1627,6 +1627,50 @@ mod tests {
     }
 
     #[test]
+    fn removes_new_subfolders_when_file_creation_fails() {
+        let temp = TempDir::new();
+        let too_long_name = format!("{}.fer", "a".repeat(260));
+
+        assert!(
+            super::create_source_file_in_folder(&temp.0, &too_long_name, Some("aulas/modulo1"))
+                .is_err()
+        );
+        assert!(!temp.0.join("aulas").exists());
+    }
+
+    #[test]
+    fn accepts_console_as_a_new_project_kind() {
+        assert_eq!(
+            super::desktop_project_kind(Some("console")).unwrap(),
+            (false, false)
+        );
+        assert_eq!(
+            super::desktop_project_kind(Some("jogo")).unwrap(),
+            (false, true)
+        );
+        assert_eq!(
+            super::desktop_project_kind(Some("programa")).unwrap(),
+            (true, false)
+        );
+        assert!(super::desktop_project_kind(Some("desconhecido")).is_err());
+    }
+
+    #[test]
+    fn validates_project_names_before_using_them_as_folder_names() {
+        assert_eq!(
+            super::desktop_project_folder_name(" Ação ").unwrap(),
+            "Ação"
+        );
+        let long_name = "a".repeat(65);
+        for invalid in ["", "🙂", "../fora", "nome.", ".nome", long_name.as_str()] {
+            assert!(
+                super::desktop_project_folder_name(invalid).is_err(),
+                "{invalid:?}"
+            );
+        }
+    }
+
+    #[test]
     fn sanitizes_cargo_package_names_for_export() {
         assert_eq!(
             super::sanitize_cargo_package_name("Olá Mundo!.fer"),
@@ -3141,74 +3185,90 @@ fn create_source_file_in_folder(
         return Err("A pasta aberta não está mais disponível.".into());
     }
 
-    let mut target_dir = root.clone();
-    let mut normalized_segments: Vec<&str> = Vec::new();
-    if let Some(raw_folder) = folder {
-        let trimmed = raw_folder.trim();
-        if !trimmed.is_empty() {
-            if trimmed.contains('\\') {
-                return Err("Use '/' para separar subpastas.".into());
-            }
-            if trimmed.starts_with('/') || Path::new(trimmed).is_absolute() {
-                return Err("Informe uma subpasta relativa dentro do projeto.".into());
-            }
-            for segment in trimmed.trim_end_matches('/').split('/') {
-                if segment.is_empty() || segment == "." || segment == ".." {
-                    return Err("Informe uma subpasta relativa válida dentro do projeto.".into());
+    let mut created_directories = Vec::new();
+    let result = (|| {
+        let mut target_dir = root.clone();
+        let mut normalized_segments: Vec<&str> = Vec::new();
+        if let Some(raw_folder) = folder {
+            let trimmed = raw_folder.trim();
+            if !trimmed.is_empty() {
+                if trimmed.contains('\\') {
+                    return Err("Use '/' para separar subpastas.".into());
                 }
-                let segment_path = Path::new(segment);
-                if segment_path.components().count() != 1
-                    || !matches!(segment_path.components().next(), Some(Component::Normal(_)))
-                {
-                    return Err("Informe uma subpasta relativa válida dentro do projeto.".into());
+                if trimmed.starts_with('/') || Path::new(trimmed).is_absolute() {
+                    return Err("Informe uma subpasta relativa dentro do projeto.".into());
                 }
-                target_dir.push(segment);
-                match fs::symlink_metadata(&target_dir) {
-                    Ok(metadata) if metadata.file_type().is_symlink() => {
-                        return Err("Links simbólicos não podem ser usados como subpasta.".into());
+                for segment in trimmed.trim_end_matches('/').split('/') {
+                    if segment.is_empty() || segment == "." || segment == ".." {
+                        return Err(
+                            "Informe uma subpasta relativa válida dentro do projeto.".into()
+                        );
                     }
-                    Ok(metadata) if metadata.is_dir() => {}
-                    Ok(_) => {
-                        return Err("Já existe um arquivo com o mesmo nome da subpasta.".into());
+                    let segment_path = Path::new(segment);
+                    if segment_path.components().count() != 1
+                        || !matches!(segment_path.components().next(), Some(Component::Normal(_)))
+                    {
+                        return Err(
+                            "Informe uma subpasta relativa válida dentro do projeto.".into()
+                        );
                     }
-                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                        fs::create_dir(&target_dir).map_err(|create_error| {
-                            format!("Não foi possível criar a subpasta: {create_error}")
-                        })?;
+                    target_dir.push(segment);
+                    match fs::symlink_metadata(&target_dir) {
+                        Ok(metadata) if metadata.file_type().is_symlink() => {
+                            return Err(
+                                "Links simbólicos não podem ser usados como subpasta.".into()
+                            );
+                        }
+                        Ok(metadata) if metadata.is_dir() => {}
+                        Ok(_) => {
+                            return Err("Já existe um arquivo com o mesmo nome da subpasta.".into());
+                        }
+                        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                            fs::create_dir(&target_dir).map_err(|create_error| {
+                                format!("Não foi possível criar a subpasta: {create_error}")
+                            })?;
+                            created_directories.push(target_dir.clone());
+                        }
+                        Err(error) => {
+                            return Err(format!("Não foi possível acessar a subpasta: {error}"));
+                        }
                     }
-                    Err(error) => {
-                        return Err(format!("Não foi possível acessar a subpasta: {error}"));
-                    }
+                    normalized_segments.push(segment);
                 }
-                normalized_segments.push(segment);
+                let canonical_dir = fs::canonicalize(&target_dir)
+                    .map_err(|_| "Não foi possível acessar a subpasta criada.".to_string())?;
+                if !canonical_dir.starts_with(&root) {
+                    return Err("A subpasta está fora da pasta aberta.".into());
+                }
+                target_dir = canonical_dir;
             }
-            let canonical_dir = fs::canonicalize(&target_dir)
-                .map_err(|_| "Não foi possível acessar a subpasta criada.".to_string())?;
-            if !canonical_dir.starts_with(&root) {
-                return Err("A subpasta está fora da pasta aberta.".into());
-            }
-            target_dir = canonical_dir;
+        }
+
+        let path = target_dir.join(relative);
+        fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)
+            .map_err(|error| {
+                if error.kind() == std::io::ErrorKind::AlreadyExists {
+                    "Já existe um arquivo com esse nome.".into()
+                } else {
+                    format!("Não foi possível criar o arquivo: {error}")
+                }
+            })?;
+
+        if normalized_segments.is_empty() {
+            Ok(file_name.to_string())
+        } else {
+            Ok(format!("{}/{file_name}", normalized_segments.join("/")))
+        }
+    })();
+    if result.is_err() {
+        for directory in created_directories.iter().rev() {
+            let _ = fs::remove_dir(directory);
         }
     }
-
-    let path = target_dir.join(relative);
-    fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(path)
-        .map_err(|error| {
-            if error.kind() == std::io::ErrorKind::AlreadyExists {
-                "Já existe um arquivo com esse nome.".into()
-            } else {
-                format!("Não foi possível criar o arquivo: {error}")
-            }
-        })?;
-
-    if normalized_segments.is_empty() {
-        Ok(file_name.to_string())
-    } else {
-        Ok(format!("{}/{file_name}", normalized_segments.join("/")))
-    }
+    result
 }
 
 fn sanitize_cargo_package_name(raw: &str) -> String {
@@ -3714,8 +3774,8 @@ fn open_workspace_root(
 }
 
 /// Cria um projeto numa pasta escolhida pelo usuário e abre o projeto como
-/// workspace. `kind` é `"programa"` (console) ou `"janelas"` (desktop, o
-/// padrão). Devolve `None` se o usuário cancelar a escolha.
+/// workspace. `kind` pode ser `"programa"`, `"console"`, `"janelas"` ou `"jogo"`.
+/// Devolve `None` se o usuário cancelar a escolha.
 #[tauri::command]
 pub async fn workspace_create_desktop_project(
     app: AppHandle,
@@ -3725,13 +3785,7 @@ pub async fn workspace_create_desktop_project(
     kind: Option<String>,
     programa: Option<ProgramaTemplateOptions>,
 ) -> Result<Option<DesktopProjectCreated>, String> {
-    let (program, game) = match kind.as_deref() {
-        None | Some("janelas") => (false, false),
-        Some("programa") => (true, false),
-        Some("jogo") => (false, true),
-        Some("programa-com-projetos") => (false, false),
-        Some(other) => return Err(format!("Tipo de projeto desconhecido: `{other}`.")),
-    };
+    let (program, game) = desktop_project_kind(kind.as_deref())?;
     // Um exemplo de jogo é criado pelo próprio exemplo (manifesto de jogo).
     let example_is_game = example.as_deref().is_some_and(|id| {
         ferro_tela::project::EXAMPLE_PROJECTS
@@ -3834,6 +3888,17 @@ pub async fn workspace_create_desktop_project(
     })
     .await
     .map_err(|error| format!("Não foi possível criar o projeto: {error}"))?
+}
+
+fn desktop_project_kind(kind: Option<&str>) -> Result<(bool, bool), String> {
+    match kind {
+        None | Some("janelas") => Ok((false, false)),
+        Some("programa") => Ok((true, false)),
+        Some("console") => Ok((false, false)),
+        Some("jogo") => Ok((false, true)),
+        Some("programa-com-projetos") => Ok((false, false)),
+        Some(other) => Err(format!("Tipo de projeto desconhecido: `{other}`.")),
+    }
 }
 
 #[tauri::command]
