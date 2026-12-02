@@ -172,7 +172,7 @@ const rustDir = join(work, "rust");
 console.log("::group::Rust exportado (Macroquad)");
 execFileSync(ferro, ["exportar-cargo", vmDir, rustDir], { stdio: "inherit" });
 prepare(rustDir, false);
-execFileSync("cargo", ["build", "--release", "--locked", "--quiet"], { cwd: rustDir, stdio: "inherit" });
+execFileSync("cargo", ["build", "--release", "--quiet"], { cwd: rustDir, stdio: "inherit" });
 const target = process.env.CARGO_TARGET_DIR ? resolve(process.env.CARGO_TARGET_DIR) : join(rustDir, "target");
 const rust = await run("Rust", join(target, "release/cena"), [], rustDir);
 console.log("::endgroup::");
