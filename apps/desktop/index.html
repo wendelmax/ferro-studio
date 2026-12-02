@@ -18,7 +18,7 @@
         <button id="btn-stop" class="titlebar-action-btn titlebar-stop-btn" data-testid="stop" title="Interromper a execução ou depuração (Shift+F7)" aria-label="Interromper" disabled><span data-icon="square"></span><span>Parar</span></button>
         <div class="titlebar-split" role="group" aria-label="Compilar">
           <button id="btn-export" class="titlebar-action-btn" data-testid="export" title="Gerar o executável do programa (Ctrl+Shift+B)" aria-label="Compilar" disabled><span data-icon="package"></span><span>Compilar</span></button>
-          <button id="btn-export-menu" class="titlebar-action-btn titlebar-split-toggle" type="button" data-testid="export-menu" title="Gerar executável, lançar release ou exportar para Rust" aria-label="Mais opções de compilação" aria-haspopup="menu" disabled>▾</button>
+          <button id="btn-export-menu" class="titlebar-action-btn titlebar-split-toggle" type="button" data-testid="export-menu" title="Gerar executável, lançar release ou exportar para Rust" aria-label="Mais opções de compilação" aria-haspopup="menu" disabled><span data-icon="chevron-down"></span></button>
         </div>
         <span class="titlebar-divider" aria-hidden="true"></span>
         <button id="btn-rust" class="titlebar-pill-btn" title="Comparar e exportar este programa para Rust" aria-label="Ver tradução para Rust" aria-pressed="false">Rust</button>
@@ -55,9 +55,9 @@
         <header class="workspace-explorer-header">
           <h2 id="workspace-title">Explorador</h2>
           <div class="workspace-explorer-actions">
-            <button id="workspace-refresh" title="Atualizar lista de arquivos do projeto" aria-label="Atualizar projeto" disabled>↻</button>
-            <button id="workspace-export" title="Copiar arquivos do projeto para outra pasta" aria-label="Copiar arquivos do projeto" disabled>⧉</button>
-            <button id="workspace-new-file" title="Novo arquivo .fer ou .rs" aria-label="Novo arquivo" disabled>＋</button>
+            <button id="workspace-refresh" title="Atualizar lista de arquivos do projeto" aria-label="Atualizar projeto" disabled><span data-icon="refresh"></span></button>
+            <button id="workspace-export" title="Copiar arquivos do projeto para outra pasta" aria-label="Copiar arquivos do projeto" disabled><span data-icon="copy"></span></button>
+            <button id="workspace-new-file" title="Novo arquivo .fer ou .rs" aria-label="Novo arquivo" disabled><span data-icon="file-plus"></span></button>
             <button id="workspace-new-screen" title="Nova tela: uma janela com desenho e código" aria-label="Nova tela" disabled><span data-icon="layout"></span></button>
             <button id="workspace-library" title="Biblioteca de recursos: sprites e sons para o projeto" aria-label="Biblioteca de recursos" disabled><span data-icon="library"></span></button>
             <button id="workspace-new-project" title="Novo projeto (Ctrl+Shift+N)" aria-label="Novo projeto"><span data-icon="folder-plus"></span></button>
@@ -72,12 +72,12 @@
         <div id="programa-controls" hidden>
           <label for="programa-initial">Projeto de partida</label>
           <select id="programa-initial"></select>
-          <button id="programa-run" type="button">Executar programa</button>
-          <button id="programa-run-rust" type="button" aria-describedby="programa-rust-hint">Executar como Rust</button>
+          <button id="programa-run" type="button"><span data-icon="play"></span>Executar programa</button>
+          <button id="programa-run-rust" type="button" aria-describedby="programa-rust-hint"><span data-icon="play"></span>Executar como Rust</button>
           <small id="programa-rust-hint" role="status"></small>
           <label id="programa-reopen-label" hidden>Mostrar projeto fechado <select id="programa-reopen"></select></label>
         </div>
-        <button id="workspace-close" class="workspace-name" type="button" hidden>Fechar pasta</button>
+        <button id="workspace-close" class="workspace-name" type="button" title="Fechar a pasta atual" hidden><span data-icon="folder-close"></span>Fechar pasta</button>
         <ul id="workspace-tree" role="tree" aria-label="Arquivos do projeto" data-testid="project-tree"></ul>
         <p id="workspace-tree-state" class="workspace-tree-state" role="status" aria-live="polite">Nenhum projeto aberto.</p>
         <section id="workspace-tree-guidance" class="workspace-tree-guidance" aria-label="Dica do Explorador" hidden>
@@ -133,7 +133,7 @@
                       <span class="home-action-text"><strong>Novo Arquivo</strong><small>Um programa .fer avulso, para testar uma ideia.</small></span>
                     </button>
                     <details id="home-new-menu" class="home-new-menu" data-testid="home-new-menu">
-                      <summary id="home-new-menu-toggle" aria-label="Criar arquivo em outra linguagem" aria-controls="home-new-menu-items" title="Criar arquivo em outra linguagem"><span aria-hidden="true">▾</span></summary>
+                      <summary id="home-new-menu-toggle" aria-label="Criar arquivo em outra linguagem" aria-controls="home-new-menu-items" title="Criar arquivo em outra linguagem"><span data-icon="chevron-down"></span></summary>
                       <div id="home-new-menu-items" class="home-new-menu-items" aria-label="Outras linguagens">
                         <button id="home-new-ferro" type="button" data-home-new-language="ferro-rust" title="Novo arquivo Ferro (.fer)">Novo Ferro (.fer)</button>
                         <button id="home-new-rust" type="button" data-home-new-language="rust" title="Novo arquivo Rust (.rs)">Novo Rust (.rs)</button>
@@ -317,7 +317,7 @@
                   <button id="rust-save" disabled>Salvar .rs</button>
                   <button id="rust-diff-toggle" aria-pressed="false" disabled>Mostrar diferenças</button>
                   <button id="rust-detach" disabled>Desvincular e editar</button>
-                  <button id="rust-close" aria-label="Fechar prévia Rust">×</button>
+                  <button id="rust-close" aria-label="Fechar prévia Rust" title="Fechar prévia Rust"><span data-icon="window-close"></span></button>
                 </div>
               </header>
               <p id="rust-status" role="status" aria-live="polite">Preparando tradução…</p>
@@ -344,10 +344,10 @@
         <div id="splitter" class="splitter" role="separator" aria-label="Redimensionar painel inferior" aria-controls="bottom-panel" aria-orientation="horizontal" aria-valuemin="90" aria-valuemax="600" aria-valuenow="220" aria-keyshortcuts="ArrowUp ArrowDown Home End" title="Arraste ou use as setas; Home e End definem os limites" tabindex="0"></div>
         <section id="bottom-panel" data-testid="output-panel" class="panel">
           <div class="panel-tabs" data-testid="output-tabs" role="tablist" aria-label="Painéis de saída">
-            <button id="tab-console" data-testid="tab-console" class="active" role="tab" aria-selected="true" aria-controls="console">Console</button>
-            <button id="tab-tests" data-testid="tab-tests" role="tab" aria-selected="false" aria-controls="tests">Testes</button>
-            <button id="tab-messages" data-testid="tab-messages" role="tab" aria-selected="false" aria-controls="messages">Mensagens <span id="message-count"></span></button>
-            <button id="tab-debug" data-testid="tab-debug" role="tab" aria-selected="false" aria-controls="debug">Depuração</button>
+            <button id="tab-console" data-testid="tab-console" class="active" role="tab" aria-selected="true" aria-controls="console"><span data-icon="tree-console"></span>Console</button>
+            <button id="tab-tests" data-testid="tab-tests" role="tab" aria-selected="false" aria-controls="tests"><span data-icon="check-square"></span>Testes</button>
+            <button id="tab-messages" data-testid="tab-messages" role="tab" aria-selected="false" aria-controls="messages"><span data-icon="alert-circle"></span>Mensagens <span id="message-count"></span></button>
+            <button id="tab-debug" data-testid="tab-debug" role="tab" aria-selected="false" aria-controls="debug"><span data-icon="bug"></span>Depuração</button>
             <details id="console-tools" class="options right">
               <summary title="Opções do console" aria-label="Opções do console"><span data-icon="settings"></span></summary>
               <div class="options-menu">
@@ -482,8 +482,8 @@
                 </select>
               </label>
               <div class="ownership-controls" role="group" aria-label="Controles do laboratório de ownership">
-                <button id="ownership-previous" type="button" aria-label="Passo anterior" disabled>← Anterior</button>
-                <button id="ownership-next" type="button" aria-label="Próximo passo">Próximo →</button>
+                <button id="ownership-previous" type="button" aria-label="Passo anterior" disabled><span data-icon="chevron-left"></span>Anterior</button>
+                <button id="ownership-next" type="button" aria-label="Próximo passo">Próximo<span data-icon="chevron-right"></span></button>
                 <button id="ownership-restart" type="button" aria-label="Reiniciar cenário" disabled>Reiniciar</button>
                 <button id="ownership-check-rustc" type="button" aria-label="Verificar cenário com rustc">Verificar com rustc</button>
                 <button id="ownership-open-rs" type="button" aria-label="Abrir cenário como arquivo Rust">Abrir como .rs</button>
@@ -526,7 +526,7 @@
       <aside id="utilities" class="utilities" aria-labelledby="utilities-title" hidden>
         <header>
           <h2 id="utilities-title">Utilitários</h2>
-          <button id="utilities-close" aria-label="Fechar painel Utilitários">×</button>
+        <button id="utilities-close" aria-label="Fechar painel Utilitários" title="Fechar painel Utilitários"><span data-icon="window-close"></span></button>
         </header>
         <div id="learning-inspector-slot"></div>
         <section id="utilities-insert" class="utilities-insert" aria-label="Inserir bibliotecas e modelos">
@@ -567,21 +567,21 @@
     <main id="help" class="help" hidden>
       <header class="help-header" aria-label="Navegação da ajuda">
         <div class="help-header-actions">
-          <button id="help-back-editor" type="button" hidden>← Voltar ao editor</button>
+          <button id="help-back-editor" type="button" hidden><span data-icon="chevron-left"></span>Voltar ao editor</button>
           <button id="help-go-home" type="button" title="Selecionar a guia Início (Alt+Home)">Início</button>
           <span class="help-header-divider" aria-hidden="true"></span>
-          <button id="help-history-back" type="button" title="Tópico anterior" aria-label="Tópico anterior" disabled>←</button>
-          <button id="help-history-forward" type="button" title="Próximo tópico" aria-label="Próximo tópico" disabled>→</button>
+          <button id="help-history-back" type="button" title="Tópico anterior" aria-label="Tópico anterior" disabled><span data-icon="chevron-left"></span></button>
+          <button id="help-history-forward" type="button" title="Próximo tópico" aria-label="Próximo tópico" disabled><span data-icon="chevron-right"></span></button>
           <button id="help-home-topic" type="button" title="Voltar ao sumário da ajuda">Sumário</button>
         </div>
         <nav id="help-breadcrumbs" class="help-breadcrumbs" aria-label="Caminho na ajuda"></nav>
-        <button id="help-close" type="button" aria-label="Fechar ajuda" title="Fechar ajuda (Ctrl+Q)">× Fechar</button>
+        <button id="help-close" type="button" aria-label="Fechar ajuda" title="Fechar ajuda (Ctrl+Q)"><span data-icon="window-close"></span>Fechar</button>
       </header>
       <div class="help-body">
         <aside class="help-sidebar" aria-label="Tópicos de ajuda">
           <div class="help-search-bar">
             <input id="help-search" type="search" placeholder="Buscar tópicos, funções e constantes" aria-label="Buscar na ajuda" />
-            <button id="help-search-clear" type="button" aria-label="Limpar busca" title="Limpar busca" hidden>×</button>
+            <button id="help-search-clear" type="button" aria-label="Limpar busca" title="Limpar busca" hidden><span data-icon="window-close"></span></button>
           </div>
           <p id="help-search-count" class="help-search-count" role="status" hidden></p>
           <nav id="help-topics" aria-label="Tópicos"></nav>
@@ -995,8 +995,8 @@
       <div id="tips-visual"></div>
       <p id="tips-description"></p>
       <div class="tips-actions">
-        <button id="tips-previous" aria-label="Dica anterior">←</button>
-        <button id="tips-next" aria-label="Próxima dica">→</button>
+        <button id="tips-previous" aria-label="Dica anterior" title="Dica anterior"><span data-icon="chevron-left"></span></button>
+        <button id="tips-next" aria-label="Próxima dica" title="Próxima dica"><span data-icon="chevron-right"></span></button>
         <button id="tips-random" type="button" aria-label="Sortear outra dica">Sortear outra</button>
         <button id="tips-help" type="button" hidden>Abrir ajuda</button>
         <label><input id="tips-startup" type="checkbox" /> Mostrar dicas ao iniciar</label>

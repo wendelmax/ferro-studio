@@ -15,6 +15,7 @@ cp target/wasm32-unknown-unknown/release/ferro_wasm.wasm "$dist_dir/ferro_wasm.w
 cp apps/web-playground/index.html \
    apps/web-playground/style.css \
    apps/web-playground/app.mjs \
+   apps/web-playground/icons.mjs \
    apps/web-playground/playground-core.mjs \
    apps/web-playground/ferro-language.mjs \
    apps/web-playground/file-system.mjs \

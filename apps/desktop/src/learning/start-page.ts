@@ -3,6 +3,7 @@
 // "Exemplos" com o catálogo. A barra de lição acompanha o editor enquanto uma
 // lição da trilha está aberta, com Verificar, Dica e Próxima lição.
 
+import { icon } from "../icons.ts";
 import { $ } from "../dom";
 import { createExerciseProgress } from "../exercise-progress";
 import type { Tab } from "../state/tab";
@@ -72,7 +73,8 @@ export function mountStartPage(dependencies: StartPageDependencies) {
     const marker = document.createElement("span");
     marker.className = "learn-lesson-marker";
     marker.setAttribute("aria-hidden", "true");
-    marker.textContent = done ? "✓" : String(lesson.index + 1);
+    if (done) marker.append(icon("check"));
+    else marker.textContent = String(lesson.index + 1);
     const title = document.createElement("span");
     title.className = "learn-lesson-title";
     title.textContent = lesson.title;

@@ -2,6 +2,7 @@ import { PLAYGROUND_EXAMPLES, PLAYGROUND_SCREEN_EXAMPLES, loadPlaygroundRuntime 
 import { FERRO_SYNTAX_ENTRIES, completeFerro, wordRangeAt } from "./ferro-language.mjs";
 import { openFerFile, saveFerFile } from "./file-system.mjs";
 import { LESSONS, checkLesson } from "./lessons.mjs";
+import { icon } from "./icons.mjs";
 
 const byId = (id) => document.getElementById(id);
 
@@ -56,6 +57,7 @@ const tabs = [];
 
 const THEME_STORAGE_KEY = "pg-theme";
 const LESSONS_STORAGE_KEY = "pg-lessons";
+
 const PANEL_NAMES = ["terminal", "tela", "rust", "syntax"];
 const screenStageEl = byId("pg-screen-stage");
 const TOKEN_NAMES = ["comment", "string", "interpolation", "number", "keyword", "type", "builtin"];
@@ -396,7 +398,8 @@ function renderPanelTabs() {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.panel = name;
-    button.textContent = label;
+    const panelIcon = { terminal: "terminal", tela: "screen", rust: "rust", syntax: "reference" }[name];
+    button.append(icon(panelIcon), label);
     button.setAttribute("role", "tab");
     button.setAttribute("aria-selected", "false");
     button.addEventListener("click", () => activatePanel(name));
@@ -422,7 +425,9 @@ function renderTabs() {
     button.type = "button";
     button.className = "pg-tab";
     button.dataset.tabId = tab.id;
-    button.textContent = `${tab.dirty ? "*" : ""}${tab.name}`;
+    if (tab.dirty) button.append("*");
+    button.append(icon("file-code"));
+    button.append(tab.name);
     button.setAttribute("role", "tab");
     button.setAttribute("aria-selected", String(tab.id === activeTabId));
     button.addEventListener("click", () => activateTab(tab.id));
@@ -430,7 +435,7 @@ function renderTabs() {
     close.type = "button";
     close.className = "pg-tab-close";
     close.dataset.closeTabId = tab.id;
-    close.textContent = "×";
+    close.append(icon("close"));
     close.setAttribute("aria-label", `Fechar ${tab.name}`);
     close.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -448,7 +453,9 @@ function renderFileList() {
     button.type = "button";
     button.className = "pg-sidebar-item";
     button.dataset.fileTabId = tab.id;
-    button.textContent = `${tab.dirty ? "*" : ""}${tab.name}`;
+    if (tab.dirty) button.append("*");
+    button.append(icon("file-code"));
+    button.append(tab.name);
     button.setAttribute("role", "tab");
     button.setAttribute("aria-selected", String(tab.id === activeTabId));
     button.addEventListener("click", () => activateTab(tab.id));
@@ -473,7 +480,7 @@ function renderExampleList() {
       button.type = "button";
       button.className = "pg-sidebar-item";
       button.dataset.exampleId = example.id;
-      button.textContent = example.title;
+      button.append(icon("tree-fer"), example.title);
       button.addEventListener("click", () => openExample(example.id));
       exampleListEl.append(button);
     }
@@ -487,7 +494,8 @@ function renderLessonList() {
     button.type = "button";
     button.className = "pg-sidebar-item";
     button.dataset.lessonId = lesson.id;
-    button.textContent = completedLessons.has(lesson.id) ? `✓ ${lesson.title}` : lesson.title;
+    if (completedLessons.has(lesson.id)) button.append(icon("check"));
+    button.append(lesson.title);
     button.setAttribute("aria-selected", String(activeTab()?.lessonId === lesson.id));
     button.addEventListener("click", () => startLesson(lesson.id));
     lessonListEl.append(button);
@@ -855,7 +863,7 @@ function renderScreens() {
     close.type = "button";
     close.className = "pg-screen-close";
     close.setAttribute("aria-label", `Fechar ${caption.textContent}`);
-    close.textContent = "×";
+    close.append(icon("close"));
     close.addEventListener("click", () => {
       closeScreen(entry, false);
       renderScreens();

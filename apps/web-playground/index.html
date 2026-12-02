@@ -54,18 +54,10 @@
     <header class="pg-toolbar" aria-label="Ações do playground">
       <h1 class="pg-toolbar-title">Playground Web</h1>
       <div class="pg-toolbar-actions">
-        <button id="pg-new-file" type="button" class="pg-file-button" aria-label="Novo arquivo">
-          <svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5l3 3v10H4z" /><path d="M9 1.5v3h3" /><path d="M8 7v4M6 9h4" /></svg>Novo
-        </button>
-        <button id="pg-open-file" type="button" class="pg-file-button" aria-label="Abrir arquivo .fer">
-          <svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4h4l1.5 2h7.5v7.5H1.5z" /></svg>Abrir .fer
-        </button>
-        <button id="pg-save-file" type="button" class="pg-file-button" aria-label="Salvar arquivo">
-          <svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h9l2 2v9h-11z" /><path d="M5 2.5v4h6v-4M5 13.5v-4h6v4" /></svg>Salvar
-        </button>
-        <button id="pg-run" type="button" class="pg-primary" aria-label="Executar programa">
-          <svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z" /></svg>Executar <span class="pg-shortcut" aria-hidden="true">Ctrl+Enter</span>
-        </button>
+        <button id="pg-new-file" type="button" class="pg-file-button" aria-label="Novo arquivo"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5l3 3v10H4z" /><path d="M9 1.5v3h3" /><path d="M8 7v4M6 9h4" /></svg>Novo</button>
+        <button id="pg-open-file" type="button" class="pg-file-button" aria-label="Abrir arquivo .fer"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4h4l1.5 2h7.5v7.5H1.5z" /></svg>Abrir .fer</button>
+        <button id="pg-save-file" type="button" class="pg-file-button" aria-label="Salvar arquivo"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h9l2 2v9h-11z" /><path d="M5 2.5v4h6v-4M5 13.5v-4h6v4" /></svg>Salvar</button>
+        <button id="pg-run" type="button" class="pg-primary" aria-label="Executar programa"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z" /></svg>Executar <span class="pg-shortcut" aria-hidden="true">Ctrl+Enter</span></button>
         <button id="pg-theme" class="pg-theme-toggle" type="button" aria-pressed="false" aria-label="Ativar tema escuro">
           <span class="pg-theme-track" aria-hidden="true">
             <span class="pg-theme-thumb">
@@ -82,7 +74,7 @@
           <section id="pg-section-file" class="pg-sidebar-section" data-collapsed="false">
             <h2>
               <button id="pg-section-file-toggle" class="pg-section-toggle" type="button" aria-expanded="true" aria-controls="pg-file-list">
-                <span class="pg-section-chevron" aria-hidden="true">▾</span>
+                <span class="pg-section-chevron" aria-hidden="true"><svg class="pg-toolbar-icon" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg></span>
                 Arquivos
               </button>
             </h2>
@@ -91,7 +83,7 @@
           <section id="pg-section-example" class="pg-sidebar-section" data-collapsed="false">
             <h2>
               <button id="pg-section-example-toggle" class="pg-section-toggle" type="button" aria-expanded="true" aria-controls="pg-example-list">
-                <span class="pg-section-chevron" aria-hidden="true">▾</span>
+                <span class="pg-section-chevron" aria-hidden="true"><svg class="pg-toolbar-icon" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg></span>
                 Exemplos
               </button>
             </h2>
@@ -100,7 +92,7 @@
           <section id="pg-section-lesson" class="pg-sidebar-section" data-collapsed="false">
             <h2>
               <button id="pg-section-lesson-toggle" class="pg-section-toggle" type="button" aria-expanded="true" aria-controls="pg-lesson-list">
-                <span class="pg-section-chevron" aria-hidden="true">▾</span>
+                <span class="pg-section-chevron" aria-hidden="true"><svg class="pg-toolbar-icon" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg></span>
                 Trilha
               </button>
             </h2>
@@ -111,7 +103,7 @@
         <section class="pg-editor-area" aria-label="Editor Ferro">
           <div class="pg-editor-toolbar">
             <div id="pg-tabs" class="pg-tabs" role="tablist" aria-label="Arquivos abertos"></div>
-            <button id="pg-add-tab" class="pg-add-tab" type="button" aria-label="Nova aba">+</button>
+            <button id="pg-add-tab" class="pg-add-tab" type="button" aria-label="Nova aba"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg></button>
             <span class="pg-badge" id="pg-active-file"></span>
           </div>
 
@@ -140,10 +132,10 @@
           <div id="pg-bottom" class="pg-bottom">
             <div class="pg-panel-bar">
               <div id="pg-panel-tabs" class="pg-panel-tabs" role="tablist" aria-label="Painéis de saída">
-                <button type="button" data-panel="terminal" aria-selected="true">Terminal</button>
-                <button type="button" data-panel="tela" aria-selected="false">Tela</button>
-                <button type="button" data-panel="rust" aria-selected="false">Rust</button>
-                <button type="button" data-panel="syntax" aria-selected="false">Referência</button>
+                <button type="button" data-panel="terminal" aria-selected="true"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="m4 6 2 2-2 2m4 0h3"/></svg>Terminal</button>
+                <button type="button" data-panel="tela" aria-selected="false"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M2 5h12M5.5 5v8"/></svg>Tela</button>
+                <button type="button" data-panel="rust" aria-selected="false"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h6l4 4v9H3zM9 1.5v4h4M6 8l-1 1.5L6 11m4-3 1 1.5L10 11"/></svg>Rust</button>
+                <button type="button" data-panel="syntax" aria-selected="false"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h7l3 3v10H3zM10 1.5v3h3M5.5 8h5m-5 2.5h5"/></svg>Referência</button>
               </div>
               <div class="pg-panel-resize" aria-label="Altura do painel">
                 <button id="pg-panel-smaller" class="pg-panel-resize-button" type="button" aria-label="Diminuir painel inferior">−</button>

@@ -41,7 +41,7 @@ export function createTabsView(dependencies: TabsViewDependencies) {
 
     const add = document.createElement("button");
     add.className = "tab add-tab";
-    add.textContent = "+";
+    add.append(dependencies.icon("plus"));
     add.title = "Novo arquivo (Ctrl+N)";
     add.setAttribute("aria-label", "Novo arquivo");
     add.onclick = dependencies.newTab;
@@ -54,7 +54,7 @@ export function createTabsView(dependencies: TabsViewDependencies) {
     helpButton.onclick = () => dependencies.activate(dependencies.helpId);
     const closeHelp = document.createElement("button");
     closeHelp.className = "close";
-    closeHelp.textContent = "×";
+    closeHelp.append(dependencies.icon("window-close"));
     closeHelp.setAttribute("aria-label", "Fechar ajuda");
     closeHelp.onclick = () => void dependencies.closeTab(dependencies.helpId);
     helpTab.append(helpButton, closeHelp);
@@ -86,7 +86,7 @@ export function createTabsView(dependencies: TabsViewDependencies) {
             dependencies.togglePin?.(tab.id);
           };
         } else {
-          close.textContent = "×";
+          close.append(dependencies.icon("window-close"));
           close.title = "Fechar (Ctrl+Q)";
           close.setAttribute("aria-label", `Fechar ${dependencies.tabName(tab)}`);
           close.onclick = (event) => {
