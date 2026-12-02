@@ -1036,6 +1036,10 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
                 include_str!("../assets/exemplos/jogos/coletor/Jogo/principal.fer"),
             ),
             (
+                "Jogo/Fase1.cena",
+                include_str!("../assets/exemplos/jogos/coletor/Jogo/Fase1.cena"),
+            ),
+            (
                 "Regras/regras.projeto",
                 include_str!("../assets/exemplos/jogos/coletor/Regras/regras.projeto"),
             ),

@@ -15,13 +15,15 @@ use ferro_frontend::{
     NamespaceTypeKind, declared_namespace, has_entry, lower_with, module_uses,
 };
 use ferro_hir::{
-    Diagnostic, Program, ResourceKind, ResourceRef, Severity, SourceId, Span, Type, TypeId,
+    Diagnostic, NamespaceValue, Program, ResourceKind, ResourceRef, Severity, SourceId, Span, Type,
+    TypeId,
 };
 use ferro_tela::programa::{ProgramaManifest, analyze_programa_manifest};
 use ferro_tela::project::{
     Manifest, ProjectKind, Purpose, RESOURCES_DIR, ResourceDecl,
     ResourceKind as ManifestResourceKind, analyze_manifest,
 };
+use ferro_tela::scene::{Scene, SceneObject, analyze_scene};
 
 use crate::{DiagnosticInfo, LineIndex, QuickFix, describe_with};
 
@@ -62,6 +64,13 @@ pub struct SourceFile {
 }
 
 #[derive(Debug, Clone)]
+pub struct SceneFile {
+    pub project: String,
+    pub path: PathBuf,
+    pub scene: Scene,
+}
+
+#[derive(Debug, Clone)]
 pub struct Programa {
     pub root: PathBuf,
     pub name: String,
@@ -69,6 +78,7 @@ pub struct Programa {
     pub order: Vec<String>,
     pub projects: BTreeMap<String, Project>,
     pub sources: Vec<SourceFile>,
+    pub scenes: Vec<SceneFile>,
 }
 
 impl Programa {
@@ -336,6 +346,7 @@ impl Loader {
         self.check_initial_executable(&projects);
         self.check_references(&projects, &keys);
         let sources = self.collect_sources(&root, &projects, &order);
+        let scenes = self.collect_scenes(&root, &projects, &order);
         self.check_missing_references(&projects, &sources);
         self.check_pure_logic(&projects, &sources);
 
@@ -349,6 +360,7 @@ impl Loader {
             order,
             projects,
             sources,
+            scenes,
         })
     }
 
@@ -766,6 +778,76 @@ impl Loader {
             }
         }
         sources
+    }
+
+    fn collect_scenes(
+        &mut self,
+        root: &Path,
+        projects: &BTreeMap<String, Project>,
+        order: &[String],
+    ) -> Vec<SceneFile> {
+        let project_dirs: BTreeSet<&Path> = projects.values().map(|p| p.dir.as_path()).collect();
+        let mut scenes = Vec::new();
+        for key in order {
+            let project = &projects[key];
+            if project.manifest.kind != ProjectKind::Game
+                && !(project.manifest.kind == ProjectKind::Library
+                    && project.manifest.purpose == Some(Purpose::Game))
+            {
+                continue;
+            }
+            let mut files = Vec::new();
+            self.collect_fer_files(root, &project.dir, &project.dir, &project_dirs, &mut files);
+            files.sort();
+            let resource_names = self.available_scene_resources(projects, key);
+            for path in files.into_iter().filter(|path| {
+                path.extension()
+                    .is_some_and(|ext| ext.to_string_lossy().eq_ignore_ascii_case("cena"))
+            }) {
+                let Some(text) = self.read(&path) else {
+                    continue;
+                };
+                let analysis = analyze_scene(&text, Some(&resource_names));
+                for mut diagnostic in analysis.diagnostics {
+                    diagnostic.span.source = SourceId(scenes.len() as u32);
+                    self.add_file(diagnostic, &path, &text);
+                }
+                if let Some(scene) = analysis.scene {
+                    scenes.push(SceneFile {
+                        project: key.clone(),
+                        path,
+                        scene,
+                    });
+                }
+            }
+        }
+        scenes
+    }
+
+    fn available_scene_resources(
+        &self,
+        projects: &BTreeMap<String, Project>,
+        project_key: &str,
+    ) -> Vec<String> {
+        let Some(project) = projects.get(project_key) else {
+            return Vec::new();
+        };
+        let mut names = BTreeSet::new();
+        for decl in &project.manifest.resources {
+            if decl.kind == ManifestResourceKind::Image {
+                names.insert(decl.name.clone());
+            }
+        }
+        for reference in &project.references {
+            if let Some(dependency) = projects.get(reference) {
+                for decl in &dependency.manifest.resources {
+                    if decl.kind == ManifestResourceKind::Image {
+                        names.insert(decl.name.clone());
+                    }
+                }
+            }
+        }
+        names.into_iter().collect()
     }
 
     fn collect_fer_files(
@@ -1479,6 +1561,7 @@ fn project_namespaces(
                         name: decl.name.clone(),
                         ty: Type::Resource(resource.kind),
                         resource: Some(resource),
+                        value: None,
                     }
                 })
                 .collect()
@@ -1492,5 +1575,265 @@ fn project_namespaces(
             types,
         });
     }
+    for key in programa.order.iter().filter(|key| reachable.contains(*key)) {
+        let Some(project) = programa.projects.get(key) else {
+            continue;
+        };
+        let scene_files: Vec<&SceneFile> = programa
+            .scenes
+            .iter()
+            .filter(|scene| project_reaches(programa, key, &scene.project))
+            .collect();
+        if scene_files.is_empty() {
+            continue;
+        }
+        for scene_file in scene_files {
+            let scene_name = scene_file
+                .path
+                .file_stem()
+                .and_then(|name| name.to_str())
+                .unwrap_or(&scene_file.scene.name);
+            let mut constants = Vec::new();
+            let mut types = Vec::new();
+            let mut next_type = namespaces
+                .iter()
+                .flat_map(|namespace| &namespace.types)
+                .map(|ty| ty.id.0 + 1)
+                .max()
+                .unwrap_or(0);
+            let owner = programa
+                .projects
+                .get(&scene_file.project)
+                .unwrap_or(project);
+            let mut list_groups: BTreeMap<String, Vec<&SceneObject>> = BTreeMap::new();
+            for object in scene_file
+                .scene
+                .objects
+                .iter()
+                .filter(|object| object.list.is_some())
+            {
+                list_groups
+                    .entry(object.list.clone().unwrap())
+                    .or_default()
+                    .push(object);
+            }
+            for object in scene_file
+                .scene
+                .objects
+                .iter()
+                .filter(|object| object.list.is_none())
+            {
+                let type_id = TypeId(next_type);
+                next_type += 1;
+                let fields = scene_object_fields(programa, owner, object);
+                types.push(NamespaceType {
+                    id: type_id,
+                    name: format!("{key}.{scene_name}_{}", object.name),
+                    kind: NamespaceTypeKind::Record(
+                        fields
+                            .iter()
+                            .map(|(name, ty, _)| (name.clone(), *ty))
+                            .collect(),
+                    ),
+                });
+                constants.push(NamespaceConstant {
+                    name: object.name.clone(),
+                    ty: Type::Record(type_id),
+                    resource: None,
+                    value: Some(NamespaceValue::Record(
+                        fields.into_iter().map(|(_, _, value)| value).collect(),
+                    )),
+                });
+            }
+            for (list_name, objects) in list_groups {
+                let Some(first) = objects.first() else {
+                    continue;
+                };
+                let fields = scene_object_fields(programa, owner, first);
+                let mut list_fields = Vec::new();
+                let mut list_values = Vec::new();
+                for (field_index, (name, ty, _)) in fields.iter().enumerate() {
+                    let values: Vec<_> = objects
+                        .iter()
+                        .filter_map(|object| {
+                            scene_object_fields(programa, owner, object)
+                                .get(field_index)
+                                .map(|(_, _, value)| value.clone())
+                        })
+                        .collect();
+                    let vector_ty = match ty {
+                        Type::Real => Type::VectorReal,
+                        Type::Integer => Type::VectorInteger,
+                        Type::Boolean => Type::VectorBoolean,
+                        Type::String => Type::VectorString,
+                        _ => continue,
+                    };
+                    list_fields.push((name.clone(), vector_ty));
+                    list_values.push(NamespaceValue::Vector(values));
+                }
+                let type_id = TypeId(next_type);
+                next_type += 1;
+                types.push(NamespaceType {
+                    id: type_id,
+                    name: format!("{key}.{scene_name}_{list_name}"),
+                    kind: NamespaceTypeKind::Record(list_fields),
+                });
+                constants.push(NamespaceConstant {
+                    name: list_name,
+                    ty: Type::Record(type_id),
+                    resource: None,
+                    value: Some(NamespaceValue::Record(list_values)),
+                });
+            }
+            namespaces.push(Namespace {
+                name: scene_name.to_owned(),
+                functions: Vec::new(),
+                constants,
+                types,
+            });
+        }
+    }
     namespaces
+}
+
+fn project_reaches(programa: &Programa, from: &str, target: &str) -> bool {
+    let mut pending = vec![from];
+    let mut visited = BTreeSet::new();
+    while let Some(key) = pending.pop() {
+        if key == target {
+            return true;
+        }
+        if !visited.insert(key) {
+            continue;
+        }
+        if let Some(project) = programa.projects.get(key) {
+            pending.extend(project.references.iter().map(String::as_str));
+        }
+    }
+    false
+}
+
+fn scene_object_fields(
+    programa: &Programa,
+    project: &Project,
+    object: &SceneObject,
+) -> Vec<(String, Type, NamespaceValue)> {
+    let mut fields = vec![
+        (
+            "x".into(),
+            Type::Real,
+            NamespaceValue::Real(object.x.to_bits()),
+        ),
+        (
+            "y".into(),
+            Type::Real,
+            NamespaceValue::Real(object.y.to_bits()),
+        ),
+        (
+            "largura".into(),
+            Type::Real,
+            NamespaceValue::Real(object.width.to_bits()),
+        ),
+        (
+            "altura".into(),
+            Type::Real,
+            NamespaceValue::Real(object.height.to_bits()),
+        ),
+        (
+            "rotacao".into(),
+            Type::Real,
+            NamespaceValue::Real(object.rotation.to_bits()),
+        ),
+        (
+            "opacidade".into(),
+            Type::Real,
+            NamespaceValue::Real(object.opacity.to_bits()),
+        ),
+        (
+            "camada".into(),
+            Type::Integer,
+            NamespaceValue::Integer(object.layer),
+        ),
+        (
+            "visivel".into(),
+            Type::Boolean,
+            NamespaceValue::Boolean(object.visible),
+        ),
+    ];
+    if let Some(resource_name) = &object.image {
+        if let Some((resource_project, decl)) =
+            find_image_resource(programa, project, resource_name)
+        {
+            let resource = resource_ref(programa, resource_project, decl);
+            fields.push((
+                "imagem".into(),
+                Type::Resource(ResourceKind::Image),
+                NamespaceValue::Resource(resource),
+            ));
+        }
+    }
+    if let Some(text) = &object.text {
+        fields.push((
+            "texto".into(),
+            Type::String,
+            NamespaceValue::String(text.clone()),
+        ));
+    }
+    let mut properties: Vec<_> = object.properties.iter().collect();
+    properties.sort_by(|left, right| left.name.cmp(&right.name));
+    for property in properties {
+        let value = match property.kind.as_str() {
+            "inteiro" => property
+                .value
+                .parse::<i32>()
+                .ok()
+                .map(NamespaceValue::Integer),
+            "real" => property
+                .value
+                .parse::<f64>()
+                .ok()
+                .map(|value| NamespaceValue::Real(value.to_bits())),
+            "logico" => Some(NamespaceValue::Boolean(property.value == "verdadeiro")),
+            "cadeia" => Some(NamespaceValue::String(property.value.clone())),
+            _ => None,
+        };
+        if let Some(value) = value {
+            let ty = match property.kind.as_str() {
+                "inteiro" => Type::Integer,
+                "real" => Type::Real,
+                "logico" => Type::Boolean,
+                "cadeia" => Type::String,
+                _ => continue,
+            };
+            fields.push((property.name.clone(), ty, value));
+        }
+    }
+    fields
+}
+
+fn find_image_resource<'a>(
+    programa: &'a Programa,
+    project: &'a Project,
+    name: &str,
+) -> Option<(&'a Project, &'a ResourceDecl)> {
+    project
+        .manifest
+        .resources
+        .iter()
+        .find(|decl| decl.name == name && decl.kind == ManifestResourceKind::Image)
+        .map(|decl| (project, decl))
+        .or_else(|| {
+            project
+                .references
+                .iter()
+                .filter_map(|key| programa.projects.get(key))
+                .find_map(|dependency| {
+                    dependency
+                        .manifest
+                        .resources
+                        .iter()
+                        .find(|decl| decl.name == name && decl.kind == ManifestResourceKind::Image)
+                        .map(|decl| (dependency, decl))
+                })
+        })
 }

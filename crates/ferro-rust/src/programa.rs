@@ -311,6 +311,7 @@ fn library_namespace(project: &ProgramaCrate) -> Result<Namespace, String> {
                     path: format!("../{}/assets/{path}", project.key),
                     kind: *kind,
                 }),
+                value: None,
             })
         })
         .collect::<Result<Vec<_>, String>>()?;

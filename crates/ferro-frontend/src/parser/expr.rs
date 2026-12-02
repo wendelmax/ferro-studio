@@ -7,6 +7,42 @@ use crate::lexer::{Kind, lex_in};
 use crate::lower::Namespace;
 
 impl Parser {
+    fn scene_member_value(
+        &mut self,
+        scene_name: &str,
+        namespace: &Namespace,
+        start: Span,
+    ) -> Result<hir::Expr, Vec<Diagnostic>> {
+        self.advance();
+        let (member, member_span) = self.identifier()?;
+        let Some(constant) = namespace
+            .constants
+            .iter()
+            .find(|constant| constant.name == member)
+            .cloned()
+        else {
+            return self.fail(
+                "ferro.unknown-name",
+                format!("Objeto `{scene_name}.{member}` não existe"),
+                member_span,
+            );
+        };
+        let Some(value) = constant.value else {
+            return self.fail(
+                "ferro.unconfigured-constant",
+                format!("Objeto `{scene_name}.{member}` não possui valor"),
+                member_span,
+            );
+        };
+        self.namespace_constant_value(
+            scene_name,
+            &member,
+            &value,
+            self.namespace_type(scene_name, constant.ty),
+            to_hir_span(start.join(member_span)),
+        )
+    }
+
     /// `Chave.membro`: o namespace de projeto é o último na ordem de
     /// resolução, depois de bindings locais e namespaces embutidos.
     fn project_member_or_call(
@@ -17,9 +53,67 @@ impl Parser {
     ) -> Result<hir::Expr, Vec<Diagnostic>> {
         self.advance(); // '.'
         let (member, member_span) = self.identifier()?;
+        let (constant_member, member) = if self.eat(&Kind::Dot) {
+            let (mut field, mut field_span) = self.identifier()?;
+            let mut full_name = format!("{member}.{field}");
+            while self.eat(&Kind::Dot) {
+                let (part, part_span) = self.identifier()?;
+                field = part;
+                field_span = part_span;
+                full_name.push('.');
+                full_name.push_str(&field);
+            }
+            let constant = namespace
+                .constants
+                .iter()
+                .find(|constant| constant.name == full_name);
+            let Some(constant) = constant else {
+                return self.fail(
+                    "ferro.unknown-name",
+                    format!("Objeto `{project}.{member}.{field}` não existe"),
+                    field_span,
+                );
+            };
+            let Some(value) = &constant.value else {
+                return self.fail(
+                    "ferro.unconfigured-constant",
+                    format!("Objeto `{project}.{member}.{field}` não possui valor"),
+                    field_span,
+                );
+            };
+            (
+                Some((
+                    full_name,
+                    value.clone(),
+                    self.namespace_type(project, constant.ty),
+                    field_span,
+                )),
+                field,
+            )
+        } else {
+            (None, member.clone())
+        };
+        if let Some((full_name, value, ty, field_span)) = constant_member {
+            return self.namespace_constant_value(
+                project,
+                &full_name,
+                &value,
+                ty,
+                to_hir_span(start.join(field_span)),
+            );
+        }
         if !matches!(self.current().kind, Kind::LParen)
             && let Some(constant) = namespace.constants.iter().find(|c| c.name == member)
         {
+            if let Some(value) = &constant.value {
+                return self.namespace_constant_value(
+                    project,
+                    &member,
+                    value,
+                    self.namespace_type(project, constant.ty),
+                    to_hir_span(start.join(member_span)),
+                );
+            }
             let Some(resource) = &constant.resource else {
                 return self.fail(
                     "ferro.unconfigured-resource",
@@ -107,6 +201,96 @@ impl Parser {
             ty: function.return_type.unwrap_or(hir::Type::Unit),
             span: to_hir_span(whole),
         })
+    }
+
+    fn namespace_constant_value(
+        &self,
+        project: &str,
+        member: &str,
+        value: &hir::NamespaceValue,
+        ty: hir::Type,
+        span: hir::Span,
+    ) -> Result<hir::Expr, Vec<Diagnostic>> {
+        let kind = match (value, ty) {
+            (hir::NamespaceValue::Integer(value), hir::Type::Integer) => {
+                hir::ExprKind::Integer(*value)
+            }
+            (hir::NamespaceValue::Real(bits), hir::Type::Real) => {
+                hir::ExprKind::Real(f64::from_bits(*bits))
+            }
+            (hir::NamespaceValue::Boolean(value), hir::Type::Boolean) => {
+                hir::ExprKind::Boolean(*value)
+            }
+            (hir::NamespaceValue::String(value), hir::Type::String) => {
+                hir::ExprKind::String(value.clone())
+            }
+            (hir::NamespaceValue::Resource(resource), hir::Type::Resource(kind))
+                if resource.kind == kind =>
+            {
+                hir::ExprKind::Resource(resource.clone())
+            }
+            (hir::NamespaceValue::Record(values), hir::Type::Record(type_id)) => {
+                let Some(record) = self.record_types.iter().find(|record| record.id == type_id)
+                else {
+                    return self.fail(
+                        "ferro.unconfigured-constant",
+                        format!("O tipo constante `{project}.{member}` não está registrado"),
+                        Span::default(),
+                    );
+                };
+                if record.fields.len() != values.len() {
+                    return self.fail(
+                        "ferro.unconfigured-constant",
+                        format!(
+                            "O valor constante `{project}.{member}` não corresponde ao registro"
+                        ),
+                        Span::default(),
+                    );
+                }
+                let fields = values
+                    .iter()
+                    .zip(&record.fields)
+                    .map(|(value, field)| {
+                        self.namespace_constant_value(project, member, value, field.ty, span)
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                return Ok(hir::Expr {
+                    kind: hir::ExprKind::RecordLiteral { type_id, fields },
+                    ty,
+                    span,
+                });
+            }
+            (hir::NamespaceValue::Vector(values), vector_ty) => {
+                let Some(element_ty) = vector_ty.vector_element() else {
+                    return self.fail(
+                        "ferro.unconfigured-constant",
+                        format!("O valor constante `{project}.{member}` não é um vetor"),
+                        Span::default(),
+                    );
+                };
+                let items = values
+                    .iter()
+                    .map(|value| {
+                        self.namespace_constant_value(project, member, value, element_ty, span)
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                return Ok(hir::Expr {
+                    kind: hir::ExprKind::VectorLiteral(items),
+                    ty,
+                    span,
+                });
+            }
+            _ => {
+                return self.fail(
+                    "ferro.unconfigured-constant",
+                    format!(
+                        "O valor constante `{project}.{member}` não corresponde ao tipo declarado"
+                    ),
+                    Span::default(),
+                );
+            }
+        };
+        Ok(hir::Expr { kind, ty, span })
     }
 
     pub(super) fn expression(&mut self, min_precedence: u8) -> Result<hir::Expr, Vec<Diagnostic>> {
@@ -435,6 +619,14 @@ impl Parser {
                     && self.lookup(&name).is_none()
                     && let Some(namespace) = self.project_namespace(&name).cloned()
                 {
+                    if namespace.functions.is_empty()
+                        && namespace
+                            .constants
+                            .iter()
+                            .any(|constant| constant.value.is_some())
+                    {
+                        return self.scene_member_value(&name, &namespace, span);
+                    }
                     return self.project_member_or_call(&name, &namespace, span);
                 }
                 if matches!(self.current().kind, Kind::ColonColon) {

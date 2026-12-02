@@ -225,8 +225,7 @@ pub struct DesignAttribute {
     pub value: String,
 }
 
-/// Árvore do `.design`, ou `None` se o texto tiver erro de sintaxe. Erros de
-/// validação não impedem o canvas de desenhar.
+/// Árvore do `.design` ou `.cena`, ou `None` se o texto tiver erro de sintaxe.
 pub fn design_tree(source: &str) -> Option<DesignNode> {
     let document = ferro_tela::parse(source).ok()?;
     let index = LineIndex::new(source);
@@ -350,6 +349,41 @@ pub fn edit_design(source: &str, edits: Vec<DesignEdit>) -> Result<String, Strin
                     attributes,
                 }
             }
+            DesignEdit::Remove { path } => Edit::Remove { path },
+            DesignEdit::Move {
+                path,
+                parent,
+                index,
+            } => Edit::Move {
+                path,
+                parent,
+                index,
+            },
+        };
+        edit::apply(&mut document, &edit).map_err(|error| error.to_string())?;
+    }
+    Ok(ferro_tela::format(&document))
+}
+
+pub fn edit_scene(source: &str, edits: Vec<DesignEdit>) -> Result<String, String> {
+    let mut document = ferro_tela::parse(source).map_err(|diagnostic| diagnostic.message)?;
+    for design_edit in edits {
+        let edit = match design_edit {
+            DesignEdit::SetAttribute { path, name, value } => {
+                Edit::SetAttribute { path, name, value }
+            }
+            DesignEdit::RemoveAttribute { path, name } => Edit::RemoveAttribute { path, name },
+            DesignEdit::Insert {
+                parent,
+                index,
+                tag,
+                attributes,
+            } => Edit::Insert {
+                parent,
+                index,
+                tag,
+                attributes,
+            },
             DesignEdit::Remove { path } => Edit::Remove { path },
             DesignEdit::Move {
                 path,
@@ -536,6 +570,30 @@ mod tests {
         assert!(out.contains("<Pilha />"), "{out}");
         assert!(
             out.contains("<Combo Nome=\"c\" X=\"0\" Y=\"0\" Largura=\"120\">"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn editar_cena_salva_posicao_e_preserva_propriedades_do_jogo() {
+        let source = r#"<Cena Nome="Fase1" Largura="640" Altura="480" Formato="1">
+  <Objeto Nome="jogador" Tipo="Imagem" Recurso="nave" X="10" Y="20" Largura="32" Altura="32">
+    <Propriedade Nome="velocidade" Tipo="real" Valor="2.5" />
+  </Objeto>
+</Cena>"#;
+        let out = edit_scene(
+            source,
+            vec![DesignEdit::SetAttribute {
+                path: vec![0],
+                name: "X".into(),
+                value: "48".into(),
+            }],
+        )
+        .unwrap();
+
+        assert!(out.contains("X=\"48\""), "{out}");
+        assert!(
+            out.contains("<Propriedade Nome=\"velocidade\" Tipo=\"real\" Valor=\"2.5\" />"),
             "{out}"
         );
     }

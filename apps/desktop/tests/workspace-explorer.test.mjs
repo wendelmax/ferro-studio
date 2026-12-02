@@ -10,7 +10,18 @@ import {
   workspaceRenameFileName,
   workspaceSourceFileName,
   workspaceSubfolderPath,
+  programaNamespaces,
 } from "../src/workspace-explorer.ts";
+
+test("cenas referenciadas expõem namespaces para o completador do projeto", () => {
+  const programa = { projects: [
+    { key: "Jogo", references: [], sceneNamespaces: [{ name: "Fase1", functions: [], constants: ["jogador", "moedas"] }] },
+  ] };
+
+  assert.deepEqual(programaNamespaces(programa, "Jogo"), [
+    { name: "Fase1", functions: [], constants: ["jogador", "moedas"] },
+  ]);
+});
 
 test("programa lista chaves, referências e telas agrupadas sem repetir os projetos", () => {
   const file = (path) => ({ kind: "file", name: path.split("/").at(-1), path });
@@ -91,6 +102,13 @@ test("builds new Ferro and Rust filenames from the selected language", () => {
   assert.equal(workspaceSourceFileName("ponte.fer", "source"), "ponte.fer");
   assert.equal(workspaceSourceFileName("main", "rust"), "main.rs");
   assert.equal(workspaceSourceFileName("moderno.FER", "source"), "moderno.FER");
+  assert.equal(workspaceSourceFileName("Fase1", "scene"), "Fase1.cena");
+  assert.equal(workspaceSourceFileName("Fase2.CENA", "scene"), "Fase2.CENA");
+});
+
+test("the workspace create dialog offers 2D scene files", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /<option value="scene">Cena 2D \(\.cena\)<\/option>/);
 });
 
 test("rejects empty names, path separators, and extensions that conflict with the language", () => {

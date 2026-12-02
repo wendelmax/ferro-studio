@@ -13,13 +13,15 @@
 import type { DataField, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
 import { acceptedExtensions, fileExtension, fileKind, stripFileExtension } from "../file-formats.ts";
 import type { Tab } from "../state/tab.ts";
-import { buildCanvasModel, hasTabs, nodeAt, pathAtOffset, pathFromKey, pathKey, type DefaultSizes } from "./canvas-model.ts";
+import { buildCanvasModel, buildSceneCanvasModel, hasTabs, nodeAt, pathAtOffset, pathFromKey, pathKey, type DefaultSizes } from "./canvas-model.ts";
 import { markSelection, renderCanvas } from "./canvas-dom.ts";
 import type { CanvasInteractionHost } from "./interactions.ts";
 import { insertPlan, keyboardTarget } from "./interactions.ts";
 import { codeBehindTemplate, handlerName, placeHandler } from "./handlers.ts";
 import { schemaFor } from "./properties-model.ts";
 import { attributeOf } from "./canvas-model.ts";
+import { renderSceneToolbox, renderToolbox } from "./toolbox.ts";
+import { SCENE_DESIGN_SCHEMA } from "./scene-schema.ts";
 
 export type DesignView = "design" | "split" | "text";
 
@@ -37,6 +39,8 @@ export interface DesignerShellDependencies {
   /** Onde a janela desenhada é montada, ao lado da caixa de ferramentas. */
   viewport: HTMLElement;
   status: HTMLElement;
+  toolbox?: HTMLElement;
+  sceneResources?: (tab: Tab) => string[];
   buttons: Record<DesignView | "code", HTMLButtonElement> & { undo?: HTMLButtonElement; redo?: HTMLButtonElement };
   activeTab: () => Tab | undefined;
   source: () => string;
@@ -46,6 +50,7 @@ export interface DesignerShellDependencies {
   designSchema: () => Promise<DesignSchema>;
   /** Aplica edições estruturais e devolve o novo texto (rejeita com a mensagem). */
   editDesign: (source: string, edits: DesignEdit[]) => Promise<string>;
+  editScene?: (source: string, edits: DesignEdit[]) => Promise<string>;
   /** Troca o texto do editor pelo novo `.design`. */
   replaceSource: (source: string) => void;
   /** Arrastar, redimensionar e teclado no canvas; opcional para testes sem DOM. */
@@ -76,7 +81,11 @@ const VIEW_LABELS: Record<DesignView, string> = { design: "Design", split: "Divi
 
 /** Se a aba é o desenho de uma tela (e não o manifesto). */
 export function isDesignTab(tab: Tab | undefined): boolean {
-  return Boolean(tab && fileKind(tab.workspacePath ?? tab.path ?? "") === "design");
+  return Boolean(tab && ["design", "scene"].includes(fileKind(tab.workspacePath ?? tab.path ?? "") ?? ""));
+}
+
+function isSceneTab(tab: Tab | undefined): boolean {
+  return Boolean(tab && fileKind(tab.workspacePath ?? tab.path ?? "") === "scene");
 }
 
 /** Caminho canônico do code-behind de um `.design`: `App/JanelaPrincipal.design` → `App/JanelaPrincipal.fer`. */
@@ -136,7 +145,9 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
   const currentFrame = () => dependencies.viewport.querySelector<HTMLElement>(".design-frame");
   const canvas = dependencies.canvas ?? {
     paint(next: DesignNode, defaults: DefaultSizes, selected: string | null) {
-      const frame = renderCanvas(buildCanvasModel(next, defaults, true, selected));
+      const frame = renderCanvas(isSceneTab(dependencies.activeTab())
+        ? buildSceneCanvasModel(next)
+        : buildCanvasModel(next, defaults, true, selected));
       dependencies.viewport.replaceChildren(frame);
       markSelection(frame, selected);
     },
@@ -169,6 +180,10 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
       delete dependencies.area.dataset.designView;
       return;
     }
+    if (dependencies.toolbox && schema) {
+      if (isSceneTab(tab)) renderSceneToolbox(dependencies.toolbox, (tag) => void insertTool(tag), dependencies.sceneResources?.(tab) ?? []);
+      else renderToolbox(dependencies.toolbox, schema, (tag) => void insertTool(tag));
+    }
     const view = viewOf(tab);
     dependencies.surface.hidden = view === "text";
     if (view === "text") delete dependencies.area.dataset.designView;
@@ -177,9 +192,9 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
       if (name === "code") continue;
       button.setAttribute("aria-pressed", String(name === view));
     }
-    const code = existingCodeBehind(tab);
-    dependencies.buttons.code.disabled = code === null;
-    dependencies.buttons.code.title = code !== null
+    const code = isSceneTab(tab) ? null : existingCodeBehind(tab);
+    dependencies.buttons.code.disabled = isSceneTab(tab) || code === null;
+    dependencies.buttons.code.title = isSceneTab(tab) ? "Uma cena não possui arquivo de código associado" : code !== null
       ? `Abrir o código da tela (${code.split("/").pop()}) — F7`
       : "Esta tela ainda não tem código: ele é criado quando você liga o primeiro evento";
   }
@@ -219,7 +234,9 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     if (!tab || !isDesignTab(tab) || plan.edits.length === 0) return false;
     const source = dependencies.source();
     try {
-      const next = await dependencies.editDesign(source, plan.edits);
+      const next = isSceneTab(tab)
+        ? await (dependencies.editScene ?? dependencies.editDesign)(source, plan.edits)
+        : await dependencies.editDesign(source, plan.edits);
       if (dependencies.activeTab() !== tab || dependencies.source() !== source) return false;
       selections.set(tab.id, plan.select ? pathKey(plan.select) : null);
       if (next !== source) dependencies.replaceSource(next);
@@ -267,6 +284,26 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
       const node = nodeAt(tree, pathFromKey(path));
       if (node) dependencies.selectInEditor(node.from);
     }
+  }
+
+  async function addSceneObject(kind: string): Promise<boolean> {
+    const tab = dependencies.activeTab();
+    if (!tab || !isSceneTab(tab) || !tree) return false;
+    const name = `objeto${tree.children.length + 1}`;
+    const [objectKind, resource] = kind.split("|");
+    const attrs: [string, string][] = [
+      ["Nome", name], ["Tipo", objectKind], ["X", "16"], ["Y", "16"], ["Largura", "48"], ["Altura", "48"],
+    ];
+    if (resource) attrs.push(["Recurso", resource]);
+    return apply({ edits: [{ kind: "insert", parent: [], index: tree.children.length, tag: "Objeto", attributes: attrs }], select: [tree.children.length] });
+  }
+
+  async function insertTool(tag: string): Promise<boolean> {
+    const tab = dependencies.activeTab();
+    if (!tab || !isDesignTab(tab) || !tree) return false;
+    if (isSceneTab(tab)) return addSceneObject(tag);
+    const plan = insertPlan(tree, tag, keyboardTarget(tree, selections.get(tab.id) ?? null));
+    return plan ? apply(plan) : false;
   }
 
   /** F7 e o botão *Código*: do desenho para o code-behind, e de volta. */
@@ -317,7 +354,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     select: (path, moveCursor) => select(path, moveCursor),
     apply,
     setStatus: dependencies.setStatus,
-    schema: () => schema,
+    schema: () => isSceneTab(dependencies.activeTab()) ? SCENE_DESIGN_SCHEMA : schema,
     sizes: () => sizes,
     dataFields: () => dataFields,
   }) ?? null;
@@ -432,10 +469,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     },
     /** Clique ou Enter num item da caixa de ferramentas: insere no contêiner selecionado. */
     async insertTool(tag: string): Promise<boolean> {
-      const tab = dependencies.activeTab();
-      if (!tab || !isDesignTab(tab) || !tree) return false;
-      const plan = insertPlan(tree, tag, keyboardTarget(tree, selections.get(tab.id) ?? null));
-      return plan ? apply(plan) : false;
+      return insertTool(tag);
     },
     /** Esquece a vista e a seleção de uma aba fechada. */
     forget(tabId: number) {

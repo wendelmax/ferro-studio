@@ -564,6 +564,45 @@ export function buildCanvasModel(root: DesignNode, sizes: DefaultSizes = {}, use
   };
 }
 
+/** Palco 2D de um `.cena`, com objetos absolutamente posicionados. */
+export function buildSceneCanvasModel(root: DesignNode): CanvasModel {
+  const attrs = attributes(root);
+  const width = integer(attrs.get("Largura")) ?? 800;
+  const height = integer(attrs.get("Altura")) ?? 600;
+  const window = box(root, "window", { position: "relative", width: `${width}px`, height: `${height}px` });
+  window.tag = "Cena";
+  window.kind = "window";
+  window.path = "";
+  window.name = attrs.get("Nome") ?? null;
+  window.children = root.children.filter((child) => child.tag === "Objeto").map((child) => {
+    const values = attributes(child);
+    const x = Number(values.get("X")) || 0;
+    const y = Number(values.get("Y")) || 0;
+    const w = Number(values.get("Largura")) || 32;
+    const h = Number(values.get("Altura")) || 32;
+    const style: CanvasStyle = {
+      position: "absolute", left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`,
+      transform: `rotate(${Number(values.get("Rotacao")) || 0}deg)`, opacity: values.get("Opacidade") ?? "1",
+      zIndex: values.get("Camada") ?? "0", display: values.get("Visivel") === "falso" ? "none" : "grid",
+      placeItems: "center", border: "1px dashed var(--design-selection)", background: "#486a9c", color: "white",
+    };
+    if (values.get("Tipo") === "Imagem" && values.get("Recurso")) {
+      style.background = "repeating-conic-gradient(#777 0% 25%, #aaa 0% 50%) 50% / 16px 16px";
+    } else if (values.get("Tipo") === "Elipse") style.borderRadius = "50%";
+    else if (values.get("Tipo") === "Texto") style.background = "transparent";
+    const color = child.children.find((property) => attributeOf(property, "Nome") === "cor");
+    const colorValue = color && attributeOf(color, "Valor");
+    if (colorValue && /^\d+$/.test(colorValue)) style.background = `#${(Number(colorValue) & 0xffffff).toString(16).padStart(6, "0")}`;
+    const objectBox = box(child, "unknown", style);
+    objectBox.name = values.get("Nome") ?? null;
+    objectBox.text = values.get("Tipo") === "Texto" ? textRuns(values.get("Texto") ?? values.get("Nome") ?? "", false) : null;
+    return { ...objectBox, tag: child.tag };
+  });
+  const components: CanvasModel["components"] = [];
+  const contextMenus: CanvasModel["contextMenus"] = [];
+  return { window, title: [], components, menuBar: null, contextMenus };
+}
+
 /** Caminho do elemento mais interno cuja tag contém `offset` (UTF-16), para seguir o cursor do editor. */
 export function pathAtOffset(root: DesignNode, offset: number): number[] | null {
   if (offset < root.from || offset > root.to) return null;

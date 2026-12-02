@@ -170,6 +170,44 @@ fn modelo_de_jogo_liga_regras_e_sprites_e_compila() {
 }
 
 #[test]
+fn cena_expoe_objetos_tipados_e_recursos_ao_codigo_do_jogo() {
+    let root = TempDir::new().unwrap();
+    write_template(
+        root.path(),
+        &ferro_tela::project::game_template("Meu Jogo").unwrap(),
+    );
+    fs::write(
+        root.path().join("Jogo/Fase1.cena"),
+        r#"<Cena Nome="Fase1" Largura="800" Altura="600" Formato="1">
+  <Objeto Nome="jogador" Tipo="Imagem" Recurso="nave" X="12" Y="34" Largura="32" Altura="32">
+    <Propriedade Nome="vidas" Tipo="inteiro" Valor="3" />
+  </Objeto>
+  <Objeto Nome="moeda_1" Tipo="Elipse" Lista="moedas" X="20" Y="30" Largura="12" Altura="12">
+    <Propriedade Nome="valor" Tipo="inteiro" Valor="1" />
+  </Objeto>
+  <Objeto Nome="moeda_2" Tipo="Elipse" Lista="moedas" X="40" Y="50" Largura="12" Altura="12">
+    <Propriedade Nome="valor" Tipo="inteiro" Valor="1" />
+  </Objeto>
+  <Objeto Nome="titulo" Tipo="Texto" Texto="Fase 1" X="12" Y="4" Largura="100" Altura="20" />
+</Cena>"#,
+    )
+    .unwrap();
+    let entry = root.path().join("Jogo/principal.fer");
+    fs::write(
+        &entry,
+        "funcao inicio() {\n  escreva(Fase1.jogador.x);\n  escreva(Fase1.jogador.vidas);\n  escreva(Fase1.jogador.imagem);\n  seja xs = Fase1.moedas.x;\n  escreva(xs[1]);\n  seja valores = Fase1.moedas.valor;\n  escreva(valores[0]);\n  escreva(Fase1.titulo.texto);\n}\n",
+    ).unwrap();
+    let prepared = prepare_programa(root.path(), None).unwrap().unwrap();
+    let module = ferro_bytecode::compile_ferro(&prepared.analyzed.program).unwrap();
+    assert!(
+        module
+            .resources
+            .iter()
+            .any(|resource| resource.path == "Sprites/recursos/sprites/nave_azul.png")
+    );
+}
+
+#[test]
 fn o_texto_do_editor_entra_no_lugar_do_arquivo_salvo() {
     let root = TempDir::new().unwrap();
     write_template(

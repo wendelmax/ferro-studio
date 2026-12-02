@@ -24,6 +24,7 @@ mod format;
 mod parser;
 pub mod programa;
 pub mod project;
+pub mod scene;
 pub mod schema;
 pub mod slint;
 mod validate;

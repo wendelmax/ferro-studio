@@ -191,6 +191,7 @@ export type DesignSchema = { window: DesignElementInfo; elements: DesignElementI
 export const designTree = (source: string) => invoke<DesignNode | null>("design_tree", { source });
 /** Novo texto do `.design`; rejeita com a mensagem quando a edição não vale. */
 export const editDesign = (source: string, edits: DesignEdit[]) => invoke<string>("edit_design", { source, edits });
+export const editScene = (source: string, edits: DesignEdit[]) => invoke<string>("edit_scene", { source, edits });
 export const designSchema = () => invoke<DesignSchema>("design_schema");
 /** Campo do registro de `Dados` de uma tela, para os dados de exemplo. */
 export type DataField = { name: string; type: string; editable: boolean };

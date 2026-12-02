@@ -223,7 +223,7 @@ fn inspect_markup(
     code_source: Option<String>,
 ) -> Result<ferro_service::Inspection, String> {
     let kind = ferro_service::MarkupKind::from_path(&path)
-        .ok_or_else(|| "O arquivo não é um .design nem um .projeto.".to_string())?;
+        .ok_or_else(|| "O arquivo não é um .design, .cena nem .projeto.".to_string())?;
     let code = match (check_code.unwrap_or(false), code_source.as_deref()) {
         (false, _) => ferro_service::CodeBehind::Unknown,
         (true, None) => ferro_service::CodeBehind::Missing,
@@ -255,6 +255,11 @@ fn format_markup(source: String) -> Option<Vec<ferro_service::TextEdit>> {
 #[tauri::command]
 fn design_tree(source: String) -> Option<ferro_service::DesignNode> {
     ferro_service::design_tree(&source)
+}
+
+#[tauri::command]
+fn edit_scene(source: String, edits: Vec<ferro_service::DesignEdit>) -> Result<String, String> {
+    ferro_service::edit_scene(&source, edits)
 }
 
 /// Aplica edições do designer e devolve o novo texto do `.design`.
@@ -1187,6 +1192,7 @@ pub fn run_app() {
             inspect_code_behind,
             format_markup,
             design_tree,
+            edit_scene,
             edit_design,
             design_schema,
             desktop_example_projects,

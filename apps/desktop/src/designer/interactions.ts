@@ -12,7 +12,7 @@ import { dockSide, freePosition, gridCell, parseTracks, resizeRect, snap, stackI
 /** Tipo MIME do arrastar e soltar a partir da caixa de ferramentas. */
 export const TOOL_MIME = "application/x-ferro-design-tool";
 
-const CONTAINER_SELECTOR = ".design-window, .design-panel, .design-stack, .design-grid, .design-dock";
+const CONTAINER_SELECTOR = ".design-window, .design-scene, .design-panel, .design-stack, .design-grid, .design-dock";
 const DRAG_THRESHOLD = 4;
 const ALL_HANDLES: Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 const GROW_HANDLES: Handle[] = ["e", "se", "s"];
@@ -50,6 +50,19 @@ function containerAt(client: Point, excluded: number[] | null): HTMLElement | nu
     return container;
   }
   return null;
+}
+
+function sceneDropTarget(host: CanvasInteractionHost, x: number, y: number, grab: Point, excluded: number[]): DropPlan | null {
+  const scene = host.viewport.querySelector<HTMLElement>(".design-scene");
+  const tree = host.tree();
+  if (!scene || !tree) return null;
+  const rect = scene.getBoundingClientRect();
+  const node = nodeAt(tree, excluded);
+  if (!node || excluded.length === 0) return null;
+  return { edits: [
+    { kind: "setAttribute", path: excluded, name: "X", value: String(Math.max(0, Math.round(x - rect.left - grab.x))) },
+    { kind: "setAttribute", path: excluded, name: "Y", value: String(Math.max(0, Math.round(y - rect.top - grab.y))) },
+  ], select: excluded };
 }
 
 /** Destino de um soltar no ponto `client`. `grab` é onde o controle foi pego. */
@@ -197,6 +210,20 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
     const tree = host.tree();
     if (!tag || !tree) return;
     event.preventDefault();
+    if (tree.tag === "Cena" && tag.startsWith("Imagem|")) {
+      const scene = viewport.querySelector<HTMLElement>(".design-scene");
+      if (!scene) return;
+      const rect = scene.getBoundingClientRect();
+      const index = tree.children.length;
+      const resource = tag.slice("Imagem|".length);
+      void host.apply({ edits: [{ kind: "insert", parent: [], index, tag: "Objeto", attributes: [
+        ["Nome", `imagem${index + 1}`], ["Tipo", "Imagem"], ["Recurso", resource],
+        ["X", String(Math.max(0, Math.round(event.clientX - rect.left)))],
+        ["Y", String(Math.max(0, Math.round(event.clientY - rect.top)))],
+        ["Largura", "48"], ["Altura", "48"],
+      ] }], select: [index] });
+      return;
+    }
     const target = dropTargetAt(tree, { x: event.clientX, y: event.clientY }, { x: 0, y: 0 }, !event.altKey, null);
     const plan = insertPlan(tree, tag, target);
     if (plan) void host.apply(plan);
@@ -238,11 +265,16 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
       if (!dragging) return;
       suppressClick = true;
       const tree = host.tree();
-      const drop = tree ? dropTargetAt(tree, { x: upEvent.clientX, y: upEvent.clientY }, grab, !upEvent.altKey, path) : null;
+      let plan: DropPlan | null;
+      if (tree?.tag === "Cena") {
+        plan = sceneDropTarget(host, upEvent.clientX, upEvent.clientY, grab, path);
+      } else {
+        const drop = tree ? dropTargetAt(tree, { x: upEvent.clientX, y: upEvent.clientY }, grab, !upEvent.altKey, path) : null;
+        plan = drop ? planMove(path, drop) : null;
+      }
       element.style.transform = "";
       element.style.pointerEvents = "";
       element.classList.remove("is-dragging");
-      const plan = drop ? planMove(path, drop) : null;
       if (plan) void host.apply(plan);
       else {
         host.setStatus("Não dá para soltar o controle aí.", "error");
@@ -260,7 +292,7 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
     event.preventDefault();
     event.stopPropagation();
     const path = pathFromKey(selected);
-    const free = parentLayout(path) === "free";
+    const free = host.tree()?.tag === "Cena" || parentLayout(path) === "free";
     const startRect: Rect = {
       x: free ? element.offsetLeft : 0,
       y: free ? element.offsetTop : 0,
@@ -325,7 +357,7 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
     }
     const arrows: Record<string, Point> = { ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } };
     const arrow = arrows[event.key];
-    if (!arrow || parentLayout(path) !== "free") return;
+    if (!arrow || (tree.tag !== "Cena" && parentLayout(path) !== "free")) return;
     event.preventDefault();
     const node = nodeAt(tree, path);
     if (!node) return;

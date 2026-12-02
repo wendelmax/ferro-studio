@@ -1627,6 +1627,31 @@ mod tests {
     }
 
     #[test]
+    fn creates_scene_with_dimensions_from_the_nearest_game_project() {
+        let temp = TempDir::new();
+        fs::create_dir_all(temp.0.join("Jogo")).unwrap();
+        fs::write(
+            temp.0.join("Jogo/jogo.projeto"),
+            r#"<Projeto Nome="Jogo" Tipo="Jogo" Entrada="principal.fer"><Janela Titulo="Jogo" Largura="640" Altura="480" Fps="60" /></Projeto>"#,
+        )
+        .unwrap();
+
+        let created =
+            super::create_source_file_in_folder(&temp.0, "Fase1.cena", Some("Jogo")).unwrap();
+        assert_eq!(created, "Jogo/Fase1.cena");
+        let source = fs::read_to_string(temp.0.join(&created)).unwrap();
+        let analysis = ferro_tela::scene::analyze_scene(&source, None);
+        assert!(
+            analysis.diagnostics.is_empty(),
+            "{:?}",
+            analysis.diagnostics
+        );
+        let scene = analysis.scene.unwrap();
+        assert_eq!(scene.name, "Fase1");
+        assert_eq!((scene.width, scene.height), (640, 480));
+    }
+
+    #[test]
     fn removes_new_subfolders_when_file_creation_fails() {
         let temp = TempDir::new();
         let too_long_name = format!("{}.fer", "a".repeat(260));
@@ -3147,7 +3172,13 @@ fn write_relative_file(root: &Path, relative: &Path, source: &str) -> Result<(),
     if !supported_program(relative) && !supported_markup(relative) {
         return Err(format!(
             "Apenas arquivos {} podem ser salvos pelo explorador.",
-            ferro_formatos::describe(&[Kind::Source, Kind::Rust, Kind::Design, Kind::Manifest])
+            ferro_formatos::describe(&[
+                Kind::Source,
+                Kind::Rust,
+                Kind::Design,
+                Kind::Scene,
+                Kind::Manifest
+            ])
         ));
     }
     let path = checked_file(root, relative, false)?;
@@ -3175,8 +3206,12 @@ fn create_source_file_in_folder(
     {
         return Err("Informe um nome de arquivo sem pastas.".into());
     }
-    if !supported_program(relative) {
-        return Err("O arquivo deve usar a extensão .fer ou .rs.".into());
+    let scene_file = file_kind(relative) == Some(Kind::Scene);
+    if !supported_program(relative) && !scene_file {
+        return Err(format!(
+            "O arquivo deve usar {}.",
+            ferro_formatos::describe(&[Kind::Source, Kind::Rust, Kind::Scene])
+        ));
     }
 
     let root = fs::canonicalize(root)
@@ -3245,7 +3280,7 @@ fn create_source_file_in_folder(
         }
 
         let path = target_dir.join(relative);
-        fs::OpenOptions::new()
+        let mut file = fs::OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(path)
@@ -3256,6 +3291,47 @@ fn create_source_file_in_folder(
                     format!("Não foi possível criar o arquivo: {error}")
                 }
             })?;
+        if scene_file {
+            let stem = file_name
+                .rsplit_once('.')
+                .map_or(file_name, |(stem, _)| stem);
+            let xml_name = stem
+                .replace('&', "&amp;")
+                .replace('"', "&quot;")
+                .replace('<', "&lt;")
+                .replace('>', "&gt;");
+            let mut dimensions = (800, 600);
+            for ancestor in target_dir
+                .ancestors()
+                .take_while(|path| path.starts_with(&root))
+            {
+                let Ok(entries) = fs::read_dir(ancestor) else {
+                    continue;
+                };
+                if let Some(manifest_path) = entries
+                    .flatten()
+                    .map(|entry| entry.path())
+                    .find(|path| file_kind(path) == Some(Kind::Manifest))
+                {
+                    if let Ok(text) = fs::read_to_string(manifest_path) {
+                        if let Some(game) = ferro_tela::project::analyze_manifest(&text)
+                            .manifest
+                            .and_then(|manifest| manifest.game)
+                        {
+                            dimensions = (game.window.width as u32, game.window.height as u32);
+                        }
+                    }
+                    break;
+                }
+            }
+            use std::io::Write as _;
+            write!(
+                file,
+                "<Cena Nome=\"{xml_name}\" Largura=\"{}\" Altura=\"{}\" Formato=\"1\" />\n",
+                dimensions.0, dimensions.1
+            )
+            .map_err(|error| format!("Não foi possível criar a cena: {error}"))?;
+        }
 
         if normalized_segments.is_empty() {
             Ok(file_name.to_string())

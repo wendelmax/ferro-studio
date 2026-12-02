@@ -42,6 +42,23 @@ test("CodeMirror completa membros das bibliotecas do programa aberto sem sobrepo
   assert.ok(complete("Arte.").options.some(({ label }) => label === "retrato"));
 });
 
+test("CodeMirror completa os campos tipados dos objetos de uma cena", () => {
+  const language = ferroRust(() => [{
+    name: "Fase1",
+    functions: [],
+    constants: ["jogador"],
+    members: { jogador: ["x", "y", "largura", "imagem", "vida"] },
+  }]);
+  const doc = "Fase1.jogador.";
+  const state = EditorState.create({ doc, extensions: [language] });
+  const [source] = state.languageDataAt("autocomplete", doc.length);
+
+  assert.deepEqual(
+    source(new CompletionContext(state, doc.length, true))?.options.map(({ label }) => label),
+    ["x", "y", "largura", "imagem", "vida"],
+  );
+});
+
 const labels = (source) => completeFerro(source, source.length).map((entry) => entry.label);
 
 test("complete Ferro keywords, types and builtins by prefix", () => {

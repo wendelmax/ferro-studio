@@ -113,6 +113,6 @@ pub fn rename_screen(source: &str, old: &str, new: &str) -> String {
 
 pub use lower::{
     ExternalField, ExternalRecord, ExternalType, LowerOptions, Namespace, NamespaceConstant,
-    NamespaceFunction, NamespaceType, NamespaceTypeKind, declared_functions, declared_namespace,
-    has_entry, lower, lower_with, lower_with_warnings,
+    NamespaceFunction, NamespaceType, NamespaceTypeKind, NamespaceValue, declared_functions,
+    declared_namespace, has_entry, lower, lower_with, lower_with_warnings,
 };

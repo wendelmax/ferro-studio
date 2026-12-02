@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildCanvasModel,
+  buildSceneCanvasModel,
   nodeAt,
   pathAtOffset,
   pathFromKey,
@@ -78,6 +79,22 @@ test("posição livre usa X, Y e o tamanho padrão do controle", () => {
   );
   assert.equal(botao.text[0].kind, "access");
   assert.deepEqual(model.components, [{ path: "1", tag: "Temporizador", name: "relogio" }]);
+});
+
+test("palco de cena respeita dimensões, camada e propriedades visuais", () => {
+  const root = node("Cena", { Nome: "Fase1", Largura: "640", Altura: "480" }, [
+    el("Objeto", { Nome: "fundo", Tipo: "Retangulo", X: "0", Y: "0", Largura: "640", Altura: "480", Camada: "-1", Opacidade: "0.5" }, [
+      el("Propriedade", { Nome: "cor", Tipo: "inteiro", Valor: "255" }),
+    ]),
+    el("Objeto", { Nome: "jogador", Tipo: "Imagem", Recurso: "nave", X: "32", Y: "40", Largura: "48", Altura: "32", Rotacao: "15", Visivel: "falso" }),
+  ]);
+
+  const model = buildSceneCanvasModel(root);
+  assert.deepEqual([model.window.style.width, model.window.style.height], ["640px", "480px"]);
+  const [background, player] = model.window.children;
+  assert.deepEqual([background.style.left, background.style.top, background.style.zIndex, background.style.opacity], ["0px", "0px", "-1", "0.5"]);
+  assert.equal(background.style.background, "#0000ff");
+  assert.deepEqual([player.style.left, player.style.top, player.style.transform, player.style.display], ["32px", "40px", "rotate(15deg)", "none"]);
 });
 
 test("pilha sozinha na janela ocupa tudo e empilha com espaço e alinhamento", () => {

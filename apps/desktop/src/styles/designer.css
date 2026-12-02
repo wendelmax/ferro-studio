@@ -233,6 +233,12 @@
   overflow: hidden;
 }
 
+.design-scene {
+  background-color: var(--design-scene-bg);
+  background-image: linear-gradient(var(--design-scene-grid) 1px, transparent 1px), linear-gradient(90deg, var(--design-scene-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
 .design-el {
   box-sizing: border-box;
   min-width: 0;
