@@ -228,6 +228,9 @@ pub(super) fn render_expr(expr: &Expr, program: &Program, ferro: bool) -> Mapped
                 }
             }
             parts.push(ExpressionPart::Text(")".to_owned()));
+            if super::is_web_target() {
+                parts.push(ExpressionPart::Text(".await".to_owned()));
+            }
             parts
         }
         // Jogos: Graficos, Teclado, Mouse e Sons vão para o runtime Macroquad.
@@ -256,6 +259,9 @@ pub(super) fn render_expr(expr: &Expr, program: &Program, ferro: bool) -> Mapped
                 }
             }
             parts.push(ExpressionPart::Text(")".to_owned()));
+            if super::is_web_target() && web_host_call_is_async(module, name) {
+                parts.push(ExpressionPart::Text(".await".to_owned()));
+            }
             parts
         }
         ExprKind::HostCall {
@@ -284,7 +290,21 @@ pub(super) fn render_expr(expr: &Expr, program: &Program, ferro: bool) -> Mapped
             name,
             arguments,
         } if module == "Util" => {
-            render_stdlib_host_call("__ferro_util", name, arguments, program, ferro)
+            let mut parts = render_stdlib_host_call(
+                if super::is_web_target() {
+                    "__ferro_web"
+                } else {
+                    "__ferro_util"
+                },
+                name,
+                arguments,
+                program,
+                ferro,
+            );
+            if super::is_web_target() && name == "aguarde" {
+                parts.push(ExpressionPart::Text(".await".to_owned()));
+            }
+            parts
         }
         ExprKind::HostCall {
             module,
@@ -378,6 +398,9 @@ pub(super) fn render_expr(expr: &Expr, program: &Program, ferro: bool) -> Mapped
                 )));
             }
             parts.push(ExpressionPart::Text(")".into()));
+            if super::is_web_target() {
+                parts.push(ExpressionPart::Text(".await".to_owned()));
+            }
             parts
         }
         ExprKind::HostCall { .. } => {
@@ -573,6 +596,15 @@ pub(super) fn render_expr(expr: &Expr, program: &Program, ferro: bool) -> Mapped
         }
     };
     compose_expression(parts, expr.span)
+}
+
+fn web_host_call_is_async(module: &str, name: &str) -> bool {
+    match module {
+        "Teclado" => name == "ler_tecla",
+        "Mouse" => name == "ler_botao",
+        "Sons" => matches!(name, "tocar_tom" | "tocar_chiado" | "carregar_som"),
+        _ => false,
+    }
 }
 
 fn ferro_string_view(value: MappedExpression, ty: Type) -> MappedExpression {

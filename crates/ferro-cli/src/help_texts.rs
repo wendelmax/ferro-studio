@@ -20,7 +20,7 @@ pub fn topic(id: &str) -> Option<&'static str> {
             "Numa biblioteca de recursos, <Recurso Nome=\"jogador\" Tipo=\"Imagem\" Arquivo=\"recursos/jogador.png\" /> gera uma constante tipada. Use Chave.jogador em Graficos.carregar_imagem; sons usam Tipo=\"Som\"."
         }
         "jogos-e-cli" => {
-            "Um Jogo usa <Janela> e roda pela VM isoladamente ou como partida de um .programa. Para exportar um jogo nativo com Macroquad, passe a pasta raiz do .programa com jogo de partida a ferro exportar-cargo. A CLI também exporta .fer avulso que usa multimídia. Passar o arquivo .programa gera o workspace Cargo completo, sem binário Macroquad integrado para o jogo de partida. A CLI elaborada e a integração Cargo para jogos estão na issue #387; scripts de console continuam como .fer avulsos."
+            "Um Jogo usa <Janela> e roda pela VM isoladamente ou como partida de um .programa. Para exportar um jogo nativo com Macroquad, passe a pasta raiz do .programa com jogo de partida a ferro exportar-cargo. Para gerar uma versão WebAssembly estática, use ferro exportar-web com a pasta raiz do programa. A CLI também exporta .fer avulso que usa multimídia. Passar o arquivo .programa gera o workspace Cargo completo."
         }
         _ => return None,
     })

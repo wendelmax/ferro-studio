@@ -75,6 +75,7 @@ test("cancelling the game export does nothing else", async () => {
 
 test("uma aba de A exporta A; o comando explícito do Explorador exporta B", async () => {
   const calls = [];
+  let menu;
   let explorer = "B";
   const run = exports.createProgramaExportAction({
     currentWorkspace: () => explorer,
@@ -84,15 +85,41 @@ test("uma aba de A exporta A; o comando explícito do Explorador exporta B", asy
     },
     save: async (id) => { calls.push(["save", id]); explorer = "C"; return true; },
     exportNative: async (id, path) => { calls.push(["native", id, path]); return {kind: "cancelado"}; },
+    exportWeb: async () => ({kind: "cancelado"}),
     exportWorkspace: async (id, path) => { calls.push(["workspace", id, path]); return true; },
+    chooseGameTarget: (entries) => { menu = entries; },
     setStatus: () => {},
   });
   await run({ kind: "tab", workspaceId: "A" });
+  await menu[0].action();
   explorer = "B";
   await run({ kind: "explorer" });
-  await run({ kind: "tab" }); // nunca cai no Explorador
+  await run({ kind: "tab", workspaceId: "A" }); // nunca cai no Explorador
   assert.deepEqual(calls, [
     ["save", "A"], ["load", "A"], ["native", "A", "A.programa"],
     ["save", "B"], ["load", "B"], ["workspace", "B", "B.programa"],
+    ["save", "A"], ["load", "A"],
   ]);
+});
+
+test("programa de jogo oferece exportação nativa e Web separadas", async () => {
+  const calls = [];
+  let menu;
+  const action = exports.createProgramaExportAction({
+    currentWorkspace: () => "workspace-1",
+    load: async () => ({ name: "Coletor", manifestPath: "coletor.programa", projects: [{ isInitial: true, kind: "game" }] }),
+    save: async () => true,
+    exportNative: async (...args) => { calls.push(["native", ...args]); return { kind: "cancelado" }; },
+    exportWeb: async (...args) => { calls.push(["web", ...args]); return { kind: "cancelado" }; },
+    exportWorkspace: async () => true,
+    chooseGameTarget: (entries) => { menu = entries; },
+    setStatus: () => {},
+  });
+  await action({ kind: "tab", workspaceId: "workspace-1" });
+  assert.deepEqual(menu.map((entry) => entry.label), [
+    "Exportar jogo para Rust (Macroquad)",
+    "Exportar jogo para WebAssembly",
+  ]);
+  await menu[1].action();
+  assert.deepEqual(calls, [["web", "workspace-1", "coletor.programa"]]);
 });

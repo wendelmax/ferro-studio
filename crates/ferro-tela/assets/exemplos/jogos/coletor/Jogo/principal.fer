@@ -67,7 +67,8 @@ funcao sortear(minimo: inteiro, maximo: inteiro) -> inteiro {
     }
 }
 
-funcao novo_jogo() -> Jogo {
+funcao iniciar() -> Jogo {
+    Visual.som_de_inicio();
     retorne Jogo {
         x: Fase1.jogador.x,
         y: Fase1.jogador.y,
@@ -151,7 +152,7 @@ funcao atualizar_famosa(estado: Jogo) -> Jogo {
 
 // Cria, move e testa a batida dos asteroides. `adicionar` e `tamanho` pedem
 // o nome de um vetor: os campos vão para variáveis, mudam e voltam ao jogo.
-funcao atualizar_asteroides(estado: Jogo) -> Jogo {
+funcao atualizar_asteroides(estado: Jogo, delta: real) -> Jogo {
     seja mutavel jogo: Jogo = estado;
     seja mutavel xs: vetor<real> = jogo.ast_x;
     seja mutavel ys: vetor<real> = jogo.ast_y;
@@ -194,8 +195,8 @@ funcao atualizar_asteroides(estado: Jogo) -> Jogo {
 
     // Mover, dar a volta e testar a batida com a nave.
     para (seja mutavel i = 0; i < tamanho(xs); i += 1) {
-        xs[i] = Regras.dar_a_volta(xs[i] + vxs[i], 640.0);
-        ys[i] = Regras.dar_a_volta(ys[i] + vys[i], 480.0);
+        xs[i] = Regras.dar_a_volta(xs[i] + vxs[i] * delta * 60.0, 640.0);
+        ys[i] = Regras.dar_a_volta(ys[i] + vys[i] * delta * 60.0, 480.0);
         seja alcance: real = Tipos.inteiro_para_real(raios[i]) + 14.0;
         se (agora >= jogo.invencivel_ate && Regras.circulos_se_tocam(jogo.x, jogo.y, xs[i], ys[i], alcance)) {
             jogo.vidas -= 1;
@@ -239,34 +240,33 @@ funcao atualizar_asteroides(estado: Jogo) -> Jogo {
     retorne jogo;
 }
 
-funcao atualizar(estado: Jogo) -> Jogo {
+funcao atualizar(estado: Jogo, delta: real) -> Jogo {
     seja mutavel jogo: Jogo = estado;
     se (jogo.acabou) {
         se (Teclado.tecla_pressionada(Teclado.TECLA_ENTER)) {
-            Visual.som_de_inicio();
-            retorne novo_jogo();
+            retorne iniciar();
         }
         retorne jogo;
     }
     // Girar.
     se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_ESQUERDA)) {
-        jogo.angulo = Regras.girar(jogo.angulo, -1);
+        jogo.angulo = Regras.girar(jogo.angulo, -1 * Tipos.real_para_inteiro(delta * 60.0 + 0.5));
     }
     se (Teclado.tecla_pressionada(Teclado.TECLA_SETA_DIREITA)) {
-        jogo.angulo = Regras.girar(jogo.angulo, 1);
+        jogo.angulo = Regras.girar(jogo.angulo, Tipos.real_para_inteiro(delta * 60.0 + 0.5));
     }
     // Acelerar para onde o bico aponta.
     jogo.motor = Teclado.tecla_pressionada(Teclado.TECLA_SETA_ACIMA);
     se (jogo.motor) {
-        jogo.vx = jogo.vx + Regras.empurrao_x(jogo.angulo);
-        jogo.vy = jogo.vy + Regras.empurrao_y(jogo.angulo);
+        jogo.vx = jogo.vx + Regras.empurrao_x(jogo.angulo) * delta * 60.0;
+        jogo.vy = jogo.vy + Regras.empurrao_y(jogo.angulo) * delta * 60.0;
     }
     // Inércia com um pouco de atrito, e velocidade máxima.
-    seja fator: real = Regras.fator_de_velocidade(jogo.vx, jogo.vy);
+    seja fator: real = Matematica.potencia(Regras.fator_de_velocidade(jogo.vx, jogo.vy), delta * 60.0);
     jogo.vx = jogo.vx * fator;
     jogo.vy = jogo.vy * fator;
-    jogo.x = jogo.x + jogo.vx;
-    jogo.y = jogo.y + jogo.vy;
+    jogo.x = jogo.x + jogo.vx * delta * 60.0;
+    jogo.y = jogo.y + jogo.vy * delta * 60.0;
     // Som do motor a cada 150 ms: os chiados se sobrepõem e o som fica contínuo.
     seja agora: inteiro = Util.tempo_decorrido();
     se (agora >= jogo.proximo_som_motor) {
@@ -298,7 +298,7 @@ funcao atualizar(estado: Jogo) -> Jogo {
         }
     }
     jogo = atualizar_famosa(jogo);
-    jogo = atualizar_asteroides(jogo);
+    jogo = atualizar_asteroides(jogo, delta);
     se (segundos == 0 || jogo.vidas == 0) {
         jogo.acabou = verdadeiro;
         jogo.motor = falso;
@@ -338,10 +338,13 @@ funcao desenhar(jogo: Jogo) {
 
 funcao inicio() {
     Graficos.iniciar_modo_grafico(verdadeiro);
-    Visual.som_de_inicio();
-    seja mutavel jogo: Jogo = novo_jogo();
+    seja mutavel jogo: Jogo = iniciar();
+    seja mutavel antes: inteiro = Util.tempo_decorrido();
     enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
-        jogo = atualizar(jogo);
+        seja agora: inteiro = Util.tempo_decorrido();
+        seja delta: real = Matematica.menor_numero(0.05, Tipos.inteiro_para_real(agora - antes) / 1000.0);
+        antes = agora;
+        jogo = atualizar(jogo, delta);
         desenhar(jogo);
         Util.aguarde(16);
     }

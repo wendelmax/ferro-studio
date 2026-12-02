@@ -732,7 +732,13 @@ const exportPrograma = createProgramaExportAction({
   load: api.workspaceProgramaInfo,
   save: saveProgramaTabs,
   exportNative: (id, path, name) => api.exportGameCargo(null, "", name, id, path),
+  exportWeb: api.exportGameWeb,
   exportWorkspace: api.exportProgramaCargo,
+  chooseGameTarget: (entries) => {
+    const button = $<HTMLButtonElement>("btn-export");
+    const rect = button.getBoundingClientRect();
+    showContextMenu(entries, rect.left, rect.bottom + 4, "Exportar jogo");
+  },
   setStatus,
 });
 

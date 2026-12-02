@@ -10,7 +10,7 @@ pub use screen::{
     screen_slint_analyzed,
 };
 
-use ferro_hir::Diagnostic;
+use ferro_hir::{Diagnostic, Function, FunctionId, Program, Span, Type, TypeId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SourceRange {
@@ -67,6 +67,217 @@ pub struct ExportedCargoProject {
 
 pub use codegen::GameWindow;
 
+/// Funções Ferro que implementam o ciclo exigido pela exportação Web.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WebGameCycle {
+    pub state_record: TypeId,
+    pub state_type: Type,
+    pub initializer: FunctionId,
+    pub update: FunctionId,
+    pub draw: FunctionId,
+    pub initializer_name: String,
+    pub update_name: String,
+    pub draw_name: String,
+}
+
+/// Verifica as assinaturas `iniciar` / `atualizar` / `desenhar` usadas pelo
+/// runtime de jogos Web. O estado deve ser o mesmo registro concreto nas três.
+pub fn validate_web_game_cycle(program: &Program) -> Result<WebGameCycle, Vec<Diagnostic>> {
+    let mut diagnostics = Vec::new();
+    let find = |name: &str| {
+        program
+            .functions
+            .iter()
+            .find(|function| function.source_name == name)
+    };
+    let Some(initializer) = find("iniciar") else {
+        diagnostics.push(missing_cycle_function("iniciar", program.span));
+        if find("atualizar").is_none() {
+            diagnostics.push(missing_cycle_function("atualizar", program.span));
+        }
+        if find("desenhar").is_none() {
+            diagnostics.push(missing_cycle_function("desenhar", program.span));
+        }
+        return Err(diagnostics);
+    };
+    let Some(update) = find("atualizar") else {
+        diagnostics.push(missing_cycle_function("atualizar", program.span));
+        if find("desenhar").is_none() {
+            diagnostics.push(missing_cycle_function("desenhar", program.span));
+        }
+        return Err(diagnostics);
+    };
+    let Some(draw) = find("desenhar") else {
+        diagnostics.push(missing_cycle_function("desenhar", program.span));
+        return Err(diagnostics);
+    };
+
+    let state_type = initializer.return_type.unwrap_or(Type::Unit);
+    let Type::Record(state_record) = state_type else {
+        diagnostics.push(Diagnostic::error(
+            "ferro-rust.web-cycle-state",
+            format!(
+                "`iniciar` precisa devolver um registro concreto para o estado do jogo; encontrou `{}`.",
+                web_type_name(state_type, program)
+            ),
+            initializer.span,
+        ));
+        return Err(diagnostics);
+    };
+    if !program
+        .record_types
+        .iter()
+        .any(|record| record.id == state_record)
+    {
+        diagnostics.push(Diagnostic::error(
+            "ferro-rust.web-cycle-state",
+            "O tipo de estado do ciclo Web não corresponde a um registro declarado.",
+            initializer.span,
+        ));
+        return Err(diagnostics);
+    }
+
+    check_cycle_signature(
+        initializer,
+        &[],
+        Some(state_type),
+        &format!("iniciar() -> {}", web_type_name(state_type, program)),
+        program,
+        &mut diagnostics,
+    );
+    check_cycle_signature(
+        update,
+        &[state_type, Type::Real],
+        Some(state_type),
+        &format!(
+            "atualizar(estado: {}, delta: real) -> {}",
+            web_type_name(state_type, program),
+            web_type_name(state_type, program)
+        ),
+        program,
+        &mut diagnostics,
+    );
+    check_cycle_signature(
+        draw,
+        &[state_type],
+        None,
+        &format!(
+            "desenhar(estado: {}) -> vazio",
+            web_type_name(state_type, program)
+        ),
+        program,
+        &mut diagnostics,
+    );
+    for (function, parameter_index) in [(update, 0), (draw, 0)] {
+        let actual_state = function
+            .parameters
+            .get(parameter_index)
+            .and_then(|id| function.bindings.iter().find(|binding| binding.id == *id))
+            .map(|binding| binding.ty);
+        if actual_state.is_some_and(|actual| actual != state_type) {
+            diagnostics.push(Diagnostic::error(
+                "ferro-rust.web-cycle-state",
+                format!(
+                    "`{}` deve usar o mesmo tipo de estado `{}` definido por `iniciar`.",
+                    function.source_name,
+                    web_type_name(state_type, program)
+                ),
+                function.span,
+            ));
+        }
+    }
+
+    if diagnostics.is_empty() {
+        Ok(WebGameCycle {
+            state_record,
+            state_type,
+            initializer: initializer.id,
+            update: update.id,
+            draw: draw.id,
+            initializer_name: initializer.source_name.clone(),
+            update_name: update.source_name.clone(),
+            draw_name: draw.source_name.clone(),
+        })
+    } else {
+        Err(diagnostics)
+    }
+}
+
+fn missing_cycle_function(name: &str, span: Span) -> Diagnostic {
+    let signature = match name {
+        "iniciar" => "iniciar() -> Jogo",
+        "atualizar" => "atualizar(estado: Jogo, delta: real) -> Jogo",
+        _ => "desenhar(estado: Jogo) -> vazio",
+    };
+    Diagnostic::error(
+        "ferro-rust.web-cycle-missing",
+        format!("A exportação Web exige a função `{name}` com a assinatura `{signature}`."),
+        span,
+    )
+}
+
+fn check_cycle_signature(
+    function: &Function,
+    expected_parameters: &[Type],
+    expected_return: Option<Type>,
+    expected: &str,
+    program: &Program,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let actual_parameters = function
+        .parameters
+        .iter()
+        .filter_map(|id| function.bindings.iter().find(|binding| binding.id == *id))
+        .map(|binding| binding.ty)
+        .collect::<Vec<_>>();
+    let actual_return = function.return_type.filter(|ty| *ty != Type::Unit);
+    if actual_parameters != expected_parameters || actual_return != expected_return {
+        let arguments = function
+            .parameters
+            .iter()
+            .filter_map(|id| function.bindings.iter().find(|binding| binding.id == *id))
+            .map(|binding| {
+                format!(
+                    "{}: {}",
+                    binding.source_name,
+                    web_type_name(binding.ty, program)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        let returns = function
+            .return_type
+            .map(|ty| web_type_name(ty, program))
+            .unwrap_or_else(|| "vazio".to_owned());
+        diagnostics.push(Diagnostic::error(
+            "ferro-rust.web-cycle-signature",
+            format!(
+                "A função `{}` deve ter a assinatura `{expected}`; encontrou `{}({arguments}) -> {returns}`.",
+                function.source_name, function.source_name
+            ),
+            function.span,
+        ));
+    }
+}
+
+fn web_type_name(ty: Type, program: &Program) -> String {
+    match ty {
+        Type::Unit => "vazio".to_owned(),
+        Type::Integer => "inteiro".to_owned(),
+        Type::Real => "real".to_owned(),
+        Type::Boolean => "logico".to_owned(),
+        Type::String => "cadeia".to_owned(),
+        Type::Character => "caracter".to_owned(),
+        Type::Record(id) => program
+            .record_types
+            .iter()
+            .find(|record| record.id == id)
+            .map(|record| record.name.clone())
+            .unwrap_or_else(|| "registro desconhecido".to_owned()),
+        _ => "tipo incompatível".to_owned(),
+    }
+}
+
 /// Fontes embutidas nos jogos exportados: as mesmas da VM (Liberation Sans).
 const GAME_FONTS: [(&str, &[u8]); 4] = [
     (
@@ -102,6 +313,134 @@ pub fn export_game_cargo_project(
     }
     let generated = codegen::render_game_with_map(program, Some(window));
     Ok(cargo_project(generated, requested_name, true, resources))
+}
+
+/// Projeto Cargo WebAssembly de um jogo que implementa o ciclo verificado.
+pub fn export_web_game_cargo_project(
+    program: &ferro_hir::Program,
+    window: &GameWindow,
+    requested_name: &str,
+    resources: Vec<(String, Vec<u8>)>,
+) -> Result<ExportedCargoProject, Vec<Diagnostic>> {
+    validate_web_game_cycle(program)?;
+    if let Some((module, name, span)) = find_first_unsupported_web_host_call(program) {
+        return Err(vec![unsupported_web(module, name, span)]);
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for (path, _) in &resources {
+        let relative = std::path::Path::new(path);
+        if path.is_empty()
+            || relative.is_absolute()
+            || !relative
+                .components()
+                .all(|part| matches!(part, std::path::Component::Normal(_)))
+            || matches!(
+                path.as_str(),
+                "Cargo.toml"
+                    | "Cargo.lock"
+                    | ".cargo/config.toml"
+                    | "README.md"
+                    | "index.html"
+                    | "gl.js"
+                    | "construir-web.sh"
+            )
+            || !seen.insert(path)
+        {
+            return Err(vec![Diagnostic::error(
+                "ferro-rust.web-resource-path",
+                format!("O caminho do recurso `{path}` não pode ser incorporado ao jogo Web."),
+                program.span,
+            )]);
+        }
+    }
+    let mut generated = codegen::render_web_game_with_map(program, Some(window));
+    let prefix = format!(
+        "#![allow(non_camel_case_types, non_snake_case, unused_variables, unused_assignments, unused_labels)]\n{}",
+        render_web_resources(&resources)
+    );
+    let prefix_len = prefix.len() as u32;
+    for mapping in &mut generated.mappings {
+        mapping.generated.start += prefix_len;
+        mapping.generated.end += prefix_len;
+    }
+    generated.code.insert_str(0, &prefix);
+
+    let package_name = sanitize_cargo_package_name(requested_name);
+    let mut project = cargo_project(generated, requested_name, true, resources);
+    project.cargo_toml = project
+        .cargo_toml
+        .replace(
+            "macroquad = { version = \"0.4\", features = [\"audio\"] }",
+            "macroquad = { version = \"=0.4.16\", features = [\"audio\"] }\nminiquad = \"=0.4.11\"",
+        )
+        .replace("fontdue = \"0.9\"", "fontdue = \"=0.9.5\"")
+        .replace(
+            "image = { version = \"0.24\", default-features = false, features = [\"png\", \"jpeg\", \"gif\"] }",
+            "image = { version = \"=0.24.9\", default-features = false, features = [\"png\", \"jpeg\", \"gif\"] }",
+        );
+    project.readme_md = format!(
+        "# {package_name}\n\nJogo Ferro exportado para WebAssembly com Macroquad.\n\n## Compilar e executar\n\nInstale o alvo `wasm32-unknown-unknown` do Rust e rode `./construir-web.sh`. O conteúdo é servido por HTTP na pasta `dist/`; por exemplo:\n\n```bash\npython3 -m http.server 8000 --directory dist\n```\n\nAbra `http://localhost:8000`. O navegador precisa receber a página por HTTP; abrir `index.html` como `file://` não funciona.\n\n`gl.js` é o loader local do Macroquad 0.4.16, que inclui o plugin Web Audio usado pelos jogos com som. `.cargo/config.toml` permite que os símbolos WebAssembly fornecidos pelo loader JavaScript sejam importados durante a linkagem. As licenças MIT e Apache-2.0 do Macroquad e do Miniquad acompanham o projeto. Os recursos são incorporados ao WebAssembly e não dependem de caminhos locais durante a execução.\n"
+    );
+    let build_script = format!(
+        "#!/bin/sh\nset -eu\ncargo build --release --locked --target wasm32-unknown-unknown\nmkdir -p dist\ncp \"target/wasm32-unknown-unknown/release/{package_name}.wasm\" dist/{package_name}.wasm\ncp index.html gl.js dist/\n"
+    );
+    let cargo_config = "[target.wasm32-unknown-unknown]\nrustflags = [\n    \"-C\", \"link-arg=--allow-undefined\",\n]\n";
+    let lockfile = include_str!("../assets/web-template/Cargo.lock").replace(
+        "name = \"ferro-web-template\"",
+        &format!("name = \"{package_name}\""),
+    );
+    project.files.extend([
+        ("Cargo.lock".into(), lockfile.into_bytes()),
+        (
+            "gl.js".into(),
+            include_bytes!("../assets/macroquad-web-0.4.16.js").to_vec(),
+        ),
+        (
+            ".cargo/config.toml".into(),
+            cargo_config.as_bytes().to_vec(),
+        ),
+        (
+            "LICENSE-miniquad-MIT.txt".into(),
+            include_bytes!("../assets/miniquad-LICENSE-MIT.txt").to_vec(),
+        ),
+        (
+            "LICENSE-miniquad-APACHE.txt".into(),
+            include_bytes!("../assets/miniquad-LICENSE-APACHE.txt").to_vec(),
+        ),
+        (
+            "LICENSE-macroquad-MIT.txt".into(),
+            include_bytes!("../assets/macroquad-LICENSE-MIT.txt").to_vec(),
+        ),
+        (
+            "LICENSE-macroquad-APACHE.txt".into(),
+            include_bytes!("../assets/macroquad-LICENSE-APACHE.txt").to_vec(),
+        ),
+        (
+            "index.html".into(),
+            web_index_html(&package_name).into_bytes(),
+        ),
+        ("construir-web.sh".into(), build_script.into_bytes()),
+    ]);
+    Ok(project)
+}
+
+fn render_web_resources(resources: &[(String, Vec<u8>)]) -> String {
+    let mut output = String::from(
+        "#[allow(dead_code)]\nmod __ferro_resources {\n    pub fn get(path: &str) -> Option<&'static [u8]> {\n        let normalized = path.strip_prefix(\"../\").unwrap_or(path);\n        match normalized {\n",
+    );
+    for (path, _) in resources {
+        output.push_str(&format!(
+            "            {path:?} => Some(include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/\", {path:?}))),\n"
+        ));
+    }
+    output.push_str("            _ => None,\n        }\n    }\n}\n\n");
+    output
+}
+
+fn web_index_html(package_name: &str) -> String {
+    format!(
+        "<!doctype html>\n<html lang=\"pt-BR\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>{package_name}</title>\n  <style>html,body{{margin:0;width:100%;height:100%;overflow:hidden;background:#111;color:white;font:16px sans-serif}}#glcanvas{{width:100%;height:100%;display:block}}#start{{position:fixed;inset:0;display:grid;place-items:center;background:#111;color:white;border:0;font:inherit;cursor:pointer}}</style>\n</head>\n<body>\n  <canvas id=\"glcanvas\" tabindex=\"1\"></canvas>\n  <button id=\"start\" type=\"button\">Iniciar jogo</button>\n  <script src=\"./gl.js\"></script>\n  <script>const start = () => {{ document.querySelector('#start')?.remove(); document.body.dataset.ferroStarted = 'true'; load('./{package_name}.wasm'); }}; document.querySelector('#start').addEventListener('click', start); if (new URLSearchParams(location.search).has('ferro-smoke')) start();</script>\n</body>\n</html>\n"
+    )
 }
 
 /// Os caminhos das fontes que o código carrega com `carregar_fonte("...")`
@@ -141,6 +480,14 @@ fn unsupported(module: &str, name: &str, span: ferro_hir::Span) -> Diagnostic {
         )
     };
     Diagnostic::error("ferro-rust.host-call-unsupported", message, span)
+}
+
+fn unsupported_web(module: &str, name: &str, span: ferro_hir::Span) -> Diagnostic {
+    Diagnostic::error(
+        "ferro-rust.web-host-call-unsupported",
+        format!("A exportação Web de jogos ainda não traz `{module}.{name}`."),
+        span,
+    )
 }
 
 fn cargo_project(
@@ -259,6 +606,11 @@ pub fn write_cargo_project(
             std::fs::create_dir_all(parent)?;
         }
         std::fs::write(file, bytes)?;
+        #[cfg(unix)]
+        if path == "construir-web.sh" {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(dir.join(path), std::fs::Permissions::from_mode(0o755))?;
+        }
     }
     Ok(())
 }
@@ -394,25 +746,85 @@ pub const GAME_FUNCTIONS: &[(&str, &str)] = &[
     ("Sons", "tocar_chiado"),
 ];
 
-fn host_supported(module: &str, name: &str, extra: &[&str]) -> bool {
+/// Host calls implemented by the cooperative browser runtime. Unsupported
+/// calls are diagnosed before producing a Cargo project.
+const WEB_GAME_FUNCTIONS: &[(&str, &str)] = &[
+    ("Graficos", "iniciar_modo_grafico"),
+    ("Graficos", "encerrar_modo_grafico"),
+    ("Graficos", "definir_dimensoes_janela"),
+    ("Graficos", "definir_titulo_janela"),
+    ("Graficos", "largura_janela"),
+    ("Graficos", "altura_janela"),
+    ("Graficos", "limpar"),
+    ("Graficos", "renderizar"),
+    ("Graficos", "definir_cor"),
+    ("Graficos", "definir_gradiente"),
+    ("Graficos", "definir_opacidade"),
+    ("Graficos", "definir_rotacao"),
+    ("Graficos", "criar_cor"),
+    ("Graficos", "desenhar_retangulo"),
+    ("Graficos", "desenhar_elipse"),
+    ("Graficos", "desenhar_linha"),
+    ("Graficos", "desenhar_poligono"),
+    ("Graficos", "desenhar_texto"),
+    ("Graficos", "definir_tamanho_texto"),
+    ("Graficos", "definir_estilo_texto"),
+    ("Graficos", "largura_texto"),
+    ("Graficos", "carregar_imagem"),
+    ("Graficos", "desenhar_imagem"),
+    ("Teclado", "tecla_pressionada"),
+    ("Teclado", "alguma_tecla_pressionada"),
+    ("Teclado", "ler_tecla"),
+    ("Teclado", "caracter_tecla"),
+    ("Mouse", "botao_pressionado"),
+    ("Mouse", "algum_botao_pressionado"),
+    ("Mouse", "ler_botao"),
+    ("Mouse", "posicao_x"),
+    ("Mouse", "posicao_y"),
+    ("Sons", "carregar_som"),
+    ("Sons", "reproduzir_som"),
+    ("Sons", "tocar_tom"),
+    ("Sons", "tocar_chiado"),
+];
+
+fn host_supported(
+    module: &str,
+    name: &str,
+    extra: &[&str],
+    game_functions: &[(&str, &str)],
+) -> bool {
     matches!(
         module,
         "Matematica" | "Texto" | "Tipos" | "Util" | "Calendario" | "Arquivos" | "Json" | "Internet"
     ) || extra.contains(&module)
-        || GAME_FUNCTIONS.contains(&(module, name))
+        || game_functions.contains(&(module, name))
 }
 
 fn find_first_unsupported_host_call<'a>(
     program: &'a ferro_hir::Program,
     extra: &[&str],
 ) -> Option<(&'a str, &'a str, ferro_hir::Span)> {
-    find_host_call_in_stmts(&program.body, extra).or_else(|| {
+    find_first_unsupported_host_call_with_functions(program, extra, GAME_FUNCTIONS)
+}
+
+fn find_first_unsupported_web_host_call(
+    program: &ferro_hir::Program,
+) -> Option<(&str, &str, ferro_hir::Span)> {
+    find_first_unsupported_host_call_with_functions(program, &[], WEB_GAME_FUNCTIONS)
+}
+
+fn find_first_unsupported_host_call_with_functions<'a>(
+    program: &'a ferro_hir::Program,
+    extra: &[&str],
+    game_functions: &[(&str, &str)],
+) -> Option<(&'a str, &'a str, ferro_hir::Span)> {
+    find_host_call_in_stmts(&program.body, extra, game_functions).or_else(|| {
         program.functions.iter().find_map(|function| {
-            find_host_call_in_stmts(&function.body, extra).or_else(|| {
+            find_host_call_in_stmts(&function.body, extra, game_functions).or_else(|| {
                 function
                     .tail_expression
                     .as_ref()
-                    .and_then(|item| find_host_call_in_expr(item, extra))
+                    .and_then(|item| find_host_call_in_expr(item, extra, game_functions))
             })
         })
     })
@@ -421,71 +833,81 @@ fn find_first_unsupported_host_call<'a>(
 fn find_host_call_in_stmts<'a>(
     stmts: &'a [ferro_hir::Stmt],
     extra: &[&str],
+    game_functions: &[(&str, &str)],
 ) -> Option<(&'a str, &'a str, ferro_hir::Span)> {
     use ferro_hir::StmtKind as S;
     for stmt in stmts {
         let found = match &stmt.kind {
-            S::Expression(expression) => find_host_call_in_expr(expression, extra),
+            S::Expression(expression) => find_host_call_in_expr(expression, extra, game_functions),
             S::Declare { initializer, .. } => initializer
                 .as_ref()
-                .and_then(|item| find_host_call_in_expr(item, extra)),
+                .and_then(|item| find_host_call_in_expr(item, extra, game_functions)),
             S::Assign { value, .. } | S::FieldAssign { value, .. } => {
-                find_host_call_in_expr(value, extra)
+                find_host_call_in_expr(value, extra, game_functions)
             }
-            S::Choose { value, arms } => find_host_call_in_expr(value, extra).or_else(|| {
-                arms.iter()
-                    .find_map(|arm| find_host_call_in_stmts(&arm.body, extra))
-            }),
+            S::Choose { value, arms } => find_host_call_in_expr(value, extra, game_functions)
+                .or_else(|| {
+                    arms.iter()
+                        .find_map(|arm| find_host_call_in_stmts(&arm.body, extra, game_functions))
+                }),
             S::Read { .. } | S::LoopControl { .. } => None,
             S::Call { arguments, .. } | S::Write(arguments) => arguments
                 .iter()
-                .find_map(|item| find_host_call_in_expr(item, extra)),
+                .find_map(|item| find_host_call_in_expr(item, extra, game_functions)),
             S::HostCall {
                 module,
                 name,
                 arguments,
             } => {
-                if !host_supported(module, name, extra) {
+                if !host_supported(module, name, extra, game_functions) {
                     Some((module.as_str(), name.as_str(), stmt.span))
                 } else {
                     arguments
                         .iter()
-                        .find_map(|item| find_host_call_in_expr(item, extra))
+                        .find_map(|item| find_host_call_in_expr(item, extra, game_functions))
                 }
             }
             S::If {
                 condition,
                 then_branch,
                 else_branch,
-            } => find_host_call_in_expr(condition, extra)
-                .or_else(|| find_host_call_in_stmts(then_branch, extra))
+            } => find_host_call_in_expr(condition, extra, game_functions)
+                .or_else(|| find_host_call_in_stmts(then_branch, extra, game_functions))
                 .or_else(|| {
                     else_branch
                         .as_deref()
-                        .and_then(|item| find_host_call_in_stmts(item, extra))
+                        .and_then(|item| find_host_call_in_stmts(item, extra, game_functions))
                 }),
             S::While { condition, body } | S::DoWhile { body, condition } => {
-                find_host_call_in_expr(condition, extra)
-                    .or_else(|| find_host_call_in_stmts(body, extra))
+                find_host_call_in_expr(condition, extra, game_functions)
+                    .or_else(|| find_host_call_in_stmts(body, extra, game_functions))
             }
             S::For {
                 initializer,
                 condition,
                 step,
                 body,
-            } => find_host_call_in_stmts(std::slice::from_ref(initializer.as_ref()), extra)
-                .or_else(|| find_host_call_in_expr(condition, extra))
-                .or_else(|| find_host_call_in_stmts(std::slice::from_ref(step.as_ref()), extra))
-                .or_else(|| find_host_call_in_stmts(body, extra)),
+            } => find_host_call_in_stmts(
+                std::slice::from_ref(initializer.as_ref()),
+                extra,
+                game_functions,
+            )
+            .or_else(|| find_host_call_in_expr(condition, extra, game_functions))
+            .or_else(|| {
+                find_host_call_in_stmts(std::slice::from_ref(step.as_ref()), extra, game_functions)
+            })
+            .or_else(|| find_host_call_in_stmts(body, extra, game_functions)),
             S::Return { value } => value
                 .as_ref()
-                .and_then(|item| find_host_call_in_expr(item, extra)),
-            S::IndexAssign { index, value, .. } => find_host_call_in_expr(index, extra)
-                .or_else(|| find_host_call_in_expr(value, extra)),
-            S::VectorPush { value, .. } => find_host_call_in_expr(value, extra),
+                .and_then(|item| find_host_call_in_expr(item, extra, game_functions)),
+            S::IndexAssign { index, value, .. } => {
+                find_host_call_in_expr(index, extra, game_functions)
+                    .or_else(|| find_host_call_in_expr(value, extra, game_functions))
+            }
+            S::VectorPush { value, .. } => find_host_call_in_expr(value, extra, game_functions),
             S::LibraryCall { arguments, .. } => arguments
                 .iter()
-                .find_map(|item| find_host_call_in_expr(item, extra)),
+                .find_map(|item| find_host_call_in_expr(item, extra, game_functions)),
             S::VectorPop { .. } => None,
         };
         if found.is_some() {
@@ -498,6 +920,7 @@ fn find_host_call_in_stmts<'a>(
 fn find_host_call_in_expr<'a>(
     expr: &'a ferro_hir::Expr,
     extra: &[&str],
+    game_functions: &[(&str, &str)],
 ) -> Option<(&'a str, &'a str, ferro_hir::Span)> {
     use ferro_hir::ExprKind as E;
     match &expr.kind {
@@ -506,12 +929,12 @@ fn find_host_call_in_expr<'a>(
             name,
             arguments,
         } => {
-            if !host_supported(module, name, extra) {
+            if !host_supported(module, name, extra, game_functions) {
                 Some((module.as_str(), name.as_str(), expr.span))
             } else {
                 arguments
                     .iter()
-                    .find_map(|item| find_host_call_in_expr(item, extra))
+                    .find_map(|item| find_host_call_in_expr(item, extra, game_functions))
             }
         }
         E::Call { arguments, .. }
@@ -524,28 +947,29 @@ fn find_host_call_in_expr<'a>(
             payload: arguments, ..
         } => arguments
             .iter()
-            .find_map(|item| find_host_call_in_expr(item, extra)),
+            .find_map(|item| find_host_call_in_expr(item, extra, game_functions)),
         E::ContractCall {
             receiver,
             arguments,
             ..
-        } => find_host_call_in_expr(receiver, extra).or_else(|| {
+        } => find_host_call_in_expr(receiver, extra, game_functions).or_else(|| {
             arguments
                 .iter()
-                .find_map(|item| find_host_call_in_expr(item, extra))
+                .find_map(|item| find_host_call_in_expr(item, extra, game_functions))
         }),
         E::Field { value, .. }
         | E::Index { index: value, .. }
         | E::VectorGet { index: value, .. }
         | E::Parenthesized(value)
         | E::Try { operand: value }
-        | E::Unary { operand: value, .. } => find_host_call_in_expr(value, extra),
-        E::Binary { left, right, .. } => {
-            find_host_call_in_expr(left, extra).or_else(|| find_host_call_in_expr(right, extra))
-        }
+        | E::Unary { operand: value, .. } => find_host_call_in_expr(value, extra, game_functions),
+        E::Binary { left, right, .. } => find_host_call_in_expr(left, extra, game_functions)
+            .or_else(|| find_host_call_in_expr(right, extra, game_functions)),
         E::InterpolatedString { parts } => parts.iter().find_map(|part| match part {
             ferro_hir::StringPart::Literal(_, _) => None,
-            ferro_hir::StringPart::Expression(value, _) => find_host_call_in_expr(value, extra),
+            ferro_hir::StringPart::Expression(value, _) => {
+                find_host_call_in_expr(value, extra, game_functions)
+            }
         }),
         E::Read { .. } => None,
         E::Binding(_)

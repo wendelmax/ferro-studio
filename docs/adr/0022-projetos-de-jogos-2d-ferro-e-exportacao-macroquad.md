@@ -1,6 +1,6 @@
 # ADR 0022: Projetos de jogos 2D FERRO com ciclo estruturado e exportação Macroquad
 
-- **Status:** Aceita; Fase 1 implementada (manifesto, modelo, IDE, execução e executável)
+- **Status:** Aceita; jogo nativo Macroquad e exportação WebAssembly disponíveis
 - **Data:** 2026-11-27
 - **Responsável:** mantenedor do produto
 - **Emendas:** Emenda 1 (2026-11-27); Emenda 2 (2026-11-30)
@@ -26,6 +26,17 @@
 > quando a partida é Jogo. A integração e a CLI elaborada ficam na
 > [issue #387](https://github.com/wendelmax/ferro-studio/issues/387);
 > ver [ADR 0025](0025-programa-multi-projeto.md).
+
+> **Emenda 3 (2026-12-02).** Jogos podem também ser exportados como site
+> estático WebAssembly. A exportação exige o ciclo `iniciar() -> Jogo`,
+> `atualizar(estado: Jogo, delta: real) -> Jogo` e
+> `desenhar(estado: Jogo) -> vazio`, com um único registro concreto como
+> estado. O jogo nativo e a VM mantêm `inicio()` como entrada; ela delega ao
+> mesmo ciclo. O runtime Web usa Macroquad/Miniquad no alvo
+> `wasm32-unknown-unknown`, coopera com o `next_frame` para espera, entrada e
+> áudio, incorpora recursos estáticos e fornece loader local. A CLI usa
+> `ferro exportar-web <pasta do programa> <destino>`; a IDE oferece Web e
+> Macroquad como destinos separados.
 
 ## Contexto
 

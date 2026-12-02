@@ -89,6 +89,54 @@ jobs:
       - name: Testes do núcleo
         run: cargo test
 
+  jogos_web:
+    name: Exportação Web de jogos
+    needs: mudancas
+    if: needs.mudancas.outputs.nucleo == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Dependências do sistema e navegador
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::Retries=2 install -y libasound2-dev
+          browser="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          echo "FERRO_WEB_BROWSER=$browser" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Compilar CLI e criar jogo de exemplo
+        run: |
+          cargo build --locked -p ferro-cli
+          target/debug/ferro novo --programa /tmp/ferro-web-modelo --jogo
+          target/debug/ferro exportar-web /tmp/ferro-web-modelo/ferro-web-modelo.programa /tmp/ferro-web-modelo-exportado
+          target/debug/ferro exportar-web crates/ferro-tela/assets/exemplos/jogos/coletor/coletor-de-estrelas.programa /tmp/ferro-web-coletor
+      - name: Compilar os dois jogos para wasm32
+        run: |
+          cargo check --locked --target wasm32-unknown-unknown --manifest-path /tmp/ferro-web-modelo-exportado/Cargo.toml
+          cargo check --locked --target wasm32-unknown-unknown --manifest-path /tmp/ferro-web-coletor/Cargo.toml
+      - name: Executar os jogos em Chromium headless
+        timeout-minutes: 5
+        run: |
+          set -eu
+          for game in /tmp/ferro-web-modelo-exportado /tmp/ferro-web-coletor; do
+            (cd "$game" && ./construir-web.sh)
+            python3 -m http.server 8765 --directory "$game/dist" >/tmp/ferro-web-http.log 2>&1 &
+            server=$!
+            trap 'kill "$server" 2>/dev/null || true' EXIT
+            sleep 1
+            "$FERRO_WEB_BROWSER" --headless=new --no-sandbox --disable-dev-shm-usage --enable-webgl --use-gl=angle --use-angle=swiftshader --virtual-time-budget=12000 --dump-dom --screenshot=/tmp/ferro-web-screen.png 'http://127.0.0.1:8765/?ferro-smoke=1' > /tmp/ferro-web-dom.html 2>/tmp/ferro-web-chromium.log
+            grep -q 'data-ferro-started="true"' /tmp/ferro-web-dom.html
+            test "$(wc -c < /tmp/ferro-web-screen.png)" -gt 1000
+            if grep -Eq 'CompileError:|RuntimeError:|Failed to fetch|No WebGL context' /tmp/ferro-web-chromium.log; then
+              cat /tmp/ferro-web-chromium.log
+              exit 1
+            fi
+            kill "$server" 2>/dev/null || true
+            trap - EXIT
+          done
+
   ide:
     name: IDE (frontend + Tauri)
     needs: mudancas

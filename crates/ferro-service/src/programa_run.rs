@@ -236,8 +236,31 @@ pub fn export_programa_game(
     export_prepared_game(&prepared)
 }
 
+/// O jogo de um `.programa` exportado para WebAssembly com Macroquad.
+pub fn export_programa_game_web(
+    root: &Path,
+) -> Result<Option<ferro_rust::ExportedCargoProject>, Vec<DiagnosticInfo>> {
+    let Some(prepared) = prepare_programa(root, None)? else {
+        return Ok(None);
+    };
+    export_prepared_game_web(&prepared)
+}
+
 pub fn export_prepared_game(
     prepared: &PreparedPrograma,
+) -> Result<Option<ferro_rust::ExportedCargoProject>, Vec<DiagnosticInfo>> {
+    export_prepared_game_for_target(prepared, false)
+}
+
+pub fn export_prepared_game_web(
+    prepared: &PreparedPrograma,
+) -> Result<Option<ferro_rust::ExportedCargoProject>, Vec<DiagnosticInfo>> {
+    export_prepared_game_for_target(prepared, true)
+}
+
+fn export_prepared_game_for_target(
+    prepared: &PreparedPrograma,
+    web: bool,
 ) -> Result<Option<ferro_rust::ExportedCargoProject>, Vec<DiagnosticInfo>> {
     let Some((title, width, height)) = prepared.game_window() else {
         return Ok(None);
@@ -285,14 +308,22 @@ pub fn export_prepared_game(
         width,
         height,
     };
-    ferro_rust::export_game_cargo_project(
-        &prepared.analyzed.program,
-        &window,
-        &prepared.programa.name,
-        resources,
-    )
-    .map(Some)
-    .map_err(|diagnostics| {
+    let exported = if web {
+        ferro_rust::export_web_game_cargo_project(
+            &prepared.analyzed.program,
+            &window,
+            &prepared.programa.name,
+            resources,
+        )
+    } else {
+        ferro_rust::export_game_cargo_project(
+            &prepared.analyzed.program,
+            &window,
+            &prepared.programa.name,
+            resources,
+        )
+    };
+    exported.map(Some).map_err(|diagnostics| {
         diagnostics
             .iter()
             .map(|diagnostic| {
