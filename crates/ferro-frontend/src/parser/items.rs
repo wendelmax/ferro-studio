@@ -855,14 +855,14 @@ impl Parser {
             self.begin_function(&signature)?;
             let (body, tail_expression, body_span) = self.block(true, true)?;
             let expected_return = signature.return_type;
-            if tail_expression.as_ref().map(|expr| expr.ty) != expected_return {
-                if tail_expression.is_some() || expected_return.is_some() {
-                    return self.fail(
-                        "ferro.return-type-mismatch",
-                        format!("Retorno incorreto na operação `{operation_name}`"),
-                        body_span,
-                    );
-                }
+            if tail_expression.as_ref().map(|expr| expr.ty) != expected_return
+                && (tail_expression.is_some() || expected_return.is_some())
+            {
+                return self.fail(
+                    "ferro.return-type-mismatch",
+                    format!("Retorno incorreto na operação `{operation_name}`"),
+                    body_span,
+                );
             }
             functions.push(hir::Function {
                 id: signature.id.expect("implementação tem id"),

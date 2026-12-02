@@ -20,6 +20,8 @@ fn records_binding_identity_mutability_and_source_spans() {
     let program = Program {
         record_types: vec![],
         enum_types: vec![],
+        contracts: vec![],
+        contract_implementations: vec![],
         bindings: vec![binding],
         body: vec![Stmt {
             kind: StmtKind::Declare {

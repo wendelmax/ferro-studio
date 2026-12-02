@@ -771,6 +771,7 @@ mod tests {
                 ty: Type::Integer,
                 span: Span::default(),
             }),
+            generic_parameters: vec![],
             span: Span::default(),
         }
     }
@@ -789,6 +790,8 @@ mod tests {
         Program {
             record_types: vec![],
             enum_types: vec![],
+            contracts: vec![],
+            contract_implementations: vec![],
             bindings: vec![],
             body: vec![],
             functions: vec![function(0, "calcular")],
@@ -800,6 +803,8 @@ mod tests {
         Program {
             record_types: vec![],
             enum_types: vec![],
+            contracts: vec![],
+            contract_implementations: vec![],
             bindings: vec![],
             body: vec![],
             functions: vec![],

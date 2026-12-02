@@ -758,21 +758,20 @@ impl Parser {
                                 *concrete_type = Some(argument.ty);
                                 if let Some(generic) =
                                     signature.generic_parameters.get(index as usize)
-                                {
-                                    if !self.contract_implementations.iter().any(|implementation| {
+                                    && !self.contract_implementations.iter().any(|implementation| {
                                         implementation.contract_id == generic.contract_id
                                             && implementation.record_id
                                                 == match argument.ty {
                                                     hir::Type::Record(id) => id,
                                                     _ => hir::TypeId(u32::MAX),
                                                 }
-                                    }) {
-                                        return self.fail(
-                                            "ferro.contract-not-implemented",
-                                            "O tipo do argumento não implementa o contrato exigido",
-                                            syntax_span(argument.span),
-                                        );
-                                    }
+                                    })
+                                {
+                                    return self.fail(
+                                        "ferro.contract-not-implemented",
+                                        "O tipo do argumento não implementa o contrato exigido",
+                                        syntax_span(argument.span),
+                                    );
                                 }
                             } else if argument.ty != parameter.ty {
                                 return self.fail(

@@ -1040,7 +1040,7 @@ impl<'a> Compiler<'a> {
             starts[index as usize] = table.len() as u32;
             table.extend(implementation.functions.iter().map(|function| function.0));
         }
-        if starts.iter().any(|start| *start == u32::MAX) {
+        if starts.contains(&u32::MAX) {
             return Err(FerroCompileError {
                 message: "não foi possível inferir o tipo genérico no ponto de chamada".into(),
                 span,
