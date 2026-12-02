@@ -17,7 +17,7 @@ pub fn format(document: &Document) -> String {
         write_comment(&mut out, 0, comment);
     }
     let mut root = document.root.clone();
-    let versioned = [crate::schema::WINDOW.name, "Projeto"];
+    let versioned = [crate::schema::WINDOW.name, "Projeto", "Cena"];
     if versioned.contains(&root.name.text.as_str()) && root.attribute("Formato").is_none() {
         root.attributes.push(Attribute {
             name: crate::ast::Name {

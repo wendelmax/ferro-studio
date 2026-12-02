@@ -69,7 +69,7 @@ export function screenCodeFor(host: ScreenFilesHost, tab: Tab): string | null {
 /** Se a aba é um dos arquivos de uma tela (o `.design` ou o code-behind dele). */
 export function isScreenFile(host: ScreenFilesHost, tab: Tab | undefined): boolean {
   if (!tab?.workspaceId || !tab.workspacePath) return false;
-  return fileKind(tab.workspacePath) === "design" || screenDesignFor(host, tab) !== null;
+  return fileKind(tab.workspacePath) === "design" || fileKind(tab.workspacePath) === "scene" || screenDesignFor(host, tab) !== null;
 }
 
 /**

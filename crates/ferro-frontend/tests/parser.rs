@@ -1,6 +1,8 @@
 use ferro_frontend::{LowerOptions, Namespace, NamespaceConstant, lower, lower_with};
+use ferro_frontend::{NamespaceType, NamespaceTypeKind};
 use ferro_hir::{
-    AssignOp, ExprKind, Mutability, ResourceKind, ResourceRef, SourceId, StmtKind, StringPart, Type,
+    AssignOp, ExprKind, Mutability, NamespaceValue, ResourceKind, ResourceRef, SourceId, StmtKind,
+    StringPart, Type, TypeId,
 };
 
 const SOURCE: &str =
@@ -15,11 +17,67 @@ fn sound_namespace(sound: ResourceRef) -> LowerOptions {
                 name: "toque".into(),
                 ty: Type::Resource(sound.kind),
                 resource: Some(sound),
+                value: None,
             }],
             types: Vec::new(),
         }],
         ..LowerOptions::default()
     }
+}
+
+#[test]
+fn lowers_a_scene_object_constant_and_its_fields() {
+    let image = ResourceRef {
+        path: "Sprites/nave.png".into(),
+        kind: ResourceKind::Image,
+    };
+    let options = LowerOptions {
+        namespaces: vec![Namespace {
+            name: "Fase1".into(),
+            functions: vec![],
+            constants: vec![NamespaceConstant {
+                name: "jogador".into(),
+                ty: Type::Record(TypeId(0)),
+                resource: None,
+                value: Some(NamespaceValue::Record(vec![
+                    NamespaceValue::Real(320.0f64.to_bits()),
+                    NamespaceValue::Real(300.0f64.to_bits()),
+                    NamespaceValue::Resource(image.clone()),
+                ])),
+            }],
+            types: vec![NamespaceType {
+                id: TypeId(0),
+                name: "Jogador".into(),
+                kind: NamespaceTypeKind::Record(vec![
+                    ("x".into(), Type::Real),
+                    ("y".into(), Type::Real),
+                    ("imagem".into(), Type::Resource(ResourceKind::Image)),
+                ]),
+            }],
+        }],
+        ..LowerOptions::default()
+    };
+    let program = lower_with(
+        "funcao inicio() { seja x: real = Fase1.jogador.x; seja img = Fase1.jogador.imagem; }",
+        &options,
+    )
+    .unwrap();
+    let StmtKind::Declare {
+        initializer: Some(x),
+        ..
+    } = &program.body[0].kind
+    else {
+        panic!("esperava a coordenada da cena");
+    };
+    assert_eq!(x.ty, Type::Real);
+    let StmtKind::Declare {
+        initializer: Some(img),
+        ..
+    } = &program.body[1].kind
+    else {
+        panic!("esperava o recurso da cena");
+    };
+    assert_eq!(img.ty, Type::Resource(ResourceKind::Image));
 }
 
 #[test]

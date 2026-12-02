@@ -1,0 +1,8 @@
+<Cena Nome="Fase1" Largura="640" Altura="480" Formato="1">
+    <Objeto Nome="jogador" Tipo="Retangulo" X="320" Y="260" Largura="40" Altura="40">
+        <Propriedade Nome="cor" Tipo="inteiro" Valor="16753920" />
+    </Objeto>
+    <Objeto Nome="fundo" Tipo="Retangulo" X="0" Y="0" Largura="640" Altura="480" Camada="-1">
+        <Propriedade Nome="cor" Tipo="inteiro" Valor="1056816" />
+    </Objeto>
+</Cena>

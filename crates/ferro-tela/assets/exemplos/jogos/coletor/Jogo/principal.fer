@@ -69,8 +69,8 @@ funcao sortear(minimo: inteiro, maximo: inteiro) -> inteiro {
 
 funcao novo_jogo() -> Jogo {
     retorne Jogo {
-        x: 320.0,
-        y: 260.0,
+        x: Fase1.jogador.x,
+        y: Fase1.jogador.y,
         vx: 0.0,
         vy: 0.0,
         angulo: 0,
@@ -310,6 +310,15 @@ funcao atualizar(estado: Jogo) -> Jogo {
 funcao desenhar(jogo: Jogo) {
     Graficos.definir_cor(Graficos.COR_PRETO);
     Graficos.limpar();
+    Graficos.definir_cor(Fase1.fundo.cor);
+    Graficos.desenhar_retangulo(
+        Tipos.real_para_inteiro(Fase1.fundo.x),
+        Tipos.real_para_inteiro(Fase1.fundo.y),
+        Tipos.real_para_inteiro(Fase1.fundo.largura),
+        Tipos.real_para_inteiro(Fase1.fundo.altura),
+        falso,
+        verdadeiro
+    );
     Visual.desenhar_estrela(jogo.estrela_x, jogo.estrela_y);
     Visual.desenhar_asteroides(jogo.ast_x, jogo.ast_y, jogo.ast_raio);
     se (jogo.famosa_indice >= 0) {

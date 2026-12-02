@@ -35,6 +35,8 @@ pub(super) struct ProgramaInfoProject {
     owned_paths: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     namespace: Option<ProgramaNamespace>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    scene_namespaces: Vec<ProgramaNamespace>,
 }
 
 #[derive(Serialize)]
@@ -42,6 +44,10 @@ struct ProgramaNamespace {
     name: String,
     functions: Vec<String>,
     constants: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    members: BTreeMap<String, Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    purpose: Option<&'static str>,
 }
 
 #[derive(Serialize)]
@@ -218,6 +224,13 @@ fn info(path: &Path, programa: &Programa, session: &ProgramaSession) -> Programa
                         .iter()
                         .filter(|source| source.project == project.key)
                         .map(|source| relative_name(&programa.root, &source.path))
+                        .chain(
+                            programa
+                                .scenes
+                                .iter()
+                                .filter(|scene| scene.project == project.key)
+                                .map(|scene| relative_name(&programa.root, &scene.path)),
+                        )
                         .collect(),
                     namespace: programa.library_namespace(&project.key).map(|namespace| {
                         let mut functions: Vec<_> = namespace
@@ -234,11 +247,148 @@ fn info(path: &Path, programa: &Programa, session: &ProgramaSession) -> Programa
                                 .into_iter()
                                 .map(|constant| constant.name)
                                 .collect(),
+                            members: BTreeMap::new(),
+                            purpose: project.manifest.purpose.map(|purpose| match purpose {
+                                Purpose::Logic => "logic",
+                                Purpose::Resources => "resources",
+                                Purpose::Game => "game",
+                            }),
                         }
                     }),
+                    scene_namespaces: programa
+                        .scenes
+                        .iter()
+                        .filter(|scene| project_reaches(programa, &project.key, &scene.project))
+                        .map(|scene| {
+                            let mut members = BTreeMap::<String, Vec<String>>::new();
+                            for object in &scene.scene.objects {
+                                let member = object.list.as_ref().unwrap_or(&object.name).clone();
+                                let fields = members.entry(member).or_default();
+                                fields.extend(
+                                    [
+                                        "x",
+                                        "y",
+                                        "largura",
+                                        "altura",
+                                        "rotacao",
+                                        "opacidade",
+                                        "camada",
+                                        "visivel",
+                                    ]
+                                    .into_iter()
+                                    .map(str::to_owned),
+                                );
+                                if object.list.is_none() && object.image.is_some() {
+                                    fields.push("imagem".to_owned());
+                                }
+                                if object.text.is_some() {
+                                    fields.push("texto".to_owned());
+                                }
+                                fields.extend(
+                                    object
+                                        .properties
+                                        .iter()
+                                        .map(|property| property.name.clone()),
+                                );
+                            }
+                            for fields in members.values_mut() {
+                                fields.sort();
+                                fields.dedup();
+                            }
+                            let mut constants: Vec<String> = scene
+                                .scene
+                                .objects
+                                .iter()
+                                .filter(|object| object.list.is_none())
+                                .map(|object| object.name.clone())
+                                .collect();
+                            constants.extend(
+                                scene
+                                    .scene
+                                    .objects
+                                    .iter()
+                                    .filter_map(|object| object.list.clone()),
+                            );
+                            constants.sort();
+                            constants.dedup();
+                            ProgramaNamespace {
+                                name: scene
+                                    .path
+                                    .file_stem()
+                                    .and_then(|name| name.to_str())
+                                    .unwrap_or(&scene.scene.name)
+                                    .to_owned(),
+                                functions: Vec::new(),
+                                constants,
+                                members,
+                                purpose: None,
+                            }
+                        })
+                        .collect(),
                 }
             })
             .collect(),
+    }
+}
+
+fn project_reaches(programa: &Programa, from: &str, target: &str) -> bool {
+    let mut pending = vec![from];
+    let mut visited = BTreeSet::new();
+    while let Some(key) = pending.pop() {
+        if key == target {
+            return true;
+        }
+        if !visited.insert(key) {
+            continue;
+        }
+        if let Some(project) = programa.projects.get(key) {
+            pending.extend(project.references.iter().map(String::as_str));
+        }
+    }
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn scene_namespace_exposes_record_fields_for_completion() {
+        let root = tempfile::tempdir().unwrap();
+        fs::create_dir(root.path().join("Jogo")).unwrap();
+        fs::write(
+            root.path().join("demo.programa"),
+            r#"<Programa Nome="Demo" Formato="1" ProjetoInicial="Jogo"><Projeto Nome="Jogo" Caminho="Jogo/jogo.projeto" /></Programa>"#,
+        )
+        .unwrap();
+        fs::write(
+            root.path().join("Jogo/jogo.projeto"),
+            r#"<Projeto Nome="Jogo" Tipo="Jogo" Entrada="principal.fer"><Janela Titulo="Jogo" Largura="320" Altura="200" Fps="60" /></Projeto>"#,
+        )
+        .unwrap();
+        fs::write(root.path().join("Jogo/principal.fer"), "funcao inicio() {}").unwrap();
+        fs::write(
+            root.path().join("Jogo/Fase1.cena"),
+            r#"<Cena Nome="Fase1" Largura="320" Altura="200"><Objeto Nome="jogador" Tipo="Retangulo" X="1" Y="2" Largura="3" Altura="4"><Propriedade Nome="vida" Tipo="inteiro" Valor="3" /></Objeto><Objeto Nome="titulo" Tipo="Texto" Texto="Fase" X="1" Y="2" Largura="10" Altura="4" /></Cena>"#,
+        )
+        .unwrap();
+
+        let (manifest, programa) = load_workspace_programa(root.path()).unwrap().unwrap();
+        let serialized =
+            serde_json::to_value(info(&manifest, &programa, &ProgramaSession::default())).unwrap();
+        let fields = serialized["projects"][0]["sceneNamespaces"][0]["members"]["jogador"]
+            .as_array()
+            .unwrap();
+        assert!(fields.iter().any(|field| field == "x"), "{fields:?}");
+        assert!(fields.iter().any(|field| field == "vida"), "{fields:?}");
+        let text_fields = serialized["projects"][0]["sceneNamespaces"][0]["members"]["titulo"]
+            .as_array()
+            .unwrap();
+        assert!(
+            text_fields.iter().any(|field| field == "texto"),
+            "{text_fields:?}"
+        );
     }
 }
 

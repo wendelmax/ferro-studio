@@ -35,6 +35,7 @@ pub struct ExternalRecord {
 
 pub use ferro_hir::{
     Namespace, NamespaceConstant, NamespaceFunction, NamespaceType, NamespaceTypeKind,
+    NamespaceValue,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]

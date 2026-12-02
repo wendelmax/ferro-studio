@@ -467,6 +467,21 @@ pub struct NamespaceConstant {
     pub name: String,
     pub ty: Type,
     pub resource: Option<ResourceRef>,
+    /// Valor constante criado pelo carregador do projeto, como um objeto de
+    /// uma cena. Recursos avulsos continuam usando `resource`.
+    pub value: Option<NamespaceValue>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NamespaceValue {
+    Integer(i32),
+    /// Bits IEEE-754 de um `f64`, para que o valor constante continue `Eq`.
+    Real(u64),
+    Boolean(bool),
+    String(String),
+    Resource(ResourceRef),
+    Record(Vec<NamespaceValue>),
+    Vector(Vec<NamespaceValue>),
 }
 
 /// Definição de um tipo nominal de um namespace de projeto.

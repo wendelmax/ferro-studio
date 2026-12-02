@@ -10,6 +10,7 @@ import {
   propertyEdit,
   propertyRows,
 } from "../src/designer/properties-model.ts";
+import { SCENE_DESIGN_SCHEMA } from "../src/designer/scene-schema.ts";
 
 function node(tag, path, attributes = {}, children = []) {
   return {
@@ -108,6 +109,18 @@ test("janela e componentes não filtram por contêiner; Formato fica de fora", (
   assert.equal(window[0].required, true);
   assert.deepEqual(propertyRows(SCHEMA, TREE, [3]).map((row) => row.name), ["Nome", "Intervalo"]);
   assert.deepEqual(propertyRows(SCHEMA, TREE, [9]), []);
+});
+
+test("objetos e propriedades de cena mostram campos editáveis no inspetor", () => {
+  const scene = node("Cena", [], { Nome: "Fase1", Largura: "640", Altura: "480" }, [
+    node("Objeto", [0], { Nome: "jogador", Tipo: "Imagem", Recurso: "nave", X: "16", Y: "24", Largura: "32", Altura: "32" }, [
+      node("Propriedade", [0, 0], { Nome: "vida", Tipo: "inteiro", Valor: "3" }),
+    ]),
+  ]);
+  assert.deepEqual(propertyRows(SCENE_DESIGN_SCHEMA, scene, [0]).map(({ name }) => name), [
+    "Nome", "Tipo", "Recurso", "Texto", "X", "Y", "Largura", "Altura", "Rotacao", "Opacidade", "Camada", "Visivel",
+  ]);
+  assert.deepEqual(propertyRows(SCENE_DESIGN_SCHEMA, scene, [0, 0]).map(({ name }) => name), ["Nome", "Tipo", "Valor"]);
 });
 
 test("eventos com nome sugerido no padrão do ADR 0018", () => {

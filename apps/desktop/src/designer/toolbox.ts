@@ -190,3 +190,30 @@ export function renderToolbox(host: HTMLElement, schema: DesignSchema, activate:
   });
   host.replaceChildren(heading, search, ...sections.map(({ section }) => section), empty);
 }
+
+export function renderSceneToolbox(host: HTMLElement, activate: (tag: string) => void, resources: readonly string[] = []): void {
+  const heading = document.createElement("h2");
+  heading.className = "design-toolbox-title";
+  heading.textContent = "Objetos 2D";
+  const list = document.createElement("div");
+  list.className = "design-toolbox-items";
+  const tools: [string, string][] = [
+    ...resources.map((resource): [string, string] => [`Imagem|${resource}`, `Imagem: ${resource}`]),
+    ["Retangulo", "Retângulo"], ["Elipse", "Elipse"], ["Texto", "Texto"],
+  ];
+  for (const [tag, label] of tools) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "design-tool";
+    button.draggable = tag.startsWith("Imagem|");
+    button.textContent = label;
+    button.title = `Adicionar ${label} ao palco`;
+    button.addEventListener("dragstart", (event) => {
+      event.dataTransfer?.setData(TOOL_MIME, tag);
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = "copy";
+    });
+    button.addEventListener("click", () => activate(tag));
+    list.append(button);
+  }
+  host.replaceChildren(heading, list);
+}

@@ -469,21 +469,34 @@ function completeFerro(
   const text = context.state.doc.toString();
 
   // Membro de biblioteca padrão Ferro: `Matematica.`, `Texto.`, `Tipos.`
-  const member = context.matchBefore(/[A-Za-z_]\w*\.\w*/);
+  const member = context.matchBefore(/(?:[A-Za-z_]\w*\.)+[A-Za-z_]\w*|(?:[A-Za-z_]\w*\.)+/);
   if (member) {
-    const [scope] = member.text.split(".");
-    const entries = FERRO_MODULE_MEMBERS.get(scope);
+    const parts = member.text.split(".");
+    const trailingDot = member.text.endsWith(".");
+    const query = trailingDot ? "" : parts.pop()!;
+    const scopes = trailingDot ? parts.slice(0, -1) : parts;
+    const [scope, ...path] = scopes;
+    const entries = path.length === 0 ? FERRO_MODULE_MEMBERS.get(scope) : undefined;
     if (entries) {
       return {
-        from: member.from + scope.length + 1,
+        from: member.from + member.text.length - query.length,
         options: entries.map(toMemberCompletion),
         validFor: /^\w*$/,
       };
     }
     const namespace = programNamespaces().find(({ name }) => name === scope);
+    if (namespace && path.length > 0) {
+      const members = namespace.members?.[path.join(".")];
+      if (!members) return null;
+      return {
+        from: member.from + member.text.length - query.length,
+        options: members.map((label) => ({ label, type: "property" })),
+        validFor: /^\w*$/,
+      };
+    }
     if (namespace) {
       return {
-        from: member.from + scope.length + 1,
+        from: member.from + member.text.length - query.length,
         options: [
           ...namespace.functions.map((label) => ({ label, type: "function", apply: `${label}(` })),
           ...namespace.constants.map((label) => ({ label, type: "constant" })),

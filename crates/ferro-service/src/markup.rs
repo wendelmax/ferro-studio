@@ -11,6 +11,7 @@ use crate::{Inspection, TextEdit, describe};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MarkupKind {
     Design,
+    Scene,
     Manifest,
 }
 
@@ -19,6 +20,7 @@ impl MarkupKind {
     pub fn from_path(path: &str) -> Option<Self> {
         match ferro_formatos::classify(path)?.kind() {
             ferro_formatos::Kind::Design => Some(Self::Design),
+            ferro_formatos::Kind::Scene => Some(Self::Scene),
             ferro_formatos::Kind::Manifest => Some(Self::Manifest),
             _ => None,
         }
@@ -84,6 +86,22 @@ pub fn inspect_markup_with_code(
                 .collect(),
             symbols: Vec::new(),
         },
+        MarkupKind::Scene => {
+            let analysis = ferro_tela::scene::analyze_scene(source, None);
+            let symbols = analysis
+                .document
+                .as_ref()
+                .map(|document| vec![scene_symbol(&index, &document.root)])
+                .unwrap_or_default();
+            Inspection {
+                diagnostics: analysis
+                    .diagnostics
+                    .iter()
+                    .map(|diagnostic| describe(&index, diagnostic))
+                    .collect(),
+                symbols,
+            }
+        }
     }
 }
 
@@ -120,6 +138,29 @@ fn element_symbol(index: &LineIndex, element: &Element) -> SymbolInfo {
     }
 }
 
+fn scene_symbol(index: &LineIndex, element: &Element) -> SymbolInfo {
+    let ty = match element.name.text.as_str() {
+        "Cena" => "Cena",
+        "Objeto" => "Objeto de cena",
+        "Propriedade" => "Propriedade de cena",
+        _ => "elemento de cena",
+    };
+    let name = element
+        .attribute("Nome")
+        .map(|attribute| attribute.value.clone())
+        .unwrap_or_else(|| format!("<{}>", element.name.text));
+    SymbolInfo {
+        name,
+        kind: SymbolKind::Variable,
+        ty,
+        position: index.position(element.name.span.start),
+        children: element
+            .elements()
+            .map(|child| scene_symbol(index, child))
+            .collect(),
+    }
+}
+
 /// Formata um `.design` ou `.projeto`. Devolve uma única edição que troca o
 /// documento inteiro (offsets em UTF-16, como os do editor), nenhuma edição
 /// se já estiver formatado e `None` se houver erro de sintaxe.
@@ -147,11 +188,32 @@ mod tests {
             Some(MarkupKind::Design)
         );
         assert_eq!(
+            MarkupKind::from_path("Jogo/Fase1.cena"),
+            Some(MarkupKind::Scene)
+        );
+        assert_eq!(
             MarkupKind::from_path("meu-app.PROJETO"),
             Some(MarkupKind::Manifest)
         );
         assert_eq!(MarkupKind::from_path("programa.fer"), None);
         assert_eq!(MarkupKind::from_path("sem-extensao"), None);
+    }
+
+    #[test]
+    fn inspeciona_e_formata_cena_com_itens_na_estrutura() {
+        let source = "<Cena Nome=\"Fase1\" Largura=\"100\" Altura=\"100\"><Objeto Nome=\"jogador\" Tipo=\"Retangulo\" X=\"0\" Y=\"0\" Largura=\"10\" Altura=\"10\" /></Cena>";
+        let inspection = inspect_markup(source, MarkupKind::Scene);
+        assert!(
+            inspection.diagnostics.is_empty(),
+            "{:?}",
+            inspection.diagnostics
+        );
+        assert_eq!(inspection.symbols[0].name, "Fase1");
+        assert_eq!(inspection.symbols[0].children[0].name, "jogador");
+        let edits = format_markup(source).unwrap();
+        assert_eq!(edits.len(), 1);
+        assert!(edits[0].insert.contains("Formato=\"1\""));
+        assert!(format_markup(&edits[0].insert).unwrap().is_empty());
     }
 
     #[test]

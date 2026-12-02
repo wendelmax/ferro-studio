@@ -278,6 +278,8 @@
   --design-muted: #6b7280;
   --design-binding: #1d4ed8;
   --design-selection: var(--accent);
+  --design-scene-bg: #20242b;
+  --design-scene-grid: #ffffff12;
 }
 
 /* Marca Ferro Studio (ADR 0023): o monograma `Fe` usa as cores do ícone em

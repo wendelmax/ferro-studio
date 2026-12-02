@@ -237,7 +237,8 @@ export function renderCanvas(model: CanvasModel): HTMLElement {
 
   const window = build(model.window);
   window.classList.add("design-window");
-  frame.append(titleBar);
+  if (model.window.tag === "Cena") window.classList.add("design-scene");
+  if (model.title.length) frame.append(titleBar);
   if (model.menuBar) {
     // A barra de menus: clicar num item seleciona o <ItemMenu>.
     const bar = document.createElement("div");

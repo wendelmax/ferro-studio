@@ -36,7 +36,7 @@ pub use cargo_project::{
 };
 pub use designer::{
     AttributeInfo, DataField, DesignAttribute, DesignEdit, DesignNode, DesignSchema, ElementInfo,
-    design_schema, design_tree, edit_design, screen_data_fields,
+    design_schema, design_tree, edit_design, edit_scene, screen_data_fields,
 };
 pub use ferro_examples::{FerroExample, ferro_examples, find_ferro_example};
 pub use ferro_exercises::{

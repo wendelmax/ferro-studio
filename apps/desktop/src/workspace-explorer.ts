@@ -4,6 +4,8 @@ export interface ProgramaNamespace {
   name: string;
   functions: readonly string[];
   constants: readonly string[];
+  members?: Readonly<Record<string, readonly string[]>>;
+  purpose?: "logic" | "resources" | "game";
 }
 
 export interface ProgramaInfoProject {
@@ -19,6 +21,7 @@ export interface ProgramaInfoProject {
   startPath: string | null;
   ownedPaths?: string[];
   namespace?: ProgramaNamespace;
+  sceneNamespaces?: ProgramaNamespace[];
 }
 
 export interface ProgramaInfo {
@@ -41,6 +44,7 @@ export function programaNamespaces(programa: Pick<ProgramaInfo, "projects"> | nu
     const project = projects.get(key);
     if (!project) continue;
     if (project.namespace) namespaces.push(project.namespace);
+    namespaces.push(...(project.sceneNamespaces ?? []));
     pending.push(...project.references);
   }
   return namespaces;
@@ -246,7 +250,7 @@ export function explorerTree(name: string, entries: readonly WorkspaceEntry[], p
 
 export const SCREEN_PATH_SUFFIX = "#tela";
 
-/** Agrupa cada `Nome.design` com o code-behind `.fer`/`.fer` da mesma pasta num nó de tela. */
+/** Agrupa `.design` com code-behind e mantém `.cena` como arquivo visual independente. */
 export function groupScreens(entries: readonly WorkspaceEntry[]): ExplorerEntry[] {
   const designs = new Set<string>();
   const codes = new Map<string, WorkspaceFileEntry[]>();
@@ -291,6 +295,10 @@ export function groupScreens(entries: readonly WorkspaceEntry[]): ExplorerEntry[
         folder: null,
         entries: [entry, ...matchingCodes],
       });
+      continue;
+    }
+    if (kind === "scene") {
+      grouped.push({ kind: "screen", name: stem, path: `${entry.path}${SCREEN_PATH_SUFFIX}`, design: entry, code: null, duplicateCode: false, folder: null, entries: [entry] });
       continue;
     }
     grouped.push(entry);
@@ -339,6 +347,7 @@ export function workspaceFileMarker(path: string): string {
   if (kind === "lesson") return "EX";
   if (kind === "manifest" || kind === "programa") return "PJ";
   if (kind === "design") return "TL";
+  if (kind === "scene") return "2D";
   return "Fe";
 }
 
@@ -363,7 +372,7 @@ export function validateDesktopProjectName(name: string): string | null {
   return null;
 }
 
-export function workspaceSourceFileName(name: string, kind: "source" | "rust"): string {
+export function workspaceSourceFileName(name: string, kind: "source" | "rust" | "scene"): string {
   const trimmed = name.trim();
   if (!trimmed || trimmed === "." || trimmed === ".." || /[\\/]/.test(trimmed)) {
     throw new Error("Informe um nome de arquivo sem pastas.");

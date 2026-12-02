@@ -258,6 +258,26 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
     section.append(element("h2", "design-side-title", node ? (name ? `${name} (${node.tag})` : node.tag) : "Propriedades"));
     if (!node) return section;
 
+    if (tree.tag === "Cena") {
+      const list = element("div", "design-property-list");
+      const names = node.tag === "Cena" ? ["Nome", "Largura", "Altura"]
+        : node.tag === "Objeto" ? ["Nome", "Tipo", "Recurso", "Lista", "X", "Y", "Largura", "Altura", "Rotacao", "Opacidade", "Camada", "Visivel"]
+          : ["Nome", "Tipo", "Valor"];
+      for (const property of names) {
+        const id = `scene-prop-${++uid}`;
+        const label = element("label", "design-property-name", property);
+        label.htmlFor = id;
+        const input = element("input");
+        input.id = id;
+        input.dataset.property = property;
+        input.value = node.attributes.find((attribute) => attribute.name === property)?.value ?? "";
+        input.addEventListener("change", () => void host.apply({ edits: [{ kind: "setAttribute", path, name: property, value: input.value }], select: path }));
+        list.append(label, input);
+      }
+      section.append(list);
+      return section;
+    }
+
     const tabs = element("div", "design-side-tabs");
     tabs.setAttribute("role", "tablist");
     const body = element("div", "design-side-body");

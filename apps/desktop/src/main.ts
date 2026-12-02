@@ -551,6 +551,8 @@ designer = mountDesignerShell({
   surface: $("design-surface"),
   viewport: $("design-viewport"),
   status: $("design-status"),
+  toolbox: $("design-toolbox"),
+  sceneResources: (tab) => workspaceExplorer.namespacesForTab(tab).filter((namespace) => namespace.purpose === "resources").flatMap((namespace) => namespace.constants),
   buttons: {
     design: $<HTMLButtonElement>("design-view-design"),
     split: $<HTMLButtonElement>("design-view-split"),
@@ -569,6 +571,7 @@ designer = mountDesignerShell({
   designTree: api.designTree,
   designSchema: api.designSchema,
   editDesign: api.editDesign,
+  editScene: api.editScene,
   replaceSource: (source) => {
     const change = textChange(view.state.doc.toString(), source);
     if (change) view.dispatch({ changes: change });

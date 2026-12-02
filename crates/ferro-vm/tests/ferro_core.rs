@@ -186,6 +186,7 @@ fn loads_a_typed_resource_constant_and_keeps_string_paths() {
                         path: path.into(),
                         kind: ResourceKind::Image,
                     }),
+                    value: None,
                 })
                 .collect(),
             types: Vec::new(),
@@ -1212,6 +1213,7 @@ funcao inicio() {
                         path: format!("{name}.wav"),
                         kind: ResourceKind::Sound,
                     }),
+                    value: None,
                 })
                 .collect(),
             types: Vec::new(),
