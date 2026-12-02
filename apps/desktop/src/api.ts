@@ -448,7 +448,14 @@ export type ProgramaTemplateOptions = { game: boolean; console?: boolean; logic:
  */
 export const createDesktopProject = (name: string, example: string | null = null, kind: ProjectKind = "janelas", programa?: ProgramaTemplateOptions) =>
   invoke<DesktopProjectCreated | null>("workspace_create_desktop_project", { name, example, kind, programa });
-export type DesktopExampleInfo = { id: string; name: string; description: string; kind?: ProjectKind };
+export type ExampleDifficulty = "Iniciante" | "Intermediário" | "Avançado";
+export type DesktopExampleInfo = {
+  id: string;
+  name: string;
+  description: string;
+  difficulty?: ExampleDifficulty;
+  kind?: ProjectKind;
+};
 export const listDesktopExamples = () => invoke<DesktopExampleInfo[]>("desktop_example_projects");
 export const refreshWorkspace = (workspaceId: string) =>
   invoke<WorkspaceListing>("workspace_refresh", { workspaceId });

@@ -10,6 +10,33 @@ import type {
 
 export const FERRO_EXAMPLE_PREFIX = "ferro-example:";
 export const FERRO_EXERCISE_OPTION_PREFIX = "ferro:";
+export const EXAMPLE_DIFFICULTIES = ["Iniciante", "Intermediário", "Avançado"] as const;
+
+export function mergeExampleCatalogs(...catalogs: readonly (readonly CatalogEntry[])[]): CatalogEntry[] {
+  const merged: CatalogEntry[] = [];
+  for (const catalog of catalogs) {
+    for (const entry of catalog) {
+      if (entry.kind !== "folder") {
+        merged.push(entry);
+        continue;
+      }
+      const existing = merged.find(
+        (candidate): candidate is Extract<CatalogEntry, { kind: "folder" }> =>
+          candidate.kind === "folder" && candidate.name === entry.name,
+      );
+      if (existing) existing.entries = mergeExampleCatalogs(existing.entries, entry.entries);
+      else merged.push({ ...entry, entries: mergeExampleCatalogs(entry.entries) });
+    }
+  }
+  return merged.sort((left, right) => {
+    const leftRank = left.kind === "folder" ? EXAMPLE_DIFFICULTIES.indexOf(left.name as typeof EXAMPLE_DIFFICULTIES[number]) : -1;
+    const rightRank = right.kind === "folder" ? EXAMPLE_DIFFICULTIES.indexOf(right.name as typeof EXAMPLE_DIFFICULTIES[number]) : -1;
+    if (leftRank < 0 && rightRank < 0) return 0;
+    if (leftRank < 0) return 1;
+    if (rightRank < 0) return -1;
+    return leftRank - rightRank;
+  });
+}
 
 /** Constrói a árvore de catálogo Ferro agrupando categorias aninhadas por ` / `. */
 export function buildFerroExampleCatalog(
@@ -38,7 +65,11 @@ export function buildFerroExampleCatalog(
       .split(" / ")
       .map((segment) => segment.trim())
       .filter(Boolean);
+    const difficulty = EXAMPLE_DIFFICULTIES.includes(segments[0] as typeof EXAMPLE_DIFFICULTIES[number])
+      ? segments.shift()!
+      : "Intermediário";
     let target = rootEntries;
+    target = findOrCreateFolder(target, difficulty).entries;
     for (const segment of segments.length > 0 ? segments : ["Ferro"]) {
       target = findOrCreateFolder(target, segment).entries;
     }
@@ -115,35 +146,33 @@ export function formatFerroExerciseOutcome(
 export const DESKTOP_EXAMPLE_PREFIX = "desktop:";
 
 /** Pasta "Projetos desktop": cada exemplo cria um projeto com tela e código. */
-export function buildDesktopExampleFolder(examples: readonly { id: string; name: string; description: string; kind?: string }[]): CatalogEntry | null {
+export function buildDesktopExampleFolder(examples: readonly { id: string; name: string; description: string; difficulty?: string; kind?: string }[]): CatalogEntry[] {
   const apps = examples.filter((example) => (example.kind ?? "janelas") !== "jogo");
-  if (apps.length === 0) return null;
-  return {
-    kind: "folder",
-    name: "Projetos desktop",
-    entries: apps.map((example) => ({
-      kind: "file",
-      name: example.name,
-      file: `${DESKTOP_EXAMPLE_PREFIX}${example.id}`,
-      description: `${example.description} Cria um projeto desktop com a tela e o código.`,
-      preview: null,
-    })),
-  };
+  return buildProjectExampleFolders(apps, "Projetos desktop", (example) => `${example.description} Ao abrir, cria o projeto com a tela e o código prontos para explorar.`, "Iniciante");
 }
 
 /** Pasta "Jogos": cada exemplo cria um projeto de jogo 2D (manifesto, código e recursos). */
-export function buildGameExampleFolder(examples: readonly { id: string; name: string; description: string; kind?: string }[]): CatalogEntry | null {
+export function buildGameExampleFolder(examples: readonly { id: string; name: string; description: string; difficulty?: string; kind?: string }[]): CatalogEntry[] {
   const games = examples.filter((example) => example.kind === "jogo");
-  if (games.length === 0) return null;
-  return {
-    kind: "folder",
-    name: "Jogos",
-    entries: games.map((example) => ({
-      kind: "file",
-      name: example.name,
-      file: `${DESKTOP_EXAMPLE_PREFIX}${example.id}`,
-      description: `${example.description} Cria um projeto de jogo 2D.`,
-      preview: null,
-    })),
-  };
+  return buildProjectExampleFolders(games, "Jogos", (example) => `${example.description} Ao abrir, cria um projeto de jogo 2D para executar e modificar.`, "Intermediário");
+}
+
+function buildProjectExampleFolders<T extends { id: string; name: string; description: string; difficulty?: string }>(
+  examples: readonly T[],
+  category: string,
+  describe: (example: T) => string,
+  fallbackDifficulty: string,
+): CatalogEntry[] {
+  return EXAMPLE_DIFFICULTIES.flatMap((difficulty) => {
+    const files = examples
+      .filter((example) => (example.difficulty ?? fallbackDifficulty) === difficulty)
+      .map((example) => ({
+        kind: "file" as const,
+        name: example.name,
+        file: `${DESKTOP_EXAMPLE_PREFIX}${example.id}`,
+        description: describe(example),
+        preview: null,
+      }));
+    return files.length ? [{ kind: "folder" as const, name: difficulty, entries: [{ kind: "folder" as const, name: category, entries: files }] }] : [];
+  });
 }

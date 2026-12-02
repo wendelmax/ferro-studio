@@ -906,6 +906,8 @@ pub struct ExampleProject {
     /// Nome sugerido para o projeto.
     pub name: &'static str,
     pub description: &'static str,
+    /// Nível recomendado para começar a estudar este projeto de exemplo.
+    pub difficulty: &'static str,
     pub kind: ProjectKind,
     /// Largura e altura da `<Janela>`, num jogo.
     pub window: (i32, i32),
@@ -924,7 +926,8 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
     ExampleProject {
         id: "contador",
         name: "Contador",
-        description: "Um botão que soma 1 e um rótulo que mostra a contagem com {dados.contagem}.",
+        description: "Cria uma janela simples com um botão que aumenta um contador e um rótulo ligado a {dados.contagem}. Ao clicar, o valor muda e a tela acompanha a atualização; é uma introdução a eventos, dados da tela e vínculo entre interface e código.",
+        difficulty: "Iniciante",
         kind: ProjectKind::Desktop,
         window: (0, 0),
         files: &[
@@ -943,7 +946,8 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
     ExampleProject {
         id: "estudos",
         name: "Diário de Estudos",
-        description: "Projeto completo com três telas: abas, tabela, menus, seletores de data e hora, temporizador e uma tela que devolve dados.",
+        description: "Um aplicativo de estudos com três telas, abas, tabela, menus, seletores de data e hora e temporizador. O fluxo de cadastro também mostra como uma tela pode devolver dados para outra, reunindo navegação e componentes de interface em um projeto maior.",
+        difficulty: "Avançado",
         kind: ProjectKind::Desktop,
         window: (0, 0),
         files: &[
@@ -980,7 +984,8 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
     ExampleProject {
         id: "coletor-de-estrelas",
         name: "Coletor de Estrelas",
-        description: "Pilote a nave, pegue estrelas (as famosas valem mais) e desvie dos asteroides. Um programa com três projetos: o jogo, as regras (lógica) e o visual (desenho e sons).",
+        description: "Pilote uma nave, colete estrelas de valores diferentes e desvie dos asteroides. O programa separa o jogo, as regras e a parte visual em projetos distintos, com desenho e sons; é um exemplo avançado de organização de um jogo completo.",
+        difficulty: "Avançado",
         kind: ProjectKind::Game,
         window: (640, 480),
         files: &[
@@ -1019,7 +1024,8 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
     ExampleProject {
         id: "chuva-de-meteoros",
         name: "Chuva de Meteoros",
-        description: "Desvie dos meteoros que caem cada vez mais rápido: vetores paralelos, vidas e dificuldade crescente.",
+        description: "Desvie dos meteoros enquanto a velocidade aumenta e as vidas diminuem ao ser atingido. O jogo usa vetores paralelos para manter os objetos em movimento e atualizar a dificuldade ao longo da partida.",
+        difficulty: "Intermediário",
         kind: ProjectKind::Game,
         window: (480, 640),
         files: &[(
@@ -1032,7 +1038,8 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
     ExampleProject {
         id: "minhoca",
         name: "Minhoca",
-        description: "Coma as frutas e cresça sem bater: uma grade, vetores que crescem e um enum para a direção.",
+        description: "Guie a minhoca pela grade para comer frutas e crescer sem colidir com o próprio corpo. O exemplo combina vetores dinâmicos, direção representada por enum e regras de movimento em uma atualização contínua.",
+        difficulty: "Avançado",
         kind: ProjectKind::Game,
         window: (600, 470),
         files: &[(
@@ -1045,7 +1052,8 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
     ExampleProject {
         id: "quebra-tijolos",
         name: "Quebra-tijolos",
-        description: "Rebata a bola e quebre os tijolos: imagens e sons da biblioteca, guardados em recursos/.",
+        description: "Rebata a bola para destruir os tijolos e acompanhe colisões, vidas, imagens e efeitos sonoros. O projeto inclui recursos em pastas próprias e mostra como combiná-los com regras de jogo e desenho da janela.",
+        difficulty: "Avançado",
         kind: ProjectKind::Game,
         window: (480, 560),
         files: &[(
