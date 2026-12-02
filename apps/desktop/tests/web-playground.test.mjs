@@ -194,6 +194,36 @@ test("web playground theme control is a sliding sun and moon switch", () => {
   assert.match(reducedMotion, /\.pg-theme-thumb/);
 });
 
+test("web playground paints the editor selection behind the highlighted text", () => {
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../../web-playground/app.mjs", import.meta.url), "utf8");
+
+  const rule = (selector) => {
+    const start = css.indexOf(`${selector} {`);
+    assert.notEqual(start, -1, `regra ${selector} deve existir`);
+    return css.slice(start, css.indexOf("}", start));
+  };
+
+  // A pintura nativa do textarea cobriria o texto colorido do <pre>.
+  assert.match(
+    rule(".pg-editor::selection"),
+    /background:\s*transparent/,
+    "a seleção nativa do textarea deve ser transparente",
+  );
+  // O destaque é desenhado atrás do texto do realce, preservando a sintaxe.
+  assert.match(
+    rule(".pg-highlight::highlight(pg-editor-selection)"),
+    /background-color:\s*var\(--pg-selection\)/,
+  );
+
+  // A seleção real do <textarea> não propaga para o <pre>; precisa ser
+  // sincronizada para a Custom Highlight API.
+  assert.match(app, /EDITOR_SELECTION_HIGHLIGHT\s*=\s*"pg-editor-selection"/);
+  assert.match(app, /new Highlight\(range\)/);
+  assert.match(app, /CSS\.highlights\.set\(EDITOR_SELECTION_HIGHLIGHT/);
+  assert.match(app, /addEventListener\("select", syncEditorSelectionHighlight\)/);
+});
+
 test("theme switch keeps its icons while flipping theme state", async () => {
   const h = createEditorHarness("theme-switch-icons");
   try {

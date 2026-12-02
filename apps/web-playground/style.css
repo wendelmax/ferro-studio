@@ -12,7 +12,7 @@
   --pg-accent-hover: #9a3412;
   --pg-accent-fg: #ffffff;
   --pg-accent-soft: #fff7ed;
-  --pg-selection: #fed7aa;
+  --pg-selection: #ffedd5;
   --pg-ok-bg: #ecfdf5;
   --pg-ok-text: #047857;
   --pg-ok-border: #a7f3d0;
@@ -641,7 +641,13 @@ body,
 }
 
 .pg-editor::selection {
-  background: var(--pg-selection);
+  /* Transparente: a pintura nativa cobre o texto colorido do <pre>.
+     A seleção visível vem do ::highlight desenhado atrás do texto. */
+  background: transparent;
+}
+
+.pg-highlight::highlight(pg-editor-selection) {
+  background-color: var(--pg-selection);
 }
 
 .pg-tok-keyword {

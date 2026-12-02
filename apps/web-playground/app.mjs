@@ -152,7 +152,58 @@ function renderHighlight(source) {
   }
   fragment.append(document.createTextNode(source.slice(cursor)));
   highlightEl.replaceChildren(fragment);
+  syncEditorSelectionHighlight();
   syncHighlightScroll();
+}
+
+// A seleção do `<textarea>` é transparente: pintar `::selection` sobre ele
+// esconderia o texto colorido do `<pre>`. O destaque é pintado atrás do texto
+// do realce via CSS Custom Highlight API, sincronizado com a seleção real.
+const EDITOR_SELECTION_HIGHLIGHT = "pg-editor-selection";
+
+function supportsEditorSelectionHighlight() {
+  return typeof CSS !== "undefined" && CSS.highlights
+    && typeof CSS.highlights.set === "function" && typeof CSS.highlights.delete === "function"
+    && typeof Highlight === "function" && typeof document.createTreeWalker === "function";
+}
+
+function clearEditorSelectionHighlight() {
+  if (typeof CSS !== "undefined" && CSS.highlights && typeof CSS.highlights.delete === "function") {
+    CSS.highlights.delete(EDITOR_SELECTION_HIGHLIGHT);
+  }
+}
+
+function syncEditorSelectionHighlight() {
+  if (!supportsEditorSelectionHighlight()) return;
+  const start = editorEl.selectionStart ?? 0;
+  const end = editorEl.selectionEnd ?? 0;
+  if (end <= start) {
+    clearEditorSelectionHighlight();
+    return;
+  }
+  const walker = document.createTreeWalker(highlightEl, NodeFilter.SHOW_TEXT);
+  let offset = 0;
+  let from = null;
+  let to = null;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const length = node.textContent.length;
+    if (!from && start < offset + length) from = { node, offset: start - offset };
+    if (start === offset && length > 0) from = { node, offset: 0 };
+    if (from && end <= offset + length) to = { node, offset: end - offset };
+    offset += length;
+  }
+  if (!from || !to) {
+    clearEditorSelectionHighlight();
+    return;
+  }
+  try {
+    const range = document.createRange();
+    range.setStart(from.node, from.offset);
+    range.setEnd(to.node, to.offset);
+    CSS.highlights.set(EDITOR_SELECTION_HIGHLIGHT, new Highlight(range));
+  } catch {
+    clearEditorSelectionHighlight();
+  }
 }
 
 function syncHighlightScroll() {
@@ -1175,6 +1226,12 @@ stdinEl.addEventListener("input", () => {
 });
 editorEl.addEventListener("click", updateCursor);
 editorEl.addEventListener("keyup", updateCursor);
+editorEl.addEventListener("select", syncEditorSelectionHighlight);
+if (typeof document.addEventListener === "function") {
+  document.addEventListener("selectionchange", () => {
+    if (document.activeElement === editorEl) syncEditorSelectionHighlight();
+  });
+}
 editorEl.addEventListener("scroll", syncHighlightScroll);
 editorEl.addEventListener("blur", closeCompletions);
 editorEl.addEventListener("keydown", (event) => {

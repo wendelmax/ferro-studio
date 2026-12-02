@@ -192,7 +192,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24.23.0
           cache: npm
           cache-dependency-path: apps/desktop/package-lock.json
 
@@ -302,7 +302,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24.23.0
           cache: npm
           cache-dependency-path: apps/desktop/package-lock.json
 
@@ -472,7 +472,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24.23.0
           cache: npm
           cache-dependency-path: apps/desktop/package-lock.json
 
