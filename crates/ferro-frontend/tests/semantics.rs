@@ -73,6 +73,85 @@ fn rejects_enum_constructor_and_case_payload_mismatches() {
 }
 
 #[test]
+fn rejects_incomplete_contract_implementation() {
+    let source = r#"
+registro Caixa { valor: inteiro }
+contrato Medivel {
+    funcao medir() -> inteiro;
+    funcao limpar();
+}
+implemente Medivel para Caixa {
+    funcao medir(este: Caixa) -> inteiro { este.valor }
+}
+funcao inicio() {}
+"#;
+    let errors = lower(source).unwrap_err();
+    let error = errors
+        .iter()
+        .find(|diagnostic| diagnostic.code == "ferro.contract-incomplete")
+        .expect("implementação incompleta deve produzir diagnóstico próprio");
+    assert!(error.message.contains("todas as operações"), "{error:?}");
+}
+
+#[test]
+fn rejects_invalid_contract_receiver() {
+    let source = r#"
+registro Caixa { valor: inteiro }
+contrato Medivel { funcao medir() -> inteiro; }
+implemente Medivel para Caixa {
+    funcao medir(self: Caixa) -> inteiro { self.valor }
+}
+funcao inicio() {}
+"#;
+    let errors = lower(source).unwrap_err();
+    let error = errors
+        .iter()
+        .find(|diagnostic| diagnostic.code == "ferro.contract-receiver")
+        .expect("receptor inválido deve produzir diagnóstico próprio");
+    assert!(error.message.contains("este: Registro"), "{error:?}");
+}
+
+#[test]
+fn rejects_unknown_contract_operation() {
+    let source = r#"
+registro Caixa { valor: inteiro }
+contrato Medivel { funcao medir() -> inteiro; }
+implemente Medivel para Caixa {
+    funcao medir(este: Caixa) -> inteiro { este.valor }
+    funcao limpar(este: Caixa) {}
+}
+funcao inicio() {}
+"#;
+    let errors = lower(source).unwrap_err();
+    let error = errors
+        .iter()
+        .find(|diagnostic| diagnostic.code == "ferro.unknown-contract-operation")
+        .expect("operação ausente do contrato deve produzir diagnóstico próprio");
+    assert!(error.message.contains("Medivel"), "{error:?}");
+}
+
+#[test]
+fn rejects_generic_argument_without_contract_implementation() {
+    let source = r#"
+registro Caixa { valor: inteiro }
+contrato Medivel { funcao medir() -> inteiro; }
+funcao ler<Elemento que implementa Medivel>(item: Elemento) -> inteiro {
+    item.medir()
+}
+funcao inicio() {
+    seja caixa = Caixa { valor: 42 };
+    escreva(ler(caixa));
+}
+"#;
+    let errors = lower(source).unwrap_err();
+    let error = errors
+        .iter()
+        .find(|diagnostic| diagnostic.code == "ferro.contract-not-implemented")
+        .expect("argumento sem implementação deve produzir diagnóstico próprio");
+    assert!(error.message.contains("não implementa"), "{error:?}");
+}
+
+#[test]
 fn rejects_incomplete_duplicate_and_mistyped_record_construction() {
     let incomplete =
         "registro P { x: inteiro, y: inteiro } funcao inicio() { seja p: P = P { x: 1 }; }";

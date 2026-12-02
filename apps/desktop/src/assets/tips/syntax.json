@@ -856,6 +856,18 @@
     "category": "syntax"
   },
   {
+    "id": "contrato",
+    "badge": "Tipos e comportamentos",
+    "title": "Contrato",
+    "visual": "ferro",
+    "description": "Um contrato declara operações que diferentes registros podem oferecer. Uma função genérica pode exigir um tipo T que implemente esse contrato e usar as operações sem depender de um registro específico.",
+    "snippet": "contrato.fer",
+    "covers": [
+      "registro"
+    ],
+    "category": "syntax"
+  },
+  {
     "id": "chamada-modulo",
     "badge": "Funções e tipos",
     "title": "Chamada qualificada de módulo",

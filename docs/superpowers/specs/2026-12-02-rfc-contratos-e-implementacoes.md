@@ -1,6 +1,6 @@
 # RFC: contratos e implementações no FERRO
 
-- **Status:** Primeira fatia implementada na VM; escopo limitado a registros locais e despacho estático
+- **Status:** Primeira fatia validada na VM, no depurador e na IDE desktop; escopo limitado a registros locais e despacho estático
 - **Data:** 2026-12-02
 - **Relacionados:** [ADR 0026 — Contratos e composição orientada a objetos](../../adr/0026-contratos-e-composicao-orientada-a-objetos-no-ferro.md), [ADR 0018 — Projetos desktop](../../adr/0018-projetos-desktop-ferro-com-designer-visual.md), [ADR 0019 — Contrato mínimo de tipos](../../adr/0019-contrato-minimo-de-tipos-ferro.md), [ADR 0025 — Programa multi-projeto](../../adr/0025-programa-multi-projeto.md)
 
@@ -201,17 +201,33 @@ Permite guardar tipos distintos sob um contrato comum, mas acrescenta
 representação em tempo de execução, regras de propriedade e restrições de
 backend antes de o aluno precisar desse recurso. Adiado.
 
-## Implementação e limites conhecidos
+## Implementação, validação e limites conhecidos
 
-A primeira fatia está implementada no lexer/parser, HIR, bytecode e VM. Uma
-regressão executável em `crates/ferro-vm/tests/ferro_core.rs` cobre inferência
-de um nome genérico diferente de `T`, operações com e sem retorno e despacho
-correto quando a ordem das implementações difere da ordem do contrato.
+A primeira fatia está implementada no lexer/parser, HIR, bytecode e VM. A
+regressão em `crates/ferro-vm/tests/ferro_core.rs` cobre dois registros que
+implementam o mesmo contrato e são chamados pela mesma função genérica; as
+saídas verificam que cada chamada seleciona a operação do registro recebido.
+Também cobre inferência de um nome genérico diferente de `T`, operações com e
+sem retorno e despacho correto quando a ordem das implementações difere da
+ordem do contrato.
+
+O teste `ferro_debugger_inspects_each_concrete_contract_implementation`, em
+`crates/ferro-service/tests/ferro_debugger.rs`, pausa nas duas implementações e
+confere o nome concreto da operação, o receptor `este` e seu campo. Os testes
+de semântica em `crates/ferro-frontend/tests/semantics.rs` fixam diagnósticos
+em português para implementação incompleta, receptor inválido, operação
+desconhecida e argumento genérico sem implementação do contrato.
+
+Na IDE desktop, `apps/desktop/src/ferro-language.ts` reconhece e destaca as
+palavras `contrato` e `implemente`, oferece snippets e hover com suas
+assinaturas e explicações. A dica de sintaxe inclui um exemplo com dois
+registros chamados pela mesma função genérica. Não há conclusão contextual de
+operações baseada no tipo do receptor.
 
 O quadro guarda o índice de uma tabela estática criada no ponto de chamada.
 Encaminhar um parâmetro genérico para outra função genérica ainda não é
-suportado; a interface para bibliotecas, enums e os recursos de editor/help
-também ficam para fatias futuras. A prévia de código Rust não é requisito.
+suportado. A interface para bibliotecas e enums implementadores fica para
+fatias futuras. A prévia de código Rust não é requisito.
 
 ## Questões técnicas durante a implementação
 
@@ -237,8 +253,6 @@ também ficam para fatias futuras. A prévia de código Rust não é requisito.
 
 ## Próximos passos
 
-1. Integrar reconhecimento de contratos à ajuda, autocomplete e realce do
-   editor.
-2. Avaliar encaminhamento e recursão de parâmetros genéricos limitados.
-3. Estender depois para enums e tipos de bibliotecas somente com motivação
+1. Avaliar encaminhamento e recursão de parâmetros genéricos limitados.
+2. Estender depois para enums e tipos de bibliotecas somente com motivação
    didática concreta.

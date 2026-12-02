@@ -71,6 +71,20 @@ test("FERRO autocomplete offers a chained senao se conditional", async () => {
   assert.ok(result.options.some(({ label }) => label === "se senao se"));
 });
 
+test("FERRO highlighting recognizes contract declarations", () => {
+  const source = "contrato Medivel {} implemente Medivel para Caixa {}";
+  const state = EditorState.create({ doc: source, extensions: [ferroRust()] });
+  const keywords = [];
+
+  syntaxTree(state).iterate({
+    enter(node) {
+      if (node.name === "keyword") keywords.push(state.doc.sliceString(node.from, node.to));
+    },
+  });
+
+  assert.deepEqual(keywords, ["contrato", "implemente", "para"]);
+});
+
 test("FERRO highlighting recognizes each keyword in a chained senao se conditional", () => {
   const source = "se (verdadeiro) {} senao se (falso) {} senao {}";
   const state = EditorState.create({ doc: source, extensions: [ferroRust()] });

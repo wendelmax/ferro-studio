@@ -38,7 +38,7 @@ export interface FerroHoverInfo {
 const FERRO_KEYWORDS = [
   "funcao", "inicio", "seja", "mutavel", "se", "senao",
   "enquanto", "para", "pare", "continue", "retorne",
-  "registro", "enum", "escolha", "caso",
+  "registro", "enum", "contrato", "implemente", "escolha", "caso",
 ] as const;
 
 const FERRO_TYPES = [
@@ -87,6 +87,8 @@ const FERRO_TOP_LEVEL_DOCS: Record<string, FerroDocEntry> = {
   mutavel: { label: "mutavel", kind: "keyword", signature: "seja mutavel nome[: Tipo] = valor;", description: "Permite reatribuição e mutação de campos ou índices do binding." },
   registro: { label: "registro", kind: "keyword", signature: "registro Nome { campo: Tipo }", description: "Declara um tipo composto nominal com campos tipados (equivale a `struct` em Rust)." },
   enum: { label: "enum", kind: "keyword", signature: "enum Nome { Variante, ComPayload(Tipo) }", description: "Declara uma enumeração nominal com variantes simples ou com payload tipado (equivale a `enum` em Rust)." },
+  contrato: { label: "contrato", kind: "keyword", signature: "contrato Nome { funcao operacao(...); }", description: "Declara operações que um registro deve oferecer. Uma função genérica pode exigir que seu tipo T implemente este contrato." },
+  implemente: { label: "implemente", kind: "keyword", signature: "implemente Contrato para Registro { ... }", description: "Associa as operações de um contrato a um registro. Cada operação recebe o próprio registro pelo parâmetro `este`." },
   escolha: { label: "escolha", kind: "keyword", signature: "escolha valor { caso Tipo::Variante => { ... } }", description: "Despacho exaustivo sobre variantes de um `enum`, `Opcao<T>` ou `Resultado<T, E>` (equivale a `match` em Rust)." },
   Matematica: { label: "Matematica", kind: "namespace", signature: "modulo Matematica", description: "Constantes (`PI`, `E`) e funções matemáticas tipadas de Ferro." },
   Texto: { label: "Texto", kind: "namespace", signature: "modulo Texto", description: "Manipulação segura de cadeias Unicode (`char`), busca opcional (`Opcao`), fatiamento (`Resultado`) e orçamento de memória." },
@@ -155,6 +157,16 @@ export const FERRO_SNIPPETS: Completion[] = [
   snippetCompletion("enum ${Nome} {\n    ${Variante}\n}", {
     label: "enum",
     detail: "declaração de enum",
+    type: "keyword",
+  }),
+  snippetCompletion("contrato ${Nome} {\n    funcao ${operacao}(${parametro}: ${Tipo}) -> ${Resultado};\n}", {
+    label: "contrato",
+    detail: "declaração de contrato",
+    type: "keyword",
+  }),
+  snippetCompletion("implemente ${Contrato} para ${Registro} {\n    funcao ${operacao}(este: ${Registro}) -> ${Resultado} {\n        ${}\n    }\n}", {
+    label: "implemente",
+    detail: "implementação de contrato para um registro",
     type: "keyword",
   }),
   snippetCompletion(
@@ -436,7 +448,7 @@ function ferroDeclaredSymbols(text: string): Completion[] {
     symbols.push({ label, type });
   };
   for (const match of text.matchAll(/\bfuncao\s+([A-Za-z_]\w*)/g)) add(match[1], "function");
-  for (const match of text.matchAll(/\b(?:registro|enum)\s+([A-Za-z_]\w*)/g)) add(match[1], "type");
+  for (const match of text.matchAll(/\b(?:registro|enum|contrato)\s+([A-Za-z_]\w*)/g)) add(match[1], "type");
   for (const match of text.matchAll(/\bseja\s+(?:mutavel\s+)?([A-Za-z_]\w*)/g)) add(match[1], "variable");
   return symbols;
 }

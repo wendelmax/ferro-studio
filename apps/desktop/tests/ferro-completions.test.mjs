@@ -161,3 +161,16 @@ test("FERRO documents escreval and leia() as builtins", async () => {
   const readHover = ferroHoverInfo("leia();", 1);
   assert.match(readHover.signature, /leia\(\)/);
 });
+
+test("FERRO completes and documents contract declarations", async () => {
+  const completions = await completeAt("");
+  assert.ok(completions.options.some((option) => option.label === "contrato" && option.detail === "declaração de contrato" && typeof option.apply === "function"));
+  assert.ok(completions.options.some((option) => option.label === "implemente" && option.detail === "implementação de contrato para um registro" && typeof option.apply === "function"));
+
+  const contractHover = ferroHoverInfo("contrato Medivel {}", 2);
+  assert.equal(contractHover?.title, "contrato");
+  assert.match(contractHover?.description ?? "", /operações/);
+  const implementationHover = ferroHoverInfo("implemente Medivel para Caixa {}", 3);
+  assert.equal(implementationHover?.title, "implemente");
+  assert.match(implementationHover?.description ?? "", /registro/);
+});
