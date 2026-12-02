@@ -224,6 +224,25 @@ test("web playground paints the editor selection behind the highlighted text", (
   assert.match(app, /addEventListener\("select", syncEditorSelectionHighlight\)/);
 });
 
+test("web playground maps a partial selection to the matching highlighted text node", async () => {
+  const h = createEditorHarness("partial-selection-highlight");
+  try {
+    await h.load();
+    const editor = h.get("pg-editor");
+    editor.selectionStart = 0;
+    editor.selectionEnd = 1;
+    editor.fire("select");
+
+    const [range] = h.highlights.get("pg-editor-selection").ranges;
+    assert.equal(range.startContainer.textContent, "funcao");
+    assert.equal(range.startOffset, 0);
+    assert.equal(range.endContainer.textContent, "funcao");
+    assert.equal(range.endOffset, 1);
+  } finally {
+    h.restore();
+  }
+});
+
 test("theme switch keeps its icons while flipping theme state", async () => {
   const h = createEditorHarness("theme-switch-icons");
   try {
@@ -1078,6 +1097,8 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
     localStorage: Object.getOwnPropertyDescriptor(globalThis, "localStorage"),
     navigator: Object.getOwnPropertyDescriptor(globalThis, "navigator"),
     window: Object.getOwnPropertyDescriptor(globalThis, "window"),
+    NodeFilter: Object.getOwnPropertyDescriptor(globalThis, "NodeFilter"),
+    Highlight: Object.getOwnPropertyDescriptor(globalThis, "Highlight"),
     fetch: Object.getOwnPropertyDescriptor(globalThis, "fetch"),
     instantiate: Object.getOwnPropertyDescriptor(WebAssembly, "instantiate"),
     createObjectURL: Object.getOwnPropertyDescriptor(URL, "createObjectURL"),
@@ -1114,9 +1135,36 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
       fragment.isFragment = true;
       return fragment;
     },
+    createTreeWalker(root) {
+      const textNodes = [];
+      const visit = (node) => {
+        if (node.tag === "#text" || node._text !== null) {
+          textNodes.push(node.tag === "#text" ? node : { tag: "#text", textContent: node._text });
+        }
+        else for (const child of node.children ?? []) if (typeof child === "object") visit(child);
+      };
+      visit(root);
+      let index = 0;
+      return { nextNode: () => textNodes[index++] ?? null };
+    },
+    createRange() {
+      return {
+        setStart(node, offset) { this.startContainer = node; this.startOffset = offset; },
+        setEnd(node, offset) {
+          if (offset < 0 || offset > node.textContent.length) throw new RangeError("Range offset outside text node");
+          this.endContainer = node;
+          this.endOffset = offset;
+        },
+      };
+    },
   };
   globalThis.document = documentFake;
-  globalThis.CSS = { escape: (value) => value };
+  const highlights = new Map();
+  globalThis.CSS = { escape: (value) => value, highlights };
+  globalThis.NodeFilter = { SHOW_TEXT: 4 };
+  globalThis.Highlight = class Highlight {
+    constructor(...ranges) { this.ranges = ranges; }
+  };
   globalThis.localStorage = {
     getItem: (key) => storage.get(key) ?? null,
     setItem: (key, value) => storage.set(key, String(value)),
@@ -1143,6 +1191,7 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
     fireDocument: (type, event) => documentFake.fire(type, event),
     created,
     storage,
+    highlights,
     runCalls,
     control,
     findAll,

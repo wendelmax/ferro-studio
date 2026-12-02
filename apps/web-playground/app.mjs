@@ -191,7 +191,10 @@ function syncEditorSelectionHighlight() {
     const length = node.textContent.length;
     if (!from && start < offset + length) from = { node, offset: start - offset };
     if (start === offset && length > 0) from = { node, offset: 0 };
-    if (from && end <= offset + length) to = { node, offset: end - offset };
+    if (from && end > offset && end <= offset + length) {
+      to = { node, offset: end - offset };
+      break;
+    }
     offset += length;
   }
   if (!from || !to) {
