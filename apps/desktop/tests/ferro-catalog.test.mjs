@@ -16,7 +16,7 @@ test("constrói árvore aninhada para categorias com separador e mantém a tela 
   const tree = buildFerroExampleCatalog([
     {
       id: "bibliotecas-arredondar",
-      category: "Bibliotecas / Matematica",
+      category: "Intermediário / Bibliotecas / Matematica",
       title: "Arredondar",
       file_name: "arredondar.fer",
       description: "Exemplo de arredondamento",
@@ -25,7 +25,7 @@ test("constrói árvore aninhada para categorias com separador e mantém a tela 
     },
     {
       id: "bibliotecas-raiz",
-      category: "Bibliotecas / Matematica",
+      category: "Intermediário / Bibliotecas / Matematica",
       title: "Raiz",
       file_name: "raiz.fer",
       description: "Exemplo de raiz",
@@ -36,11 +36,12 @@ test("constrói árvore aninhada para categorias com separador e mantém a tela 
 
   assert.equal(tree.length, 1);
   assert.equal(tree[0].kind, "folder");
-  assert.equal(tree[0].name, "Bibliotecas");
+  assert.equal(tree[0].name, "Intermediário");
   assert.equal(tree[0].entries.length, 1);
   assert.equal(tree[0].entries[0].kind, "folder");
-  assert.equal(tree[0].entries[0].name, "Matematica");
-  assert.equal(tree[0].entries[0].entries.length, 2);
+  assert.equal(tree[0].entries[0].name, "Bibliotecas");
+  assert.equal(tree[0].entries[0].entries[0].name, "Matematica");
+  assert.equal(tree[0].entries[0].entries[0].entries.length, 2);
 
   const examplesTs = readFileSync(new URL("../src/examples.ts", import.meta.url), "utf8");
   assert.match(examplesTs, /api\.listFerroExamples\(\)/);
@@ -48,14 +49,13 @@ test("constrói árvore aninhada para categorias com separador e mantém a tela 
   assert.doesNotMatch(examplesTs, /api\.openExample\(/);
   assert.doesNotMatch(examplesTs, /exemplo\.por/);
 });
-
 test("agrupa exemplos Ferro por categoria dentro da pasta raiz", () => {
   assert.equal(buildFerroExampleCatalogFolder([]), null);
 
   const folder = buildFerroExampleCatalogFolder([
     {
       id: "ferro-01",
-      category: "Fundamentos",
+      category: "Iniciante / Fundamentos",
       title: "Olá",
       file_name: "01-ola.fer",
       description: "Exemplo inicial",
@@ -64,7 +64,7 @@ test("agrupa exemplos Ferro por categoria dentro da pasta raiz", () => {
     },
     {
       id: "ferro-02",
-      category: "Básico",
+      category: "Iniciante / Básico",
       title: "Contador",
       file_name: "02-contador.fer",
       description: "Programa de console",
@@ -75,10 +75,11 @@ test("agrupa exemplos Ferro por categoria dentro da pasta raiz", () => {
 
   assert.equal(folder?.kind, "folder");
   assert.equal(folder?.name, "Ferro (.fer)");
-  assert.equal(folder?.entries.length, 2);
+  assert.equal(folder?.entries.length, 1);
   assert.equal(folder?.entries[0].kind, "folder");
-  assert.equal(folder?.entries[0].name, "Fundamentos");
-  assert.equal(folder?.entries[0].entries[0].file, `${FERRO_EXAMPLE_PREFIX}ferro-01`);
+  assert.equal(folder?.entries[0].name, "Iniciante");
+  assert.equal(folder?.entries[0].entries[0].name, "Fundamentos");
+  assert.equal(folder?.entries[0].entries[0].entries[0].file, `${FERRO_EXAMPLE_PREFIX}ferro-01`);
 });
 
 test("codifica e decodifica chaves de exercícios .fer sem colidir com IDs numéricos", () => {
@@ -157,24 +158,26 @@ test("converte resultados de avaliação .fer em falhas e dicas legíveis", () =
 
 test("projetos desktop de exemplo viram a pasta Projetos desktop", async () => {
   const { buildDesktopExampleFolder, DESKTOP_EXAMPLE_PREFIX } = await import("../src/ferro-catalog.ts");
-  assert.equal(buildDesktopExampleFolder([]), null);
-  const folder = buildDesktopExampleFolder([{ id: "contador", name: "Contador", description: "Soma 1." }]);
-  assert.equal(folder.name, "Projetos desktop");
-  assert.equal(folder.entries[0].file, `${DESKTOP_EXAMPLE_PREFIX}contador`);
-  assert.equal(folder.entries[0].name, "Contador");
-  assert.match(folder.entries[0].description, /Cria um projeto desktop/);
+  assert.deepEqual(buildDesktopExampleFolder([]), []);
+  const folders = buildDesktopExampleFolder([{ id: "contador", name: "Contador", description: "Soma 1.", difficulty: "Iniciante" }]);
+  assert.equal(folders[0].name, "Iniciante");
+  assert.equal(folders[0].entries[0].name, "Projetos desktop");
+  assert.equal(folders[0].entries[0].entries[0].file, `${DESKTOP_EXAMPLE_PREFIX}contador`);
+  assert.equal(folders[0].entries[0].entries[0].name, "Contador");
+  assert.match(folders[0].entries[0].entries[0].description, /tela e o código prontos para explorar/);
 });
 
 test("separa os projetos de exemplo em Jogos e Projetos desktop", () => {
   const projetos = [
-    { id: "contador", name: "Contador", description: "Soma 1.", kind: "janelas" },
-    { id: "minhoca", name: "Minhoca", description: "Coma as frutas.", kind: "jogo" },
+    { id: "contador", name: "Contador", description: "Soma 1.", difficulty: "Iniciante", kind: "janelas" },
+    { id: "minhoca", name: "Minhoca", description: "Coma as frutas.", difficulty: "Avançado", kind: "jogo" },
   ];
   const jogos = buildGameExampleFolder(projetos);
-  assert.equal(jogos.name, "Jogos");
-  assert.deepEqual(jogos.entries.map((entry) => entry.name), ["Minhoca"]);
-  assert.match(jogos.entries[0].description, /projeto de jogo 2D/);
+  assert.equal(jogos[0].name, "Avançado");
+  assert.equal(jogos[0].entries[0].name, "Jogos");
+  assert.deepEqual(jogos[0].entries[0].entries.map((entry) => entry.name), ["Minhoca"]);
+  assert.match(jogos[0].entries[0].entries[0].description, /projeto de jogo 2D/);
   const desktop = buildDesktopExampleFolder(projetos);
-  assert.deepEqual(desktop.entries.map((entry) => entry.name), ["Contador"]);
-  assert.equal(buildGameExampleFolder([projetos[0]]), null);
+  assert.deepEqual(desktop[0].entries[0].entries.map((entry) => entry.name), ["Contador"]);
+  assert.deepEqual(buildGameExampleFolder([projetos[0]]), []);
 });

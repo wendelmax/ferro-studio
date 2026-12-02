@@ -962,6 +962,17 @@
   font-size: var(--font-size-2xl);
 }
 
+.examples-browser .example-difficulty {
+  align-self: flex-start;
+  padding: 3px 9px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: 650;
+}
+
 .examples-browser [data-example-preview] p {
   margin: 0;
   color: var(--muted);

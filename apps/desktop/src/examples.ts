@@ -1,6 +1,6 @@
 import * as api from "./api";
 import { icon } from "./icons";
-import { buildDesktopExampleFolder, buildFerroExampleCatalog, buildGameExampleFolder, DESKTOP_EXAMPLE_PREFIX, FERRO_EXAMPLE_PREFIX } from "./ferro-catalog";
+import { buildDesktopExampleFolder, buildFerroExampleCatalog, buildGameExampleFolder, DESKTOP_EXAMPLE_PREFIX, EXAMPLE_DIFFICULTIES, FERRO_EXAMPLE_PREFIX, mergeExampleCatalogs } from "./ferro-catalog";
 
 const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
 
@@ -17,6 +17,7 @@ export function mountExamples(
   const preview = root.querySelector<HTMLElement>("[data-example-preview]")!;
   const emptyPreview = root.querySelector<HTMLElement>("[data-example-empty]")!;
   const title = root.querySelector<HTMLElement>("[data-example-title]")!;
+  const difficulty = root.querySelector<HTMLElement>("[data-example-difficulty]")!;
   const description = root.querySelector<HTMLElement>("[data-example-description]")!;
   const image = root.querySelector<HTMLImageElement>("[data-example-image]")!;
   const open = root.querySelector<HTMLButtonElement>("[data-example-open]")!;
@@ -36,12 +37,13 @@ export function mountExamples(
     }
   }
 
-  function showExample(example: Example | null) {
+  function showExample(example: Example | null, level = "") {
     selected = example;
     const showEmptyPreview = root.id === "home-examples-browser";
     preview.hidden = !example && !showEmptyPreview;
     emptyPreview.hidden = Boolean(example) || !showEmptyPreview;
     title.hidden = !example;
+    difficulty.hidden = !example || !level;
     description.hidden = !example || !example.description;
     open.disabled = !example;
     if (back) back.hidden = !example;
@@ -54,15 +56,17 @@ export function mountExamples(
     error.hidden = true;
     if (!example) return;
     title.textContent = example.name;
+    difficulty.textContent = level;
     description.textContent = example.description;
   }
 
-  function renderEntries(entries: api.CatalogEntry[], query: string, path = "", parentMatches = false): HTMLElement[] {
+  function renderEntries(entries: api.CatalogEntry[], query: string, path = "", parentMatches = false, level = ""): HTMLElement[] {
     return entries.flatMap<HTMLElement>((entry) => {
       const key = path + "/" + entry.name;
       const matches = parentMatches || normalize(entry.name).includes(query);
       if (entry.kind === "folder") {
-        const children = renderEntries(entry.entries, query, key, matches);
+        const currentLevel = path === "" && isExampleDifficulty(entry.name) ? entry.name : level;
+        const children = renderEntries(entry.entries, query, key, matches, currentLevel);
         if (!children.length) return [];
         const group = document.createElement("details");
         const summary = document.createElement("summary");
@@ -80,12 +84,17 @@ export function mountExamples(
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.example = entry.file;
+      button.dataset.difficulty = level;
       button.textContent = entry.name;
       button.title = entry.description;
-      button.onclick = () => showExample(entry);
+      button.onclick = () => showExample(entry, level);
       button.ondblclick = () => open.click();
       return [button];
     });
+  }
+
+  function isExampleDifficulty(value: string) {
+    return EXAMPLE_DIFFICULTIES.includes(value as typeof EXAMPLE_DIFFICULTIES[number]);
   }
 
   function render() {
@@ -132,13 +141,15 @@ export function mountExamples(
     for (const item of items) {
       ferroExamplesById.set(item.id, item);
     }
-    catalog = buildFerroExampleCatalog(items);
+    catalog = mergeExampleCatalogs(buildFerroExampleCatalog(items));
     void api.listDesktopExamples().then((projects) => {
       for (const project of projects) projectExampleKinds.set(project.id, project.kind ?? "janelas");
-      const folders = [buildGameExampleFolder(projects), buildDesktopExampleFolder(projects)]
-        .filter((folder): folder is api.CatalogEntry => folder !== null);
-      if (folders.length === 0) return;
-      catalog = [...folders, ...catalog];
+      const projectCatalog = mergeExampleCatalogs(
+        buildGameExampleFolder(projects),
+        buildDesktopExampleFolder(projects),
+      );
+      if (projectCatalog.length === 0) return;
+      catalog = mergeExampleCatalogs(projectCatalog, catalog);
       render();
     }).catch(() => undefined);
     search.disabled = false;
