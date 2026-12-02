@@ -2,7 +2,7 @@
 # `mise exec -- <comando>` (ou ative o ambiente com `mise en`).
 [tools]
 rust = "1.99.1"
-node = "22.23.5"
+node = "24.23.0"
 # O corpus clássico ainda requer compatibilidade com Java 8.
 java = "temurin-8.0.512+9"
 
