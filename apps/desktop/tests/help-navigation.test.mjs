@@ -68,6 +68,16 @@ test("resolveHelpTopicForEditor resolves modules, members, enums, keywords, and 
   assert.equal(resolveHelpTopicForEditor(doc, doc.indexOf("funcao") + 2), "ferro:funcoes");
 });
 
+test("contrato e implemente levam à trilha de dados, funções, estados e comportamentos", () => {
+  for (const word of ["contrato", "implemente"]) {
+    const source = `${word} Medivel {}`;
+    assert.equal(
+      resolveHelpTopicForEditor(source, source.indexOf(word) + 2),
+      "ferro:objetos-funcoes-estados",
+    );
+  }
+});
+
 test("parseInlineCodeRuns formats backtick spans safely without losing text", () => {
   assert.deepEqual(parseInlineCodeRuns("Use `seja mutavel` e `Opcao<T>`."), [
     { code: false, text: "Use " },

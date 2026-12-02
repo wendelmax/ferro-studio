@@ -263,7 +263,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     const element = document.createElement(node.localName);
     if (node.localName === "a") {
       const href = node.getAttribute("href");
-      if (href && topicById.has(href)) {
+      if (href && (topicById.has(href) || FERRO_HELP_TOPICS.some(({ id }) => id === href))) {
         element.setAttribute("href", "#" + href);
         element.onclick = (event) => {
           event.preventDefault();

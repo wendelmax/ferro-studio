@@ -133,6 +133,15 @@ const EXAMPLES: &[FerroExample] = &[
         source: include_str!("../assets/exemplos-ferro/14-arquivos-notas.fer"),
     },
     FerroExample {
+        id: "ferro-15-contratos-generics",
+        category: "Avançado / Destaques / Contratos e genéricos",
+        title: "Uma função para formas diferentes",
+        file_name: "15-contratos-generics.fer",
+        description: "Retângulo e quadrado implementam o mesmo contrato Medivel. A função calcular aceita qualquer tipo que implemente o contrato e chama a operação da forma concreta recebida.",
+        license: "LGPL-3.0-only",
+        source: include_str!("../assets/exemplos-ferro/15-contratos-generics.fer"),
+    },
+    FerroExample {
         id: "primeiros-passos-cartao-de-visita",
         category: "Iniciante / Primeiros passos",
         title: "Cartão de visita",
@@ -416,9 +425,9 @@ mod tests {
     #[test]
     fn catalog_has_only_original_ferro_examples() {
         let examples = ferro_examples();
-        // 13 destaques e 29 exemplos por tema. Os jogos e o contador são
+        // 14 destaques e 29 exemplos por tema. Os jogos e as janelas são
         // projetos de exemplo (`ferro_tela::project::EXAMPLE_PROJECTS`).
-        assert_eq!(examples.len(), 13 + 29);
+        assert_eq!(examples.len(), 14 + 29);
         assert!(
             examples
                 .iter()
@@ -486,6 +495,7 @@ mod tests {
                 "",
                 "linhas=2 segunda=Testar Rust",
             ),
+            ("ferro-15-contratos-generics", "", "20\n49\n"),
         ];
 
         // Exemplos por tema: entrada de teste e um trecho que a saída precisa ter.

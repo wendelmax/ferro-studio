@@ -1,0 +1,14 @@
+registro Perfil {
+    nome: cadeia,
+    cidade: cadeia,
+}
+
+funcao btnSalvar_clicar(tela: EditarPerfil) -> EditarPerfil {
+    Telas.concluir();
+    retorne tela;
+}
+
+funcao btnCancelar_clicar(tela: EditarPerfil) -> EditarPerfil {
+    Telas.fechar();
+    retorne tela;
+}

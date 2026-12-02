@@ -90,6 +90,7 @@ const BUILTIN_RAW: &[&str] = &[
     include_str!("../assets/exercicios/12-saudacao-cadeia.licao"),
     include_str!("../assets/exercicios/13-registro-ponto.licao"),
     include_str!("../assets/exercicios/14-enum-semaforo.licao"),
+    include_str!("../assets/exercicios/15-contrato-generico.licao"),
 ];
 
 static BUILTIN_CATALOG: LazyLock<Vec<FerroExerciseDefinition>> = LazyLock::new(|| {
@@ -342,7 +343,7 @@ mod tests {
     #[test]
     fn evaluates_all_builtin_ferro_exercises_with_passing_and_failing_solutions() {
         let catalog = ferro_exercises();
-        assert_eq!(catalog.len(), 14);
+        assert_eq!(catalog.len(), 15);
         for summary in &catalog {
             assert_eq!(summary.schema_version, FERRO_EXERCISE_SCHEMA_VERSION);
             assert!(ferro_frontend::lower(&summary.starter_code).is_ok());
@@ -404,6 +405,10 @@ mod tests {
             (
                 "ferro-14-enum-semaforo",
                 "enum Sinal { Verde, Amarelo, Vermelho, } funcao classificar(codigo: inteiro) -> Sinal { se (codigo == 1) { retorne Sinal::Verde; } senao se (codigo == 2) { retorne Sinal::Amarelo; } retorne Sinal::Vermelho; } funcao inicio() { seja mutavel codigo: inteiro = leia(); escolha classificar(codigo) { caso Sinal::Verde => { escreva(\"siga\"); } caso Sinal::Amarelo => { escreva(\"atencao\"); } caso Sinal::Vermelho => { escreva(\"pare\"); } } }",
+            ),
+            (
+                "ferro-15-contrato-generico",
+                "registro Retangulo { largura: inteiro, altura: inteiro, } registro Quadrado { lado: inteiro, } contrato Medivel { funcao medida() -> inteiro; } implemente Medivel para Retangulo { funcao medida(este: Retangulo) -> inteiro { este.largura * este.altura } } implemente Medivel para Quadrado { funcao medida(este: Quadrado) -> inteiro { este.lado * este.lado } } funcao calcular<T que implementa Medivel>(item: T) -> inteiro { item.medida() } funcao inicio() { seja retangulo = Retangulo { largura: 4, altura: 5 }; seja quadrado = Quadrado { lado: 7 }; escreval(calcular(retangulo)); escreval(calcular(quadrado)); }",
             ),
         ];
 

@@ -121,6 +121,24 @@ export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
     },
   },
   {
+    id: "ferro:objetos-funcoes-estados",
+    title: "Dados, funções, estados e contratos",
+    summary: "Uma sequência de `registro` e funções até estados entre telas e comportamentos compartilhados por contratos.",
+    paragraphs: [
+      "Comece com `registro`: ele agrupa campos tipados. Um valor de registro pode ser tratado como um objeto no sentido amplo de dado com estado, mas não é uma classe: no Ferro ele não tem identidade por referência, herança nem métodos associados. Use funções nomeadas para dizer o que fazer com esses valores.",
+      "Uma `funcao` recebe parâmetros e pode devolver um resultado. Assim, `area(retangulo)` expressa uma transformação de dados sem esconder qual valor entrou ou saiu. Parâmetros e retornos do Ferro usam cópias por valor; a linguagem não acrescenta métodos automaticamente aos registros.",
+      "Use `enum` para representar estados e respostas que não se confundem. Em aplicativos com janelas, abra o exemplo desktop `Editar perfil` em Projetos desktop → Iniciante: `Telas.abrir` entrega um registro à tela de edição; `Telas.concluir` devolve `Opcao::Algum(perfil)` e `Telas.fechar` devolve `Opcao::Nenhum`. A função de retorno da janela principal usa `escolha` para atualizar os dados apenas quando houve salvamento. O fluxo passa valores explícitos entre as telas; não cria memória compartilhada, um localizador global ou um contêiner DI.",
+      "Um estilo funcional organiza o programa como funções que recebem valores e devolvem resultados, e pode evitar efeitos externos nas funções de transformação. Isso é uma disciplina de escrita: o Ferro não garante que uma função seja pura. Hoje a linguagem também não aceita funções como valores, closures ou operações de sequência como `map` e `filter`; para transformar um vetor, escreva uma função nomeada e percorra os itens com um laço explícito.",
+      "Quando dois tipos diferentes oferecem uma operação comum, declare um `contrato` e associe cada tipo a ele com `implemente`. Uma função genérica pode exigir `<T que implementa Contrato>`; `T` é apenas um nome de parâmetro de tipo e a mesma função pode operar sobre cada registro concreto. O Ferro resolve a implementação estaticamente. O exemplo abaixo calcula a medida de um retângulo e de um quadrado pela mesma função.",
+      "Como comparação: classes de Java e C# podem reunir estado e métodos e permitem herança; Go organiza dados em `structs` e comportamentos com funções, métodos e interfaces, sem herança de classes; Rust chama contratos de comportamento de `trait`. São caminhos diferentes para organizar programas, não traduções palavra por palavra para Ferro.",
+    ],
+    example: {
+      title: "Dois registros, um contrato e uma função genérica",
+      fileName: "15-contratos-generics.fer",
+      source: `// Dois tipos representam formas diferentes de obter uma medida.\nregistro Retangulo {\n    largura: inteiro,\n    altura: inteiro,\n}\n\nregistro Quadrado {\n    lado: inteiro,\n}\n\ncontrato Medivel {\n    funcao medida() -> inteiro;\n}\n\nimplemente Medivel para Retangulo {\n    funcao medida(este: Retangulo) -> inteiro {\n        este.largura * este.altura\n    }\n}\n\nimplemente Medivel para Quadrado {\n    funcao medida(este: Quadrado) -> inteiro {\n        este.lado * este.lado\n    }\n}\n\n// T pode ser qualquer tipo que implemente Medivel.\nfuncao calcular<T que implementa Medivel>(item: T) -> inteiro {\n    item.medida()\n}\n\nfuncao inicio() {\n    seja retangulo = Retangulo { largura: 4, altura: 5 };\n    seja quadrado = Quadrado { lado: 7 };\n    escreval(calcular(retangulo));\n    escreval(calcular(quadrado));\n}\n`,
+    },
+  },
+  {
     id: "ferro:telas",
     title: "Telas: interfaces com designer",
     summary: "Uma tela é a pasta `Nome.tela`, com o desenho (`Nome.design`, em pseudo-XAML) e o código (`Nome.fer`) dentro, num projeto desktop.",

@@ -28,7 +28,7 @@ export interface LearningTrailProgress {
 }
 
 /** Versão do roteiro didático; mantenha-a alinhada aos catálogos .fer do serviço. */
-export const LEARNING_TRAIL_VERSION = 1;
+export const LEARNING_TRAIL_VERSION = 2;
 
 /** Catálogo de etapas e vínculos para exemplos e exercícios .fer incluídos no projeto. */
 export const LEARNING_TRAIL: LearningTrailStage[] = [
@@ -84,6 +84,15 @@ export const LEARNING_TRAIL: LearningTrailStage[] = [
       { id: "ferro-13-registro-ponto", title: "Área com registro Retangulo" },
       { id: "ferro-14-enum-semaforo", title: "Semáforo com enum e escolha" },
       { id: "ferro-10-somar-lista-json", title: "Somar lista de inteiros em JSON" },
+    ],
+  },
+  {
+    id: "contratos",
+    title: "Contratos e tipos diferentes",
+    description: "Descreva um comportamento compartilhado e use a mesma função genérica com tipos que o implementam.",
+    examplePaths: ["15-contratos-generics.fer"],
+    exercises: [
+      { id: "ferro-15-contrato-generico", title: "Calcular com tipos diferentes" },
     ],
   },
 ];

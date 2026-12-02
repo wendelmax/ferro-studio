@@ -225,6 +225,59 @@ fn exemplo_do_contador_e_um_projeto_valido() {
 }
 
 #[test]
+fn exemplo_editar_perfil_transfer_data_and_result_between_screens() {
+    let template = project::example_template("editar-perfil", "Meu Perfil").unwrap();
+    let expected = [
+        "JanelaPrincipal.tela/JanelaPrincipal.design",
+        "JanelaPrincipal.tela/JanelaPrincipal.fer",
+        "EditarPerfil.tela/EditarPerfil.design",
+        "EditarPerfil.tela/EditarPerfil.fer",
+    ];
+    for path in expected {
+        assert!(
+            template.files.iter().any(|file| file.path == path),
+            "{path}"
+        );
+    }
+
+    let main = template
+        .files
+        .iter()
+        .find(|file| file.path == expected[1])
+        .unwrap();
+    let editor = template
+        .files
+        .iter()
+        .find(|file| file.path == expected[3])
+        .unwrap();
+    for design in template
+        .files
+        .iter()
+        .filter(|file| file.path.ends_with(".design"))
+    {
+        let analysis = analyze(&design.content);
+        assert!(
+            analysis.diagnostics.is_empty(),
+            "{}: {:?}",
+            design.path,
+            analysis.diagnostics
+        );
+    }
+
+    let record = "registro Perfil {\n    nome: cadeia,\n    cidade: cadeia,\n}";
+    assert!(main.content.contains(record));
+    assert!(editor.content.contains(record));
+    assert!(
+        main.content
+            .contains("Telas.abrir(\"EditarPerfil\", tela.dados, \"perfil_editado\")")
+    );
+    assert!(main.content.contains("Opcao<Perfil>"));
+    assert!(main.content.contains("caso Opcao::Nenhum"));
+    assert!(editor.content.contains("Telas.concluir()"));
+    assert!(editor.content.contains("Telas.fechar()"));
+}
+
+#[test]
 fn permissoes_do_projeto() {
     let manifest = analyze_manifest(
         "<Projeto Nome=\"A\" JanelaInicial=\"J\" Permissoes=\"Dialogo, AreaTransferencia\" />",

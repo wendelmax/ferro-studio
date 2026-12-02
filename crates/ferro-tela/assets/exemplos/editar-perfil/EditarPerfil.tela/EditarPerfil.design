@@ -1,0 +1,18 @@
+<Janela
+    Nome="EditarPerfil"
+    Titulo="Editar perfil"
+    Largura="320"
+    Altura="200"
+    Dados="Perfil"
+    Formato="1">
+    <Pilha Margem="20" Espaco="10">
+        <Rotulo Texto="Nome" />
+        <CaixaTexto Nome="txtNome" Texto="{dados.nome}" />
+        <Rotulo Texto="Cidade" />
+        <CaixaTexto Nome="txtCidade" Texto="{dados.cidade}" />
+        <Pilha Orientacao="Horizontal" Espaco="8">
+            <Botao Nome="btnSalvar" Texto="Salvar" AoClicar="btnSalvar_clicar" />
+            <Botao Nome="btnCancelar" Texto="Cancelar" AoClicar="btnCancelar_clicar" />
+        </Pilha>
+    </Pilha>
+</Janela>
