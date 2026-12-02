@@ -45,6 +45,10 @@ registro Caixa {
     valor: inteiro
 }
 
+registro Bolsa {
+    peso: inteiro
+}
+
 contrato Medivel {
     funcao acrescentar(valor: inteiro) -> inteiro;
     funcao medir() -> inteiro;
@@ -64,8 +68,25 @@ implemente Medivel para Caixa {
     }
 }
 
+implemente Medivel para Bolsa {
+    funcao medir(este: Bolsa) -> inteiro {
+        este.peso * 2
+    }
+
+    funcao registrar(este: Bolsa) {
+    }
+
+    funcao acrescentar(este: Bolsa, valor: inteiro) -> inteiro {
+        este.peso + valor * 2
+    }
+}
+
 funcao ler<Elemento que implementa Medivel>(item: Elemento) -> inteiro {
     item.acrescentar(1)
+}
+
+funcao medir<Elemento que implementa Medivel>(item: Elemento) -> inteiro {
+    item.medir()
 }
 
 funcao guardar<Elemento que implementa Medivel>(item: Elemento) {
@@ -74,14 +95,16 @@ funcao guardar<Elemento que implementa Medivel>(item: Elemento) {
 
 funcao inicio() {
     seja caixa = Caixa { valor: 42 };
+    seja bolsa = Bolsa { peso: 4 };
     guardar(caixa);
-    escreva(ler(caixa));
+    guardar(bolsa);
+    escreva(ler(caixa), "|", ler(bolsa), "|", medir(caixa), "|", medir(bolsa));
 }
 "#;
     let module = compile_ferro_source(source);
     let mut io = BufferIo::default();
     run(&module, &mut io).expect("despacho estático por contrato na VM");
-    assert_eq!(io.output, "43");
+    assert_eq!(io.output, "43|6|42|8");
 }
 
 #[test]

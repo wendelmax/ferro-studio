@@ -236,6 +236,77 @@ fn ferro_debugger_exposes_helper_parameters_and_call_frames() {
 }
 
 #[test]
+fn ferro_debugger_inspects_each_concrete_contract_implementation() {
+    let source = r#"registro Caixa { valor: inteiro }
+registro Bolsa { peso: inteiro }
+contrato Medivel {
+    funcao medir() -> inteiro;
+}
+implemente Medivel para Caixa {
+    funcao medir(este: Caixa) -> inteiro {
+        este.valor
+    }
+}
+implemente Medivel para Bolsa {
+    funcao medir(este: Bolsa) -> inteiro {
+        este.peso * 2
+    }
+}
+funcao ler<Item que implementa Medivel>(item: Item) -> inteiro {
+    item.medir()
+}
+funcao inicio() {
+    seja caixa = Caixa { valor: 42 };
+    seja bolsa = Bolsa { peso: 8 };
+    escreva(ler(caixa), "|", ler(bolsa));
+}"#;
+    let (tx, rx) = mpsc::channel();
+    let observer = Arc::new(Recorder(Mutex::new(tx)));
+    let handle = start_ferro_rs(
+        source,
+        RunOptions {
+            breakpoints: vec![8, 13],
+            ..RunOptions::default()
+        },
+        observer,
+    )
+    .expect("programa com duas implementações depurável");
+
+    let Event::Paused(first) = rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("pausa na implementação de Caixa")
+    else {
+        panic!("esperava pausa na implementação de Caixa")
+    };
+    assert_eq!(
+        first.stack.first().map(|frame| frame.function.as_str()),
+        Some("Medivel.Caixa.medir")
+    );
+    assert!(first.variables.iter().any(|variable| {
+        variable.name == "este.valor" && variable.value == "42" && variable.ty == "inteiro"
+    }));
+
+    handle.continue_run();
+    let Event::Paused(second) = rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("pausa na implementação de Bolsa")
+    else {
+        panic!("esperava pausa na implementação de Bolsa")
+    };
+    assert_eq!(
+        second.stack.first().map(|frame| frame.function.as_str()),
+        Some("Medivel.Bolsa.medir")
+    );
+    assert!(second.variables.iter().any(|variable| {
+        variable.name == "este.peso" && variable.value == "8" && variable.ty == "inteiro"
+    }));
+
+    handle.continue_run();
+    assert_eq!(run_outcome(&rx), RunOutcome::Finished);
+    handle.join();
+}
+
+#[test]
 fn ferro_debugger_executes_vector_indexing_and_tamanho() {
     let source = "funcao inicio() {\n seja mutavel valores: vetor<inteiro> = [2, 4];\n valores[1] = 5;\n escreva(valores[0] + valores[1]);\n escreva(tamanho(valores));\n}";
     let (output, outcome) = run_vm_to_output(source);

@@ -1,0 +1,34 @@
+registro Caixa {
+    valor: inteiro,
+}
+
+registro Cesta {
+    quantidade: inteiro,
+}
+
+contrato Medivel {
+    funcao medir() -> inteiro;
+}
+
+implemente Medivel para Caixa {
+    funcao medir(este: Caixa) -> inteiro {
+        este.valor
+    }
+}
+
+implemente Medivel para Cesta {
+    funcao medir(este: Cesta) -> inteiro {
+        este.quantidade
+    }
+}
+
+funcao informar<T que implementa Medivel>(item: T) -> inteiro {
+    item.medir()
+}
+
+funcao inicio() {
+    seja caixa = Caixa { valor: 42 };
+    seja cesta = Cesta { quantidade: 5 };
+    escreval(informar(caixa));
+    escreval(informar(cesta));
+}
