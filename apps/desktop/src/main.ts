@@ -304,6 +304,7 @@ function activate(id: number) {
   try {
     return tabActivator.activate(id);
   } finally {
+    syncScreenPreviewButton(activeTab());
     splitEditor?.refresh();
     lessonBar?.render();
     if (id !== homeId) activityBarControls?.release(["home"]);
@@ -392,6 +393,7 @@ const languageControlsView = createLanguageControlsView({
 
 function syncLanguageControls(tab: Tab) {
   languageControlsView.sync(tab);
+  syncScreenPreviewButton(tab);
   if (workspaceExplorer.handlesPrograma(tab)) {
     const gameSource = Boolean(editorProgramaVm(tab));
     $<HTMLButtonElement>("btn-run").title = "Executar programa Ferro (Shift+F6)";
@@ -402,6 +404,15 @@ function syncLanguageControls(tab: Tab) {
     }
   }
   workspaceExplorer.renderProgramaControls();
+}
+
+function syncScreenPreviewButton(tab: Tab | undefined) {
+  const button = $<HTMLButtonElement>("btn-ui-preview");
+  const available = isScreenFile(screenFiles, tab);
+  button.disabled = !available;
+  button.title = available
+    ? "Abrir o designer da tela ativa"
+    : "Abra um arquivo de tela de um projeto desktop para usar a prévia";
 }
 
 // ---------------------------------------------------------------------------
