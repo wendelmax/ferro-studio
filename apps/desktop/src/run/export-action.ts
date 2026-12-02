@@ -1,6 +1,7 @@
 import type { Tab } from "../state/tab";
 import type { GameExport } from "../api";
 import type { ProgramaInfo } from "../workspace-explorer";
+import type { ContextMenuEntry } from "../shell/context-menu";
 
 export type ProgramaExportOrigin = { kind: "tab"; workspaceId?: string } | { kind: "explorer" };
 
@@ -9,7 +10,9 @@ export function createProgramaExportAction(deps: {
   load: (workspaceId: string) => Promise<ProgramaInfo | null>;
   save: (workspaceId: string) => Promise<boolean>;
   exportNative: (id: string, path: string, name: string) => Promise<GameExport>;
+  exportWeb: (id: string, path: string) => Promise<GameExport>;
   exportWorkspace: (id: string, path: string) => Promise<unknown>;
+  chooseGameTarget: (entries: ContextMenuEntry[]) => void;
   setStatus: (message: string, kind?: "error" | "ok") => void;
 }) {
   return async function exportPrograma(origin: ProgramaExportOrigin) {
@@ -20,10 +23,16 @@ export function createProgramaExportAction(deps: {
       const programa = await deps.load(id);
       if (!programa) throw new Error("O programa da aba não está mais disponível.");
       if (origin.kind === "tab" && programa.projects.some((project) => project.isInitial && project.kind === "game")) {
-        const game = await deps.exportNative(id, programa.manifestPath, programa.name);
-        if (game.kind === "exportado") {
-          deps.setStatus(`Jogo "${game.packageName}" exportado para Rust (Macroquad) em ${game.projectDir}.`, "ok");
-        }
+        deps.chooseGameTarget([
+          { label: "Exportar jogo para Rust (Macroquad)", action: async () => {
+            const game = await deps.exportNative(id, programa.manifestPath, programa.name);
+            if (game.kind === "exportado") deps.setStatus(`Jogo "${game.packageName}" exportado para Rust (Macroquad) em ${game.projectDir}.`, "ok");
+          } },
+          { label: "Exportar jogo para WebAssembly", action: async () => {
+            const game = await deps.exportWeb(id, programa.manifestPath);
+            if (game.kind === "exportado") deps.setStatus(`Jogo "${game.packageName}" exportado para WebAssembly em ${game.projectDir}. Execute construir-web.sh para gerar o site.`, "ok");
+          } },
+        ]);
       } else if (await deps.exportWorkspace(id, programa.manifestPath)) {
         deps.setStatus("Workspace Cargo exportado.", "ok");
       }

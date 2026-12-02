@@ -1,9 +1,20 @@
 mod expr;
 mod runtime;
+use std::cell::Cell;
 
 /// O runtime dos jogos exportados (Graficos, Teclado, Mouse e Sons) pelo
 /// Macroquad.
 pub(crate) const FERRO_JOGO_RUNTIME: &str = include_str!("jogo_runtime.rs");
+/// Runtime cooperativo de jogos no navegador, sem threads ou canais síncronos.
+pub(crate) const FERRO_JOGO_WEB_RUNTIME: &str = include_str!("jogo_web_runtime.rs");
+
+thread_local! {
+    static WEB_TARGET: Cell<bool> = const { Cell::new(false) };
+}
+
+pub(super) fn is_web_target() -> bool {
+    WEB_TARGET.with(Cell::get)
+}
 
 /// Bibliotecas multimídia: o programa que usa alguma vira jogo Macroquad.
 pub(crate) const GAME_MODULES: &[&str] = &["Graficos", "Teclado", "Mouse", "Sons"];
@@ -60,6 +71,19 @@ pub(crate) fn render_game_with_map(
     render(program, true, window, false)
 }
 
+/// Gera o mesmo programa para o runtime cooperativo WebAssembly.
+pub(crate) fn render_web_game_with_map(
+    program: &Program,
+    window: Option<&GameWindow>,
+) -> GeneratedRust {
+    WEB_TARGET.with(|target| {
+        let previous = target.replace(true);
+        let result = render(program, true, window, false);
+        target.set(previous);
+        result
+    })
+}
+
 fn render(
     program: &Program,
     ferro: bool,
@@ -67,7 +91,8 @@ fn render(
     library: bool,
 ) -> GeneratedRust {
     let public = if library { "pub " } else { "" };
-    let game = !library && ferro && uses_game_modules(program);
+    let web_target = is_web_target();
+    let game = !library && ferro && (uses_game_modules(program) || web_target);
     let uses_matematica = ferro && program_uses_host_module(program, "Matematica");
     let uses_texto = ferro && program_uses_host_module(program, "Texto");
     let uses_tipos = ferro && program_uses_host_module(program, "Tipos");
@@ -78,7 +103,11 @@ fn render(
     let uses_internet = ferro && program_uses_host_module(program, "Internet");
     let mut output = String::new();
     if game {
-        output.push_str(FERRO_JOGO_RUNTIME);
+        output.push_str(if web_target {
+            FERRO_JOGO_WEB_RUNTIME
+        } else {
+            FERRO_JOGO_RUNTIME
+        });
     }
     if uses_matematica {
         output.push_str(FERRO_MATEMATICA_RUNTIME);
@@ -89,10 +118,10 @@ fn render(
     if uses_tipos {
         output.push_str(FERRO_TIPOS_RUNTIME);
     }
-    if uses_util || uses_calendario {
+    if (uses_util || uses_calendario) && !web_target {
         output.push_str(FERRO_CLOCK_RUNTIME);
     }
-    if uses_util {
+    if uses_util && !web_target {
         output.push_str(FERRO_UTIL_RUNTIME);
     }
     if uses_calendario {
@@ -236,7 +265,8 @@ fn render(
             .collect::<Vec<_>>()
             .join(", ");
         output.push_str(&format!(
-            "\n{public}fn {}({params}){} {{\n",
+            "\n{public}{}fn {}({params}){} {{\n",
+            if web_target { "async " } else { "" },
             rust_ident(&function.source_name),
             function
                 .return_type
@@ -268,7 +298,9 @@ fn render(
     }
     if !library {
         // Num jogo, `inicio` roda numa thread e o `main` é o laço do Macroquad.
-        output.push_str(if game {
+        output.push_str(if game && web_target {
+            "\nasync fn __ferro_inicio() {\n"
+        } else if game {
             "\nfn __ferro_inicio() {\n"
         } else {
             "\nfn main() {\n"
@@ -290,7 +322,13 @@ fn render(
     if !library {
         output.push_str("}\n");
     }
-    if game {
+    if game && web_target {
+        let window = window.cloned().unwrap_or_else(|| default_window(program));
+        output.push_str(&format!(
+            "\nfn __ferro_janela() -> macroquad::window::Conf {{\n    macroquad::window::Conf {{\n        window_title: {:?}.to_owned(),\n        window_width: {},\n        window_height: {},\n        high_dpi: true,\n        window_resizable: false,\n        sample_count: 4,\n        ..Default::default()\n    }}\n}}\n\n#[macroquad::main(__ferro_janela)]\nasync fn main() {{\n    __ferro_jogo::executar({}, {}, pt_iniciar, pt_atualizar, pt_desenhar).await;\n}}\n",
+            window.title, window.width, window.height, window.width, window.height
+        ));
+    } else if game {
         let window = window.cloned().unwrap_or_else(|| default_window(program));
         output.push_str(&format!(
             "\nfn __ferro_janela() -> macroquad::window::Conf {{\n    macroquad::window::Conf {{\n        window_title: {:?}.to_owned(),\n        window_width: {},\n        window_height: {},\n        high_dpi: true,\n        window_resizable: false,\n        sample_count: 4,\n        ..Default::default()\n    }}\n}}\n\n#[macroquad::main(__ferro_janela)]\nasync fn main() {{\n    __ferro_jogo::executar({}, {}, __ferro_inicio).await;\n}}\n",

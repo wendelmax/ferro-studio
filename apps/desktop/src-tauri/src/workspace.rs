@@ -3313,21 +3313,20 @@ fn create_source_file_in_folder(
                     .map(|entry| entry.path())
                     .find(|path| file_kind(path) == Some(Kind::Manifest))
                 {
-                    if let Ok(text) = fs::read_to_string(manifest_path) {
-                        if let Some(game) = ferro_tela::project::analyze_manifest(&text)
+                    if let Ok(text) = fs::read_to_string(manifest_path)
+                        && let Some(game) = ferro_tela::project::analyze_manifest(&text)
                             .manifest
                             .and_then(|manifest| manifest.game)
-                        {
-                            dimensions = (game.window.width as u32, game.window.height as u32);
-                        }
+                    {
+                        dimensions = (game.window.width as u32, game.window.height as u32);
                     }
                     break;
                 }
             }
             use std::io::Write as _;
-            write!(
+            writeln!(
                 file,
-                "<Cena Nome=\"{xml_name}\" Largura=\"{}\" Altura=\"{}\" Formato=\"1\" />\n",
+                "<Cena Nome=\"{xml_name}\" Largura=\"{}\" Altura=\"{}\" Formato=\"1\" />",
                 dimensions.0, dimensions.1
             )
             .map_err(|error| format!("Não foi possível criar a cena: {error}"))?;
@@ -4525,6 +4524,58 @@ pub async fn export_game_cargo(
     })
     .await
     .map_err(|error| format!("Não foi possível exportar o jogo: {error}"))?
+}
+
+#[tauri::command]
+pub async fn export_game_web(
+    app: AppHandle,
+    session: State<'_, WorkspaceSession>,
+    workspace_id: String,
+    programa_path: String,
+) -> Result<GameExport, String> {
+    let session = session.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let (_, programa) = session.programa_for_run(&workspace_id, &programa_path)?;
+        let summary = |errors: Vec<ferro_service::DiagnosticInfo>| {
+            errors
+                .into_iter()
+                .map(|error| {
+                    error.file.map_or_else(
+                        || error.message.clone(),
+                        |file| format!("{file}:{}: {}", error.start.line, error.message),
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let project = ferro_service::programa_run::prepare_loaded_programa(programa, None)
+            .map_err(summary)?
+            .map(|prepared| ferro_service::programa_run::export_prepared_game_web(&prepared))
+            .transpose()
+            .map_err(summary)?
+            .flatten();
+        let Some(project) = project else {
+            return Ok(GameExport::NaoJogo);
+        };
+        let Some(selected) = app
+            .dialog()
+            .file()
+            .set_title("Exportar o jogo para WebAssembly")
+            .blocking_pick_folder()
+        else {
+            return Ok(GameExport::Cancelado);
+        };
+        let destination = selected
+            .into_path()
+            .map_err(|error| format!("Não foi possível acessar a pasta selecionada: {error}"))?;
+        let project_dir = write_game_project(&destination, &project)?;
+        Ok(GameExport::Exportado {
+            package_name: project.package_name.clone(),
+            project_dir: project_dir.to_string_lossy().into_owned(),
+        })
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[cfg(test)]

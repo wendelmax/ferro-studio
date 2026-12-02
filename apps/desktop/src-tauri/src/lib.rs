@@ -1274,6 +1274,7 @@ pub fn run_app() {
             workspace::workspace_export,
             workspace::export_cargo_project,
             workspace::export_game_cargo,
+            workspace::export_game_web,
             executables::executable_targets,
             executables::build_executable,
             executables::release_program,

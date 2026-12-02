@@ -1,0 +1,12 @@
+[package]
+name = "ferro-web-template"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+macroquad = { version = "=0.4.16", features = ["audio"] }
+miniquad = "=0.4.11"
+fontdue = "=0.9.5"
+image = { version = "=0.24.9", default-features = false, features = ["png", "jpeg", "gif"] }
+
+[workspace]

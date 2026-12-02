@@ -515,6 +515,10 @@ export type GameExport =
 export const exportGameCargo = (path: string | null, source: string, packageName: string, workspaceId?: string, programaPath?: string) =>
   invoke<GameExport>("export_game_cargo", { path, source, packageName, workspaceId, programaPath });
 
+/** Exporta o jogo inicial de um programa como site WebAssembly estático. */
+export const exportGameWeb = (workspaceId: string, programaPath: string) =>
+  invoke<GameExport>("export_game_web", { workspaceId, programaPath });
+
 export type CatalogEntry =
   | { kind: "folder"; name: string; entries: CatalogEntry[] }
   | { kind: "file"; name: string; file: string; description: string; preview: string | null };

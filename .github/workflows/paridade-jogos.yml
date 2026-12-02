@@ -52,6 +52,17 @@ jobs:
         run: |
           sudo apt-get -o Acquire::Retries=2 update
           sudo apt-get -o Acquire::Retries=2 install -y imagemagick xauth libasound2-dev libgl1-mesa-dev libgl1-mesa-dri libx11-dev libxi-dev libxcursor-dev libxrandr-dev libxkbcommon-dev xvfb xdotool
+      - name: Configurar saída de áudio nula
+        run: |
+          cat > "$RUNNER_TEMP/alsa-null.conf" <<'EOF'
+          pcm.!default {
+            type null
+          }
+          ctl.!default {
+            type null
+          }
+          EOF
+          echo "ALSA_CONFIG_PATH=$RUNNER_TEMP/alsa-null.conf" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v7
         with:
           node-version: 22

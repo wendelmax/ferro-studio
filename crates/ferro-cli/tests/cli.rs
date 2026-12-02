@@ -320,6 +320,52 @@ fn creates_a_game_programa_and_exports_it_as_a_macroquad_game() {
 }
 
 #[test]
+fn exports_a_game_programa_to_web_with_local_loader_and_build_script() {
+    let dir = TempDir::new();
+    let app = dir.0.join("app");
+    let created = cli()
+        .args(["novo", "--programa"])
+        .arg(&app)
+        .arg("--jogo")
+        .output()
+        .unwrap();
+    assert!(created.status.success(), "{created:?}");
+    let target = dir.0.join("web");
+    let exported = cli()
+        .arg("exportar-web")
+        .arg(&app)
+        .arg(&target)
+        .output()
+        .unwrap();
+    assert!(
+        exported.status.success(),
+        "{}",
+        String::from_utf8_lossy(&exported.stderr)
+    );
+    assert!(target.join("Cargo.toml").is_file());
+    assert!(target.join("Cargo.lock").is_file());
+    assert!(target.join(".cargo/config.toml").is_file());
+    assert!(target.join("index.html").is_file());
+    assert!(target.join("gl.js").is_file());
+    assert!(target.join("construir-web.sh").is_file());
+    let rust = fs::read_to_string(target.join("src/main.rs")).unwrap();
+    assert!(
+        rust.contains("async fn pt_iniciar"),
+        "generated entry cycle should use async Rust"
+    );
+    assert!(rust.contains("__ferro_jogo::executar"));
+}
+
+#[test]
+fn help_documents_web_game_export() {
+    let out = cli().args(["ajuda", "jogos-e-cli"]).output().unwrap();
+    assert!(out.status.success());
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("exportar-web"), "{text}");
+    assert!(text.contains("WebAssembly"), "{text}");
+}
+
+#[test]
 fn creates_validates_formats_exports_and_executes_ferro_files() {
     let dir = TempDir::new();
     let starter = dir.0.join("ola.fer");

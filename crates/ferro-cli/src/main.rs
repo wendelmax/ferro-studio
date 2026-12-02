@@ -111,6 +111,7 @@ fn main() -> ExitCode {
         Some("novo") => return new_command(&args[1..]),
         Some("exportar-rust") => return export_rust_command(&args[1..]),
         Some("exportar-cargo") => return export_cargo_command(&args[1..]),
+        Some("exportar-web") => return export_web_command(&args[1..]),
         _ => {}
     }
 
@@ -413,6 +414,9 @@ fn help_command(args: &[String]) -> ExitCode {
         "exportar-cargo" => {
             "uso: ferro exportar-cargo <arquivo.fer | tela.design | arquivo.programa | pasta do programa> <pasta>\n     arquivo.programa: workspace Cargo completo\n     pasta raiz do .programa com jogo de partida: jogo nativo Macroquad"
         }
+        "exportar-web" => {
+            "uso: ferro exportar-web <pasta raiz do programa> <pasta-destino>\n     exporta o jogo de partida para WebAssembly (WASM)"
+        }
         "sintaxe" => "uso: ferro sintaxe",
         "ajuda" | "--help" | "-h" => "uso: ferro ajuda [comando | tópico]",
         "--version" | "-V" => "uso: ferro --version",
@@ -700,6 +704,86 @@ fn export_game_command(dir: &Path, target_dir: &Path) -> ExitCode {
     }
 }
 
+/// Exporta o jogo de partida de um `.programa` para WebAssembly.
+fn export_web_command(args: &[String]) -> ExitCode {
+    if args.len() != 2 || args.iter().any(|arg| arg == "-h" || arg == "--help") {
+        eprintln!("uso: ferro exportar-web <pasta raiz do programa> <pasta-destino>");
+        return ExitCode::FAILURE;
+    }
+    let path = Path::new(&args[0]);
+    let root = if path.is_dir() {
+        if programa_file_in(path).is_some() {
+            path
+        } else {
+            eprintln!(
+                "{}: não há um arquivo .programa nesta pasta",
+                path.display()
+            );
+            return ExitCode::FAILURE;
+        }
+    } else {
+        if !is_programa(path) {
+            return report_unsupported_extension(path);
+        }
+        match programa_root(path) {
+            Ok(root) => root,
+            Err(error) => {
+                eprintln!("{error}");
+                return ExitCode::FAILURE;
+            }
+        }
+    };
+    let target_dir = Path::new(&args[1]);
+    if target_dir.join("Cargo.toml").exists() {
+        eprintln!(
+            "{}: já existe um Cargo.toml na pasta de destino",
+            target_dir.display()
+        );
+        return ExitCode::FAILURE;
+    }
+    let report = |diagnostics: Vec<ferro_service::DiagnosticInfo>| {
+        for d in diagnostics {
+            eprintln!(
+                "{}:{}:{}: {}",
+                d.file.as_deref().unwrap_or(""),
+                d.start.line,
+                d.start.column,
+                d.message
+            );
+        }
+        ExitCode::FAILURE
+    };
+    let project = match ferro_service::export_programa_game_web(root) {
+        Ok(Some(project)) => project,
+        Ok(None) => {
+            eprintln!(
+                "{}: a exportação Web requer um programa com projeto de partida do tipo Jogo",
+                root.display()
+            );
+            return ExitCode::FAILURE;
+        }
+        Err(diagnostics) => return report(diagnostics),
+    };
+    match ferro_rust::write_cargo_project(&project, target_dir) {
+        Ok(()) => {
+            println!(
+                "{}: jogo WebAssembly \"{}\" gerado",
+                target_dir.display(),
+                project.package_name
+            );
+            println!("  cd {} && ./construir-web.sh", target_dir.display());
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!(
+                "{}: não foi possível gravar o projeto: {error}",
+                target_dir.display()
+            );
+            ExitCode::FAILURE
+        }
+    }
+}
+
 /// `exportar-cargo` de uma tela: o `.design` e o code-behind ao lado dele
 /// viram um projeto Cargo com Slint (ADR 0018, seção 6).
 fn export_screen_command(design_path: &Path, target_dir: &Path) -> ExitCode {
@@ -807,6 +891,7 @@ fn print_usage() {
            ferro exportar-cargo <tela.design> <pasta>         gera um projeto Cargo com a tela em Slint\n\
            ferro exportar-cargo <arquivo.programa> <pasta>    gera um workspace Cargo\n\
            ferro exportar-cargo <pasta do programa> <pasta>  gera jogo nativo Macroquad se a partida for Jogo\n\
+           ferro exportar-web <pasta do programa> <pasta>    gera jogo WebAssembly estático para a Web\n\
            ferro executar [--bytecode] <arquivo.fer>          executa um programa na VM\n\
            ferro executar <arquivo.programa | pasta> [--projeto <chave>]\n\
            ferro executar <arquivo.projeto>                   executa um projeto na VM\n\

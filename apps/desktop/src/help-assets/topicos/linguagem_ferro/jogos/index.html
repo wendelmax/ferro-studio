@@ -21,5 +21,6 @@
     <p><b>Gerar executável</b> transforma o jogo num programa que roda sem a IDE: num <code>.programa</code>, todos os projetos e recursos vão junto.</p>
     <h2>Exportar para Rust</h2>
     <p><b>Exportar</b> (Ctrl+Shift+B) num arquivo do jogo gera um projeto Rust que usa o <a href="https://macroquad.rs">Macroquad</a>: o jogo, as bibliotecas, as imagens e os sons, prontos para <code>cargo run --release</code>. Pela linha de comando: <code>ferro exportar-cargo &lt;pasta do programa&gt; &lt;pasta de destino&gt;</code>. Esse projeto nativo é separado do workspace Cargo completo. Veja <a href="ferro:jogos-e-cli">Jogos, console e linha de comando</a>.</p>
+    <p>Para publicar um jogo como site estático, use <code>ferro exportar-web &lt;pasta do programa&gt; &lt;pasta de destino&gt;</code> ou o menu de exportação do programa na IDE. O jogo precisa ter o ciclo <code>iniciar</code>, <code>atualizar</code> e <code>desenhar</code> com o mesmo tipo de estado. Execute <code>./construir-web.sh</code> e sirva a pasta <code>dist/</code> por HTTP.</p>
 </div>
 </body>
