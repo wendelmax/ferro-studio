@@ -304,11 +304,23 @@ Slint e Macroquad.
   mesmos caminhos. Um `.fer` avulso que usa `Graficos` também vira jogo. O
   runtime gerado repete a arquitetura do executor: o programa traduzido roda
   numa thread e entrega cada quadro ao laço do Macroquad, com os mesmos
-  cálculos da VM (centro da rotação, opacidade, medida do texto). Funções ainda
-  fora da exportação (GIF, transformar ou salvar imagem, fontes carregadas,
-  posição da música) dão erro claro com o nome da função. Os testes de
-  paridade comparam o código gerado; a comparação de pixels entre VM e
-  binário fica para depois.
+  cálculos da VM (centro da rotação, opacidade, medida do texto). Todas as
+  funções de `Graficos`, `Teclado`, `Mouse` e `Sons` são exportadas (GIF,
+  transformar, redimensionar e salvar imagem, fontes carregadas e a posição
+  dos sons WAV, #399).
+  *Paridade de pixels (#400):* `scripts/paridade-jogos.mjs` roda o cenário
+  `crates/ferro-rust/tests/paridade_jogos` (um `.programa` com jogo de partida)
+  pela VM (`ferro executar`) e pelo binário exportado. Cada lado desenha uma
+  operação por célula de 64×64 (retângulos, elipses, linhas, polígono,
+  gradiente, rotação, opacidade, texto, texto em negrito e imagens
+  inteira, porção, transformada e com opacidade). O teste fotografa as janelas
+  e compara os pixels célula a célula. Uma diferença acima de 48 em qualquer
+  canal conta como pixel diferente; cada célula aceita até 2% de pixels
+  diferentes para acomodar bordas suavizadas. O teste nomeia a operação que
+  divergiu. A mesma tecla e o mesmo clique, enviados pelo
+  `xdotool`, conferem a entrada nos dois. O workflow *Paridade jogos* roda o
+  script no Linux sob Xvfb quando muda o runtime dos jogos, o executor ou o
+  cenário. O áudio fica fora da comparação.
 - **Fase 4 (exportação Web e catálogo):** opção de gerar pacote Web
   (`wasm32-unknown-unknown` + HTML mínimo para Macroquad) e modelos iniciais de
   jogos 2D na janela *Novo projeto*.

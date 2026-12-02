@@ -1,0 +1,96 @@
+// Cenário de paridade entre a VM (janela de jogo do executor) e o jogo
+// exportado para Rust (Macroquad). Cada operação de desenho ocupa uma célula
+// de 64×64; com a cena na janela, scripts/paridade-jogos.mjs tira a foto das
+// duas janelas e compara célula por célula. Depois, uma tecla e um clique
+// conferem a entrada.
+
+funcao cor(r: inteiro, g: inteiro, b: inteiro) -> inteiro {
+    escolha Graficos.criar_cor(r, g, b) {
+        caso Resultado::Ok(c) => { retorne c; }
+        caso Resultado::Erro(_) => { retorne Graficos.COR_BRANCO; }
+    }
+}
+
+funcao imagem(r: Resultado<inteiro, cadeia>) -> inteiro {
+    escolha r {
+        caso Resultado::Ok(id) => { retorne id; }
+        caso Resultado::Erro(e) => { escreva("ERRO ", e, "\n"); retorne -1; }
+    }
+}
+
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    Graficos.definir_titulo_janela("Paridade Ferro");
+    Graficos.definir_dimensoes_janela(320, 192);
+    seja nave = imagem(Graficos.carregar_imagem("recursos/sprites/nave_azul.png"));
+    seja virada = imagem(Graficos.transformar_imagem(nave, verdadeiro, falso, 45, 0));
+
+    Graficos.definir_cor(cor(20, 24, 40));
+    Graficos.limpar();
+    // Linha 1: formas.
+    Graficos.definir_cor(cor(230, 80, 60));
+    Graficos.desenhar_retangulo(8, 8, 48, 48, falso, verdadeiro);
+    Graficos.definir_cor(cor(60, 200, 120));
+    Graficos.desenhar_retangulo(72, 8, 48, 48, verdadeiro, verdadeiro);
+    Graficos.definir_cor(cor(80, 140, 240));
+    Graficos.desenhar_elipse(136, 8, 48, 48, verdadeiro);
+    Graficos.definir_cor(cor(240, 220, 80));
+    Graficos.desenhar_elipse(200, 8, 48, 48, falso);
+    Graficos.definir_cor(cor(250, 250, 250));
+    Graficos.desenhar_linha(264, 8, 312, 56);
+    Graficos.desenhar_linha(264, 56, 312, 8);
+    // Linha 2: polígono, gradiente, rotação, opacidade, texto.
+    seja xs: vetor<inteiro> = [8, 56, 40, 16];
+    seja ys: vetor<inteiro> = [72, 80, 120, 112];
+    Graficos.definir_cor(cor(200, 100, 220));
+    escolha Graficos.desenhar_poligono(xs, ys, verdadeiro) {
+        caso Resultado::Ok(_) => {}
+        caso Resultado::Erro(_) => {}
+    }
+    Graficos.definir_gradiente(Graficos.GRADIENTE_DIREITA, cor(255, 0, 0), cor(0, 0, 255));
+    Graficos.desenhar_retangulo(72, 72, 48, 48, falso, verdadeiro);
+    Graficos.definir_cor(cor(250, 160, 40));
+    Graficos.definir_rotacao(30);
+    Graficos.desenhar_retangulo(144, 80, 32, 32, falso, verdadeiro);
+    Graficos.definir_rotacao(0);
+    Graficos.definir_opacidade(128);
+    Graficos.definir_cor(cor(255, 255, 255));
+    Graficos.desenhar_retangulo(200, 72, 48, 48, falso, verdadeiro);
+    Graficos.definir_opacidade(255);
+    Graficos.definir_cor(cor(255, 255, 255));
+    Graficos.definir_tamanho_texto(20.0);
+    Graficos.desenhar_texto(264, 84, "Ab");
+    // Linha 3: texto em negrito, imagens.
+    Graficos.definir_estilo_texto(falso, verdadeiro, falso);
+    Graficos.definir_tamanho_texto(16.0);
+    Graficos.desenhar_texto(8, 148, "Ferro");
+    Graficos.definir_estilo_texto(falso, falso, falso);
+    Graficos.desenhar_imagem(72, 136, nave);
+    Graficos.desenhar_porcao_imagem(140, 136, 16, 8, 32, 48, nave);
+    Graficos.desenhar_imagem(196, 132, virada);
+    Graficos.definir_opacidade(128);
+    Graficos.desenhar_imagem(264, 136, nave);
+    Graficos.definir_opacidade(255);
+
+    // A cena fica na janela enquanto o script tira a foto dela.
+    Graficos.renderizar();
+    escreva("PRONTO\n");
+    // Outras teclas (do ambiente) ficam de fora: espera o L e o botão esquerdo.
+    seja mutavel tecla = -1;
+    enquanto (tecla != Teclado.TECLA_L) {
+        escolha Teclado.ler_tecla() {
+            caso Resultado::Ok(t) => { tecla = t; }
+            caso Resultado::Erro(_) => { tecla = Teclado.TECLA_L; }
+        }
+    }
+    escreva("TECLA ", tecla, "\n");
+    seja mutavel botao = -1;
+    enquanto (botao != Mouse.BOTAO_ESQUERDO) {
+        escolha Mouse.ler_botao() {
+            caso Resultado::Ok(b) => { botao = b; }
+            caso Resultado::Erro(_) => { botao = Mouse.BOTAO_ESQUERDO; }
+        }
+    }
+    escreva("BOTAO ", botao, "\n");
+    Graficos.encerrar_modo_grafico();
+}

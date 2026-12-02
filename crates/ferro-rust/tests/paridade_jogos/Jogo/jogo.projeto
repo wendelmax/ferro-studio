@@ -1,0 +1,3 @@
+<Projeto Nome="Jogo" Tipo="Jogo" Entrada="cena.fer" Formato="1">
+    <Janela Titulo="Paridade Ferro" Largura="320" Altura="192" Fps="60" />
+</Projeto>
