@@ -112,40 +112,54 @@
               <section id="recent" hidden>
                 <div id="recent-files"></div>
               </section>
-              <p id="recent-empty" class="home-empty">As pastas e os projetos que você abrir aparecem aqui.</p>
+              <div id="recent-empty" class="home-empty-state">
+                <span class="home-empty-mark" data-icon="folder-open" aria-hidden="true"></span>
+                <h3>Seus trabalhos recentes aparecem aqui</h3>
+                <p>Crie um projeto ou abra uma pasta para começar. Depois, você pode continuar daqui.</p>
+              </div>
             </section>
             <section class="home-column home-actions-column" aria-labelledby="home-actions-title">
-              <h2 id="home-actions-title">Começar</h2>
-              <div class="home-actions">
-                <button id="home-new-project" class="home-action" type="button" title="Novo projeto: um programa de console ou um aplicativo com janelas (Ctrl+Shift+N)">
-                  <span data-icon="folder-plus"></span>
-                  <span class="home-action-text"><strong>Novo Projeto</strong><small>Programa de console ou aplicativo com janelas e telas.</small></span>
-                </button>
-                <div class="home-new-file-group">
-                  <button id="home-new" class="home-action" type="button" title="Novo arquivo Ferro (.fer) (Ctrl+N)">
-                    <span data-icon="file-plus"></span>
-                    <span class="home-action-text"><strong>Novo Arquivo</strong><small>Um programa .fer avulso, para testar uma ideia.</small></span>
+              <h2 id="home-actions-title">O que você quer fazer?</h2>
+              <section class="home-action-group" aria-labelledby="home-create-title">
+                <h3 id="home-create-title">Criar</h3>
+                <div class="home-actions home-create-actions">
+                  <button id="home-new-project" class="home-action" type="button" title="Novo projeto: um programa de console ou um aplicativo com janelas (Ctrl+Shift+N)">
+                    <span data-icon="folder-plus"></span>
+                    <span class="home-action-text"><strong>Novo Projeto</strong><small>Programa de console ou aplicativo com janelas e telas.</small></span>
                   </button>
-                  <details id="home-new-menu" class="home-new-menu" data-testid="home-new-menu">
-                    <summary id="home-new-menu-toggle" aria-label="Criar arquivo em outra linguagem" aria-controls="home-new-menu-items" title="Criar arquivo em outra linguagem"><span aria-hidden="true">▾</span></summary>
-                    <div id="home-new-menu-items" class="home-new-menu-items" aria-label="Outras linguagens">
-                      <button id="home-new-ferro" type="button" data-home-new-language="ferro-rust" title="Novo arquivo Ferro (.fer)">Novo Ferro (.fer)</button>
-                      <button id="home-new-rust" type="button" data-home-new-language="rust" title="Novo arquivo Rust (.rs)">Novo Rust (.rs)</button>
-                    </div>
-                  </details>
+                  <div class="home-new-file-group">
+                    <button id="home-new" class="home-action" type="button" title="Novo arquivo Ferro (.fer) (Ctrl+N)">
+                      <span data-icon="file-plus"></span>
+                      <span class="home-action-text"><strong>Novo Arquivo</strong><small>Um programa .fer avulso, para testar uma ideia.</small></span>
+                    </button>
+                    <details id="home-new-menu" class="home-new-menu" data-testid="home-new-menu">
+                      <summary id="home-new-menu-toggle" aria-label="Criar arquivo em outra linguagem" aria-controls="home-new-menu-items" title="Criar arquivo em outra linguagem"><span aria-hidden="true">▾</span></summary>
+                      <div id="home-new-menu-items" class="home-new-menu-items" aria-label="Outras linguagens">
+                        <button id="home-new-ferro" type="button" data-home-new-language="ferro-rust" title="Novo arquivo Ferro (.fer)">Novo Ferro (.fer)</button>
+                        <button id="home-new-rust" type="button" data-home-new-language="rust" title="Novo arquivo Rust (.rs)">Novo Rust (.rs)</button>
+                      </div>
+                    </details>
+                  </div>
                 </div>
-                <button id="home-open-project" class="home-action" type="button" data-testid="home-open-project" title="Abrir programa/projeto (Ctrl+Shift+O)">
-                  <span data-icon="package"></span>
-                  <span class="home-action-text"><strong>Abrir programa/projeto</strong><small>Escolha um arquivo .programa ou .projeto.</small></span>
-                </button>
-                <button id="home-open-folder" class="home-action" type="button" title="Abrir pasta de projeto">
-                  <span data-icon="folder"></span>
-                  <span class="home-action-text"><strong>Abrir Pasta</strong><small>Abra qualquer pasta e navegue pelos arquivos dela.</small></span>
-                </button>
-                <button id="home-open" class="home-action" type="button" title="Abrir arquivo (Ctrl+O)">
-                  <span data-icon="folder-open"></span>
-                  <span class="home-action-text"><strong>Abrir Arquivo</strong><small>Abra um .fer, .rs, .design ou lição .licao.</small></span>
-                </button>
+              </section>
+              <section class="home-action-group" aria-labelledby="home-open-title">
+                <h3 id="home-open-title">Abrir</h3>
+                <div class="home-actions home-open-actions">
+                  <button id="home-open-project" class="home-action" type="button" data-testid="home-open-project" title="Abrir programa/projeto (Ctrl+Shift+O)">
+                    <span data-icon="package"></span>
+                    <span class="home-action-text"><strong>Abrir programa/projeto</strong><small>Escolha um arquivo .programa ou .projeto.</small></span>
+                  </button>
+                  <button id="home-open-folder" class="home-action" type="button" title="Abrir pasta de projeto">
+                    <span data-icon="folder"></span>
+                    <span class="home-action-text"><strong>Abrir Pasta</strong><small>Abra qualquer pasta e navegue pelos arquivos dela.</small></span>
+                  </button>
+                  <button id="home-open" class="home-action" type="button" title="Abrir arquivo (Ctrl+O)">
+                    <span data-icon="folder-open"></span>
+                    <span class="home-action-text"><strong>Abrir Arquivo</strong><small>Abra um .fer, .rs, .design ou lição .licao.</small></span>
+                  </button>
+                </div>
+              </section>
+              <div class="home-actions">
                 <button id="home-continue-learning" class="home-action home-action-learn" type="button" data-testid="home-continue-learning">
                   <span data-icon="graduation-cap"></span>
                   <span class="home-action-text"><strong id="home-continue-title">Aprender a programar</strong><small id="home-continue-detail">Trilha com lições, desafios e exemplos.</small></span>
