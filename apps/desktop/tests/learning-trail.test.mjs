@@ -11,7 +11,7 @@ test("learning trail catalog is versioned and maps examples to FERRO exercises",
   const examples = new Set(await readdir(exampleDirectory));
   const exerciseFiles = new Set(await readdir(exerciseDirectory));
 
-  assert.equal(LEARNING_TRAIL_VERSION, 1);
+  assert.equal(LEARNING_TRAIL_VERSION, 2);
   assert.ok(LEARNING_TRAIL.length > 0);
   for (const stage of LEARNING_TRAIL) {
     assert.ok(stage.examplePaths.length > 0, `${stage.id} must include a FERRO example`);

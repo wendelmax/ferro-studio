@@ -207,6 +207,8 @@ const CONTEXTUAL_TOPIC_MAP: Readonly<Record<string, string>> = {
   Resultado: "ferro:opcao-resultado",
   registro: "ferro:colecoes-tipos-compostos",
   enum: "ferro:colecoes-tipos-compostos",
+  contrato: "ferro:objetos-funcoes-estados",
+  implemente: "ferro:objetos-funcoes-estados",
   vetor: "ferro:colecoes-tipos-compostos",
   tamanho: "ferro:colecoes-tipos-compostos",
   adicionar: "ferro:colecoes-tipos-compostos",

@@ -944,6 +944,40 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
         programa: false,
     },
     ExampleProject {
+        id: "editar-perfil",
+        name: "Editar perfil",
+        description: "Um aplicativo introdutório com duas telas. A edição recebe um registro Perfil; Salvar devolve o registro à janela principal, enquanto Cancelar fecha sem alterar o perfil.",
+        difficulty: "Iniciante",
+        kind: ProjectKind::Desktop,
+        window: (0, 0),
+        files: &[
+            (
+                "JanelaPrincipal.tela/JanelaPrincipal.design",
+                include_str!(
+                    "../assets/exemplos/editar-perfil/JanelaPrincipal.tela/JanelaPrincipal.design"
+                ),
+            ),
+            (
+                "JanelaPrincipal.tela/JanelaPrincipal.fer",
+                include_str!(
+                    "../assets/exemplos/editar-perfil/JanelaPrincipal.tela/JanelaPrincipal.fer"
+                ),
+            ),
+            (
+                "EditarPerfil.tela/EditarPerfil.design",
+                include_str!(
+                    "../assets/exemplos/editar-perfil/EditarPerfil.tela/EditarPerfil.design"
+                ),
+            ),
+            (
+                "EditarPerfil.tela/EditarPerfil.fer",
+                include_str!("../assets/exemplos/editar-perfil/EditarPerfil.tela/EditarPerfil.fer"),
+            ),
+        ],
+        library: &[],
+        programa: false,
+    },
+    ExampleProject {
         id: "estudos",
         name: "Diário de Estudos",
         description: "Um aplicativo de estudos com três telas, abas, tabela, menus, seletores de data e hora e temporizador. O fluxo de cadastro também mostra como uma tela pode devolver dados para outra, reunindo navegação e componentes de interface em um projeto maior.",

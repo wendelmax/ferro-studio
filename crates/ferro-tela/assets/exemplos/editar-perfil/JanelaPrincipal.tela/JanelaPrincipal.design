@@ -1,0 +1,15 @@
+<Janela
+    Nome="JanelaPrincipal"
+    Titulo="Meu perfil"
+    Largura="360"
+    Altura="180"
+    Dados="Perfil"
+    AoAbrir="iniciar"
+    Formato="1">
+    <Pilha Margem="20" Espaco="12">
+        <Rotulo Texto="Nome: {dados.nome}" />
+        <Rotulo Texto="Cidade: {dados.cidade}" />
+        <Botao Nome="btnEditar" Texto="Editar perfil" AoClicar="btnEditar_clicar" />
+    </Pilha>
+    <DadosExemplo nome="Ana" cidade="Recife" />
+</Janela>

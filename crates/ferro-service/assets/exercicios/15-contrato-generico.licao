@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "ferro-15-contrato-generico",
+  "title": "Calcular com tipos diferentes",
+  "statement": "Complete a função calcular para usar a operação medida do contrato. A mesma função deve calcular o retângulo e o quadrado.",
+  "starter_code": "registro Retangulo {\n    largura: inteiro,\n    altura: inteiro,\n}\n\nregistro Quadrado {\n    lado: inteiro,\n}\n\ncontrato Medivel {\n    funcao medida() -> inteiro;\n}\n\nimplemente Medivel para Retangulo {\n    funcao medida(este: Retangulo) -> inteiro {\n        este.largura * este.altura\n    }\n}\n\nimplemente Medivel para Quadrado {\n    funcao medida(este: Quadrado) -> inteiro {\n        este.lado * este.lado\n    }\n}\n\nfuncao calcular<T que implementa Medivel>(item: T) -> inteiro {\n    retorne 0;\n}\n\nfuncao inicio() {\n    seja retangulo = Retangulo { largura: 4, altura: 5 };\n    seja quadrado = Quadrado { lado: 7 };\n    escreval(calcular(retangulo));\n    escreval(calcular(quadrado));\n}\n",
+  "hints": [
+    "A função pode chamar item.medida() porque T declara que implementa Medivel."
+  ],
+  "cases": [
+    { "name": "retângulo e quadrado", "input": "", "expected_output": "20\n49\n" }
+  ]
+}

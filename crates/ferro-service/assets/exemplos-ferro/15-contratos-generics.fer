@@ -1,0 +1,37 @@
+// Dois tipos representam formas diferentes de obter uma medida.
+registro Retangulo {
+    largura: inteiro,
+    altura: inteiro,
+}
+
+registro Quadrado {
+    lado: inteiro,
+}
+
+contrato Medivel {
+    funcao medida() -> inteiro;
+}
+
+implemente Medivel para Retangulo {
+    funcao medida(este: Retangulo) -> inteiro {
+        este.largura * este.altura
+    }
+}
+
+implemente Medivel para Quadrado {
+    funcao medida(este: Quadrado) -> inteiro {
+        este.lado * este.lado
+    }
+}
+
+// T pode ser qualquer tipo que implemente Medivel.
+funcao calcular<T que implementa Medivel>(item: T) -> inteiro {
+    item.medida()
+}
+
+funcao inicio() {
+    seja retangulo = Retangulo { largura: 4, altura: 5 };
+    seja quadrado = Quadrado { lado: 7 };
+    escreval(calcular(retangulo));
+    escreval(calcular(quadrado));
+}

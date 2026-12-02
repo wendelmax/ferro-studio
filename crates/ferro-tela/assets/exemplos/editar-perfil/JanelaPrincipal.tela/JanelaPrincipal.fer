@@ -1,0 +1,27 @@
+registro Perfil {
+    nome: cadeia,
+    cidade: cadeia,
+}
+
+funcao iniciar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    seja mutavel inicial: JanelaPrincipal = tela;
+    inicial.dados.nome = "Ana";
+    inicial.dados.cidade = "Recife";
+    retorne inicial;
+}
+
+funcao btnEditar_clicar(tela: JanelaPrincipal) -> JanelaPrincipal {
+    Telas.abrir("EditarPerfil", tela.dados, "perfil_editado");
+    retorne tela;
+}
+
+funcao perfil_editado(tela: JanelaPrincipal, resposta: Opcao<Perfil>) -> JanelaPrincipal {
+    seja mutavel atualizada: JanelaPrincipal = tela;
+    escolha resposta {
+        caso Opcao::Algum(perfil) => {
+            atualizada.dados = perfil;
+        }
+        caso Opcao::Nenhum => {}
+    }
+    retorne atualizada;
+}

@@ -170,6 +170,50 @@ fn pedidos_em_conflito_no_mesmo_evento() {
 }
 
 #[test]
+fn exemplo_editar_perfil_devolve_o_registro_ou_preserva_o_original_ao_cancelar() {
+    let template = ferro_tela::project::example_template("editar-perfil", "Meu Perfil").unwrap();
+    let file = |path: &str| {
+        template
+            .files
+            .iter()
+            .find(|file| file.path == path)
+            .unwrap_or_else(|| panic!("arquivo ausente: {path}"))
+            .content
+            .as_str()
+    };
+    let principal_design = file("JanelaPrincipal.tela/JanelaPrincipal.design");
+    let principal_code = file("JanelaPrincipal.tela/JanelaPrincipal.fer");
+    let editor_design = file("EditarPerfil.tela/EditarPerfil.design");
+    let editor_code = file("EditarPerfil.tela/EditarPerfil.fer");
+
+    let (mut main, first) = ScreenRun::start(principal_design, principal_code).unwrap();
+    assert_eq!(first.snapshot["dados"]["nome"], "Ana");
+    let request = main.dispatch(&click("btnEditar")).unwrap().open.unwrap();
+    let (mut child, opened) = main.open(&request, editor_design, editor_code).unwrap();
+    assert_eq!(opened.snapshot["dados"]["cidade"], "Recife");
+
+    child
+        .dispatch(&ScreenEvent {
+            control: "txtNome".into(),
+            event: "AoAlterar".into(),
+            value: Some(serde_json::json!("Bia")),
+        })
+        .unwrap();
+    let saved = child.dispatch(&click("btnSalvar")).unwrap();
+    assert_eq!(saved.close, Some(true));
+    let returned = main.resume(&request, child.data()).unwrap();
+    assert_eq!(returned.snapshot["dados"]["nome"], "Bia");
+
+    let (mut main, _) = ScreenRun::start(principal_design, principal_code).unwrap();
+    let request = main.dispatch(&click("btnEditar")).unwrap().open.unwrap();
+    let (mut child, _) = main.open(&request, editor_design, editor_code).unwrap();
+    let cancelled = child.dispatch(&click("btnCancelar")).unwrap();
+    assert_eq!(cancelled.close, Some(false));
+    let returned = main.resume(&request, None).unwrap();
+    assert_eq!(returned.snapshot["dados"]["nome"], "Ana");
+}
+
+#[test]
 fn a_analise_confere_a_funcao_de_retorno() {
     let start = |code: &str| {
         ScreenRun::start(PRINCIPAL, code)

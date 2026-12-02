@@ -46,11 +46,38 @@ test("FERRO help covers loops and typed functions alongside core topics", () => 
     "ferro:funcoes",
     "ferro:opcao-resultado",
     "ferro:colecoes-tipos-compostos",
+    "ferro:objetos-funcoes-estados",
     "ferro:ui-mvu",
     "ferro:telas",
   ]) {
     assert.ok(topicIds.includes(id), `esperava tópico ${id} na ajuda FERRO`);
   }
+});
+
+test("a trilha explica dados, funções, resultados entre telas, estilo funcional e contratos sem prometer recursos ausentes", () => {
+  const topic = FERRO_HELP_TOPICS.find((item) => item.id === "ferro:objetos-funcoes-estados");
+  assert.ok(topic);
+  const explanation = topic.paragraphs.join(" ");
+  for (const term of ["registro", "funcao", "enum", "Telas.abrir", "Telas.concluir", "Opcao::Algum", "Telas.fechar", "map", "closures", "Java", "Go", "implementa"]) {
+    assert.ok(explanation.includes(term), `esperava que a trilha explicasse ${term}`);
+  }
+  assert.match(explanation, /não.*pureza|não garante.*pur[oa]|não impõe.*pureza/i);
+  assert.ok(topic.example?.source.includes("contrato Medivel"));
+  assert.ok(topic.example?.source.includes("calcular(quadrado)"));
+
+  const exampleOnDisk = readFileSync(
+    new URL("../../../crates/ferro-service/assets/exemplos-ferro/15-contratos-generics.fer", import.meta.url),
+    "utf8",
+  );
+  assert.equal(topic.example.source.trimEnd(), exampleOnDisk.trimEnd());
+
+  const languageIndex = readFileSync(
+    new URL("../src/help-assets/topicos/linguagem_ferro/index.html", import.meta.url),
+    "utf8",
+  );
+  assert.ok(languageIndex.includes('href="ferro:objetos-funcoes-estados"'));
+  const helpRenderer = readFileSync(new URL("../src/help.ts", import.meta.url), "utf8");
+  assert.ok(helpRenderer.includes("FERRO_HELP_TOPICS.some(({ id }) => id === href)"));
 });
 
 test("help.ts organizes navigation around FERRO without classic library menu", () => {
