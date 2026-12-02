@@ -1,5 +1,42 @@
 # Histórico de versões
 
+## 0.9.0 (2026-12-02)
+
+### Novidades
+
+- add 2D scene editor (#431)
+- add desktop learning trail for contracts (#429)
+- complete contract generics acceptance (#428)
+- adiciona contratos com despacho estático na VM (#427)
+- **ui:** ícones semânticos e paleta da marca (#419)
+- organize examples by difficulty (#415)
+- improve learning tab navigation (#414)
+- melhorar a aba Começar (#413)
+- aplicativo de console (CLI elaborada) no .programa (#412)
+- **ferro-rust:** Graficos e Sons que faltavam na exportação Rust de jogos (#411)
+- **desktop:** expand learning and examples layouts (#410)
+
+### Correções
+
+- limit strict clippy fixes to scene changes (#433) (#433)
+- run web export checks in CI (#401) (#435)
+- build generated parity project without lockfile (#434)
+- **desktop:** compact titlebar and clarify controls (#426)
+- **playground:** exibir seleções parciais do editor
+- **playground:** render editor selection behind syntax (#417)
+- validate workspace creation flows (#416)
+
+### Documentação
+
+- clarify record behavior methods (#430)
+- define pedagogia de objetos e contratos (#424)
+
+### Manutenção
+
+- compare game rendering between VM and Rust (#432)
+
+Comparação completa: https://github.com/wendelmax/ferro-studio/compare/v0.8.5...v0.9.0
+
 ## 0.8.5 (2026-12-01)
 
 ### Novidades
