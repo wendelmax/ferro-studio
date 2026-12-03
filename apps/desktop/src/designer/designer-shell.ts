@@ -6,9 +6,8 @@
  * - *Marcação*: só o pseudo-XAML (é como o `.design` abre direto);
  * - F7: abre o code-behind `.fer` da tela.
  *
- * Abrir o nó de tela no Explorador vai para *Design*. Nesta etapa o canvas só
- * desenha e seleciona; arrastar, redimensionar e o painel de propriedades vêm
- * nos próximos PRs.
+ * Abrir o nó de tela no Explorador apresenta a vista selecionada, dividida por
+ * padrão. O canvas e o painel lateral compartilham a seleção e as edições.
  */
 import type { DataField, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
 import { acceptedExtensions, fileExtension, fileKind, stripFileExtension } from "../file-formats.ts";
