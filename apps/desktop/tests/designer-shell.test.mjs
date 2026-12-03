@@ -32,7 +32,7 @@ function setup({ files = [], tab, tree = null, editDesign = async (source) => so
   let source = "<Janela />";
   let cursorAt = -1;
   let active = tab;
-  const buttons = { design: fakeElement(), split: fakeElement(), text: fakeElement(), undo: fakeElement(), redo: fakeElement() };
+  const buttons = { design: fakeElement(), split: fakeElement(), text: fakeElement() };
   const viewport = fakeElement();
   const area = fakeElement();
   const toolbar = fakeElement();
@@ -201,17 +201,15 @@ test("edição recusada pelo núcleo vira mensagem e não troca o texto", async 
   assert.equal(source(), "<Janela />");
 });
 
-test("desfazer e refazer usam o histórico do editor, pelos botões e pelo teclado do canvas", () => {
+test("desfazer e refazer no canvas usam o histórico do editor pelo teclado", () => {
   const history = [];
-  const { viewport, buttons } = setup({ tab: designTab, history });
-  buttons.undo.click();
-  buttons.redo.click();
+  const { viewport } = setup({ tab: designTab, history });
   const key = (key, extra = {}) => ({ key, ctrlKey: true, metaKey: false, altKey: false, shiftKey: false, preventDefault() {}, ...extra });
   viewport.dispatch("keydown", key("z"));
   viewport.dispatch("keydown", key("y"));
   viewport.dispatch("keydown", key("Z", { shiftKey: true }));
   viewport.dispatch("keydown", key("z", { ctrlKey: false }));
-  assert.deepEqual(history, ["undo", "redo", "undo", "redo", "redo"]);
+  assert.deepEqual(history, ["undo", "redo", "redo"]);
 });
 
 const HANDLER_SCHEMA = {
@@ -265,7 +263,7 @@ test("controle sem evento padrão avisa e não muda nada", async () => {
 
 test("a IDE monta as vistas da tela sem botão Código e mantém o atalho F7", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  for (const id of ["design-toolbar", "design-view-design", "design-view-split", "design-view-text", "design-surface", "design-toolbox", "design-viewport", "design-side", "design-undo", "design-redo"]) {
+  for (const id of ["design-toolbar", "design-view-design", "design-view-split", "design-view-text", "design-surface", "design-toolbox", "design-viewport", "design-side"]) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
   assert.doesNotMatch(html, /id="design-view-code"/);

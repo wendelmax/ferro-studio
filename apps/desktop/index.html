@@ -13,6 +13,8 @@
       </div>
       <div class="titlebar-drag" data-tauri-drag-region></div>
       <nav class="titlebar-actions" aria-label="Execução e visualizações">
+        <button id="btn-undo" class="titlebar-action-btn titlebar-history-btn" type="button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><span data-icon="undo"></span></button>
+        <button id="btn-redo" class="titlebar-action-btn titlebar-history-btn" type="button" title="Refazer (Ctrl+Y)" aria-label="Refazer"><span data-icon="redo"></span></button>
         <button id="btn-run" class="titlebar-run-btn" data-testid="run" title="Executar na VM do Ferro (Shift+F6)" aria-label="Executar"><span data-icon="play"></span><span>Executar</span></button>
         <button id="btn-debug" class="titlebar-action-btn" data-testid="debug" title="Executar passo a passo (Shift+F5)" aria-label="Depurar"><span data-icon="step-forward"></span><span>Depurar</span></button>
         <button id="btn-stop" class="titlebar-action-btn titlebar-stop-btn" data-testid="stop" title="Interromper a execução ou depuração (Shift+F7)" aria-label="Interromper" disabled><span data-icon="square"></span><span>Parar</span></button>
@@ -266,8 +268,6 @@
             <button id="design-view-split" type="button" aria-pressed="false" title="A janela em cima e a marcação embaixo">Dividido</button>
             <button id="design-view-text" type="button" aria-pressed="true" title="Só a marcação (pseudo-XAML)">Marcação</button>
             <span class="design-toolbar-separator" aria-hidden="true"></span>
-            <button id="design-undo" type="button" title="Desfazer (Ctrl+Z)">Desfazer</button>
-            <button id="design-redo" type="button" title="Refazer (Ctrl+Y)">Refazer</button>
             <span id="design-status" class="design-status" role="status" aria-live="polite"></span>
           </div>
           <div class="editor-area">
