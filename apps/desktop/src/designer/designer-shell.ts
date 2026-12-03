@@ -29,7 +29,7 @@ export type DesignerHost = CanvasInteractionHost & {
   schema: () => DesignSchema | null;
   sizes: () => DefaultSizes;
   dataFields: () => DataField[] | null;
-  createHandler: (path: string) => Promise<boolean>;
+  createHandler: (path: string, event?: string) => Promise<boolean>;
 };
 
 export interface DesignerShellDependencies {
@@ -374,15 +374,19 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
    * estiver ligada, ou `btnOk_clicar`) e leva ao code-behind, criando o
    * arquivo e a função quando faltam.
    */
-  async function createHandler(path: string): Promise<boolean> {
+  async function createHandler(path: string, requestedEvent?: string): Promise<boolean> {
     const tab = dependencies.activeTab();
     if (!tab || !isDesignTab(tab) || !tree || !schema || !tab.workspaceId || !tab.workspacePath) return false;
     const node = nodeAt(tree, pathFromKey(path));
     const info = node && schemaFor(schema, node.tag);
     if (!node || !info) return false;
-    const event = info.defaultEvent;
+    const event = requestedEvent ?? info.defaultEvent;
     if (!event) {
       dependencies.setStatus(`${info.label} não tem evento padrão; ligue um evento na aba Eventos.`);
+      return false;
+    }
+    if (requestedEvent && requestedEvent !== info.defaultEvent && !info.attributes.some((attribute) => attribute.type === "event" && attribute.name === requestedEvent)) {
+      dependencies.setStatus(`${requestedEvent} não é um evento de ${info.label}.`);
       return false;
     }
     const window = attributeOf(tree, "Nome") ?? "Janela";

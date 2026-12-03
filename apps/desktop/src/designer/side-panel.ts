@@ -29,7 +29,7 @@ export interface SidePanelHost {
   selected: () => string | null;
   select: (path: string | null, moveCursor: boolean) => void;
   apply: (plan: { edits: DesignEdit[]; select: number[] | null }) => Promise<boolean>;
-  createHandler?: (path: string) => Promise<boolean>;
+  createHandler?: (path: string, event: string) => Promise<boolean>;
   /** Campos do registro de `Dados`, lidos do code-behind; `null` enquanto carregam ou sem código. */
   dataFields?: () => DataField[] | null;
 }
@@ -40,11 +40,13 @@ export function structureContextMenuEntries(
   row: TreeRow,
   edit: () => unknown,
   remove: () => unknown,
-  defaultEvent: string | null = null,
-  createHandler: () => unknown = () => {},
+  events: string[] = [],
+  createHandler: (event: string) => unknown = () => {},
 ): ContextMenuEntry[] {
   const entries: ContextMenuEntry[] = [{ label: `Editar propriedades de ${row.label}`, action: edit }];
-  if (defaultEvent) entries.push({ label: `Criar evento ${defaultEvent} para ${row.label}`, action: createHandler });
+  for (const event of events) {
+    entries.push({ label: `Criar evento ${event} para ${row.label}`, action: () => createHandler(event) });
+  }
   if (row.depth > 0) entries.push("separator", { label: `Excluir ${row.label}`, action: remove });
   return entries;
 }
@@ -256,8 +258,11 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
             refresh();
           },
           () => void host.apply({ edits: [{ kind: "remove", path }], select: path.slice(0, -1) }),
-          info?.defaultEvent ?? null,
-          () => host.createHandler?.(row.path),
+          [...new Set([
+            ...(info?.attributes.filter((attribute) => attribute.type === "event").map((attribute) => attribute.name) ?? []),
+            ...(info?.defaultEvent ? [info.defaultEvent] : []),
+          ])],
+          (eventName) => host.createHandler?.(row.path, eventName),
         ), event.clientX, event.clientY, `Ações de ${row.label}`);
       });
       list.append(item);
