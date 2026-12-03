@@ -96,23 +96,23 @@ test("caminhos do code-behind e do desenho de uma tela", () => {
   assert.equal(isDesignTab(undefined), false);
 });
 
-test(".design aberto direto mostra a marcação e as vistas na barra", () => {
+test(".design aberto direto começa na vista dividida", () => {
   const { shell, toolbar, surface, area, buttons } = setup({ tab: designTab });
   shell.sync();
   assert.equal(toolbar.hidden, false);
-  assert.equal(surface.hidden, true);
-  assert.equal(area.dataset.designView, undefined);
-  assert.equal(buttons.text.getAttribute("aria-pressed"), "true");
+  assert.equal(surface.hidden, false);
+  assert.equal(area.dataset.designView, "split");
+  assert.equal(buttons.split.getAttribute("aria-pressed"), "true");
 });
 
-test("o nó de tela abre no Design e o botão Dividido troca a vista", () => {
+test("o nó de tela abre na vista dividida padrão e permite escolher Design ou Marcação", () => {
   const { shell, surface, area, buttons } = setup({ tab: designTab });
   shell.screenOpened();
   assert.equal(surface.hidden, false);
-  assert.equal(area.dataset.designView, "design");
-  assert.equal(buttons.design.getAttribute("aria-pressed"), "true");
-  buttons.split.click();
   assert.equal(area.dataset.designView, "split");
+  assert.equal(buttons.split.getAttribute("aria-pressed"), "true");
+  buttons.design.click();
+  assert.equal(area.dataset.designView, "design");
   buttons.text.click();
   assert.equal(area.dataset.designView, undefined);
   assert.equal(surface.hidden, true);
@@ -125,7 +125,7 @@ test("abas que não são telas escondem a barra", () => {
   assert.equal(toolbar.hidden, true);
 });
 
-test("F7 vai do desenho ao código e volta ao Design", async () => {
+test("F7 vai da vista dividida ao código e volta à vista anterior", async () => {
   const files = ["App/JanelaPrincipal.design", "App/JanelaPrincipal.fer"];
   const { shell, buttons, opened, setActive, area } = setup({ files, tab: designTab });
   shell.sync();
@@ -135,7 +135,7 @@ test("F7 vai do desenho ao código e volta ao Design", async () => {
   setActive({ id: 4, workspaceId: "w", workspacePath: "App/JanelaPrincipal.fer", path: "/p/App/JanelaPrincipal.fer" });
   assert.equal(await shell.toggleCode(), true);
   assert.deepEqual(opened, ["App/JanelaPrincipal.fer", "App/JanelaPrincipal.design"]);
-  assert.equal(area.dataset.designView, "design");
+  assert.equal(area.dataset.designView, "split");
 });
 
 test("F7 numa tela sem código avisa e não abre nada; fora de telas não faz nada", async () => {

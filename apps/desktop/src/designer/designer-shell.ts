@@ -165,7 +165,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     refresh();
   }).catch(() => undefined);
 
-  const viewOf = (tab: Tab) => views.get(tab.id) ?? "text";
+  const viewOf = (tab: Tab) => views.get(tab.id) ?? "split";
 
   /** Code-behind que existe no workspace, em qualquer extensão aceita. */
   function existingCodeBehind(tab: Tab): string | null {
@@ -427,11 +427,10 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
   return {
     /** Depois de trocar de aba. */
     sync,
-    /** A aba ativa veio do nó de tela no Explorador: abre no modo visual. */
+    /** A aba ativa veio do nó de tela no Explorador: abre na vista dividida padrão. */
     screenOpened() {
       const tab = dependencies.activeTab();
       if (!tab || !isDesignTab(tab)) return;
-      if (viewOf(tab) === "text") views.set(tab.id, "design");
       sync();
     },
     /** Mudanças no editor: redesenha o texto alterado e segue o cursor. */
