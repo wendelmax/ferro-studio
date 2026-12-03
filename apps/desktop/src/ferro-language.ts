@@ -19,7 +19,7 @@ import { tags } from "@lezer/highlight";
 import { FERRO_STDLIB_CATALOG, FERRO_STDLIB_MODULES } from "./ferro-stdlib-catalog.ts";
 import { resolveHelpTopicForEditor } from "./help-navigation.ts";
 import type { ProgramaNamespace } from "./workspace-explorer.ts";
-import type { DesignNode } from "./api.ts";
+import type { DesignNode, DesignSchema } from "./api.ts";
 
 export interface FerroDocEntry {
   readonly label: string;
@@ -464,7 +464,7 @@ function toMemberCompletion(entry: FerroDocEntry): Completion {
   };
 }
 
-type ScreenComponentCompletions = (windowType: string) => Promise<readonly Completion[]>;
+type ScreenComponentCompletions = (windowType: string, componentPath: readonly string[]) => Promise<readonly Completion[]>;
 
 export function screenComponentCompletions(tree: DesignNode, windowType: string): Completion[] {
   const rootName = tree.attributes.find((attribute) => attribute.name === "Nome")?.value ?? "Janela";
@@ -477,6 +477,42 @@ export function screenComponentCompletions(tree: DesignNode, windowType: string)
     node.children.forEach(visit);
   };
   visit(tree);
+  return options;
+}
+
+function ferroFieldName(name: string): string {
+  return name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`).replace(/^_/, "");
+}
+
+export function screenPropertyCompletions(
+  tree: DesignNode,
+  schema: DesignSchema,
+  windowType: string,
+  componentPath: readonly string[],
+): Completion[] {
+  const rootName = tree.attributes.find((attribute) => attribute.name === "Nome")?.value ?? "Janela";
+  if (rootName !== windowType || componentPath.length !== 1) return [];
+  let component: DesignNode | null = null;
+  const find = (node: DesignNode) => {
+    if (node.tag === "Item" || node.tag === "DadosExemplo") return;
+    if (node.attributes.some((attribute) => attribute.name === "Nome" && attribute.value === componentPath[0])) component = node;
+    if (!component) node.children.forEach(find);
+  };
+  find(tree);
+  if (!component || component === tree) return [];
+  const element = schema.elements.find(({ name }) => name === component!.tag);
+  if (!element) return [];
+  const options = element.attributes
+    .filter((attribute) => attribute.name !== "Formato"
+      && ["integer", "text", "bool", "choice", "path"].includes(attribute.type)
+      && ["any", "free"].includes(attribute.placement))
+    .map((attribute) => ({
+      label: ferroFieldName(attribute.name),
+      type: "property",
+      detail: `${element.label}: ${attribute.type === "integer" ? "inteiro" : attribute.type === "bool" ? "logico" : "cadeia"}`,
+      info: attribute.description,
+    }));
+  if (element.layout === "items") options.push({ label: "itens", type: "property", detail: `${element.label}: vetor<cadeia>`, info: "Itens de texto do componente." });
   return options;
 }
 
@@ -529,11 +565,11 @@ export function completeFerro(
         validFor: /^\w*$/,
       };
     }
-    if (path.length === 0 && screenComponents) {
+    if (path.length <= 1 && screenComponents) {
       const windowType = windowReceiverType(text, context.pos, scope);
       if (windowType) {
         const from = member.from + member.text.length - query.length;
-        return screenComponents(windowType).then((options) => options.length
+        return screenComponents(windowType, path).then((options) => options.length
           ? { from, options: [...options], validFor: /^\w*$/ }
           : null);
       }

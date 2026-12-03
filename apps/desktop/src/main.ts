@@ -31,7 +31,7 @@ import { editorSearchKeys, findDialog } from "./find";
 import { icon, mountIcons } from "./icons";
 import { mountOutline } from "./outline";
 import { panelContentId, panelNameForKey, type PanelName } from "./panel-tabs";
-import { FERRO_MODULES, FERRO_SNIPPETS, ferroRust, screenComponentCompletions } from "./ferro-language";
+import { FERRO_MODULES, FERRO_SNIPPETS, ferroRust, screenComponentCompletions, screenPropertyCompletions } from "./ferro-language";
 import { markup } from "./editor/markup-language";
 import { resolveHelpTopicForEditor } from "./help-navigation";
 import { detectSourceLanguage, ensureSourceExtension, type SourceLanguage } from "./document-language";
@@ -117,15 +117,24 @@ const screenFiles: ScreenFilesHost = {
   filesIn: (workspaceId, folder) => workspaceExplorer.filesIn(workspaceId, folder),
   readFile: async (workspaceId, path) => (await api.readWorkspaceFile(workspaceId, path)).source,
 };
-let screenComponentCompletionCache: { workspaceId: string; path: string; source: string; windowType: string; options: Completion[] } | undefined;
-async function activeScreenComponentCompletions(windowType: string): Promise<readonly Completion[]> {
+let screenComponentCompletionCache: { workspaceId: string; path: string; source: string; windowType: string; memberPath: string; options: Completion[] } | undefined;
+let designerSchemaCache: Promise<api.DesignSchema> | undefined;
+function loadDesignerSchema(): Promise<api.DesignSchema> {
+  designerSchemaCache ??= api.designSchema().catch((error) => {
+    designerSchemaCache = undefined;
+    throw error;
+  });
+  return designerSchemaCache;
+}
+async function activeScreenComponentCompletions(windowType: string, memberPath: readonly string[]): Promise<readonly Completion[]> {
   const tab = activeTab();
   const path = screenDesignFor(screenFiles, tab);
   if (!tab?.workspaceId || !path) return [];
   const source = await screenFileSource(screenFiles, tab.workspaceId, path);
   if (source === null) return [];
+  const memberKey = memberPath.join(".");
   const cached = screenComponentCompletionCache;
-  if (cached?.workspaceId === tab.workspaceId && cached.path === path && cached.source === source && cached.windowType === windowType) {
+  if (cached?.workspaceId === tab.workspaceId && cached.path === path && cached.source === source && cached.windowType === windowType && cached.memberPath === memberKey) {
     return cached.options;
   }
   let tree: api.DesignNode | null;
@@ -135,9 +144,19 @@ async function activeScreenComponentCompletions(windowType: string): Promise<rea
     return [];
   }
   if (!tree) return [];
-  const options = screenComponentCompletions(tree, windowType);
+  let options: Completion[];
+  if (memberPath.length === 0) {
+    options = screenComponentCompletions(tree, windowType);
+  } else {
+    try {
+      const schema = await loadDesignerSchema();
+      options = screenPropertyCompletions(tree, schema, windowType, memberPath);
+    } catch {
+      return [];
+    }
+  }
   if (options.length === 0) return [];
-  screenComponentCompletionCache = { workspaceId: tab.workspaceId, path, source, windowType, options };
+  screenComponentCompletionCache = { workspaceId: tab.workspaceId, path, source, windowType, memberPath: memberKey, options };
   return options;
 }
 function renderTabs() {

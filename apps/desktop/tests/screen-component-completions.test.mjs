@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { completeFerro, screenComponentCompletions } from "../src/ferro-language.ts";
+import { completeFerro, screenComponentCompletions, screenPropertyCompletions } from "../src/ferro-language.ts";
 
 function contextAt(source, needle) {
   const pos = source.lastIndexOf(needle) + needle.length;
@@ -28,6 +28,17 @@ test("code-behind completion exposes named screen controls after the window argu
   ]);
 });
 
+test("completion forwards the selected component path for its properties", async () => {
+  const source = "funcao salvar(tela: JanelaPrincipal) -> JanelaPrincipal {\n    tela.btnSalvar.\n}";
+  let requested;
+  const result = await completeFerro(contextAt(source, "tela.btnSalvar."), () => [], async (windowType, path) => {
+    requested = [windowType, path];
+    return [{ label: "texto", type: "property", detail: "Botao: cadeia" }];
+  });
+  assert.deepEqual(requested, ["JanelaPrincipal", ["btnSalvar"]]);
+  assert.equal(result.options[0].label, "texto");
+});
+
 test("ordinary local values do not produce screen component suggestions", async () => {
   const source = "funcao calcular(valor: inteiro) -> inteiro {\n    valor.\n}";
   const result = completeFerro(contextAt(source, "valor."), () => [], async () => []);
@@ -50,4 +61,26 @@ test("screen completion lists named controls from nested designer elements", () 
     ["btnSalvar", "Botao"], ["imagemLogo", "Imagem"],
   ]);
   assert.deepEqual(screenComponentCompletions(tree, "OutraJanela"), []);
+});
+
+test("component completion lists only code-behind properties that the screen type exposes", () => {
+  const tree = {
+    tag: "Janela",
+    attributes: [{ name: "Nome", value: "JanelaPrincipal" }],
+    children: [{ tag: "Botao", attributes: [{ name: "Nome", value: "btnSalvar" }], children: [] }],
+  };
+  const schema = { elements: [{
+    name: "Botao", layout: "none", attributes: [
+      { name: "Nome", type: "name", placement: "any" },
+      { name: "TextoVazio", type: "text", placement: "any" },
+      { name: "Habilitado", type: "bool", placement: "any" },
+      { name: "AoClicar", type: "event", placement: "any" },
+      { name: "Ancora", type: "anchors", placement: "free" },
+      { name: "X", type: "integer", placement: "free" },
+      { name: "Formato", type: "integer", placement: "any" },
+    ],
+  }] };
+  const options = screenPropertyCompletions(tree, schema, "JanelaPrincipal", ["btnSalvar"]);
+  assert.deepEqual(options.map(({ label }) => label), ["texto_vazio", "habilitado", "x"]);
+  assert.deepEqual(screenPropertyCompletions(tree, schema, "JanelaPrincipal", ["missing"]), []);
 });
