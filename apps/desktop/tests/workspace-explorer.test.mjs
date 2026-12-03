@@ -221,6 +221,15 @@ test("workspace delete has an accessible destructive confirmation and typed Taur
   assert.match(main, /deleteWorkspaceFileFlow/);
 });
 
+test("Explorer handles right-click only on tree items with custom actions", () => {
+  const explorer = readFileSync(new URL("../src/workspace/explorer.ts", import.meta.url), "utf8");
+  const contextHandler = explorer.slice(explorer.indexOf('button.addEventListener("contextmenu"'));
+  assert.notEqual(contextHandler, explorer);
+  assert.match(contextHandler, /workspaceContextMenuEntries\(entry, contextActions\(entry, button\)\)/);
+  assert.ok(contextHandler.indexOf("if (!entries.length) return;") < contextHandler.indexOf("event.preventDefault();"));
+  assert.match(contextHandler, /host\.showMenu\(entries, event\.clientX, event\.clientY/);
+});
+
 test("validates relative subfolder paths and computes parent folders for expansion", () => {
   assert.equal(workspaceSubfolderPath(""), "");
   assert.equal(workspaceSubfolderPath("   "), "");

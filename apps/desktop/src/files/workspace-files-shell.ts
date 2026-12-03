@@ -16,7 +16,7 @@ type FileStateDependencies = Pick<FileIODependencies,
 type WorkspaceDependencies = Pick<WorkspaceExplorerHost,
   "activeId" | "homeId" | "openWorkspaceSource" | "renderTabs" | "setExplorerVisible" | "cargoProjectDetected" | "screenOpened" | "reloadTab"
   | "contextualGuidance" | "runPrograma" | "exportPrograma" | "programaRunAvailability" | "programaChanged" | "flushAutoSave" | "cancelAutoSave"
-  | "scheduleAutoSave" | "reloadManifestTab"> & {
+  | "scheduleAutoSave" | "reloadManifestTab" | "showMenu"> & {
   openExercise: (document: ExerciseDocument, workspaceExercise?: WorkspaceExerciseRef) => void;
 };
 
@@ -97,6 +97,7 @@ export function createWorkspaceFilesShell(dependencies: WorkspaceFilesShellDepen
       remember: (path, kind) => recentWorkspaces.remember(path, kind),
       forget: (path) => recentWorkspaces.forget(path),
     },
+    showMenu: dependencies.workspace.showMenu,
   });
   openRecentWorkspace = workspaceExplorer.openRecent;
 

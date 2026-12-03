@@ -9,6 +9,21 @@ export type ContextMenuEntry =
 
 let open: { element: HTMLElement; restore: HTMLElement | null; dispose: () => void } | null = null;
 
+const EDITABLE_CONTEXT_TARGETS = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
+
+/** Preserva copiar/colar e ações nativas de campos editáveis. */
+export function isEditableContextTarget(target: EventTarget | null): boolean {
+  if (!target || !("closest" in target) || typeof target.closest !== "function") return false;
+  return Boolean(target.closest(EDITABLE_CONTEXT_TARGETS));
+}
+
+/** Remove o menu genérico do navegador no app; campos editáveis mantêm suas ações nativas. */
+export function installDesktopContextMenuPolicy(root: Document = document): void {
+  root.addEventListener("contextmenu", (event) => {
+    if (!isEditableContextTarget(event.target)) event.preventDefault();
+  });
+}
+
 export function closeContextMenu(): void {
   if (!open) return;
   const { element, restore, dispose } = open;
