@@ -19,6 +19,7 @@ import { tags } from "@lezer/highlight";
 import { FERRO_STDLIB_CATALOG, FERRO_STDLIB_MODULES } from "./ferro-stdlib-catalog.ts";
 import { resolveHelpTopicForEditor } from "./help-navigation.ts";
 import type { ProgramaNamespace } from "./workspace-explorer.ts";
+import type { DesignNode } from "./api.ts";
 
 export interface FerroDocEntry {
   readonly label: string;
@@ -463,9 +464,33 @@ function toMemberCompletion(entry: FerroDocEntry): Completion {
   };
 }
 
-function completeFerro(
-  context: CompletionContext, programNamespaces: () => readonly ProgramaNamespace[],
-): CompletionResult | null {
+type ScreenComponentCompletions = (windowType: string) => Promise<readonly Completion[]>;
+
+export function screenComponentCompletions(tree: DesignNode, windowType: string): Completion[] {
+  const rootName = tree.attributes.find((attribute) => attribute.name === "Nome")?.value ?? "Janela";
+  if (rootName !== windowType) return [];
+  const options: Completion[] = [];
+  const visit = (node: DesignNode) => {
+    if (node.tag === "Item" || node.tag === "DadosExemplo") return;
+    const name = node.attributes.find((attribute) => attribute.name === "Nome")?.value;
+    if (name && node !== tree) options.push({ label: name, type: "property", detail: node.tag, info: `Componente ${node.tag} declarado nesta tela.` });
+    node.children.forEach(visit);
+  };
+  visit(tree);
+  return options;
+}
+
+function windowReceiverType(text: string, position: number, receiver: string): string | null {
+  const functions = [...text.slice(0, position).matchAll(/\bfuncao\s+[A-Za-z_]\w*\s*\(\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)/g)];
+  const current = functions[functions.length - 1];
+  return current?.[1] === receiver ? current[2] : null;
+}
+
+export function completeFerro(
+  context: CompletionContext,
+  programNamespaces: () => readonly ProgramaNamespace[],
+  screenComponents?: ScreenComponentCompletions,
+): CompletionResult | Promise<CompletionResult | null> | null {
   const text = context.state.doc.toString();
 
   // Membro de biblioteca padrão Ferro: `Matematica.`, `Texto.`, `Tipos.`
@@ -503,6 +528,15 @@ function completeFerro(
         ],
         validFor: /^\w*$/,
       };
+    }
+    if (path.length === 0 && screenComponents) {
+      const windowType = windowReceiverType(text, context.pos, scope);
+      if (windowType) {
+        const from = member.from + member.text.length - query.length;
+        return screenComponents(windowType).then((options) => options.length
+          ? { from, options: [...options], validFor: /^\w*$/ }
+          : null);
+      }
     }
   }
 
@@ -654,10 +688,13 @@ const ferroHoverExtension = hoverTooltip((view, pos): Tooltip | null => {
 });
 
 /** Suporte de edição para o dialeto Ferro (realce, snippets, autocompletar e hover). */
-export function ferroRust(programNamespaces: () => readonly ProgramaNamespace[] = () => []): LanguageSupport {
+export function ferroRust(
+  programNamespaces: () => readonly ProgramaNamespace[] = () => [],
+  screenComponents?: ScreenComponentCompletions,
+): LanguageSupport {
   return new LanguageSupport(ferroLanguage, [
     indentUnit.of("    "),
-    ferroLanguage.data.of({ autocomplete: (context: CompletionContext) => completeFerro(context, programNamespaces) }),
+    ferroLanguage.data.of({ autocomplete: (context: CompletionContext) => completeFerro(context, programNamespaces, screenComponents) }),
     ferroHoverExtension,
   ]);
 }
