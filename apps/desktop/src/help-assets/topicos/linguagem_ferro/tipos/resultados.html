@@ -4,7 +4,7 @@
     <h1><code>Opcao&lt;T&gt;</code> e <code>Resultado&lt;T, E&gt;</code></h1>
     <p>Esses tipos representam situações que uma função deve tornar explícitas. <code>Opcao&lt;T&gt;</code> contém um valor em <code>Opcao::Algum(valor)</code> ou nenhum valor em <code>Opcao::Nenhum</code>. <code>Resultado&lt;T, E&gt;</code> contém sucesso em <code>Resultado::Ok(valor)</code> ou uma falha em <code>Resultado::Erro(erro)</code>.</p>
     <pre><code>funcao dividir(a: inteiro, b: inteiro) -&gt; Resultado&lt;inteiro, cadeia&gt; {
-    se b == 0 {
+    se (b == 0) {
         retorne Resultado::Erro("divisão por zero");
     }
     retorne Resultado::Ok(a / b);
