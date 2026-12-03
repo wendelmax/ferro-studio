@@ -20,6 +20,7 @@ import { FERRO_STDLIB_CATALOG, FERRO_STDLIB_MODULES } from "./ferro-stdlib-catal
 import { resolveHelpTopicForEditor } from "./help-navigation.ts";
 import type { ProgramaNamespace } from "./workspace-explorer.ts";
 import type { DesignNode, DesignSchema } from "./api.ts";
+import { screenDeclarationsField } from "./designer/codebehind-declarations.ts";
 
 export interface FerroDocEntry {
   readonly label: string;
@@ -730,6 +731,7 @@ export function ferroRust(
 ): LanguageSupport {
   return new LanguageSupport(ferroLanguage, [
     indentUnit.of("    "),
+    screenDeclarationsField,
     ferroLanguage.data.of({ autocomplete: (context: CompletionContext) => completeFerro(context, programNamespaces, screenComponents) }),
     ferroHoverExtension,
   ]);
