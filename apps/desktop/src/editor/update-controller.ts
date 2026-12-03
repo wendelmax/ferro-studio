@@ -54,7 +54,7 @@ export function createEditorUpdateController(dependencies: EditorUpdateDependenc
       if (tab?.rustPreview) {
         tab.rustPreview = dependencies.markPreviewStale(tab.rustPreview, update.state.doc.toString());
       }
-      if (dependencies.learningMode() === "bridge") dependencies.schedulePreview();
+      dependencies.schedulePreview();
     }
     if (update.selectionSet) dependencies.selectionChanged();
     if ((update.selectionSet || update.docChanged) && dependencies.learningPanelVisible()) {

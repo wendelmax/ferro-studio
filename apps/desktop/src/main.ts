@@ -38,7 +38,7 @@ import { detectSourceLanguage, ensureSourceExtension, type SourceLanguage } from
 import { canRunAsRust } from "./runtime-capabilities";
 import { isExecutionBusy } from "./run/execution-state";
 import { createRunShell } from "./run/run-shell";
-import { learningModeFor, loadRustPreviewOpen, type LearningMode } from "./learning-mode";
+import { learningModeFor, type LearningMode } from "./learning-mode";
 import { createPaletteContext } from "./command-palette";
 import { setScreenDeclarationsInEditor } from "./designer/codebehind-declarations";
 import { markRustPreviewStale } from "./rust-preview-state";
@@ -354,9 +354,8 @@ void learningStore.hydrate().then(notifyExerciseProgressChanged);
 const homeId = 0;
 const helpId = -1;
 let helpOpen = false;
-// A prévia Rust (botão Rust) e, com o arquivo aberto, a visão do painel Aprender.
-let rustPreviewOpen = loadRustPreviewOpen();
-let learningMode: LearningMode = learningModeFor(rustPreviewOpen, undefined);
+// Visão do painel Aprender conforme o arquivo aberto.
+let learningMode: LearningMode = learningModeFor(undefined);
 let exerciseWorkbench: ReturnType<typeof createExerciseWorkbenchShell> | null = null;
 let splitEditor: ReturnType<typeof createSplitEditor> | null = null;
 let lessonBar: ReturnType<typeof mountLessonBar> | null = null;
@@ -563,7 +562,7 @@ const workspaceFilesShell = createWorkspaceFilesShell({
           rustPreview.cancel();
           $<HTMLElement>("rust-preview").hidden = learningMode !== "bridge" || tab.language !== "ferro-rust";
           rustPreview.render(tab);
-          if (learningMode === "bridge" && tab.language === "ferro-rust") rustPreview.schedule();
+          if (tab.language === "ferro-rust") rustPreview.schedule();
           else rustPreview.renderMappingGutter();
         }
         renderStatusBar();
@@ -1282,7 +1281,6 @@ function returnToEditor() {
 function openOwnershipLabView() {
   if (!tabCollection.tabs().length) newTab();
   else returnToEditor();
-  if (!rustPreviewOpen) learningView.setRustPreview(true);
   showPanel("learning");
   learningPanel.selectConcept("ownership");
   $("ownership-lab").scrollIntoView?.({ block: "start" });
@@ -1335,19 +1333,16 @@ $("utilities-close").onclick = () => {
 $("btn-save").onclick = () => void fileIO.save();
 $("btn-save-as").onclick = () => void fileIO.save(true);
 const learningView = mountLearningModeShell({
-  rustPreviewOpen: () => rustPreviewOpen,
-  setRustPreviewOpen: (open) => { rustPreviewOpen = open; },
   rustcAvailable: toolchainState.rustcAvailable,
   activeTab,
   setMode: (mode) => { learningMode = mode; renderStatusBar(); },
   panelVisible: () => !$<HTMLElement>("learning-panel").hidden,
   renderPanel: () => learningPanel.render(),
-  setPreviewHidden: (hidden) => { $("rust-preview").hidden = hidden; },
+  setPreviewHidden: () => { $("rust-preview").hidden = true; },
   renderMappingGutter: () => rustPreview.renderMappingGutter(),
-  setBridgePressed: (pressed) => $<HTMLButtonElement>("btn-rust").setAttribute("aria-pressed", String(pressed)),
+  setBridgePressed: () => {},
   schedulePreview: () => rustPreview.schedule(),
   cancelPreview: () => rustPreview.cancel(),
-  focusEditor: () => view.focus(),
 });
 
 activityBarControls = mountActivityBar(document.querySelectorAll<HTMLButtonElement>("[data-activity]"), {
@@ -1461,7 +1456,6 @@ mountIdeCommandShell({
     },
     releaseProgram: () => buildActions.openRelease(),
     createInstallers: () => buildActions.openInstallers(),
-    toggleRustPreview: () => $<HTMLButtonElement>("btn-rust").click(),
     openFolder: () => $<HTMLButtonElement>("home-open-folder").click(),
     closeFolder: () => workspaceExplorer.close(),
     closeProject: () => workspaceExplorer.close(workspaceExplorer.activeProjectKey()),

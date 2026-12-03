@@ -131,27 +131,17 @@ test("source mapping gutter derives unique exact and approximate line links", ()
   ]);
 });
 
-test("bridge mapping gutter exposes accessible two-way navigation between source and Rust", () => {
-  assert.match(html, /id="rust-mapping-gutter"[^>]*aria-label="Mapeamento do pseudocódigo em português para Rust"/);
-  assert.match(html, /id="rust-mapping-status"[^>]*aria-live="polite"/);
-  assert.match(main, /function renderMappingGutter\(/);
-  assert.match(generatedEditor, /"data-source-offset": String\(mapping\.sourceOffset\)/);
-  assert.match(generatedEditor, /"data-quality": mapping\.quality/);
-  assert.match(main, /focusRustMapping\(/);
-  assert.match(main, /Linha \$\{sourceLine\} sem correspondência direta/);
-  assert.match(main, /Localização aproximada/);
+test("IDE não exibe comparação Rust e mantém os mapas para diagnósticos", () => {
+  assert.doesNotMatch(html, /id="btn-rust"/);
+  assert.match(css, /\.rust-preview,[\s\S]*\.rust-mapping-gutter,[\s\S]*display: none !important/);
+  assert.match(main, /rustSourceMap/);
+  assert.match(main, /function renderRustPreview\(tab: Tab\)/);
 });
 
-test("comparison panes provide an accessible resizable split and narrow-screen tabs", () => {
-  assert.match(html, /id="rust-comparison-splitter"[^>]*role="separator"[^>]*aria-controls="rust-preview"/);
-  assert.match(html, /id="rust-comparison-tabs"[^>]*role="tablist"/);
-  assert.match(css, /@media \(max-width: 1280px\)[\s\S]*rust-comparison-tabs:not\(\[hidden\]\)[\s\S]*data-comparison-pane="generated"/);
-  assert.match(preview, /rust-comparison-basis/);
-  assert.match(preview, /ArrowLeft[\s\S]*ArrowRight[\s\S]*Home[\s\S]*End/);
-  assert.match(preview, /role="tab"|setAttribute\("aria-selected"/);
-  assert.match(preview, /rust-comparison-source-tab"\)\.tabIndex = pane === "source" \? 0 : -1/);
+test("geração interna da tradução permanece disponível para o mapa de origem", () => {
+  assert.match(preview, /exportSource\?\(source: string, tab: Tab\)/);
+  assert.match(preview, /tab\.rustPreview = acceptRustPreview/);
   assert.match(generatedEditor, /data-source-line/);
-  assert.match(css, /cm-rust-mapped-segment-active/);
 });
 
 test("Rust editor keeps the per-tab artifact marked stale until current translation succeeds", () => {
@@ -183,7 +173,7 @@ test("Rust editor keeps the per-tab artifact marked stale until current translat
   assert.doesNotMatch(updateListener, /renderRustPreview\(tab\)|rustPreview\.render\(/);
   assert.match(fileIO, /const languageChanged = tab\.language !== previousLanguage/);
   assert.match(main, /if \(languageChanged && tab\.rustPreview\?\.artifact\)/);
-  assert.match(main, /if \(learningMode === "bridge" && tab\.language === "ferro-rust"\) rustPreview\.schedule\(\)/);
+  assert.match(main, /if \(tab\.language === "ferro-rust"\) rustPreview\.schedule\(\)/);
   // Salvar passa pela fila de edições da aba: o corpo fica em saveAvailableTab.
   const save = fileIO.match(/async function saveAvailableTab\(tab: Tab, as: boolean\): Promise<boolean> \{([\s\S]*?)\n  \}/)?.[1] ?? "";
   assert.match(save, /await dependencies\.writeFile\((?:path|destination), text\)[\s\S]*const previousLanguage = tab\.language[\s\S]*tab\.language = dependencies\.detectSourceLanguage\(path\)/);

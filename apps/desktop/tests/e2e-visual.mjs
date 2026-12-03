@@ -235,7 +235,7 @@ function e2eHarnessScript(scenario, width, height, runId) {
 
     const titlebarIds = [
       "titlebar-workspace",
-      "btn-undo", "btn-redo", "btn-run", "btn-debug", "btn-stop", "btn-rust"
+      "btn-undo", "btn-redo", "btn-run", "btn-debug", "btn-stop"
     ];
     const rects = [];
     for (const id of titlebarIds) {
@@ -255,25 +255,8 @@ function e2eHarnessScript(scenario, width, height, runId) {
     }
     check("titlebar-no-overlaps", overlapPair === "", overlapPair);
 
-    // 3. Abrir a prévia Rust pelo botão Rust (ADR 0024) e validar split/tabs
-    if (document.getElementById("btn-rust").getAttribute("aria-pressed") !== "true") document.getElementById("btn-rust").click();
-    await sleep(350);
-    check("rust-preview-pressed", document.getElementById("btn-rust").getAttribute("aria-pressed") === "true");
-    if (window.innerWidth > 1280) {
-      const previewHeader = document.querySelector("#rust-preview header");
-      const editorOptionsSummary = document.querySelector("#editor-options > summary");
-      const libButtons = [...document.querySelectorAll("#utilities-libraries button")];
-      const libNames = libButtons.map((b) => b.textContent);
-      check("bridge-split-visible-wide", isVisible(document.getElementById("rust-preview")) && isVisible(document.getElementById("rust-mapping-gutter")));
-      check("editor-options-no-overlap-rust-header",
-        !overlaps(rect(editorOptionsSummary), rect(previewHeader)),
-        "options=" + JSON.stringify(rect(editorOptionsSummary)) + " rustHeader=" + JSON.stringify(rect(previewHeader)));
-      check("inspector-ferro-libraries-enabled",
-        !libNames.includes("UI") && libNames.includes("Dialogo") && libNames.includes("Json") && !libNames.includes("Objetos") && libButtons.every((b) => !b.disabled),
-        libNames.join(","));
-    } else {
-      check("bridge-tabs-visible-compact", isVisible(document.getElementById("rust-comparison-tabs")));
-    }
+    // 3. A comparação Rust não faz parte da interface da IDE.
+    check("rust-comparison-removed", !document.getElementById("btn-rust") && !isVisible(document.getElementById("rust-preview")));
     check("bridge-no-horizontal-overflow", document.documentElement.scrollWidth <= window.innerWidth + 1,
       "scrollWidth=" + document.documentElement.scrollWidth + " innerWidth=" + window.innerWidth);
 
@@ -449,8 +432,6 @@ function shotSetupScript(scenario) {
     const t = document.getElementById("theme");
     if (t) { t.value = "preset:intellij-rust-dark"; t.dispatchEvent(new Event("change", { bubbles: true })); }
     document.getElementById("home-new")?.click();
-    const rust = document.getElementById("btn-rust");
-    if (rust && rust.getAttribute("aria-pressed") !== "true") rust.click();
   });
 })();
 </script>`;

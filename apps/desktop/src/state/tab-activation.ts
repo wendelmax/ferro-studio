@@ -76,7 +76,7 @@ export function createTabActivator(dependencies: TabActivationDependencies) {
     dependencies.updateLibraryButtons(tab);
     dependencies.renderCursor();
     if (dependencies.centerSelectionEnabled()) dependencies.centerSelection();
-    if (dependencies.bridgeMode() && tab.language === "ferro-rust") dependencies.schedulePreview(tab);
+    if (tab.language === "ferro-rust") dependencies.schedulePreview(tab);
     if (tab.language !== "ferro-rust") dependencies.cancelPreview();
     dependencies.syncLanguageControls(tab);
     dependencies.focusEditor();

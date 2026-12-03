@@ -87,7 +87,7 @@ export function createTabActivationShell(dependencies: TabActivationShellDepende
     configureEditor: dependencies.editor.configure,
     applyPanes: dependencies.workspace.applyPanes,
     clearRustDiagnostics: dependencies.editor.clearRustDiagnostics,
-    setRustPreviewHidden: (hidden) => { $("rust-preview").hidden = hidden; },
+    setRustPreviewHidden: () => { $("rust-preview").hidden = true; },
     renderRustPreview: dependencies.preview.render,
     renderMappingGutter: dependencies.preview.renderMappingGutter,
     renderMessages: dependencies.panels.renderMessages,
