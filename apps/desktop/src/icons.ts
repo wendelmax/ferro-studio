@@ -27,6 +27,8 @@ const line = (x1: string, y1: string, x2: string, y2: string): SvgPrimitive => (
 });
 
 const SVG_ICONS: Readonly<Record<string, readonly SvgPrimitive[]>> = {
+  undo: [p("M3 7v6h6"), p("M3 13a9 9 0 1 0 2.64-6.36L3 10")],
+  redo: [p("M21 7v6h-6"), p("M21 13a9 9 0 1 1-2.64-6.36L21 10")],
   // Explorador (visão de programa e de pastas), no estilo do Solution Explorer.
   "tree-programa": [rect("3", "3", "8", "8", "1.5"), rect("13", "3", "8", "8", "1.5"), rect("3", "13", "8", "8", "1.5"), rect("13", "13", "8", "8", "1.5")],
   "tree-app": [rect("3", "4", "18", "16", "2"), line("3", "8", "21", "8"), line("6", "6", "6.5", "6"), line("8.5", "6", "9", "6")],

@@ -547,8 +547,6 @@ designer = mountDesignerShell({
     design: $<HTMLButtonElement>("design-view-design"),
     split: $<HTMLButtonElement>("design-view-split"),
     text: $<HTMLButtonElement>("design-view-text"),
-    undo: $<HTMLButtonElement>("design-undo"),
-    redo: $<HTMLButtonElement>("design-redo"),
   },
   activeTab,
   source: () => view.state.doc.toString(),
@@ -595,6 +593,8 @@ designer = mountDesignerShell({
   },
   setStatus,
 });
+$("btn-undo").addEventListener("click", () => undo(view));
+$("btn-redo").addEventListener("click", () => redo(view));
 void api.designSchema().then((schema) => {
   renderToolbox($("design-toolbox"), schema, (tag) => void designer?.insertTool(tag));
 }).catch(() => undefined);

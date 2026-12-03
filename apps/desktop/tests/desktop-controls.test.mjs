@@ -21,6 +21,16 @@ test("screen preview is opened through the .tela file and F7, without a duplicat
   assert.doesNotMatch(main, /syncScreenPreviewButton|toggleUiPreview/);
 });
 
+test("undo and redo are global workbench actions, not designer-only controls", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /id="btn-undo"/);
+  assert.match(html, /id="btn-redo"/);
+  const designToolbar = html.match(/<div id="design-toolbar"[\s\S]*?<\/div>/)?.[0] ?? "";
+  assert.doesNotMatch(designToolbar, /design-undo|design-redo/);
+  assert.match(main, /\$\("btn-undo"\)\.addEventListener\("click", \(\) => undo\(view\)\)/);
+  assert.match(main, /\$\("btn-redo"\)\.addEventListener\("click", \(\) => redo\(view\)\)/);
+});
+
 test("update dialog uses a label that matches opening the GitHub releases page", () => {
   assert.match(projectDialogs, /updateDownload\.textContent = "Ver versões no GitHub"/);
   assert.doesNotMatch(projectDialogs, /updateDownload\.textContent = "Baixar atualização"/);

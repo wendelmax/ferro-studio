@@ -41,7 +41,7 @@ export interface DesignerShellDependencies {
   status: HTMLElement;
   toolbox?: HTMLElement;
   sceneResources?: (tab: Tab) => string[];
-  buttons: Record<DesignView, HTMLButtonElement> & { undo?: HTMLButtonElement; redo?: HTMLButtonElement };
+  buttons: Record<DesignView, HTMLButtonElement>;
   activeTab: () => Tab | undefined;
   source: () => string;
   cursorOffset: () => number;
@@ -356,8 +356,6 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     const run = direction === "undo" ? dependencies.undo : dependencies.redo;
     if (run?.()) refresh();
   }
-  dependencies.buttons.undo?.addEventListener("click", () => history("undo"));
-  dependencies.buttons.redo?.addEventListener("click", () => history("redo"));
   dependencies.viewport.addEventListener("keydown", (event) => {
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
     const key = event.key.toLowerCase();
