@@ -333,6 +333,7 @@ function reloadOpenManifest(tab: Tab, source: string) {
 tabsShell = createTabsShell({
   homeId,
   helpId,
+  setHomeVisible: (visible) => { $("home").hidden = !visible; },
   document,
   container: $("tabs"),
   icon,
@@ -987,6 +988,7 @@ function clearDocumentControls() {
 const tabActivator = createTabActivationShell({
   tabs: {
     all: tabCollection.tabs,
+    homeOpen: tabsShell.homeOpen,
     current: activeTab,
     setActiveId: tabCollection.setActiveId,
     render: renderTabs,
@@ -1141,7 +1143,7 @@ async function openTrailLesson(id: string) {
 }
 const startPage = mountStartPage({
   store: learningStore,
-  activateHome: () => activate(homeId),
+  activateHome: () => tabsShell.openHome(),
   openLesson: openTrailLesson,
   openExample: openCatalogExample,
   openConcepts: () => {
@@ -1383,7 +1385,7 @@ mountIdeCommandShell({
     runCargoTests,
     openTips: () => tips.open(),
     about: () => $<HTMLDialogElement>("about").showModal(),
-    home: () => activate(homeId),
+    home: () => tabsShell.openHome(),
     previousTab: () => cycleTab(-1),
     nextTab: () => cycleTab(1),
     toggleCenter: toggleCenterSource,
@@ -1477,7 +1479,7 @@ $("home-skip").onclick = () => {
 };
 $("btn-help").onclick = () => openContextualHelp();
 $("help-back-editor").onclick = returnToEditor;
-$("help-go-home").onclick = () => activate(homeId);
+$("help-go-home").onclick = () => tabsShell.openHome();
 $("help-close").onclick = () => void closeTab(helpId);
 
 // Confirma antes de fechar a janela com alterações não salvas.

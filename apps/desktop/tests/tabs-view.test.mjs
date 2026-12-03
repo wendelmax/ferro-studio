@@ -44,6 +44,7 @@ function fixture() {
     homeId: 0,
     helpId: -1,
     helpOpen: () => helpOpen,
+    homeOpen: () => true,
     tabName: (tab) => tab.path?.split("/").at(-1) ?? tab.exampleName,
     isDirty: (tab) => tab.dirty,
     icon: (name) => {
@@ -54,6 +55,7 @@ function fixture() {
     activate: (id) => { activeId = id; events.push(["activate", id]); },
     newTab: () => events.push(["new"]),
     closeTab: (id) => events.push(["close", id]),
+    closeHome: () => events.push(["close-home"]),
   });
   return { doc, container, events, tabs, view, setActiveId: (id) => { activeId = id; } };
 }
@@ -64,13 +66,13 @@ test("tab strip renders home, help, file tabs, and new-file action", () => {
   view.render();
 
   assert.deepEqual(container.children.map((element) => element.className), [
-    "tab home-tab", "file-tab tab", "file-tab tab active", "file-tab tab", "tab add-tab",
+    "file-tab tab home-tab", "file-tab tab", "file-tab tab active", "file-tab tab", "tab add-tab",
   ]);
   assert.equal(container.children[1].children[0].textContent, "Ajuda");
   assert.equal(container.children[2].children[0].textContent, "aula.fer");
   assert.equal(container.children[2].children[0].className, "dirty");
   assert.equal(container.children[3].children[0].textContent, "exemplo.fer");
-  assert.equal(container.children[0].textContent, "Início");
+  assert.equal(container.children[0].children[0].textContent, "Início");
   assert.equal(container.children[2].title, "/tmp/aula.fer");
   assert.equal(container.children[3].title, "Arquivo ainda não salvo");
   assert.equal(container.children.at(-1).children[0].getAttribute("data-icon-name"), "plus");
@@ -81,13 +83,22 @@ test("tab strip routes navigation, closing, and new-file actions to the shell", 
   const { container, events, view } = fixture();
   view.render();
 
-  container.children[0].onclick();
+  container.children[0].children[0].onclick();
   container.children[1].children[0].onclick();
   container.children[1].children[1].onclick({ stopPropagation() {} });
   container.children[2].children[1].onclick({ stopPropagation() {} });
   container.children.at(-1).onclick();
 
   assert.deepEqual(events, [["activate", 0], ["activate", -1], ["close", -1], ["close", 1], ["new"]]);
+});
+
+test("home tab exposes an accessible close action", () => {
+  const { container, events, view } = fixture();
+  view.render();
+  const home = container.children[0];
+  assert.equal(home.children[1].getAttribute("aria-label"), "Fechar Início");
+  home.children[1].onclick();
+  assert.deepEqual(events, [["close-home"]]);
 });
 
 test("tab strip updates the document title for file, home, and help", () => {
