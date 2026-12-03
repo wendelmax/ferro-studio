@@ -153,7 +153,7 @@ const rust = bridgeConcepts.filter(({ id }) => ["mutability", "ownership", "borr
 
 export function conceptsForMode(mode: LearningMode): LearningConcept[] {
   if (mode === "rust") return rust;
-  return mode === "bridge" ? bridge : fundamentals;
+  return mode === "beginner" ? fundamentals : bridge;
 }
 
 export function findLearningConcept(id: string): LearningConcept | undefined {

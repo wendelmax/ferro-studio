@@ -141,7 +141,7 @@ test("Executar como Rust needs rustc for the active Ferro file and no run in pro
 
 test("markup tabs hide run, debug and FERRO symbol commands but keep formatting", () => {
   const context = { language: "markup", cargoProject: false, cargoAvailable: false, canRunAsRust: false, runActive: false, paused: false, ferroRunPending: false };
-  for (const command of ["Executar", "Depurar", "Renomear símbolo", "Alternar prévia Rust", "Parâmetros de execução"]) {
+  for (const command of ["Executar", "Depurar", "Renomear símbolo", "Parâmetros de execução"]) {
     assert.equal(isPaletteCommandAvailable(command, context), false, command);
   }
   assert.equal(isPaletteCommandAvailable("Formatar código-fonte", context), true);

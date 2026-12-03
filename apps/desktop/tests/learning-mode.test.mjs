@@ -5,38 +5,21 @@ import { ideSource } from "./support/ide-source.mjs";
 
 const moduleUrl = new URL("../src/learning-mode.ts", import.meta.url);
 
-test("a visão vem do arquivo e da prévia Rust, sem seletor de modos", async () => {
+test("a visão vem do tipo de arquivo e não oferece comparação Rust", async () => {
   const { learningModeFor } = await import(moduleUrl.href);
-  assert.equal(learningModeFor(false, "ferro-rust"), "beginner");
-  assert.equal(learningModeFor(true, "ferro-rust"), "bridge");
-  assert.equal(learningModeFor(false, "rust"), "rust");
-  assert.equal(learningModeFor(true, "rust"), "rust", "um .rs não tem prévia Rust");
-  assert.equal(learningModeFor(false, undefined), "beginner");
+  assert.equal(learningModeFor("ferro-rust"), "ferro");
+  assert.equal(learningModeFor("rust"), "rust");
+  assert.equal(learningModeFor(undefined), "ferro");
 });
 
-test("a prévia Rust aberta é lembrada, e quem usava a Ponte começa com ela aberta", async () => {
-  const { loadRustPreviewOpen, saveRustPreviewOpen } = await import(moduleUrl.href);
-  const values = new Map();
-  const storage = {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => values.set(key, value),
-  };
-  assert.equal(loadRustPreviewOpen(storage), false);
-  values.set("ferro.learningMode", "bridge");
-  assert.equal(loadRustPreviewOpen(storage), true, "migra do seletor antigo");
-  assert.equal(saveRustPreviewOpen(false, storage), true);
-  assert.equal(loadRustPreviewOpen(storage), false, "a escolha nova vale sobre a antiga");
-  assert.equal(loadRustPreviewOpen({ getItem: () => { throw new Error("bloqueado"); } }), false);
-  assert.equal(saveRustPreviewOpen(true, { setItem: () => { throw new Error("bloqueado"); } }), false);
-});
-
-test("o botão Rust abre e fecha a prévia; não há seletor na barra nem nas configurações", () => {
+test("a IDE não oferece comparação Rust", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const modeShell = readFileSync(new URL("../src/learning/mode-shell.ts", import.meta.url), "utf8");
   const main = ideSource();
   assert.doesNotMatch(html, /id="titlebar-learning-mode"|id="learning-mode"|value="bridge"/);
   assert.match(html, /id="settings-rust-status"/);
-  assert.match(modeShell, /\$<HTMLButtonElement>\("btn-rust"\)\.onclick = \(\) => setRustPreview\(!dependencies\.rustPreviewOpen\(\)\);/);
+  assert.doesNotMatch(html, /id="btn-rust"/);
+  assert.doesNotMatch(modeShell, /btn-rust|rust-close|setRustPreview|rustPreviewOpen/);
   assert.match(main, /applyForTab: \(tab\) => learningView\.refresh\(tab\.language\)/);
   assert.match(main, /restoreLearningMode: \(\) => \{[\s\S]*learningView\.refresh\(\);[\s\S]*renderStatusBar\(\)/);
 });
