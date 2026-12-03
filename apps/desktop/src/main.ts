@@ -547,7 +547,6 @@ designer = mountDesignerShell({
     design: $<HTMLButtonElement>("design-view-design"),
     split: $<HTMLButtonElement>("design-view-split"),
     text: $<HTMLButtonElement>("design-view-text"),
-    code: $<HTMLButtonElement>("design-view-code"),
     undo: $<HTMLButtonElement>("design-undo"),
     redo: $<HTMLButtonElement>("design-redo"),
   },

@@ -4,7 +4,7 @@
  * - *Design*: só a janela desenhada;
  * - *Dividido*: a janela em cima e o pseudo-XAML embaixo;
  * - *Marcação*: só o pseudo-XAML (é como o `.design` abre direto);
- * - *Código* (F7): abre o code-behind `.fer` da tela.
+ * - F7: abre o code-behind `.fer` da tela.
  *
  * Abrir o nó de tela no Explorador vai para *Design*. Nesta etapa o canvas só
  * desenha e seleciona; arrastar, redimensionar e o painel de propriedades vêm
@@ -41,7 +41,7 @@ export interface DesignerShellDependencies {
   status: HTMLElement;
   toolbox?: HTMLElement;
   sceneResources?: (tab: Tab) => string[];
-  buttons: Record<DesignView | "code", HTMLButtonElement> & { undo?: HTMLButtonElement; redo?: HTMLButtonElement };
+  buttons: Record<DesignView, HTMLButtonElement> & { undo?: HTMLButtonElement; redo?: HTMLButtonElement };
   activeTab: () => Tab | undefined;
   source: () => string;
   cursorOffset: () => number;
@@ -189,14 +189,8 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     if (view === "text") delete dependencies.area.dataset.designView;
     else dependencies.area.dataset.designView = view;
     for (const [name, button] of Object.entries(dependencies.buttons)) {
-      if (name === "code") continue;
       button.setAttribute("aria-pressed", String(name === view));
     }
-    const code = isSceneTab(tab) ? null : existingCodeBehind(tab);
-    dependencies.buttons.code.disabled = isSceneTab(tab) || code === null;
-    dependencies.buttons.code.title = isSceneTab(tab) ? "Uma cena não possui arquivo de código associado" : code !== null
-      ? `Abrir o código da tela (${code.split("/").pop()}) — F7`
-      : "Esta tela ainda não tem código: ele é criado quando você liga o primeiro evento";
   }
 
   async function render() {
@@ -306,7 +300,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     return plan ? apply(plan) : false;
   }
 
-  /** F7 e o botão *Código*: do desenho para o code-behind, e de volta. */
+  /** F7 alterna entre o desenho e o code-behind. */
   async function toggleCode(): Promise<boolean> {
     const tab = dependencies.activeTab();
     if (!tab?.workspaceId || !tab.workspacePath) return false;
@@ -341,7 +335,6 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
   dependencies.buttons.design.addEventListener("click", () => setView("design"));
   dependencies.buttons.split.addEventListener("click", () => setView("split"));
   dependencies.buttons.text.addEventListener("click", () => setView("text"));
-  dependencies.buttons.code.addEventListener("click", () => void toggleCode());
 
   interactions = dependencies.mountInteractions?.({
     viewport: dependencies.viewport,

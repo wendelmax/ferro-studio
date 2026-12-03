@@ -32,7 +32,7 @@ function setup({ files = [], tab, tree = null, editDesign = async (source) => so
   let source = "<Janela />";
   let cursorAt = -1;
   let active = tab;
-  const buttons = { design: fakeElement(), split: fakeElement(), text: fakeElement(), code: fakeElement(), undo: fakeElement(), redo: fakeElement() };
+  const buttons = { design: fakeElement(), split: fakeElement(), text: fakeElement(), undo: fakeElement(), redo: fakeElement() };
   const viewport = fakeElement();
   const area = fakeElement();
   const toolbar = fakeElement();
@@ -103,7 +103,6 @@ test(".design aberto direto mostra a marcação e as vistas na barra", () => {
   assert.equal(surface.hidden, true);
   assert.equal(area.dataset.designView, undefined);
   assert.equal(buttons.text.getAttribute("aria-pressed"), "true");
-  assert.equal(buttons.code.disabled, true, "sem .fer, o botão Código fica desligado");
 });
 
 test("o nó de tela abre no Design e o botão Dividido troca a vista", () => {
@@ -130,8 +129,6 @@ test("F7 vai do desenho ao código e volta ao Design", async () => {
   const files = ["App/JanelaPrincipal.design", "App/JanelaPrincipal.fer"];
   const { shell, buttons, opened, setActive, area } = setup({ files, tab: designTab });
   shell.sync();
-  assert.equal(buttons.code.disabled, false);
-  assert.match(buttons.code.title, /JanelaPrincipal\.fer/);
   assert.equal(await shell.toggleCode(), true);
   assert.deepEqual(opened, ["App/JanelaPrincipal.fer"]);
 
@@ -266,11 +263,12 @@ test("controle sem evento padrão avisa e não muda nada", async () => {
   assert.match(statuses.at(-1), /Rótulo não tem evento padrão/);
 });
 
-test("a IDE monta as vistas da tela e o atalho F7", () => {
+test("a IDE monta as vistas da tela sem botão Código e mantém o atalho F7", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  for (const id of ["design-toolbar", "design-view-design", "design-view-split", "design-view-text", "design-view-code", "design-surface", "design-toolbox", "design-viewport", "design-side", "design-undo", "design-redo"]) {
+  for (const id of ["design-toolbar", "design-view-design", "design-view-split", "design-view-text", "design-surface", "design-toolbox", "design-viewport", "design-side", "design-undo", "design-redo"]) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
+  assert.doesNotMatch(html, /id="design-view-code"/);
   const shortcuts = readFileSync(new URL("../src/commands/ide-shortcuts.ts", import.meta.url), "utf8");
   assert.match(shortcuts, /label: "F7", command: "Alternar desenho e código da tela"/);
 });
