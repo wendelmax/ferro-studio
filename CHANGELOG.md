@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 0.9.1 (2026-12-03)
+
+### Documentação
+
+- completa a ajuda oficial da linguagem Ferro (#439)
+- **readme:** alinhar identidade e catálogo (#438)
+- **readme:** adiciona badges do projeto (#436)
+
+Comparação completa: https://github.com/wendelmax/ferro-studio/compare/v0.9.0...v0.9.1
+
 ## 0.9.0 (2026-12-02)
 
 ### Novidades
