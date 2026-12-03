@@ -975,19 +975,6 @@ textarea.pg-stdin {
   font-size: 12px;
 }
 
-.pg-rust-pre {
-  max-height: 240px;
-  margin: 0;
-  overflow: auto;
-  padding: 10px;
-  border: 1px solid var(--pg-border);
-  border-radius: var(--pg-radius);
-  background: var(--pg-surface-code);
-  font-family: var(--pg-code-font);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
 .pg-syntax-card {
   width: 100%;
 }
