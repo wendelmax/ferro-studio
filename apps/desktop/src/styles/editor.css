@@ -694,6 +694,17 @@
   order: 5;
 }
 
+.editor-area.split-stacked {
+  flex-direction: column;
+}
+
+.editor-area.split-stacked > .editor,
+.editor-area.split-stacked > .editor-secondary {
+  flex: 1 1 50%;
+  min-height: 80px;
+  min-width: 0;
+}
+
 .editor-secondary {
   display: flex;
   flex: 1;
@@ -718,6 +729,26 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.editor-secondary-orientation {
+  flex: 0 0 auto;
+  padding: 0 5px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.editor-secondary-orientation:hover,
+.editor-secondary-orientation:focus-visible {
+  color: var(--text);
+}
+
+.editor-secondary-orientation:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .editor-secondary-close {
