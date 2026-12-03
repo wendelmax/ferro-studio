@@ -29,6 +29,7 @@ export type DesignerHost = CanvasInteractionHost & {
   schema: () => DesignSchema | null;
   sizes: () => DefaultSizes;
   dataFields: () => DataField[] | null;
+  createHandler: (path: string) => Promise<boolean>;
 };
 
 export interface DesignerShellDependencies {
@@ -349,6 +350,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     schema: () => isSceneTab(dependencies.activeTab()) ? SCENE_DESIGN_SCHEMA : schema,
     sizes: () => sizes,
     dataFields: () => dataFields,
+    createHandler,
   }) ?? null;
 
   function history(direction: "undo" | "redo") {
