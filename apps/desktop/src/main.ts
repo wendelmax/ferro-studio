@@ -426,7 +426,6 @@ tabsShell = createTabsShell({
 });
 splitEditor = createSplitEditor({
   area: document.querySelector<HTMLElement>(".editor-area")!,
-  mainView: view,
   tabs: () => tabsShell.tabCollection.tabs(),
   activeId: () => tabsShell.tabCollection.activeId(),
   activate,
@@ -436,9 +435,11 @@ splitEditor = createSplitEditor({
     editorColors,
     editorTheme(),
     editorPreferenceExtensions(editorPreferences),
-    EditorState.readOnly.of(true),
-    EditorView.editable.of(false),
   ],
+  isLocked: (tab) => fileIO.fileEdits.isLocked(tab) || workspaceExplorer.isClosingRootTab(tab),
+  documentChanged: (tab) => {
+    if (tab.path || (tab.workspaceId && tab.workspacePath)) autoSave?.schedule(tab.id);
+  },
   tabName,
   changed: () => tabsShell.renderTabs(),
   setStatus,

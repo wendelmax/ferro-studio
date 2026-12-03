@@ -1,26 +1,25 @@
 // Editor dividido (Ctrl+\): uma segunda aba à vista ao lado da ativa.
 //
-// Só a aba ativa vive no editor principal, que é o ligado a salvar, executar,
-// diagnósticos, prévia Rust e designer. O painel ao lado mostra outra aba
-// apenas para leitura; clicar nele troca as duas de lugar sem mexer nas
-// posições: o editor principal passa a ocupar o lado clicado e recebe a aba
-// dele, e o painel ao lado fica com a aba que estava ativa. Assim nenhuma aba
-// fica em dois editores ao mesmo tempo.
+// A aba ativa vive no editor principal e concentra diagnósticos, execução,
+// prévia e designer. O painel secundário mantém outra aba editável e salva as
+// mudanças no estado canônico dela sem ativá-la no editor principal.
 
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { Tab } from "../state/tab";
 import { createSplitOrientation, splitOrientationButtonState } from "./split-orientation";
+import { persistSecondaryEditorUpdate, protectSecondaryTab } from "./secondary-editor-state";
 
 export interface SplitEditorDependencies {
   /** `.editor-area`: o editor principal e o painel ao lado ficam nela. */
   area: HTMLElement;
-  mainView: EditorView;
   tabs: () => Tab[];
   activeId: () => number;
   activate: (id: number) => void;
-  /** Extensões de exibição (realce e números de linha), sem linter nem eventos. */
+  /** Extensões de edição e exibição apropriadas para a aba secundária. */
   extensions: (tab: Tab) => Extension[];
+  isLocked: (tab: Tab) => boolean;
+  documentChanged: (tab: Tab) => void;
   tabName: (tab: Tab) => string;
   /** O painel abriu, fechou ou trocou de aba: redesenha a faixa de abas. */
   changed: () => void;
@@ -70,7 +69,7 @@ export function createSplitEditor(dependencies: SplitEditorDependencies) {
   header.append(title, direction, close);
   const host = document.createElement("div");
   host.className = "editor-secondary-host";
-  host.title = "Clique para editar esta aba";
+  host.title = "Editar esta aba";
   pane.append(header, host);
   const view = new EditorView({ parent: host });
   dependencies.area.append(pane);
@@ -113,7 +112,17 @@ export function createSplitEditor(dependencies: SplitEditorDependencies) {
       view.setState(EditorState.create({
         doc: tab.state.doc,
         selection: tab.state.selection,
-        extensions: dependencies.extensions(tab),
+        extensions: [
+          ...dependencies.extensions(tab),
+          protectSecondaryTab(() => dependencies.isLocked(tab)),
+          EditorView.editable.of(!dependencies.isLocked(tab)),
+          EditorView.updateListener.of((update) => {
+            if (secondaryId !== tab.id || tab.id === dependencies.activeId()) return;
+            const changed = persistSecondaryEditorUpdate(tab, update, dependencies.documentChanged);
+            renderedDoc = tab.state.doc;
+            if (changed || update.selectionSet) dependencies.changed();
+          }),
+        ],
       }));
       renderedDoc = tab.state.doc;
     }
@@ -166,33 +175,6 @@ export function createSplitEditor(dependencies: SplitEditorDependencies) {
     dependencies.changed();
   }
 
-  /** O painel lateral foi clicado: as duas abas trocam de editor, não de lugar. */
-  function swap(coords?: { x: number; y: number }) {
-    const target = secondaryId;
-    const current = activeTab();
-    if (target === null || !current) return;
-    const mainScroll = dependencies.mainView.scrollDOM.scrollTop;
-    const sideScroll = view.scrollDOM.scrollTop;
-    secondaryId = current.id;
-    mainOnLeft = !mainOnLeft;
-    dependencies.activate(target);
-    render(true);
-    requestAnimationFrame(() => {
-      dependencies.mainView.scrollDOM.scrollTop = sideScroll;
-      view.scrollDOM.scrollTop = mainScroll;
-      if (coords) {
-        const position = dependencies.mainView.posAtCoords(coords);
-        if (position !== null) dependencies.mainView.dispatch({ selection: { anchor: position } });
-      }
-      dependencies.mainView.focus();
-    });
-  }
-
-  host.addEventListener("mousedown", (event) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    swap({ x: event.clientX, y: event.clientY });
-  });
   direction.addEventListener("click", () => {
     orientation.toggle();
     updateOrientation();

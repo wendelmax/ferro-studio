@@ -344,7 +344,7 @@ function e2eHarnessScript(scenario, width, height, runId) {
       check("panel-back-to-bottom", bottom.top >= rect(workbench).bottom - 2, "panel=" + JSON.stringify(bottom));
     }
 
-    // 5c. Editor dividido: Ctrl+\\ abre a outra aba ao lado; clicar nela a ativa sem trocar os lados
+    // 5c. Editor dividido: Ctrl+\\ abre a outra aba editável sem ativá-la no editor principal
     {
       const firstTab = document.querySelector("#tabs .file-tab.active");
       document.getElementById("home-new").click();
@@ -357,14 +357,14 @@ function e2eHarnessScript(scenario, width, height, runId) {
         "secondary=" + JSON.stringify(rect(secondary)) + " main=" + JSON.stringify(rect(main)));
       const activeIndex = () => [...document.querySelectorAll("#tabs .file-tab")].findIndex((tab) => tab.classList.contains("active"));
       const activeBefore = activeIndex();
-      const sideBefore = rect(secondary);
       const host = secondary.querySelector(".editor-secondary-host");
       const box = host.getBoundingClientRect();
       host.dispatchEvent(new MouseEvent("mousedown", { button: 0, clientX: box.left + 40, clientY: box.top + 20, bubbles: true }));
       await sleep(150);
       const activeAfter = activeIndex();
-      check("split-click-activates-side", activeBefore !== activeAfter && Math.abs(rect(main).left - sideBefore.left) <= 2,
-        "antes=" + activeBefore + " depois=" + activeAfter + " main=" + JSON.stringify(rect(main)) + " lado=" + JSON.stringify(sideBefore));
+      const sideContent = host.querySelector(".cm-content");
+      check("split-side-editable-without-activation", activeBefore === activeAfter && sideContent?.isContentEditable,
+        "antes=" + activeBefore + " depois=" + activeAfter + " editavel=" + sideContent?.isContentEditable);
       document.dispatchEvent(new KeyboardEvent("keydown", { key: String.fromCharCode(92), code: "Backslash", ctrlKey: true, bubbles: true }));
       await sleep(100);
       check("split-closes", !isVisible(secondary) && isVisible(main));
