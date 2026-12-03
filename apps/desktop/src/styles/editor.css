@@ -150,6 +150,16 @@
   background: var(--editor-bg);
 }
 
+.editor .cm-screen-declarations {
+  margin: 0;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--syntax-comment);
+  background: color-mix(in srgb, var(--editor-bg) 90%, var(--surface));
+  font: var(--font-size-sm) / 1.5 var(--mono);
+  white-space: pre-wrap;
+}
+
 .editor .cm-cursor {
   border-left-color: var(--editor-caret);
 }

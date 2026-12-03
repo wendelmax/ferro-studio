@@ -40,6 +40,7 @@ import { isExecutionBusy } from "./run/execution-state";
 import { createRunShell } from "./run/run-shell";
 import { learningModeFor, loadRustPreviewOpen, type LearningMode } from "./learning-mode";
 import { createPaletteContext } from "./command-palette";
+import { setScreenDeclarationsInEditor } from "./designer/codebehind-declarations";
 import { markRustPreviewStale } from "./rust-preview-state";
 import * as api from "./api";
 import type { Tab } from "./state/tab";
@@ -118,6 +119,7 @@ const screenFiles: ScreenFilesHost = {
   readFile: async (workspaceId, path) => (await api.readWorkspaceFile(workspaceId, path)).source,
 };
 let screenComponentCompletionCache: { workspaceId: string; path: string; source: string; windowType: string; memberPath: string; options: Completion[] } | undefined;
+let screenDesignDataCache: { workspaceId: string; path: string; source: string; tree: api.DesignNode } | undefined;
 let designerSchemaCache: Promise<api.DesignSchema> | undefined;
 function loadDesignerSchema(): Promise<api.DesignSchema> {
   designerSchemaCache ??= api.designSchema().catch((error) => {
@@ -126,38 +128,62 @@ function loadDesignerSchema(): Promise<api.DesignSchema> {
   });
   return designerSchemaCache;
 }
-async function activeScreenComponentCompletions(windowType: string, memberPath: readonly string[]): Promise<readonly Completion[]> {
-  const tab = activeTab();
+async function screenDesignData(tab: Tab | undefined): Promise<{ workspaceId: string; path: string; source: string; tree: api.DesignNode } | null> {
   const path = screenDesignFor(screenFiles, tab);
-  if (!tab?.workspaceId || !path) return [];
+  if (!tab?.workspaceId || !path) return null;
   const source = await screenFileSource(screenFiles, tab.workspaceId, path);
-  if (source === null) return [];
-  const memberKey = memberPath.join(".");
-  const cached = screenComponentCompletionCache;
-  if (cached?.workspaceId === tab.workspaceId && cached.path === path && cached.source === source && cached.windowType === windowType && cached.memberPath === memberKey) {
-    return cached.options;
-  }
+  if (source === null) return null;
+  const cached = screenDesignDataCache;
+  if (cached?.workspaceId === tab.workspaceId && cached.path === path && cached.source === source) return cached;
   let tree: api.DesignNode | null;
   try {
     tree = await api.designTree(source);
   } catch {
-    return [];
+    return null;
   }
-  if (!tree) return [];
+  if (!tree) return null;
+  screenDesignDataCache = { workspaceId: tab.workspaceId, path, source, tree };
+  return screenDesignDataCache;
+}
+async function activeScreenComponentCompletions(windowType: string, memberPath: readonly string[]): Promise<readonly Completion[]> {
+  const tab = activeTab();
+  const data = await screenDesignData(tab);
+  if (!data || !tab?.workspaceId) return [];
+  const memberKey = memberPath.join(".");
+  const cached = screenComponentCompletionCache;
+  if (cached?.workspaceId === tab.workspaceId && cached.path === data.path && cached.source === data.source && cached.windowType === windowType && cached.memberPath === memberKey) {
+    return cached.options;
+  }
   let options: Completion[];
   if (memberPath.length === 0) {
-    options = screenComponentCompletions(tree, windowType);
+    options = screenComponentCompletions(data.tree, windowType);
   } else {
     try {
       const schema = await loadDesignerSchema();
-      options = screenPropertyCompletions(tree, schema, windowType, memberPath);
+      options = screenPropertyCompletions(data.tree, schema, windowType, memberPath);
     } catch {
       return [];
     }
   }
   if (options.length === 0) return [];
-  screenComponentCompletionCache = { workspaceId: tab.workspaceId, path, source, windowType, memberPath: memberKey, options };
+  screenComponentCompletionCache = { workspaceId: tab.workspaceId, path: data.path, source: data.source, windowType, memberPath: memberKey, options };
   return options;
+}
+async function syncCodeBehindDeclarations(tab: Tab | undefined): Promise<void> {
+  if (!tab || tab.language !== "ferro-rust") {
+    setScreenDeclarationsInEditor(view, "", []);
+    return;
+  }
+  const data = await screenDesignData(tab);
+  if (activeTab()?.id !== tab.id) return;
+  if (!data) {
+    setScreenDeclarationsInEditor(view, "", []);
+    return;
+  }
+  const windowType = data.tree.attributes.find((attribute) => attribute.name === "Nome")?.value ?? "Janela";
+  const components = screenComponentCompletions(data.tree, windowType)
+    .map(({ label, detail }) => ({ label, detail }));
+  setScreenDeclarationsInEditor(view, windowType, components);
 }
 function renderTabs() {
   tabsShell.renderTabs();
@@ -351,6 +377,7 @@ function activate(id: number) {
     lessonBar?.render();
     if (id !== homeId) activityBarControls?.release(["home"]);
     designer?.sync();
+    void syncCodeBehindDeclarations(activeTab());
     // O irmão da tela pode ter mudado desde a última análise desta aba.
     if (isScreenFile(screenFiles, activeTab())) forceLinting(view);
   }
