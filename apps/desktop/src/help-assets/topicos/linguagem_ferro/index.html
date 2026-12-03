@@ -3,7 +3,7 @@
 <div>
     <h1>Ferro — pseudocódigo em português</h1>
     <p>Programar é escrever instruções precisas para o computador seguir. O <b>Ferro</b> é uma linguagem para aprender a fazer isso em português: as palavras-chave são em português, os tipos são verificados antes de rodar e as mensagens de erro explicam o que aconteceu.</p>
-    <p>A linguagem foi desenhada pensando no próximo passo: os conceitos do Ferro (vínculos imutáveis, tipos explícitos, <code>Opcao</code> e <code>Resultado</code>, <code>escolha</code> exaustiva) são os mesmos do Rust. Quando quiser, o Ferro Studio mostra o seu programa traduzido para Rust.</p>
+    <p>A linguagem foi desenhada pensando no próximo passo: os conceitos do Ferro (vínculos imutáveis, tipos explícitos, <code>Opcao</code> e <code>Resultado</code>, <code>escolha</code> exaustiva) têm correspondentes em outras linguagens, inclusive Rust. Quando quiser, o Ferro Studio mostra uma tradução do seu programa para Rust.</p>
     <h2>Primeiro programa</h2>
     <ul>
         <li>Na tela inicial, escolha <b>Novo Arquivo</b> e depois <b>Novo Ferro (.fer)</b>.</li>
@@ -12,7 +12,11 @@
         <li>Para acompanhar linha a linha, use <b>Depurar</b> (Shift+F5). F1 abre esta ajuda a qualquer momento.</li>
     </ul>
     <div class="codigo-ferro" data-type='exemplo' data-title="Estrutura de um programa" data-file="../../recursos/exemplos-ferro/index.fer"></div>
-    <p>Nos tópicos ao lado você encontra os tipos, as declarações, as expressões, a entrada e saída, as estruturas de controle e as bibliotecas. Cada exemplo pode ser copiado ou aberto no editor para você experimentar.</p>
-    <p>Para ver como os conceitos se conectam — de registros e funções a estados entre janelas e contratos — leia também <a href="ferro:objetos-funcoes-estados">Dados, funções, estados e contratos</a>.</p>
+    <h2>Referência da linguagem</h2>
+    <p>Esta ajuda descreve a linguagem Ferro aceita pelo compilador do Ferro Studio. Use o <a href="topicos/linguagem_ferro/sintaxe.html">guia rápido de sintaxe</a> para consultar declarações, formas de controle, operadores e literais. Nos tópicos ao lado você encontra exemplos de cada recurso.</p>
+    <p>A referência cobre tipos básicos e compostos, variáveis, funções, vetores, matrizes, registros, enums, contratos de comportamento, funções genéricas, expressões, controle de fluxo, entrada e saída, bibliotecas padrão e programação de jogos. Classes, herança, blocos de métodos <code>impl</code> e objetos dinâmicos ainda não fazem parte da sintaxe implementada.</p>
+    <p>Aplicativos desktop também podem definir telas e janelas com arquivos de projeto e funções de evento. Esses recursos são oferecidos pelo ambiente do Ferro Studio, junto das bibliotecas padrão; não são palavras-chave da sintaxe base. Consulte <a href="ferro:telas">Telas e janelas</a> e <a href="ferro:programa">Projetos Ferro</a>.</p>
+    <p>As funções e constantes das bibliotecas padrão são listadas na seção <b>Bibliotecas</b> e no catálogo de módulos. Os exemplos podem ser copiados ou abertos no editor para você experimentar.</p>
+    <p>Para ver como os conceitos se conectam — de registros e funções a estados entre janelas e contratos de comportamento — leia também <a href="ferro:objetos-funcoes-estados">Dados, funções, estados e contratos</a>.</p>
 </div>
 </body>

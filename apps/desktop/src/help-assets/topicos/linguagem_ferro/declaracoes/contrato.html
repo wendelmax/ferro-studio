@@ -1,0 +1,36 @@
+<title>Contratos e funções genéricas</title>
+<body>
+<div>
+    <h1>Contratos e funções genéricas</h1>
+    <p>Um <code>contrato</code> descreve operações que um tipo deve oferecer. Um <code>registro</code> pode cumprir esse contrato com um bloco <code>implemente Contrato para Registro</code>. Assim, uma função pode receber valores de tipos diferentes que oferecem as mesmas operações.</p>
+    <pre><code>registro Caixa { valor: inteiro }
+registro Cesta { quantidade: inteiro }
+
+contrato Medivel {
+    funcao medir() -&gt; inteiro;
+}
+
+implemente Medivel para Caixa {
+    funcao medir(este: Caixa) -&gt; inteiro { este.valor }
+}
+
+implemente Medivel para Cesta {
+    funcao medir(este: Cesta) -&gt; inteiro { este.quantidade }
+}
+
+funcao informar&lt;T que implementa Medivel&gt;(item: T) -&gt; inteiro {
+    item.medir()
+}</code></pre>
+    <p>As operações dentro do contrato declaram seus parâmetros explícitos e o retorno. A implementação repete cada operação usando o mesmo nome e tipos, e recebe o valor concreto no primeiro parâmetro, chamado <code>este</code>. Toda operação declarada precisa ser implementada.</p>
+    <p>A função <code>informar</code> tem o parâmetro de tipo <code>T</code>, limitado pelo contrato <code>Medivel</code>. O nome pode ser qualquer identificador; <code>T</code> é apenas uma convenção comum. A função pode chamar as operações do contrato sobre o parâmetro genérico, como <code>item.medir()</code>. Na chamada, o Ferro verifica que o tipo concreto implementa o contrato e usa a implementação correspondente.</p>
+    <p>Este é polimorfismo com despacho estático: o tipo concreto é conhecido na chamada, sem objetos de contrato dinâmicos. O bloco <code>implemente</code> implementa um contrato; ele não é um bloco geral de métodos <code>impl</code> para qualquer tipo.</p>
+    <h2>Limites atuais</h2>
+    <ul>
+        <li>Funções genéricas limitadas por contrato e suas implementações precisam estar no programa principal, não em bibliotecas importadas.</li>
+        <li>Somente <code>registro</code> pode implementar contratos.</li>
+        <li>Parâmetros genéricos aparecem em funções; não há parâmetros genéricos definidos pelo usuário em registros ou enums.</li>
+        <li>O Ferro não oferece herança de classes, objetos <code>dyn</code> ou despacho dinâmico.</li>
+    </ul>
+    <p>Use funções comuns quando uma operação só precisa de um tipo específico. Introduza contrato e parâmetro genérico quando a mesma função precisar trabalhar com valores de tipos diferentes que oferecem as mesmas operações.</p>
+</div>
+</body>

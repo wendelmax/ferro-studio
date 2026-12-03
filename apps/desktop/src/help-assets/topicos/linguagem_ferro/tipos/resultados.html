@@ -1,0 +1,16 @@
+<title>Opcao e Resultado</title>
+<body>
+<div>
+    <h1><code>Opcao&lt;T&gt;</code> e <code>Resultado&lt;T, E&gt;</code></h1>
+    <p>Esses tipos representam situações que uma função deve tornar explícitas. <code>Opcao&lt;T&gt;</code> contém um valor em <code>Opcao::Algum(valor)</code> ou nenhum valor em <code>Opcao::Nenhum</code>. <code>Resultado&lt;T, E&gt;</code> contém sucesso em <code>Resultado::Ok(valor)</code> ou uma falha em <code>Resultado::Erro(erro)</code>.</p>
+    <pre><code>funcao dividir(a: inteiro, b: inteiro) -&gt; Resultado&lt;inteiro, cadeia&gt; {
+    se (b == 0) {
+        retorne Resultado::Erro("divisão por zero");
+    }
+    retorne Resultado::Ok(a / b);
+}</code></pre>
+    <p>Trate as variantes com <code>escolha</code>. Ela verifica que todos os casos possíveis foram considerados. Dentro de outra função compatível, o operador <code>?</code> pode propagar a ausência de uma <code>Opcao</code> ou o erro de um <code>Resultado</code>, encerrando a função atual.</p>
+    <p>Tipos suportados: <code>Opcao&lt;T&gt;</code> aceita um tipo de valor Ferro; <code>Resultado&lt;T, E&gt;</code> aceita o tipo de sucesso e o tipo de erro. O tipo de erro deve ser o mesmo ao propagar <code>Resultado</code> com <code>?</code>.</p>
+    <p>Vetores seguros também usam <code>Opcao</code>: <code>obter(vetor, indice)</code> pode devolver <code>Nenhum</code> quando o índice não existe.</p>
+</div>
+</body>

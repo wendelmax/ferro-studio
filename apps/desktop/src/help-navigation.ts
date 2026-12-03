@@ -54,6 +54,7 @@ export interface HelpTreeNode {
 
 const SECTION_ORDER: readonly string[] = [
   "index.html",
+  "sintaxe.html",
   "tipos",
   "inteiro.html",
   "real.html",
@@ -61,11 +62,15 @@ const SECTION_ORDER: readonly string[] = [
   "caracter.html",
   "cadeia.html",
   "vazio.html",
+  "resultados.html",
   "declaracoes",
   "variavel.html",
   "constante.html",
   "vetor.html",
   "matriz.html",
+  "registro.html",
+  "enum.html",
+  "contrato.html",
   "funcao.html",
   "entrada_saida",
   "escreva.html",

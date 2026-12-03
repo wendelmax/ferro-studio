@@ -1,0 +1,73 @@
+<title>Referência rápida da sintaxe Ferro</title>
+<body>
+<div>
+    <h1>Referência rápida da sintaxe Ferro</h1>
+    <p>Esta página resume as construções aceitas pela linguagem. Os tópicos relacionados explicam cada recurso e mostram exemplos completos.</p>
+    <h2>Estrutura de um programa</h2>
+    <pre><code>funcao inicio() {
+    escreval("Olá, Ferro!");
+}</code></pre>
+    <p>Um programa executável declara <code>funcao inicio()</code> sem parâmetros e sem retorno. Funções auxiliares, tipos <code>registro</code> e <code>enum</code> são declarados no nível principal do arquivo.</p>
+    <h2>Tipos</h2>
+    <p>Tipos básicos: <code>inteiro</code>, <code>real</code>, <code>logico</code>, <code>caracter</code> e <code>cadeia</code>. Funções sem retorno omitem o tipo após <code>-&gt;</code>; <code>vazio</code> é um nome explicativo usado nesta ajuda, não um tipo que se escreve na assinatura. Tipos compostos: <code>vetor&lt;T&gt;</code>, <code>Opcao&lt;T&gt;</code>, <code>Resultado&lt;T, E&gt;</code>, registros e enums declarados pelo programa. Funções também podem declarar parâmetros de tipo limitados por um contrato, como <code>funcao medir&lt;T que implementa Medivel&gt;(...)</code>. O vetor pode conter tipos básicos, registros ou enums, mas não outro vetor diretamente.</p>
+    <h2>Vínculos e funções</h2>
+    <pre><code>seja nome: cadeia = "Ana";
+seja mutavel pontos: inteiro = 0;
+
+funcao dobro(n: inteiro) -&gt; inteiro {
+    retorne n * 2;
+}</code></pre>
+    <p>Vínculos são imutáveis por padrão. O tipo de uma variável pode ser informado ou inferido pelo valor inicial. Parâmetros também são imutáveis por padrão. Funções podem devolver um tipo com <code>-&gt;</code>; parâmetros mutáveis são escritos com <code>mutavel</code>.</p>
+    <h2>Instruções e blocos</h2>
+    <p>Declarações, atribuições, chamadas e comandos como <code>retorne</code>, <code>pare</code> e <code>continue</code> terminam com ponto e vírgula. Blocos usam chaves e não levam ponto e vírgula depois da chave de fechamento (exceto o bloco de <code>faca ... enquanto (...);</code>). A última expressão de uma função pode ser seu retorno, sem ponto e vírgula; <code>retorne expressão;</code> é a forma explícita.</p>
+    <p>As palavras de controle incluem <code>funcao</code>, <code>inicio</code>, <code>seja</code>, <code>mutavel</code>, <code>retorne</code>, <code>se</code>, <code>senao</code>, <code>escolha</code>, <code>caso</code>, <code>enquanto</code>, <code>para</code>, <code>faca</code>, <code>pare</code> e <code>continue</code>. Tipos e coleções usam <code>inteiro</code>, <code>real</code>, <code>logico</code>, <code>caracter</code>, <code>cadeia</code>, <code>vetor</code>, <code>registro</code> e <code>enum</code>. Contratos usam as palavras <code>contrato</code> e <code>implemente</code>. Os comandos de Console são <code>escreva</code>, <code>escreval</code> e <code>leia</code>; vetores têm <code>tamanho</code>, <code>adicionar</code>, <code>remover</code> e <code>obter</code>.</p>
+    <h2>Desvios e laços</h2>
+    <pre><code>se (condicao) { ... } senao { ... }
+escolha resultado {
+    caso Opcao::Algum(valor) =&gt; { ... }
+    caso Opcao::Nenhum =&gt; { ... }
+}
+enquanto (condicao) { ... }
+para (seja mutavel i = 0; i &lt; limite; i += 1) { ... }
+faca { ... } enquanto (condicao);
+pare;
+continue;</code></pre>
+    <p><code>para</code> usa três partes entre parênteses: declaração de controle, condição e atualização. <code>faca ... enquanto</code> testa a condição depois do bloco e termina em ponto e vírgula. Condições de <code>se</code>, <code>enquanto</code> e <code>faca</code> usam parênteses. <code>escolha</code> exige que todas as variantes possíveis sejam cobertas, ou que exista um ramo <code>caso _</code>. <code>pare</code> encerra o laço atual e <code>continue</code> inicia sua próxima repetição.</p>
+    <h2>Expressões e operadores</h2>
+    <table>
+        <thead><tr><th>Grupo</th><th>Operadores</th></tr></thead>
+        <tbody>
+            <tr><td>Aritmética</td><td><code>+ - * / %</code> e unários <code>+ -</code></td></tr>
+            <tr><td>Comparação</td><td><code>== != &lt; &lt;= &gt; &gt;=</code></td></tr>
+            <tr><td>Lógica</td><td><code>&amp;&amp; || !</code> (curto-circuito)</td></tr>
+            <tr><td>Bits de inteiros</td><td>binários <code>&amp; | ^ &lt;&lt; &gt;&gt;</code>; unário <code>~</code></td></tr>
+            <tr><td>Atribuição</td><td><code>= += -= *= /= %= &amp;= |= ^=</code></td></tr>
+            <tr><td>Outras formas</td><td>chamada <code>f(x)</code>, campo <code>p.nome</code>, índice <code>v[i]</code>, propagação <code>?</code></td></tr>
+        </tbody>
+    </table>
+    <p>Os operadores binários seguem esta prioridade, da menor para a maior: <code>||</code>, <code>&amp;&amp;</code>, <code>|</code>, <code>^</code>, <code>&amp;</code>, igualdade, comparação, deslocamento de bits, soma, multiplicação. Operadores unários como <code>!</code>, <code>~</code> e o sinal numérico são avaliados antes deles. Use parênteses para deixar a ordem explícita. <code>+</code> soma números ou concatena cadeias e caracteres. Comparações exigem tipos compatíveis. <code>?</code> propaga <code>Nenhum</code> ou um erro e só pode ser usado em funções com o tipo de retorno correspondente. Textos aceitam interpolação de expressões com <code>{expressao}</code>.</p>
+    <h2>Contratos e funções genéricas</h2>
+    <p>Um <code>contrato</code> nomeia operações que um tipo precisa oferecer. Um <code>registro</code> declara que implementa esse contrato com <code>implemente Contrato para Tipo</code>. Uma função pode declarar um parâmetro de tipo limitado por contrato. Use <code>T</code> como convenção, mas o nome pode ser qualquer identificador. O compilador confere o limite e seleciona a implementação com o tipo concreto durante a chamada; não existe despacho por objeto dinâmico.</p>
+    <pre><code>registro Caixa { valor: inteiro }
+contrato Medivel {
+    funcao medir() -&gt; inteiro;
+}
+implemente Medivel para Caixa {
+    funcao medir(este: Caixa) -&gt; inteiro { este.valor }
+}
+funcao informar&lt;T que implementa Medivel&gt;(item: T) -&gt; inteiro {
+    item.medir()
+}</code></pre>
+    <p>Na implementação, cada operação recebe primeiro o valor concreto como <code>este: Tipo</code>. A chamada da operação é feita sobre um parâmetro genérico limitado pelo contrato, como <code>item.medir()</code>. Nesta versão, contratos e funções genéricas precisam estar no programa principal; bibliotecas não podem exportá-los, e somente registros implementam contratos. Veja o tópico <a href="topicos/linguagem_ferro/declaracoes/contrato.html">Contratos e funções genéricas</a>.</p>
+    <h2>Literais e comentários</h2>
+    <p>Números inteiros e reais usam ponto decimal, booleanos são <code>verdadeiro</code> e <code>falso</code>, caracteres usam aspas simples e cadeias usam aspas duplas. Comentários de linha começam com <code>//</code> e comentários de bloco usam <code>/* ... */</code>. Espaços, tabulações e quebras de linha separam os elementos.</p>
+    <h2>Recursos relacionados</h2>
+    <ul>
+        <li><a href="topicos/linguagem_ferro/tipos/index.html">Tipos</a></li>
+        <li><a href="topicos/linguagem_ferro/declaracoes/index.html">Declarações, registros e enums</a></li>
+        <li><a href="topicos/linguagem_ferro/expressao/index.html">Expressões e operadores</a></li>
+        <li><a href="topicos/linguagem_ferro/estruturas_controle/index.html">Controle de fluxo</a></li>
+        <li><a href="topicos/linguagem_ferro/bibliotecas/index.html">Bibliotecas padrão</a></li>
+    </ul>
+</div>
+</body>
