@@ -3,7 +3,7 @@
 <div>
     <h1>Funções</h1>
     <p>Uma função dá nome a um trecho de código que resolve uma parte do problema. Em vez de repetir as mesmas instruções, você chama a função quantas vezes precisar, com valores diferentes.</p>
-    <p>A declaração começa com <span class="palavra-reservada">funcao</span>, seguida do nome, dos parâmetros com seus tipos e, se a função devolve um valor, de <code>-&gt; Tipo</code>. O valor é devolvido com <span class="palavra-reservada">retorne</span>. Uma função sem <code>-&gt;</code> só executa ações e não devolve nada.</p>
+    <p>A declaração começa com <span class="palavra-reservada">funcao</span>, seguida do nome, dos parâmetros com seus tipos e, se a função devolve um valor, de <code>-&gt; Tipo</code>. O valor é devolvido com <span class="palavra-reservada">retorne</span> ou pela última expressão do bloco, sem ponto e vírgula. Uma função sem <code>-&gt;</code> só executa ações e não devolve nada. Parâmetros são imutáveis por padrão; use <code>mutavel</code> antes do nome para permitir alterações locais.</p>
     <div class="codigo-ferro" data-type='sintaxe' data-title="Declarando uma função" data-file="../../../recursos/exemplos-ferro/declaracoes/funcao/exemplo1.fer"></div>
     <p>Os parâmetros recebem cópias dos valores passados: alterar um parâmetro dentro da função não muda a variável de quem chamou. Uma função também pode chamar a si mesma (recursão).</p>
     <div class="codigo-ferro" data-type='exemplo' data-title="Calculando áreas com funções" data-file="../../../recursos/exemplos-ferro/declaracoes/funcao/exemplo2.fer"></div>

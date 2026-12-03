@@ -2,8 +2,8 @@
 <body>
 <div>
     <h1>Leia</h1>
-    <p><span class="palavra-reservada">leia()</span> espera a pessoa digitar uma linha no Console e devolve o que foi digitado. O programa fica parado até a linha ser enviada com Enter.</p>
-    <p>O tipo da variável decide a conversão: com <code>seja idade: inteiro = leia();</code> o texto é convertido para inteiro. Se a pessoa digitar algo que não é um número, o Ferro avisa com uma mensagem clara.</p>
+    <p><span class="palavra-reservada">leia()</span> espera uma linha no Console e devolve uma <code>cadeia</code>. Quando há um tipo esperado explícito, converte a entrada para esse tipo: <code>seja idade: inteiro = leia();</code>. O programa espera até a linha ser enviada com Enter.</p>
+    <p>Também é possível usar <code>leia(variavel);</code> como comando para atualizar uma variável mutável já declarada, por exemplo <code>seja mutavel idade: inteiro = 0; leia(idade);</code>. Se a entrada não puder ser convertida para o tipo da variável, o Ferro apresenta uma mensagem. Leia elementos de vetores por índice; a entrada direta de um vetor não é suportada.</p>
     <div class="codigo-ferro" data-type='sintaxe' data-title="Lendo valores" data-file="../../../recursos/exemplos-ferro/entrada_saida/leia/exemplo1.fer"></div>
     <img src="../../../recursos/imagens/${tema}/Leia.png" alt="Fluxograma: o programa espera um valor digitado e segue com ele">
     <div class="codigo-ferro" data-type='exemplo' data-title="Calculando a idade" data-file="../../../recursos/exemplos-ferro/entrada_saida/leia/exemplo2.fer"></div>

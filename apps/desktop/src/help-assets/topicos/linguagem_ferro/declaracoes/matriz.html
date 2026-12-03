@@ -2,8 +2,8 @@
 <body>
 <div>
     <h1>Matrizes</h1>
-    <p>Uma matriz organiza valores em linhas e colunas, como uma planilha, um tabuleiro ou os assentos de um cinema. No Ferro, a matriz é guardada num vetor comum, linha após linha.</p>
-    <p>Para achar o elemento da linha <code>l</code> e coluna <code>c</code>, calcule a posição <code>l * colunas + c</code>. Com dois laços <code>para</code> aninhados, um para as linhas e outro para as colunas, você percorre a matriz inteira.</p>
+    <p>A linguagem não tem um tipo de matriz separado. Uma matriz pode ser representada por um <code>vetor&lt;T&gt;</code> comum, guardando as linhas uma após a outra, junto com a quantidade de colunas.</p>
+    <p>Para achar o elemento da linha <code>l</code> e coluna <code>c</code>, com índices iniciando em zero, calcule <code>l * colunas + c</code>. Verifique que linha e coluna estão dentro dos limites antes de acessar o vetor. Com dois laços <code>para</code> aninhados, percorra linhas e colunas.</p>
     <div class="codigo-ferro" data-type='sintaxe' data-title="Matriz guardada num vetor" data-file="../../../recursos/exemplos-ferro/declaracoes/matriz/exemplo1.fer"></div>
     <div class="codigo-ferro" data-type='exemplo' data-title="Mapa de assentos" data-file="../../../recursos/exemplos-ferro/declaracoes/matriz/exemplo2.fer"></div>
 </div>

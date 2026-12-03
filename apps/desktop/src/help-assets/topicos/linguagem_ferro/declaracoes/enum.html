@@ -1,0 +1,23 @@
+<title>Enums e variantes</title>
+<body>
+<div>
+    <h1>Enums e variantes</h1>
+    <p>Um <code>enum</code> define um tipo cujos valores pertencem a uma entre várias variantes nomeadas. Variantes podem não carregar dados ou carregar um ou mais valores, cada uma com seus próprios tipos.</p>
+    <pre><code>registro Conta { nome: cadeia }
+
+enum Resposta {
+    Salvo(Conta),
+    Cancelado
+}
+
+funcao descrever(resposta: Resposta) -&gt; cadeia {
+    escolha resposta {
+        caso Resposta::Salvo(conta) =&gt; { retorne conta.nome; }
+        caso Resposta::Cancelado =&gt; { retorne "Edição cancelada"; }
+    }
+}</code></pre>
+    <p>Crie uma variante com <code>NomeDoEnum::Variante</code>; quando ela carrega dados, informe-os entre parênteses. Use <code>escolha</code> para descobrir qual variante recebeu. O compilador exige cobrir todas as variantes ou incluir <code>caso _</code>.</p>
+    <p>Enums com dados representam resultados explícitos, como estados de uma tela, ações ou respostas de uma janela. A linguagem oferece <code>Opcao&lt;T&gt;</code> e <code>Resultado&lt;T, E&gt;</code> como enums prontos para ausência e falha.</p>
+    <p>Enums são valores sem herança de classes, métodos associados ou despacho dinâmico.</p>
+</div>
+</body>

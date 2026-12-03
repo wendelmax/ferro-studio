@@ -11,7 +11,11 @@
             <tr><td>logico</td><td>verdadeiro ou falso</td><td>verdadeiro</td><td>bool</td></tr>
             <tr><td>caracter</td><td>um único símbolo</td><td>'a', '7'</td><td>char</td></tr>
             <tr><td>cadeia</td><td>um texto</td><td>"Olá"</td><td>String</td></tr>
-            <tr><td>vazio</td><td>nenhum valor (funções sem retorno)</td><td></td><td>()</td></tr>
+            <tr><td>sem retorno</td><td>função que não devolve valor; omita <code>-&gt; Tipo</code></td><td><code>funcao avisar() { ... }</code></td><td><code>()</code></td></tr>
+            <tr><td><code>vetor&lt;T&gt;</code></td><td>sequência de valores do mesmo tipo, incluindo registros ou enums</td><td><code>vetor&lt;inteiro&gt;</code></td><td><code>Vec&lt;T&gt;</code></td></tr>
+            <tr><td><code>Opcao&lt;T&gt;</code></td><td>um valor presente (<code>Algum</code>) ou ausente (<code>Nenhum</code>)</td><td><code>Opcao&lt;cadeia&gt;</code></td><td>enumeração de opção</td></tr>
+            <tr><td><code>Resultado&lt;T, E&gt;</code></td><td>sucesso (<code>Ok</code>) ou falha (<code>Erro</code>)</td><td><code>Resultado&lt;inteiro, cadeia&gt;</code></td><td>enumeração de resultado</td></tr>
+            <tr><td>tipos nomeados</td><td>campos de um <code>registro</code> ou variantes de um <code>enum</code></td><td><code>Conta</code>, <code>Estado</code></td><td>tipos definidos pelo programa</td></tr>
         </tbody>
     </table>
     <p>Nesta seção:</p>
@@ -21,7 +25,11 @@
         <li><a href="topicos/linguagem_ferro/tipos/logico.html">Lógico</a></li>
         <li><a href="topicos/linguagem_ferro/tipos/caracter.html">Caracter</a></li>
         <li><a href="topicos/linguagem_ferro/tipos/cadeia.html">Cadeia</a></li>
-        <li><a href="topicos/linguagem_ferro/tipos/vazio.html">Vazio</a></li>
+        <li><a href="topicos/linguagem_ferro/tipos/vazio.html">Funções sem retorno</a></li>
+        <li><a href="topicos/linguagem_ferro/declaracoes/vetor.html">Vetores</a></li>
+        <li><a href="topicos/linguagem_ferro/declaracoes/registro.html">Registros</a></li>
+        <li><a href="topicos/linguagem_ferro/declaracoes/enum.html">Enums</a></li>
+        <li><a href="topicos/linguagem_ferro/tipos/resultados.html">Opcao e Resultado</a></li>
     </ul>
 </div>
 </body>

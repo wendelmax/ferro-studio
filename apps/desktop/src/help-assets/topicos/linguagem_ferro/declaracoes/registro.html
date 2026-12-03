@@ -1,0 +1,20 @@
+<title>Registros</title>
+<body>
+<div>
+    <h1>Registros</h1>
+    <p>Um <code>registro</code> define um tipo nomeado que agrupa campos relacionados. Valores de registro são úteis para representar entidades e passar vários dados juntos entre funções, projetos e telas.</p>
+    <pre><code>registro Conta {
+    nome: cadeia,
+    saldo: real
+}
+
+funcao inicio() {
+    seja mutavel conta = Conta { nome: "Ana", saldo: 10.0 };
+    conta.saldo = conta.saldo + 5.0;
+    escreval(conta.nome, ": ", conta.saldo);
+}</code></pre>
+    <p>O literal informa um valor para cada campo. O acesso e a alteração usam ponto, como <code>conta.nome</code>. O registro segue as regras de mutabilidade do vínculo: para alterar seus campos, declare o valor com <code>seja mutavel</code>. Atribuir um registro a outro vínculo passa o valor, sem criar uma identidade de objeto compartilhada.</p>
+    <p>Um registro contém dados. A sintaxe atual não declara métodos dentro do tipo nem blocos <code>impl</code>. Para operar sobre registros, use funções que recebem o registro como parâmetro e devolvem um valor ou resultado.</p>
+    <p>Registros podem ser importados de outros projetos de biblioteca. Veja <a href="ferro:bibliotecas">bibliotecas e projetos</a> e <a href="ferro:programa">programas com vários projetos</a>.</p>
+</div>
+</body>
