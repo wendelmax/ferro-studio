@@ -5,13 +5,15 @@ import { ideSource } from "./support/ide-source.mjs";
 
 const moduleUrl = new URL("../src/learning-content.ts", import.meta.url);
 
-test("Beginner, Bridge e Rust apresentam os conceitos próprios de cada nível", async () => {
+test("Beginner, Ferro, Bridge e Rust apresentam os conceitos próprios de cada nível", async () => {
   const { conceptsForMode } = await import(moduleUrl.href);
   const beginner = conceptsForMode("beginner");
+  const ferro = conceptsForMode("ferro");
   const bridge = conceptsForMode("bridge");
   const rust = conceptsForMode("rust");
 
   assert.deepEqual(beginner.map(({ id }) => id), ["variables", "conditionals", "loops"]);
+  assert.deepEqual(ferro.map(({ id }) => id), ["variables", "conditionals", "loops", "mutability", "ownership", "borrowing", "functions", "option-result", "collections", "records-enums"]);
   assert.deepEqual(
     bridge.map(({ id }) => id),
     ["variables", "conditionals", "loops", "mutability", "ownership", "borrowing", "functions", "option-result", "collections", "records-enums"],

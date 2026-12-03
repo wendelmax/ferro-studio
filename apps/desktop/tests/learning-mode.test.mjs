@@ -7,9 +7,9 @@ const moduleUrl = new URL("../src/learning-mode.ts", import.meta.url);
 
 test("a visão vem do tipo de arquivo e não oferece comparação Rust", async () => {
   const { learningModeFor } = await import(moduleUrl.href);
-  assert.equal(learningModeFor("ferro-rust"), "beginner");
+  assert.equal(learningModeFor("ferro-rust"), "ferro");
   assert.equal(learningModeFor("rust"), "rust");
-  assert.equal(learningModeFor(undefined), "beginner");
+  assert.equal(learningModeFor(undefined), "ferro");
 });
 
 test("a IDE não oferece comparação Rust", () => {

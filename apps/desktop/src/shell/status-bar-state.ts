@@ -34,6 +34,7 @@ const languages: Record<SourceLanguage, string> = {
 /** Só aparece com a prévia Rust aberta: a linguagem já diz o resto. */
 const modes: Record<LearningMode, string> = {
   beginner: "",
+  ferro: "",
   bridge: "Prévia Rust aberta",
   rust: "",
 };
