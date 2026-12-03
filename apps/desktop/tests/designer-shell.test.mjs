@@ -215,7 +215,7 @@ test("desfazer e refazer no canvas usam o histórico do editor pelo teclado", ()
 const HANDLER_SCHEMA = {
   window: { name: "Janela", label: "Janela", defaultEvent: "AoAbrir", attributes: [] },
   elements: [
-    { name: "Botao", label: "Botão", defaultEvent: "AoClicar", defaultWidth: 100, defaultHeight: 32, attributes: [] },
+    { name: "Botao", label: "Botão", defaultEvent: "AoClicar", defaultWidth: 100, defaultHeight: 32, attributes: [{ name: "AoAlterar", type: "event" }] },
     { name: "Rotulo", label: "Rótulo", defaultEvent: null, defaultWidth: 100, defaultHeight: 24, attributes: [] },
   ],
 };
@@ -241,6 +241,13 @@ test("duplo clique numa tela sem código liga o evento, cria o .fer com o modelo
   assert.match(code, /registro Conta \{/);
   assert.match(code, /funcao btnOk_clicar\(tela: J\) -> J \{/);
   assert.equal(code.slice(0, cursor()).endsWith("seja mutavel t: J = tela;\n    "), true);
+});
+
+test("handler explícito usa o evento solicitado em vez do padrão", async () => {
+  const { shell, edits, source } = await handlerSetup({ files: ["App/JanelaPrincipal.design"] });
+  assert.equal(await shell.createHandler("0", "AoAlterar"), true);
+  assert.deepEqual(edits[0], [{ kind: "setAttribute", path: [0], name: "AoAlterar", value: "btnOk_alterar" }]);
+  assert.match(source(), /funcao btnOk_alterar\(tela: J\) -> J \{/);
 });
 
 test("duplo clique com a função já escrita só leva o cursor até ela", async () => {
