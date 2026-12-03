@@ -304,7 +304,6 @@ function activate(id: number) {
   try {
     return tabActivator.activate(id);
   } finally {
-    syncScreenPreviewButton(activeTab());
     splitEditor?.refresh();
     lessonBar?.render();
     if (id !== homeId) activityBarControls?.release(["home"]);
@@ -394,7 +393,6 @@ const languageControlsView = createLanguageControlsView({
 
 function syncLanguageControls(tab: Tab) {
   languageControlsView.sync(tab);
-  syncScreenPreviewButton(tab);
   if (workspaceExplorer.handlesPrograma(tab)) {
     const gameSource = Boolean(editorProgramaVm(tab));
     $<HTMLButtonElement>("btn-run").title = "Executar programa Ferro (Shift+F6)";
@@ -405,15 +403,6 @@ function syncLanguageControls(tab: Tab) {
     }
   }
   workspaceExplorer.renderProgramaControls();
-}
-
-function syncScreenPreviewButton(tab: Tab | undefined) {
-  const button = $<HTMLButtonElement>("btn-ui-preview");
-  const available = isScreenFile(screenFiles, tab);
-  button.disabled = !available;
-  button.title = available
-    ? "Abrir o designer da tela ativa"
-    : "Abra um arquivo de tela de um projeto desktop para usar a prévia";
 }
 
 // ---------------------------------------------------------------------------
@@ -1290,15 +1279,6 @@ const learningView = mountLearningModeShell({
   focusEditor: () => view.focus(),
 });
 
-// Prévia visual (ADR 0021): a interface é sempre uma tela, e a prévia é o
-// próprio designer.
-$<HTMLButtonElement>("btn-ui-preview").addEventListener("click", () => {
-  if (isScreenFile(screenFiles, activeTab())) {
-    void designer?.showScreen();
-  } else {
-    setStatus("A prévia visual é das telas: abra o .design ou o código de uma tela (ou crie um projeto desktop).", "error");
-  }
-});
 activityBarControls = mountActivityBar(document.querySelectorAll<HTMLButtonElement>("[data-activity]"), {
   setInspectorView,
   showPanel,
@@ -1411,7 +1391,6 @@ mountIdeCommandShell({
     releaseProgram: () => buildActions.openRelease(),
     createInstallers: () => buildActions.openInstallers(),
     toggleRustPreview: () => $<HTMLButtonElement>("btn-rust").click(),
-    toggleUiPreview: () => $<HTMLButtonElement>("btn-ui-preview").click(),
     openFolder: () => $<HTMLButtonElement>("home-open-folder").click(),
     closeFolder: () => workspaceExplorer.close(),
     closeProject: () => workspaceExplorer.close(workspaceExplorer.activeProjectKey()),
