@@ -35,7 +35,6 @@ const panelLargerButton = byId("pg-panel-larger");
 const panelEls = {
   terminal: byId("pg-panel-terminal"),
   tela: byId("pg-panel-tela"),
-  rust: byId("pg-panel-rust"),
   syntax: byId("pg-panel-syntax"),
 };
 const syntaxSearchEl = byId("pg-syntax-search");
@@ -44,9 +43,6 @@ const syntaxEmptyEl = byId("pg-syntax-empty");
 const stdinEl = byId("pg-stdin");
 const terminalHistoryEl = byId("pg-terminal-history");
 const terminalBadgeEl = byId("pg-terminal-badge");
-const rustSectionEl = byId("pg-rust-section");
-const rustCodeEl = byId("pg-rust-code");
-const btnCopyRust = byId("pg-copy-rust");
 const btnRun = byId("pg-run");
 
 let runtime = null;
@@ -58,7 +54,7 @@ const tabs = [];
 const THEME_STORAGE_KEY = "pg-theme";
 const LESSONS_STORAGE_KEY = "pg-lessons";
 
-const PANEL_NAMES = ["terminal", "tela", "rust", "syntax"];
+const PANEL_NAMES = ["terminal", "tela", "syntax"];
 const screenStageEl = byId("pg-screen-stage");
 const TOKEN_NAMES = ["comment", "string", "interpolation", "number", "keyword", "type", "builtin"];
 const FERRO_TOKEN_RE =
@@ -395,13 +391,12 @@ function renderPanelTabs() {
   for (const [name, label] of [
     ["terminal", "Terminal"],
     ["tela", "Tela"],
-    ["rust", "Rust"],
     ["syntax", "Referência"],
   ]) {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.panel = name;
-    const panelIcon = { terminal: "terminal", tela: "screen", rust: "rust", syntax: "reference" }[name];
+    const panelIcon = { terminal: "terminal", tela: "screen", syntax: "reference" }[name];
     button.append(icon(panelIcon), label);
     button.setAttribute("role", "tab");
     button.setAttribute("aria-selected", "false");
@@ -528,7 +523,6 @@ function activateTab(id, { run = true } = {}) {
   }
   const tab = tabs.find((item) => item.id === id);
   if (!tab) return;
-  const rustWasOpen = !rustSectionEl.hidden && runtime !== null;
   closeCompletions();
   activatePanel("terminal");
   activeTabId = id;
@@ -544,7 +538,6 @@ function activateTab(id, { run = true } = {}) {
   if (run && runtime) {
     runActive();
   }
-  if (rustWasOpen) runExportRust(false);
 }
 
 function openTab(tab) {
@@ -916,26 +909,6 @@ async function runScreen(name) {
   if (screenErrors.length === 0) setStatus(`Tela ${name} em execução na VM WebAssembly.`, "ok");
 }
 
-function runExportRust(announce = true) {
-  if (!runtime) return;
-  const tab = activeTab();
-  if (!tab) return;
-  const result = runtime.exportRust(tab.source);
-  if (result.ok) {
-    activatePanel("rust");
-    renderTerminal(stdinEl.value, "", []);
-    rustCodeEl.textContent = result.code;
-    rustSectionEl.hidden = false;
-    if (announce) setStatus("Código Rust gerado em WebAssembly.", "ok");
-  } else {
-    activatePanel("terminal");
-    renderTerminal(stdinEl.value, "", result.diagnostics ?? []);
-    rustSectionEl.hidden = true;
-    rustCodeEl.textContent = "";
-    if (announce) setStatus(result.error, "error");
-  }
-}
-
 const PANEL_HEIGHT_STEP = 24;
 const PANEL_HEIGHT_MIN = 120;
 const panelViewportHeight = () => {
@@ -1010,12 +983,10 @@ const ACTIONS = {
   "download-ide": () => {},
   validate: runValidate,
   format: runFormat,
-  "copy-rust": () => { void copyRust(); },
   run: runActive,
   "lesson-check": checkCurrentLesson,
   "panel:terminal": () => activatePanel("terminal"),
   "panel:tela": () => activatePanel("tela"),
-  "panel:rust": () => activatePanel("rust"),
   "panel:syntax": () => activatePanel("syntax"),
   theme: toggleTheme,
   "focus-syntax": () => {
@@ -1040,7 +1011,6 @@ const MENU_DEFINITIONS = [
     items: [
       { label: "Validar", action: "validate" },
       { label: "Formatar", action: "format" },
-      { label: "Copiar Rust", action: "copy-rust" },
     ],
   },
   {
@@ -1048,7 +1018,6 @@ const MENU_DEFINITIONS = [
     items: [
       { label: "Executar", action: "run", shortcut: "Ctrl+Enter" },
       { label: "Verificar lição", action: "lesson-check" },
-      { label: "Ver Rust", action: "panel:rust" },
     ],
   },
   {
@@ -1056,7 +1025,6 @@ const MENU_DEFINITIONS = [
     items: [
       { label: "Terminal", action: "panel:terminal" },
       { label: "Tela", action: "panel:tela" },
-      { label: "Rust gerado", action: "panel:rust" },
       { label: "Referência de sintaxe", action: "panel:syntax" },
       { label: "Alternar tema", action: "theme" },
     ],
@@ -1215,17 +1183,6 @@ function setupMenus() {
 
 populateMenus();
 setupMenus();
-async function copyRust() {
-  if (!rustCodeEl.textContent) return;
-  try {
-    await navigator.clipboard.writeText(rustCodeEl.textContent);
-    setStatus("Código Rust copiado para a área de transferência.", "ok");
-  } catch {
-    setStatus("Não foi possível copiar automaticamente; selecione o código manualmente.", "error");
-  }
-}
-btnCopyRust.addEventListener("click", () => { void copyRust(); });
-
 editorEl.addEventListener("input", () => {
   commitEditorChange();
   renderHighlight(editorEl.value);

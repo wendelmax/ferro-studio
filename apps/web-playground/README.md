@@ -16,7 +16,7 @@ O playground ocupa a viewport como um workbench: **Arquivo · Editar · Executar
 - **Salvar**: `Arquivo → Salvar` (ou o botão `Salvar`) grava no mesmo arquivo
   quando há permissão; caso contrário, baixa uma cópia. `Arquivo → Novo` cria
   `sem-titulo-N.fer`.
-- **Editar**: o menu `Editar` reúne `Validar`, `Formatar` e `Copiar Rust`.
+- **Editar**: o menu `Editar` reúne `Validar` e `Formatar`.
 - **Abas**: exemplos, arquivos e lições abertos viram abas. Trocar de aba
   preserva o texto editado; `×` na aba a fecha e o `+` ao lado cria uma nova.
 - **Exemplos**: onze programas organizados por grupo na lateral, incluindo
@@ -28,8 +28,8 @@ O playground ocupa a viewport como um workbench: **Arquivo · Editar · Executar
   tela em abas. Executar desenha a tela no painel **Tela**, com a mesma
   execução e o mesmo desenho da IDE; `Telas.abrir` abre a outra tela por cima,
   lida das abas abertas.
-- **Painéis inferiores**: `Exibir` alterna entre Terminal, Tela, Rust gerado e
-  Referência de sintaxe (pesquisável; clique insere o trecho no editor). Os
+- **Painéis inferiores**: `Exibir` alterna entre Terminal, Tela e Referência de
+  sintaxe (pesquisável; clique insere o trecho no editor). Os
   botões `−`/`+` no cabeçalho ajustam a altura do painel.
 - **Lateral**: os títulos `Arquivos`, `Exemplos` e `Trilha` recolhem e expandem
   cada seção.

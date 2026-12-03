@@ -44,7 +44,7 @@ test("web playground is organized as an editor shell with sidebar, tabs and bott
   for (const id of [
     "pg-sidebar", "pg-file-list", "pg-example-list", "pg-lesson-list",
     "pg-tabs", "pg-active-file", "pg-panel-tabs", "pg-panel-terminal",
-    "pg-panel-rust", "pg-panel-syntax", "pg-new-file",
+    "pg-panel-syntax", "pg-new-file",
     "pg-open-file", "pg-save-file", "pg-lesson-check", "pg-lesson-progress",
     "pg-lesson-title", "pg-lesson-prompt", "pg-lesson-hint", "pg-lesson-bar",
     "pg-run", "pg-terminal-history", "pg-stdin",
@@ -69,9 +69,11 @@ test("web playground is organized as an editor shell with sidebar, tabs and bott
   assert.match(app, /action: "run"/);
   assert.doesNotMatch(html, /id="pg-action"/);
   assert.doesNotMatch(html, /data-panel="ui"/, "UI.* saiu do playground");
-  for (const panel of ["terminal", "rust", "syntax"]) {
+  for (const panel of ["terminal", "syntax"]) {
     assert.match(html, new RegExp(`data-panel="${panel}"`));
   }
+  assert.doesNotMatch(html, /pg-panel-rust|pg-rust-code|pg-copy-rust|Rust gerado|Copiar Rust/);
+  assert.doesNotMatch(app, /runExportRust|copyRust|panel:rust/);
   for (const [, ref] of html.matchAll(/aria-labelledby="([^"]+)"/g)) {
     assert.match(html, new RegExp(`id="${ref}"`), `aria-labelledby ${ref} sem alvo`);
   }
@@ -147,10 +149,9 @@ test("web playground CSS keeps elements with hidden attribute out of layout", ()
   assert.match(css, /\[hidden\][^{}]*\{[^}]*display:\s*none\s*!important\s*;/);
 });
 
-test("web playground does not overwrite the execution status when refreshing generated Rust", () => {
+test("web playground does not present generated Rust", () => {
   const app = readFileSync(new URL("../../web-playground/app.mjs", import.meta.url), "utf8");
-  assert.match(app, /function runExportRust\(announce = true\)/);
-  assert.match(app, /if \(rustWasOpen\) runExportRust\(false\)/);
+  assert.doesNotMatch(app, /runExportRust|copyRust|pg-panel-rust/);
 });
 
 test("web playground exposes a persistent theme toggle and a safe syntax highlight layer", () => {
