@@ -6,6 +6,7 @@ import { createTabActivator } from "./tab-activation";
 export interface TabActivationShellDependencies {
   tabs: {
     all: () => Tab[];
+    homeOpen?: () => boolean;
     current: () => Tab | undefined;
     setActiveId: (id: number) => void;
     render: () => void;
@@ -62,7 +63,7 @@ export function createTabActivationShell(dependencies: TabActivationShellDepende
       const hasCodeTabs = dependencies.tabs.all().length > 0;
       const isHome = id === dependencies.ids.home;
       const isHelp = id === dependencies.ids.help;
-      $("home").hidden = !isHome;
+      $("home").hidden = !isHome || dependencies.tabs.homeOpen?.() === false;
       $("help").hidden = !isHelp;
       $("code").hidden = isHelp;
       $("document-workbench").hidden = !tab;

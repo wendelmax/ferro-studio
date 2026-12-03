@@ -8,6 +8,7 @@ export interface TabsViewDependencies {
   homeId: number;
   helpId: number;
   helpOpen: () => boolean;
+  homeOpen?: () => boolean;
   splitTabId?: () => number | null;
   tabName: (tab: Tab) => string;
   isDirty: (tab: Tab) => boolean;
@@ -15,6 +16,7 @@ export interface TabsViewDependencies {
   activate: (id: number) => void;
   newTab: () => void;
   closeTab: (id: number) => Promise<boolean>;
+  closeHome?: () => void;
   /** Arrastar e soltar: põe a aba `id` antes ou depois de `targetId`. */
   moveTab?: (id: number, targetId: number, after: boolean) => void;
   /** Botão direito ou Shift+F10 numa aba. */
@@ -38,7 +40,18 @@ export function createTabsView(dependencies: TabsViewDependencies) {
     home.title = "Guia Início (Alt+Home)";
     home.setAttribute("aria-current", String(activeId === dependencies.homeId));
     home.onclick = () => dependencies.activate(dependencies.homeId);
-
+    const homeTab = document.createElement("div");
+    homeTab.className = "file-tab tab home-tab" + (activeId === dependencies.homeId ? " active" : "");
+    homeTab.append(home);
+    if (dependencies.homeOpen?.() !== false) {
+      const closeHome = document.createElement("button");
+      closeHome.className = "close";
+      closeHome.append(dependencies.icon("window-close"));
+      closeHome.title = "Fechar Início";
+      closeHome.setAttribute("aria-label", "Fechar Início");
+      closeHome.onclick = () => dependencies.closeHome?.();
+      homeTab.append(closeHome);
+    }
     const add = document.createElement("button");
     add.className = "tab add-tab";
     add.append(dependencies.icon("plus"));
@@ -60,7 +73,7 @@ export function createTabsView(dependencies: TabsViewDependencies) {
     helpTab.append(helpButton, closeHelp);
 
     container.replaceChildren(
-      home,
+      ...(dependencies.homeOpen?.() === false ? [] : [homeTab]),
       ...(dependencies.helpOpen() ? [helpTab] : []),
       ...dependencies.tabs().map((tab) => {
         const element = document.createElement("div");

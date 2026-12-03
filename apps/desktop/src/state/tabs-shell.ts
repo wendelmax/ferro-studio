@@ -11,6 +11,7 @@ import type { ContextMenuEntry } from "../shell/context-menu.ts";
 
 export interface TabsShellDependencies {
   homeId: number;
+  setHomeVisible?: (visible: boolean) => void;
   helpId: number;
   document: Pick<Document, "createElement"> & { title: string };
   container: HTMLElement;
@@ -41,6 +42,7 @@ export interface TabsShellDependencies {
 export function createTabsShell(dependencies: TabsShellDependencies) {
   const tabCollection = createTabCollection(dependencies.homeId);
   const activeTab = () => tabCollection.activeTab();
+  let homeOpen = true;
   const isDirty = (tab: Tab) => isTabDirty(tab, tabCollection.activeId(), dependencies.currentDocumentText());
   const tabFactory = createTabFactory({
     extensions: dependencies.extensions,
@@ -83,6 +85,20 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
   });
   function closeTab(id: number): Promise<boolean> {
     return tabCloser.close(id);
+  }
+
+  function closeHome() {
+    homeOpen = false;
+    dependencies.setHomeVisible?.(false);
+    renderTabs();
+    const tabs = tabCollection.tabs();
+    if (tabCollection.activeId() === dependencies.homeId && tabs.length) dependencies.activate(tabs[tabs.length - 1].id);
+  }
+
+  function openHome() {
+    homeOpen = true;
+    dependencies.setHomeVisible?.(true);
+    dependencies.activate(dependencies.homeId);
   }
 
   function moveTab(id: number, targetId: number, after: boolean) {
@@ -158,6 +174,8 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     homeId: dependencies.homeId,
     helpId: dependencies.helpId,
     helpOpen: dependencies.helpOpen,
+    homeOpen: () => homeOpen,
+    closeHome,
     splitTabId: dependencies.splitTabId,
     tabName,
     isDirty,
@@ -181,5 +199,5 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     dependencies.setCursorText(`Linha ${line.number}, coluna ${head - line.from + 1}`);
   }
 
-  return { tabCollection, activeTab, isDirty, newTab, closeTab, renderTabs, renderCursor, menuFor, togglePin, moveTab };
+  return { tabCollection, activeTab, isDirty, newTab, closeTab, openHome, closeHome, homeOpen: () => homeOpen, renderTabs, renderCursor, menuFor, togglePin, moveTab };
 }
