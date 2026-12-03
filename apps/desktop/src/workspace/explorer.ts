@@ -11,6 +11,7 @@ import { $ } from "../dom";
 import { ferroExerciseDocument } from "../exercise-opening";
 import type { ExerciseDocument } from "../exercises";
 import { setStatus } from "../shell/status";
+import type { ContextMenuEntry } from "../shell/context-menu.ts";
 import type { Tab, WorkspaceFileRef } from "../state/tab";
 import { applyWorkspaceRenameToTabs, deleteWorkspaceFileFlow, prepareWorkspaceRename } from "../workspace-file-actions";
 import {
@@ -38,6 +39,7 @@ import {
   parseExplorerView,
   EXPLORER_VIEW_KEY,
   type ExplorerView,
+  type ExplorerEntry,
   closeWorkspaceTabs,
   type ScreenEntry,
   type ProgramaInfo,
@@ -48,6 +50,7 @@ import {
 import { workspaceExportStatus } from "../workspace-export-state";
 import { projectFolderOf } from "../designer/screen-files";
 import type { ContextualHelpLevel } from "../contextual-guidance";
+import { workspaceContextMenuEntries, type WorkspaceContextActions } from "./context-menu.ts";
 
 type WorkspaceFile = Extract<WorkspaceEntry, { kind: "file" }>;
 export const GAME_CARGO_RUN_HINT = "Executar como Rust pelo workspace Cargo não está disponível quando a partida é Jogo. Use a VM ou exporte o jogo nativo para Macroquad.";
@@ -93,6 +96,7 @@ export interface WorkspaceExplorerHost {
     remember(path: string, kind: RecentWorkspaceKind): void;
     forget(path: string): void;
   };
+  showMenu?: (entries: readonly ContextMenuEntry[], x: number, y: number, label?: string) => void;
 }
 
 export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
@@ -197,6 +201,58 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       // Sem armazenamento local: a escolha vale só nesta sessão.
     }
     renderWorkspaceExplorer();
+  }
+
+  function contextFolder(entry: ExplorerEntry): string | null {
+    if (entry.kind === "programa") return null;
+    if (entry.kind === "project") return entry.info.folder || null;
+    if (entry.kind === "references" || entry.kind === "reference") {
+      return programa?.projects.find((project) => project.key === entry.projectKey)?.folder || null;
+    }
+    if (entry.kind === "screen") {
+      const parents = workspaceParentFolders(entry.folder ?? entry.design.path);
+      return parents.length ? parents[parents.length - 1] : null;
+    }
+    if (entry.kind === "folder") return entry.path === PROJECT_ROOT_PATH || entry.path === PROGRAMA_ROOT_PATH ? null : entry.path;
+    const parents = workspaceParentFolders(entry.path);
+    return parents.length ? parents[parents.length - 1] : null;
+  }
+
+  function contextActions(entry: ExplorerEntry, button: HTMLButtonElement): WorkspaceContextActions {
+    const actions: WorkspaceContextActions = {};
+    if (entry.kind === "file" || entry.kind === "screen" || entry.kind === "reference") {
+      actions.open = () => button.click();
+    }
+    if (entry.kind === "programa" || entry.kind === "project") {
+      const manifest = entry.kind === "programa" ? entry.manifest : entry.project;
+      actions.properties = () => void openWorkspaceFile(manifest).catch((error) => setStatus(String(error), "error"));
+    }
+    if (entry.kind === "programa") actions.createProject = () => $<HTMLButtonElement>("workspace-new-project").click();
+    if (entry.kind === "folder" || entry.kind === "programa" || entry.kind === "project") {
+      actions.createFile = () => {
+        selectedWorkspaceFolder = contextFolder(entry);
+        openWorkspaceCreateDialog();
+      };
+      actions.createScreen = () => {
+        selectedWorkspaceFolder = contextFolder(entry);
+        openScreenCreateDialog();
+      };
+    }
+    if (entry.kind === "file") {
+      actions.rename = () => openWorkspaceRenameDialog(entry);
+      actions.delete = () => openWorkspaceDeleteDialog(entry);
+    }
+    if (entry.kind === "screen") {
+      actions.rename = () => openScreenRenameDialog(entry);
+      if (!entry.folder) actions.convert = () => void convertScreen(entry);
+    }
+    if (entry.kind === "folder") actions.toggle = () => button.click();
+    if (entry.kind === "folder" && entry.path === PROJECT_ROOT_PATH) actions.close = () => void closeWorkspace();
+    if (entry.kind === "programa") actions.close = () => void closeWorkspace();
+    if (entry.kind === "project") actions.close = () => void closeWorkspace(entry.info.key);
+    if (entry.kind === "references") actions.addReference = () => chooseReference(entry.projectKey);
+    if (entry.kind === "reference") actions.removeReference = () => void changeReference(entry.projectKey, entry.name, false);
+    return actions;
   }
 
   function renderWorkspaceExplorer() {
@@ -331,6 +387,19 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       // Clique simples abre em visualização; dois cliques mantêm a aba (VS Code).
       const keepPath = entry.kind === "screen" ? entry.design.path : entry.kind === "file" ? entry.path : null;
       if (keepPath) button.ondblclick = () => keepOpen(keepPath);
+      button.addEventListener("contextmenu", (event) => {
+        if (!host.showMenu) return;
+        const entries = workspaceContextMenuEntries(entry, contextActions(entry, button));
+        if (!entries.length) return;
+        event.preventDefault();
+        selectedWorkspacePath = entry.kind === "screen" ? entry.design.path : entry.path;
+        selectedWorkspaceFolder = contextFolder(entry);
+        for (const item of tree.querySelectorAll<HTMLButtonElement>("[role=treeitem]")) {
+          item.setAttribute("aria-selected", String(item === button));
+        }
+        button.focus();
+        host.showMenu(entries, event.clientX, event.clientY, `Ações para ${entry.name}`);
+      });
       button.append(marker, glyph, label);
       if (isScreen || project) {
         const badge = document.createElement("span");

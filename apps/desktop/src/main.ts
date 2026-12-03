@@ -49,7 +49,7 @@ import { createTabsShell } from "./state/tabs-shell";
 import { createLanguageControlsView } from "./state/language-controls-view";
 import { createBuildActions } from "./run/build-action";
 import { createExportAction, createProgramaExportAction, type ProgramaExportOrigin } from "./run/export-action";
-import { showContextMenu } from "./shell/context-menu";
+import { installDesktopContextMenuPolicy, showContextMenu } from "./shell/context-menu";
 import { createSplitEditor } from "./editor/split-editor";
 import { editorColors } from "./editor/theme";
 import { createTabActivationShell } from "./state/tab-activation-shell";
@@ -517,6 +517,7 @@ const workspaceFilesShell = createWorkspaceFilesShell({
     reloadManifestTab: reloadOpenManifest,
     runPrograma: (asRust) => runWorkspacePrograma(asRust),
     exportPrograma: () => exportWorkspacePrograma({ kind: "explorer" }),
+    showMenu: showContextMenu,
     programaRunAvailability: () => ({ busy: isExecutionBusy(runState), cargo: toolchainState.cargoAvailable() === true }),
     programaChanged: () => {
       const tab = activeTab();
@@ -1573,6 +1574,7 @@ mountFontSizeControls(["editor-font", "console-font"]);
   tabSizeSelect.onchange = () => applyEditorPreferences({ ...editorPreferences, tabSize: normalizeTabSize(tabSizeSelect.value) });
 }
 
+installDesktopContextMenuPolicy();
 mountIcons();
 recentWorkspacesView.render(recentWorkspaces.list());
 const openExample = (source: string, file: string, workPath: string) =>
