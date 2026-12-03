@@ -217,14 +217,11 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
     const section = element("section", "design-structure");
     section.append(element("h2", "design-side-title", "Estrutura"));
     const list = element("div", "design-tree");
-    list.setAttribute("role", "tree");
     list.setAttribute("aria-label", "Elementos da tela");
     for (const row of elementTreeRows(tree)) {
       const item = element("button", "design-tree-item", row.label);
       item.type = "button";
-      item.setAttribute("role", "treeitem");
-      item.setAttribute("aria-level", String(row.depth + 1));
-      item.setAttribute("aria-selected", String(row.path === selected));
+      item.setAttribute("aria-pressed", String(row.path === selected));
       item.style.paddingInlineStart = `${6 + row.depth * 12}px`;
       item.dataset.path = row.path;
       item.addEventListener("click", () => host.select(row.path, true));
