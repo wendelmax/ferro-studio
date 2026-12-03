@@ -91,16 +91,14 @@ test("classifies Ferro, Rust, and Ferro lesson files case-insensitively and igno
   assert.equal(workspaceFileKind("leia-me.md"), null);
 });
 
-test("validates Rust workspace source filenames", () => {
-  assert.equal(workspaceSourceFileName("main", "rust"), "main.rs");
-  assert.equal(workspaceSourceFileName("main.RS", "rust"), "main.RS");
-  assert.throws(() => workspaceSourceFileName("main.fer", "rust"), /extensão/);
+test("workspace source creation rejects Rust while recognizing existing Rust files", () => {
+  assert.equal(workspaceFileKind("main.rs"), "rust");
+  assert.throws(() => workspaceSourceFileName("main", "rust"), /tipo de arquivo/i);
 });
 
-test("builds new Ferro and Rust filenames from the selected language", () => {
+test("builds new Ferro and scene filenames from the selected type", () => {
   assert.equal(workspaceSourceFileName("ola", "source"), "ola.fer");
   assert.equal(workspaceSourceFileName("ponte.fer", "source"), "ponte.fer");
-  assert.equal(workspaceSourceFileName("main", "rust"), "main.rs");
   assert.equal(workspaceSourceFileName("moderno.FER", "source"), "moderno.FER");
   assert.equal(workspaceSourceFileName("Fase1", "scene"), "Fase1.cena");
   assert.equal(workspaceSourceFileName("Fase2.CENA", "scene"), "Fase2.CENA");
@@ -143,37 +141,30 @@ test("home action and explorer tree expose stable accessible controls", () => {
   assert.match(html, /data-testid="project-tree"/);
 });
 
-test("home start page defaults new file to Ferro and groups alternate languages", () => {
+test("home start page creates Ferro directly without offering new Rust files", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const main = ideSource();
   const css = ideStyles();
 
   assert.match(html, /<button id="home-new"[^>]*Ferro \(\.fer\)[^>]*>[\s\S]*?<strong>Novo Arquivo<\/strong>[\s\S]*?<\/button>/);
-  assert.match(html, /<details id="home-new-menu"[^>]*data-testid="home-new-menu"/);
-  assert.match(html, /<summary[^>]*aria-label="Criar arquivo em outra linguagem"/);
-  assert.match(html, /id="home-new-ferro"[^>]*data-home-new-language="ferro-rust"[^>]*>Novo Ferro \(\.fer\)<\/button>/);
-  assert.match(html, /id="home-new-rust"[^>]*data-home-new-language="rust"[^>]*>Novo Rust \(\.rs\)<\/button>/);
+  assert.doesNotMatch(html, /home-new-menu|home-new-rust|Novo Rust \(\.rs\)/);
   assert.doesNotMatch(html, /id="home-new-por"/);
   assert.match(main, /\$\("home-new"\)\.onclick = \(\) => newTab\(\);/);
   assert.match(main, /function newTab\(\s*text = FERRO_TEMPLATE/);
-  assert.match(main, /mountHomeNewFileMenu\(/);
-  assert.match(main, /"ferro-rust": \(\) => newTab\(FERRO_TEMPLATE, null, undefined, undefined, undefined, "ferro-rust"\)/);
-  assert.match(main, /rust: \(\) => newTab\("fn main\(\) \{\\n    \\n\}\\n", null, undefined, undefined, undefined, "rust"\)/);
-  assert.doesNotMatch(main, /ferro: \(\) => newTab/);
+  assert.doesNotMatch(main, /mountHomeNewFileMenu|newRustFile/);
   assert.doesNotMatch(main, /const newFerroButton = document\.createElement/);
   assert.doesNotMatch(main, /const newRustButton = document\.createElement/);
-  assert.match(css, /\.home-new-file-group > \.home-action\s*\{/);
-  assert.match(css, /\.home-new-menu-items\s*\{[^}]*background: var\(--surface\)/);
-  assert.match(css, /\.home-new-menu > summary:focus-visible,[\s\S]*?outline: 2px solid var\(--accent\)/);
+  assert.doesNotMatch(css, /\.home-new-menu|\.home-new-file-group/);
 });
 
-test("workspace create dialog exposes the .fer (default) and .rs choices and an error status", () => {
+test("workspace create dialog exposes Ferro and scene choices, but no Rust choice", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /id="workspace-new-file"/);
   assert.match(html, /id="workspace-create-dialog"[^>]*aria-labelledby="workspace-create-title"/);
   assert.match(html, /id="workspace-create-name"[^>]*aria-describedby="workspace-create-error"/);
   assert.match(html, /<option value="source" selected>[^<]*\.fer\)<\/option>/);
-  assert.match(html, /<option value="rust">[^<]*\.rs\)<\/option>/);
+  assert.match(html, /<option value="scene">[^<]*\.cena\)<\/option>/);
+  assert.doesNotMatch(html, /<option value="rust">/);
   assert.doesNotMatch(html, /<option value="por">/);
   assert.match(html, /id="workspace-create-error"[^>]*role="status"/);
   assert.match(html, /id="workspace-create-submit"/);

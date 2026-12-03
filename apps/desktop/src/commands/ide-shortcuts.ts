@@ -62,7 +62,6 @@ export function createIdeShortcuts(actions: IdeShortcutActions): Shortcut[] {
     // No editor, Ctrl+. é tratado pelo próprio CodeMirror; aqui fica para a paleta e a lista de atalhos.
     { label: "Ctrl+.", command: "Correção rápida", matches: () => false, action: actions.quickFix },
     { label: "via paleta de comandos", command: "Nova tela", matches: () => false, action: actions.newScreen },
-    { label: "via paleta de comandos", command: "Novo arquivo Rust (.rs)", matches: () => false, action: actions.newRustFile },
     { label: "via paleta de comandos", command: "Abrir Exercícios", matches: () => false, action: actions.openExercises },
     { label: "via paleta de comandos", command: "Editor de temas", matches: () => false, action: actions.openThemeEditor },
     { label: "via paleta de comandos", command: "Abrir painel Aprender", matches: () => false, action: actions.openLearningPanel },

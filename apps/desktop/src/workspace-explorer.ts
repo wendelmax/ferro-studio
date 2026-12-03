@@ -372,10 +372,13 @@ export function validateDesktopProjectName(name: string): string | null {
   return null;
 }
 
-export function workspaceSourceFileName(name: string, kind: "source" | "rust" | "scene"): string {
+export function workspaceSourceFileName(name: string, kind: "source" | "scene"): string {
   const trimmed = name.trim();
   if (!trimmed || trimmed === "." || trimmed === ".." || /[\\/]/.test(trimmed)) {
     throw new Error("Informe um nome de arquivo sem pastas.");
+  }
+  if (kind !== "source" && kind !== "scene") {
+    throw new Error("Esse tipo de arquivo não pode ser criado por este fluxo.");
   }
   if (trimmed.endsWith(".")) {
     throw new Error("O nome do arquivo não pode terminar com ponto.");
