@@ -263,6 +263,7 @@ test("controle sem evento padrão avisa e não muda nada", async () => {
 
 test("a IDE monta as vistas da tela sem botão Código e mantém o atalho F7", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /class="design-view-selector" role="group" aria-label="Modo de exibição"/);
   for (const id of ["design-toolbar", "design-view-design", "design-view-split", "design-view-text", "design-surface", "design-toolbox", "design-viewport", "design-side"]) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
