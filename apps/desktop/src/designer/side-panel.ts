@@ -16,6 +16,7 @@ import {
   propertyRows,
   sampleEdit,
   sampleRows,
+  schemaFor,
   type EventRow,
   type PropertyRow,
   type TreeRow,
@@ -28,6 +29,7 @@ export interface SidePanelHost {
   selected: () => string | null;
   select: (path: string | null, moveCursor: boolean) => void;
   apply: (plan: { edits: DesignEdit[]; select: number[] | null }) => Promise<boolean>;
+  createHandler?: (path: string) => Promise<boolean>;
   /** Campos do registro de `Dados`, lidos do code-behind; `null` enquanto carregam ou sem código. */
   dataFields?: () => DataField[] | null;
 }
@@ -38,8 +40,11 @@ export function structureContextMenuEntries(
   row: TreeRow,
   edit: () => unknown,
   remove: () => unknown,
+  defaultEvent: string | null = null,
+  createHandler: () => unknown = () => {},
 ): ContextMenuEntry[] {
   const entries: ContextMenuEntry[] = [{ label: `Editar propriedades de ${row.label}`, action: edit }];
+  if (defaultEvent) entries.push({ label: `Criar evento ${defaultEvent} para ${row.label}`, action: createHandler });
   if (row.depth > 0) entries.push("separator", { label: `Excluir ${row.label}`, action: remove });
   return entries;
 }
@@ -241,6 +246,8 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
         event.preventDefault();
         host.select(row.path, true);
         const path = pathFromKey(row.path);
+        const schema = host.schema();
+        const info = schema && schemaFor(schema, row.tag);
         showContextMenu(structureContextMenuEntries(
           row,
           () => {
@@ -249,6 +256,8 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
             refresh();
           },
           () => void host.apply({ edits: [{ kind: "remove", path }], select: path.slice(0, -1) }),
+          info?.defaultEvent ?? null,
+          () => host.createHandler?.(row.path),
         ), event.clientX, event.clientY, `Ações de ${row.label}`);
       });
       list.append(item);

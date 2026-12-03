@@ -14,6 +14,23 @@ test("component context menu edits properties and removes the selected component
   assert.deepEqual(actions, ["edit", "remove"]);
 });
 
+test("context menu offers the default event when the component has one", () => {
+  const actions = [];
+  const row = { path: "0", depth: 1, tag: "Botao", label: "btnSalvar (Botao)" };
+  const entries = structureContextMenuEntries(row, () => actions.push("edit"), () => actions.push("remove"), "AoClicar", () => actions.push("event"));
+  assert.deepEqual(entries.filter((entry) => entry !== "separator").map((entry) => entry.label), [
+    "Editar propriedades de btnSalvar (Botao)", "Criar evento AoClicar para btnSalvar (Botao)", "Excluir btnSalvar (Botao)",
+  ]);
+  entries[1].action();
+  assert.deepEqual(actions, ["event"]);
+});
+
+test("context menu omits event creation when no default event exists", () => {
+  const row = { path: "0", depth: 1, tag: "Rotulo", label: "lblStatus (Rotulo)" };
+  const entries = structureContextMenuEntries(row, () => {}, () => {}, null, () => {});
+  assert.equal(entries.some((entry) => entry !== "separator" && entry.label.startsWith("Criar evento")), false);
+});
+
 test("root container can be edited but cannot be deleted", () => {
   const row = { path: "", depth: 0, tag: "Janela", label: "JanelaPrincipal (Janela)" };
   const entries = structureContextMenuEntries(row, () => {}, () => {});
