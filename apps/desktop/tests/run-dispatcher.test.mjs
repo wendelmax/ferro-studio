@@ -17,6 +17,7 @@ function fixture() {
     argumentsText: () => "arg1 arg2",
     breakpointLines: (state) => { calls.push(["breakpoints", state]); return [3, 8]; },
     rustExecution: { run: async (pause) => calls.push(["rust", pause]) },
+    setStatus: (message, kind) => calls.push(["status", message, kind]),
     ferroRustExecution: { run: async (...args) => calls.push(["ferro", ...args]) },
     isPaused: () => paused,
     debugContinue: async () => calls.push(["continue"]),
@@ -50,14 +51,14 @@ test("busy and no-tab guards prevent starting a program", async () => {
   assert.deepEqual(f.calls, []);
 });
 
-test("dispatches Rust and FERRO programs with their existing controller arguments", async () => {
+test("blocks standalone Rust execution but keeps Ferro's generated Rust path", async () => {
   const f = fixture();
   f.setTab({ language: "rust" });
   await f.dispatcher.runProgram(true, false);
   f.setTab({ language: "ferro-rust" });
   await f.dispatcher.runProgram(true, true);
   assert.deepEqual(f.calls, [
-    ["rust", true],
+    ["status", "Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.", "error"],
     ["breakpoints", f.editorState], ["ferro", { language: "ferro-rust" }, f.document, [3, 8], true, true],
   ]);
 });

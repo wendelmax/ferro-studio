@@ -32,39 +32,35 @@ function fixture(language = "ferro-rust", overrides = {}) {
   };
 }
 
-test("uses the formatter for each source language and updates the editor", async () => {
-  for (const [language, expected] of [["ferro-rust", "ferro"], ["rust", "rust"]]) {
-    const calls = [];
-    const { formatter, dependencies, view, events } = fixture(language, {
-      formatRust: async (source) => { calls.push(["rust", source]); return "formatado"; },
-      formatFerroRust: async (source) => { calls.push(["ferro", source]); return [{ from: 0, to: 6, insert: "formatado" }]; },
-    });
+test("Ferro uses its formatter and updates the editor", async () => {
+  const calls = [];
+  const { formatter, view, events } = fixture("ferro-rust", {
+    formatFerroRust: async (source) => { calls.push(source); return [{ from: 0, to: 6, insert: "formatado" }]; },
+  });
 
-    await formatter.formatCode();
+  await formatter.formatCode();
 
-    assert.deepEqual(calls, [[expected, "codigo"]]);
-    assert.equal(view.state.doc.toString(), "formatado");
-    assert.deepEqual(events.map(([name]) => name), ["dispatch", "status", "focus"]);
-    assert.equal(dependencies.activeTab().language, language);
-  }
+  assert.deepEqual(calls, ["codigo"]);
+  assert.equal(view.state.doc.toString(), "formatado");
+  assert.deepEqual(events.map(([name]) => name), ["dispatch", "status", "focus"]);
 });
 
-test("reports when the source is already formatted without dispatching an edit", async () => {
-  const { formatter, events } = fixture("rust", { formatRust: async () => "codigo" });
+test("reports when the Ferro source is already formatted without dispatching an edit", async () => {
+  const { formatter, events } = fixture("ferro-rust", { formatFerroRust: async () => [] });
 
   await formatter.formatCode();
 
   assert.deepEqual(events, [["status", "O código já está formatado.", "ok"], ["focus"]]);
 });
 
-test("does not format a running tab and explains when rustfmt is unavailable", async () => {
+test("does not format a running tab and rejects independent .rs formatting", async () => {
   const running = fixture("ferro-rust", { isRunningTab: () => true });
   await running.formatter.formatCode();
   assert.deepEqual(running.events, []);
 
-  const noRustfmt = fixture("rust", { rustfmtAvailable: () => false });
-  await noRustfmt.formatter.formatCode();
-  assert.deepEqual(noRustfmt.events, [["status", "Instale o componente rustfmt com `rustup component add rustfmt`.", "error"]]);
+  const rust = fixture("rust");
+  await rust.formatter.formatCode();
+  assert.deepEqual(rust.events, [["status", "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.", "error"]]);
 });
 
 test("ignores formatting results after the active document changes", async () => {

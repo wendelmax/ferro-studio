@@ -14,13 +14,14 @@ function fixture(overrides = {}) {
   return { openIncomingFiles: createIncomingFileOpener(dependencies), dependencies, events };
 }
 
-test("opens supported lesson and source files in input order and ignores legacy .por/.pex/.fer", async () => {
+test("opens Ferro and lesson files, and rejects standalone Rust files", async () => {
   const { openIncomingFiles, events } = fixture();
 
   await openIncomingFiles(["a.licao", "b.POR", "c.fer", "d.zzz", "e.rs", "f.pex"], true);
 
   assert.deepEqual(events, [
-    ["exercise", "a.licao"], ["file", "c.fer"], ["file", "e.rs"],
+    ["exercise", "a.licao"], ["file", "c.fer"],
+    ["status", "Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.", "error"],
   ]);
 });
 
@@ -33,8 +34,8 @@ test("warns when requested and no incoming path has a supported extension", asyn
   await openIncomingFiles(["programa.fer"], true);
 
   assert.deepEqual(events, [
-    ["status", "Escolha um arquivo .fer, .rs ou .licao.", "error"],
-    ["status", "Arquivos legados .por e .pex não são suportados no Ferro Studio. Escolha um arquivo .fer, .rs ou .licao.", "error"],
+    ["status", "Escolha um arquivo .fer ou .licao.", "error"],
+    ["status", "Arquivos legados .por e .pex não são suportados no Ferro Studio. Escolha um arquivo .fer ou .licao.", "error"],
     ["file", "programa.fer"],
   ]);
 });
@@ -42,12 +43,12 @@ test("warns when requested and no incoming path has a supported extension", asyn
 test("reports a failed path and continues opening remaining files", async () => {
   const { openIncomingFiles, events } = fixture({
     openFile: async (path) => {
-      if (path === "falha.rs") throw "falha ao abrir";
+      if (path === "falha.fer") throw "falha ao abrir";
       events.push(["file", path]);
     },
   });
 
-  await openIncomingFiles(["falha.rs", "ok.fer"]);
+  await openIncomingFiles(["falha.fer", "ok.fer"]);
 
   assert.deepEqual(events, [["status", "falha ao abrir", "error"], ["file", "ok.fer"]]);
 });

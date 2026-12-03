@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createFileIO } from "../src/files/io.ts";
+import { createFileIO, FILE_FILTERS } from "../src/files/io.ts";
 import { detectSourceLanguage, ensureSourceExtension } from "../src/document-language.ts";
 
 function makeTab(overrides = {}) {
@@ -80,6 +80,20 @@ test("canceling the open dialog does not change tabs or status", async () => {
   await io.openFiles();
 
   assert.deepEqual(events, []);
+});
+
+test("refuses to open standalone Rust files and excludes them from the file picker", async () => {
+  const { io, events, dependencies } = fixture();
+  dependencies.openDialog = async ({ filters }) => {
+    assert.ok(filters.every((filter) => !filter.extensions.includes("rs")));
+    return null;
+  };
+
+  await io.openFile("/tmp/programa.rs");
+  await io.openFiles();
+
+  assert.deepEqual(events, [["status", "Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.", "error"]]);
+  assert.ok(FILE_FILTERS.every((filter) => !filter.extensions.includes("rs")));
 });
 
 test("saving as Ferro adds .fer and reports the language change after writing", async () => {

@@ -33,6 +33,9 @@ export function createTabFactory(dependencies: {
       explicitLanguage,
       workspaceFile,
     } = options;
+    if (explicitLanguage === "rust" || path?.toLowerCase().endsWith(".rs") || exampleName?.toLowerCase().endsWith(".rs")) {
+      throw new Error("Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.");
+    }
     const language = explicitLanguage ?? detectSourceLanguage(path ?? exampleName ?? "programa.fer");
     const tab: Tab = {
       id: nextId++,

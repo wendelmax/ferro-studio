@@ -66,12 +66,12 @@ test("refreshes controls when the active tab becomes Rust with missing tools", (
   f.view.sync({ language: "rust", cargoProject: false, symbols: [] });
 
   assert.equal(run.disabled, true);
-  assert.equal(run.title, "Instale a toolchain Rust para executar arquivos .rs.");
+  assert.equal(run.title, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
   assert.equal(run.dataset.defaultTitle, "Padrão btn-run");
   assert.equal(f.format.disabled, true);
   assert.equal(f.libraries.get("Matematica").disabled, true);
   assert.equal(f.buttons.get("editor-definition").disabled, true);
-  assert.equal(f.buttons.get("editor-rename").attributes["aria-description"], "Navegação e renomeação de símbolos Rust ainda não estão implementadas.");
+  assert.equal(f.buttons.get("editor-rename").attributes["aria-description"], "Arquivos .rs não são suportados pelo editor.");
 });
 
 test("a screen runs and exports from the title bar but does not debug", () => {

@@ -146,7 +146,7 @@
                   </button>
                   <button id="home-open" class="home-action" type="button" title="Abrir arquivo (Ctrl+O)">
                     <span data-icon="folder-open"></span>
-                    <span class="home-action-text"><strong>Abrir Arquivo</strong><small>Abra um .fer, .rs, .design ou lição .licao.</small></span>
+                    <span class="home-action-text"><strong>Abrir Arquivo</strong><small>Abra um .fer, .design ou lição .licao.</small></span>
                   </button>
                 </div>
               </section>
@@ -476,7 +476,6 @@
                 <button id="ownership-next" type="button" aria-label="Próximo passo">Próximo<span data-icon="chevron-right"></span></button>
                 <button id="ownership-restart" type="button" aria-label="Reiniciar cenário" disabled>Reiniciar</button>
                 <button id="ownership-check-rustc" type="button" aria-label="Verificar cenário com rustc">Verificar com rustc</button>
-                <button id="ownership-open-rs" type="button" aria-label="Abrir cenário como arquivo Rust">Abrir como .rs</button>
                 <span id="ownership-step-status" role="status" aria-live="polite"></span>
               </div>
               <section id="ownership-rustc-panel" class="ownership-rustc-panel" aria-live="polite" hidden>
@@ -911,7 +910,7 @@
 
         <section class="settings-section" aria-labelledby="settings-learning-heading">
           <h3 id="settings-learning-heading">Aprendizagem</h3>
-          <p class="learning-mode-help">O botão <b>Rust</b> da barra superior abre o código Rust ao lado do pseudocódigo. O painel Aprender acompanha o arquivo aberto: exemplos em Ferro num .fer e em Rust num .rs.</p>
+          <p class="learning-mode-help">O painel Aprender acompanha o arquivo Ferro aberto e mostra conceitos e exemplos relacionados ao código.</p>
           <p id="settings-rust-status" class="learning-mode-help" role="status">Verificando a toolchain Rust…</p>
         </section>
 
@@ -924,7 +923,7 @@
 
         <section class="settings-section" aria-labelledby="settings-layout-heading">
           <h3 id="settings-layout-heading">Layout dos painéis</h3>
-          <p class="settings-hint">Os tamanhos do explorador, painel inferior, inspetor e comparação Rust são salvos automaticamente.</p>
+          <p class="settings-hint">Os tamanhos do explorador, painel inferior e inspetor são salvos automaticamente.</p>
           <button id="settings-reset-layout" type="button" data-testid="reset-layout">Restaurar layout padrão</button>
         </section>
       </div>

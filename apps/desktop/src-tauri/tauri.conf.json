@@ -60,13 +60,6 @@
         "description": "Lição interativa Ferro (.licao)",
         "role": "Editor",
         "mimeType": "application/x-ferro-licao"
-      },
-      {
-        "ext": ["rs"],
-        "name": "Código-fonte Rust",
-        "description": "Programa Rust (.rs)",
-        "role": "Editor",
-        "mimeType": "text/x-rust"
       }
     ],
     "windows": {

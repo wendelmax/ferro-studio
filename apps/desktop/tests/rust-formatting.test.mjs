@@ -11,11 +11,9 @@ const tauri = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), 
 const languageCapabilities = readFileSync(new URL("../src/state/language-capabilities.ts", import.meta.url), "utf8");
 const toolchainStatus = readFileSync(new URL("../src/shell/toolchain-status.ts", import.meta.url), "utf8");
 
-test(".rs formatting uses rustfmt and applies only to the captured editor document", () => {
+test("the IDE disables standalone .rs formatting", () => {
   assert.match(shell, /formatRust: api\.formatRustSource/);
-  assert.match(formatter, /dependencies\.formatRust\(source\)/);
-  assert.match(formatter, /dependencies\.activeTab\(\) !== tab \|\| dependencies\.view\.state\.doc !== doc/);
-  assert.match(formatter, /annotations: isolateHistory\.of\("full"\)/);
+  assert.match(formatter, /Arquivos \.rs não são suportados pelo editor/);
   assert.match(main, /deriveLanguageControls\(tab/);
   assert.match(languageCapabilities, /canFormatSource\(tab\.language, state\.rustfmtAvailable\)/);
   assert.match(main, /checkRustfmt: api\.rustfmtAvailable/);

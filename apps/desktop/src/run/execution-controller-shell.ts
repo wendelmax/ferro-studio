@@ -161,6 +161,7 @@ export function createExecutionControllerShell(dependencies: ExecutionController
     argumentsText: () => $<HTMLInputElement>("args").value,
     breakpointLines: (state) => breakpointLines(state),
     rustExecution: runRustExecution,
+    setStatus: dependencies.setStatus,
     ferroRustExecution: runFerroRustExecution,
     isPaused: () => runState.paused !== null,
     debugContinue: () => runPresentation.debugCommand(api.debugContinue),

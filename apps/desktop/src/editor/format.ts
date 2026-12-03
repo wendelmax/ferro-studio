@@ -25,18 +25,15 @@ export function createEditorFormatter(dependencies: EditorFormatterDependencies)
   async function formatCode(): Promise<void> {
     const tab = dependencies.activeTab();
     if (!tab || dependencies.isRunningTab(tab)) return;
-    if (tab.language === "rust" && !dependencies.rustfmtAvailable()) {
-      dependencies.setStatus("Instale o componente rustfmt com `rustup component add rustfmt`.", "error");
+    if (tab.language === "rust") {
+      dependencies.setStatus("Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.", "error");
       return;
     }
     const doc = dependencies.view.state.doc;
     try {
       const source = doc.toString();
       let changes: FormatChange[] | null;
-      if (tab.language === "rust") {
-        const formatted = await dependencies.formatRust(source);
-        changes = formatted === source ? [] : [{ from: 0, to: doc.length, insert: formatted }];
-      } else if (tab.language === "markup") {
+      if (tab.language === "markup") {
         changes = dependencies.formatMarkup ? await dependencies.formatMarkup(source) : null;
       } else {
         changes = await dependencies.formatFerroRust(source);

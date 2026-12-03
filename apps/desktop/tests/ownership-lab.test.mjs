@@ -148,7 +148,7 @@ test("painel visual só aparece para ownership e oferece controles acessíveis",
   assert.ok(/id="ownership-bindings"[^>]*aria-label=/.test(html), "bindings têm região nomeada");
   assert.ok(/id="ownership-heap"[^>]*aria-label=/.test(html), "heap tem região nomeada");
   assert.ok(/id="ownership-check-rustc"[^>]*aria-label=/.test(html), "botão de verificação real tem nome acessível");
-  assert.ok(/id="ownership-open-rs"[^>]*aria-label=/.test(html), "botão de abrir .rs tem nome acessível");
+  assert.doesNotMatch(html, /id="ownership-open-rs"/, "laboratório não oferece abrir .rs");
   assert.ok(/id="ownership-rustc-panel"[^>]*hidden/.test(html), "painel de verificação rustc começa oculto");
   assert.ok(/id="ownership-rustc-provenance"/.test(html), "verificação rustc tem rótulo próprio de proveniência");
 });

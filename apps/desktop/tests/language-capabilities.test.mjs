@@ -39,33 +39,33 @@ test("Ferro keeps run/debug, enables FERRO modules, and disables unsupported arg
   assert.equal(controls.format.disabled, false);
 });
 
-test("Rust without detected Cargo shows a discovery message and locks execution", () => {
+test("standalone Rust tabs are rejected by execution controls", () => {
   const controls = fixture({
     tab: { language: "rust", workspaceId: "workspace", workspacePath: "src/main.rs", cargoProject: undefined },
     state: { busy: true, rustcAvailable: true },
   });
 
   assert.equal(controls.buttons["btn-run"].disabled, true);
-  assert.equal(controls.buttons["btn-run"].title, "Verificando se este arquivo pertence a um projeto Cargo.");
-  assert.equal(controls.buttons["btn-run"].description, "Verificando se este arquivo pertence a um projeto Cargo.");
+  assert.equal(controls.buttons["btn-run"].title, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
+  assert.equal(controls.buttons["btn-run"].description, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
   assert.equal(controls.buttons["btn-debug"].disabled, true);
-  assert.equal(controls.arguments.disabled, false);
-  assert.equal(controls.libraries.Matematica.title, "Bibliotecas Ferro não se aplicam a Rust.");
+  assert.equal(controls.arguments.disabled, true);
+  assert.equal(controls.libraries.Matematica.title, "Arquivos .rs não são suportados pelo editor.");
 });
 
-test("Rust reports missing tools, formatter, and unsupported symbol actions", () => {
+test("standalone Rust reports unsupported execution, formatting and symbol actions", () => {
   const controls = fixture({
     tab: { language: "rust", cargoProject: false },
     state: { rustcAvailable: false, rustfmtAvailable: false },
   });
 
-  assert.equal(controls.buttons["btn-run"].title, "Instale a toolchain Rust para executar arquivos .rs.");
-  assert.equal(controls.buttons["btn-debug"].title, "Instale a toolchain Rust para executar arquivos .rs.");
+  assert.equal(controls.buttons["btn-run"].title, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
+  assert.equal(controls.buttons["btn-debug"].title, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
   assert.equal(controls.format.disabled, true);
-  assert.equal(controls.format.title, "Instale o componente rustfmt com `rustup component add rustfmt`.");
+  assert.equal(controls.format.title, "Arquivos .rs não são suportados pelo editor.");
   assert.deepEqual(controls.symbolActions, {
     disabled: true,
-    description: "Navegação e renomeação de símbolos Rust ainda não estão implementadas.",
+    description: "Arquivos .rs não são suportados pelo editor.",
   });
 });
 

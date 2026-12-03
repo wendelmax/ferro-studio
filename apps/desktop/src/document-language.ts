@@ -10,7 +10,7 @@ export type SourceLanguage = "ferro-rust" | "rust" | "markup";
 
 export function detectSourceLanguage(path: string): SourceLanguage {
   const kind = classifyFile(path)?.kind ?? null;
-  if (kind === "rust") return "rust";
+  if (kind === "rust") throw new Error("Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.");
   if (isMarkupKind(kind)) return "markup";
   return "ferro-rust";
 }

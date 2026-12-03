@@ -21,11 +21,11 @@ export function createToolchainStatusController(dependencies: ToolchainStatusDep
       const available = await dependencies.checkRust();
       dependencies.setRustcAvailable(available);
       dependencies.setRustHelpText(available
-        ? "Toolchain Rust (rustc) instalada: arquivos .rs são executados com ela."
-        : "Toolchain Rust (rustc) não encontrada: instale-a para executar arquivos .rs.");
+        ? "Toolchain Rust (rustc) instalada: disponível para executar programas Ferro gerados."
+        : "Toolchain Rust (rustc) não encontrada: necessária para executar programas Ferro gerados.");
     } catch {
       dependencies.setRustcAvailable(false);
-      dependencies.setRustHelpText("Não foi possível verificar o rustc. Instale ou configure a toolchain Rust para executar arquivos .rs.");
+      dependencies.setRustHelpText("Não foi possível verificar o rustc usado para executar programas Ferro gerados.");
     }
     dependencies.restoreLearningMode();
     const tab = dependencies.activeTab();

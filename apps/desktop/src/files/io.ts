@@ -9,13 +9,10 @@ export interface FileDialogFilter {
 }
 
 export const FILE_FILTERS: FileDialogFilter[] = [
-  {
-    name: `${fileFormat("source").label} e ${fileFormat("rust").label}`,
-    extensions: [...acceptedExtensions("source"), ...acceptedExtensions("rust")],
-  },
   { name: fileFormat("source").label, extensions: acceptedExtensions("source") },
-  { name: fileFormat("rust").label, extensions: acceptedExtensions("rust") },
 ];
+
+const UNSUPPORTED_RUST_MESSAGE = "Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.";
 
 export interface FileIODependencies {
   tabs: () => Tab[];
@@ -42,6 +39,10 @@ export interface FileIODependencies {
 export function createFileIO(dependencies: FileIODependencies) {
   const fileEdits = createFileEdits();
   async function openFile(path: string): Promise<void> {
+    if (classifyFile(path)?.kind === "rust") {
+      dependencies.setStatus(UNSUPPORTED_RUST_MESSAGE, "error");
+      return;
+    }
     await fileEdits.run({ path }, () => openAvailableFile(path));
   }
 
