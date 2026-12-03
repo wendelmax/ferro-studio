@@ -39,7 +39,7 @@ test("help-assets ships all 79 ported .fer examples without classic .por boilerp
 
 test("HTML help topics and help.ts reference .fer examples with zero broken links", () => {
   const htmlFiles = walk(topicosDir, ".html");
-  assert.equal(htmlFiles.length, 56, `esperava 56 arquivos HTML de topicos, encontrou ${htmlFiles.length}`);
+  assert.equal(htmlFiles.length, 61, `esperava 61 arquivos HTML de topicos, encontrou ${htmlFiles.length}`);
 
   const resolvedFiles = new Set();
   let exemploCount = 0;
