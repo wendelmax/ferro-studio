@@ -235,7 +235,7 @@ function e2eHarnessScript(scenario, width, height, runId) {
 
     const titlebarIds = [
       "titlebar-workspace",
-      "btn-run", "btn-debug", "btn-stop", "btn-rust", "btn-ui-preview"
+      "btn-run", "btn-debug", "btn-stop", "btn-rust"
     ];
     const rects = [];
     for (const id of titlebarIds) {

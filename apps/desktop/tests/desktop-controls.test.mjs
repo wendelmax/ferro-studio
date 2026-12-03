@@ -14,10 +14,11 @@ test("titlebar compacts its action labels and drag area on narrow windows", () =
   assert.match(compact, /\.titlebar-workspace-btn\s*\{[^}]*max-width:\s*100px/s);
 });
 
-test("screen preview is disabled unless the active file belongs to a screen", () => {
-  assert.match(main, /function syncScreenPreviewButton\(tab: Tab \| undefined\) \{[\s\S]*?const available = isScreenFile\(screenFiles, tab\);[\s\S]*?button\.disabled = !available/);
-  assert.match(main, /function syncLanguageControls\(tab: Tab\) \{[\s\S]*?syncScreenPreviewButton\(tab\)/);
-  assert.match(main, /function activate\(id: number\) \{[\s\S]*?syncScreenPreviewButton\(activeTab\(\)\)/);
+test("screen preview is opened through the .tela file and F7, without a duplicate toolbar button", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /id="btn-ui-preview"/);
+  assert.match(main, /F7[\s\S]{0,120}(?:showScreen|screen)/i);
+  assert.doesNotMatch(main, /syncScreenPreviewButton|toggleUiPreview/);
 });
 
 test("update dialog uses a label that matches opening the GitHub releases page", () => {
