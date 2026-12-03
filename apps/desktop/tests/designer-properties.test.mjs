@@ -162,3 +162,11 @@ test("envolver em Painel deixa o controle no canto; atributos de posição passa
   assert.equal(planWrap(TREE, [], "Pilha", {}), null, "a janela não é envolvida");
   assert.equal(planWrap(TREE, [3], "Pilha", {}), null, "componentes não aparecem na tela");
 });
+
+test("designer structure exposes selectable controls without claiming an unsupported tree pattern", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/designer/side-panel.ts", import.meta.url), "utf8");
+  assert.match(source, /list\.setAttribute\(\"aria-label\", \"Elementos da tela\"\)/);
+  assert.match(source, /item\.setAttribute\(\"aria-pressed\", String\(row\.path === selected\)\)/);
+  assert.doesNotMatch(source, /setAttribute\(\"role\", \"treeitem\"\)/);
+});
