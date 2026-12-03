@@ -264,9 +264,11 @@
             <button id="rust-comparison-generated-tab" type="button" role="tab" aria-selected="false" aria-controls="rust-preview">Rust gerado</button>
           </nav>
           <div id="design-toolbar" class="design-toolbar" role="toolbar" aria-label="Vistas da tela" hidden>
-            <button id="design-view-design" type="button" aria-pressed="false" title="Só a janela desenhada">Design</button>
-            <button id="design-view-split" type="button" aria-pressed="false" title="A janela em cima e a marcação embaixo">Dividido</button>
-            <button id="design-view-text" type="button" aria-pressed="true" title="Só a marcação (pseudo-XAML)">Marcação</button>
+            <div class="design-view-selector" role="group" aria-label="Modo de exibição">
+              <button id="design-view-design" type="button" aria-pressed="false" title="Exibir somente o desenho">Design</button>
+              <button id="design-view-split" type="button" aria-pressed="false" title="Exibir desenho e marcação juntos">Design + Marcação</button>
+              <button id="design-view-text" type="button" aria-pressed="true" title="Exibir somente a marcação">Marcação</button>
+            </div>
             <span class="design-toolbar-separator" aria-hidden="true"></span>
             <span id="design-status" class="design-status" role="status" aria-live="polite"></span>
           </div>
