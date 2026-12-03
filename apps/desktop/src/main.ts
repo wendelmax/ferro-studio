@@ -1,4 +1,5 @@
 import { redo, undo } from "@codemirror/commands";
+import type { Completion } from "@codemirror/autocomplete";
 import { mountTips } from "./tips";
 import { mountThemeEditor } from "./themes";
 import { createContextualGuidance } from "./contextual-guidance";
@@ -30,7 +31,7 @@ import { editorSearchKeys, findDialog } from "./find";
 import { icon, mountIcons } from "./icons";
 import { mountOutline } from "./outline";
 import { panelContentId, panelNameForKey, type PanelName } from "./panel-tabs";
-import { FERRO_MODULES, FERRO_SNIPPETS, ferroRust } from "./ferro-language";
+import { FERRO_MODULES, FERRO_SNIPPETS, ferroRust, screenComponentCompletions } from "./ferro-language";
 import { markup } from "./editor/markup-language";
 import { resolveHelpTopicForEditor } from "./help-navigation";
 import { detectSourceLanguage, ensureSourceExtension, type SourceLanguage } from "./document-language";
@@ -116,6 +117,29 @@ const screenFiles: ScreenFilesHost = {
   filesIn: (workspaceId, folder) => workspaceExplorer.filesIn(workspaceId, folder),
   readFile: async (workspaceId, path) => (await api.readWorkspaceFile(workspaceId, path)).source,
 };
+let screenComponentCompletionCache: { workspaceId: string; path: string; source: string; windowType: string; options: Completion[] } | undefined;
+async function activeScreenComponentCompletions(windowType: string): Promise<readonly Completion[]> {
+  const tab = activeTab();
+  const path = screenDesignFor(screenFiles, tab);
+  if (!tab?.workspaceId || !path) return [];
+  const source = await screenFileSource(screenFiles, tab.workspaceId, path);
+  if (source === null) return [];
+  const cached = screenComponentCompletionCache;
+  if (cached?.workspaceId === tab.workspaceId && cached.path === path && cached.source === source && cached.windowType === windowType) {
+    return cached.options;
+  }
+  let tree: api.DesignNode | null;
+  try {
+    tree = await api.designTree(source);
+  } catch {
+    return [];
+  }
+  if (!tree) return [];
+  const options = screenComponentCompletions(tree, windowType);
+  if (options.length === 0) return [];
+  screenComponentCompletionCache = { workspaceId: tab.workspaceId, path, source, windowType, options };
+  return options;
+}
 function renderTabs() {
   tabsShell.renderTabs();
   renderStatusBar();
@@ -233,7 +257,7 @@ const {
     ferroExtensions: () => [ferroFolding, ferroLinter, runtimeError, breakpoints, breakpointGutter, debugLine],
     rustExtensions: () => [rustSourceLinter],
     markupExtensions: () => [markupLinter],
-    ferroRustLanguage: () => ferroRust(activeProgramaNamespaces),
+    ferroRustLanguage: () => ferroRust(activeProgramaNamespaces, activeScreenComponentCompletions),
     rustLanguage: () => rust(),
     markupLanguage: () => markup(),
     findDialog,
@@ -246,7 +270,7 @@ const {
 function languageSupportFor(language: SourceLanguage) {
   if (language === "rust") return rust();
   if (language === "markup") return markup();
-  return ferroRust(activeProgramaNamespaces);
+  return ferroRust(activeProgramaNamespaces, activeScreenComponentCompletions);
 }
 
 function activeProgramaNamespaces() {
