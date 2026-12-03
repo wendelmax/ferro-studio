@@ -24,7 +24,6 @@ import { jumpToDiagnostic, renderDiagnostics } from "./diagnostics";
 import { GAME_CARGO_RUN_HINT } from "./workspace/explorer";
 import { applyWorkspacePermissionFix, reloadManifestDocument } from "./files/file-edits";
 import { mountExamples } from "./examples";
-import { mountHomeNewFileMenu } from "./home-new-file-menu";
 import { readExercise, type ExerciseDocument } from "./exercises";
 import { ferroFolding } from "./folding";
 import { editorSearchKeys, findDialog } from "./find";
@@ -1106,18 +1105,13 @@ const tabActivator = createTabActivationShell({
 // ---------------------------------------------------------------------------
 
 $("home-new").onclick = () => newTab();
-mountHomeNewFileMenu($<HTMLDetailsElement>("home-new-menu"), {
-  "ferro-rust": () => newTab(FERRO_TEMPLATE, null, undefined, undefined, undefined, "ferro-rust"),
-  rust: () => newTab("fn main() {\n    \n}\n", null, undefined, undefined, undefined, "rust"),
-});
 $("home-open").onclick = () => void fileIO.openFiles();
 $("btn-open").onclick = () => void fileIO.openFiles();
 const editorOptions = $<HTMLDetailsElement>("editor-options");
 const consoleOptions = $<HTMLDetailsElement>("console-tools");
 
 const outlineOptions = $<HTMLDetailsElement>("outline-options");
-const homeNewMenu = $<HTMLDetailsElement>("home-new-menu");
-const optionMenus = [editorOptions, consoleOptions, outlineOptions, homeNewMenu];
+const optionMenus = [editorOptions, consoleOptions, outlineOptions];
 function centerSelection() {
   editorActions.centerSelection();
 }
@@ -1465,7 +1459,6 @@ mountIdeCommandShell({
     newScreen: () => workspaceExplorer.newScreen(),
     quickFix: () => runQuickFix(view, (message) => setStatus(message)),
     toggleScreenCode: () => designer?.toggleCode(),
-    newRustFile: () => newTab("fn main() {\n    \n}\n", null, undefined, undefined, undefined, "rust"),
     openExercises: () => $<HTMLButtonElement>("home-exercises").click(),
     openThemeEditor: () => {
       if (settingsDialog.open) settingsDialog.close();

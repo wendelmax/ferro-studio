@@ -1820,7 +1820,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
     const name = $<HTMLInputElement>("workspace-create-name");
     const folderInput = $<HTMLInputElement>("workspace-create-folder");
-    const language = $<HTMLSelectElement>("workspace-create-language").value as "source" | "rust" | "scene";
+    const language = $<HTMLSelectElement>("workspace-create-language").value as "source" | "scene";
     let fileName: string;
     let folder: string;
     try {

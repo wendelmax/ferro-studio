@@ -57,7 +57,7 @@
           <div class="workspace-explorer-actions">
             <button id="workspace-refresh" title="Atualizar lista de arquivos do projeto" aria-label="Atualizar projeto" disabled><span data-icon="refresh"></span></button>
             <button id="workspace-export" title="Copiar arquivos do projeto para outra pasta" aria-label="Copiar arquivos do projeto" disabled><span data-icon="copy"></span></button>
-            <button id="workspace-new-file" title="Novo arquivo .fer, .rs ou .cena" aria-label="Novo arquivo" disabled><span data-icon="file-plus"></span></button>
+            <button id="workspace-new-file" title="Novo arquivo .fer ou .cena" aria-label="Novo arquivo" disabled><span data-icon="file-plus"></span></button>
             <button id="workspace-new-screen" title="Nova tela: uma janela com desenho e código" aria-label="Nova tela" disabled><span data-icon="layout"></span></button>
             <button id="workspace-library" title="Biblioteca de recursos: sprites e sons para o projeto" aria-label="Biblioteca de recursos" disabled><span data-icon="library"></span></button>
             <button id="workspace-new-project" title="Novo projeto (Ctrl+Shift+N)" aria-label="Novo projeto"><span data-icon="folder-plus"></span></button>
@@ -127,19 +127,10 @@
                     <span data-icon="folder-plus"></span>
                     <span class="home-action-text"><strong>Novo Projeto</strong><small>Programa de console ou aplicativo com janelas e telas.</small></span>
                   </button>
-                  <div class="home-new-file-group">
-                    <button id="home-new" class="home-action" type="button" title="Novo arquivo Ferro (.fer) (Ctrl+N)">
-                      <span data-icon="file-plus"></span>
-                      <span class="home-action-text"><strong>Novo Arquivo</strong><small>Um programa .fer avulso, para testar uma ideia.</small></span>
-                    </button>
-                    <details id="home-new-menu" class="home-new-menu" data-testid="home-new-menu">
-                      <summary id="home-new-menu-toggle" aria-label="Criar arquivo em outra linguagem" aria-controls="home-new-menu-items" title="Criar arquivo em outra linguagem"><span data-icon="chevron-down"></span></summary>
-                      <div id="home-new-menu-items" class="home-new-menu-items" aria-label="Outras linguagens">
-                        <button id="home-new-ferro" type="button" data-home-new-language="ferro-rust" title="Novo arquivo Ferro (.fer)">Novo Ferro (.fer)</button>
-                        <button id="home-new-rust" type="button" data-home-new-language="rust" title="Novo arquivo Rust (.rs)">Novo Rust (.rs)</button>
-                      </div>
-                    </details>
-                  </div>
+                  <button id="home-new" class="home-action" type="button" title="Novo arquivo Ferro (.fer) (Ctrl+N)">
+                    <span data-icon="file-plus"></span>
+                    <span class="home-action-text"><strong>Novo Arquivo</strong><small>Um programa .fer avulso, para testar uma ideia.</small></span>
+                  </button>
                 </div>
               </section>
               <section class="home-action-group" aria-labelledby="home-open-title">
@@ -600,7 +591,6 @@
         <label for="workspace-create-language">Tipo de arquivo</label>
         <select id="workspace-create-language">
           <option value="source" selected>Ferro (.fer)</option>
-          <option value="rust">Rust (.rs)</option>
           <option value="scene">Cena 2D (.cena)</option>
         </select>
         <p id="workspace-create-error" role="status" aria-live="polite" hidden></p>

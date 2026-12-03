@@ -96,83 +96,6 @@
   font-size: var(--font-size-xs);
 }
 
-.home-new-menu > summary {
-  display: grid;
-  width: 30px;
-  height: 100%;
-  place-items: center;
-  color: var(--accent-text);
-  background: var(--accent);
-  cursor: pointer;
-  list-style: none;
-  border: 1px solid var(--accent);
-  border-left-color: color-mix(in srgb, var(--accent-text) 28%, transparent);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  user-select: none;
-}
-
-.home-new-menu > summary::-webkit-details-marker {
-  display: none;
-}
-
-.home-new-menu > summary:hover,
-.home-new-menu[open] > summary {
-  background: color-mix(in srgb, var(--accent) 84%, var(--text));
-}
-
-.home-new-menu > summary:focus-visible,
-.home-new-menu-items button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.home-new-menu-items {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 6px);
-  left: 0;
-  display: grid;
-  min-width: 224px;
-  padding: var(--space-1);
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-menu);
-}
-
-.home-new-menu-items button {
-  padding: 8px 10px;
-  color: inherit;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-sm);
-}
-
-.home-new-menu-items button:hover {
-  background: var(--tab-active);
-}
-
-
-.home-new-menu > summary {
-  color: var(--text);
-  background: var(--surface);
-  border-color: var(--border);
-  border-left-color: var(--border);
-}
-
-.home-new-menu > summary:hover,
-.home-new-menu[open] > summary {
-  background: var(--tab-active);
-}
-
-.home-new-menu-items {
-  left: auto;
-  right: 0;
-}
-
-
 /* Começar | Aprender | Exemplos */
 .home-views {
   display: flex;
@@ -428,17 +351,6 @@
 .home-action-learn > .ui-icon {
   width: 22px;
   height: 22px;
-}
-
-.home-new-file-group {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-}
-
-.home-new-file-group > .home-action {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
 }
 
 .home-link-button {
