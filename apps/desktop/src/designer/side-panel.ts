@@ -4,6 +4,7 @@
  * *Eventos*. Cada mudança vira edição estrutural, como no canvas.
  */
 import type { DataField, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
+import { showContextMenu, type ContextMenuEntry } from "../shell/context-menu.ts";
 import { nodeAt, pathFromKey, type DefaultSizes } from "./canvas-model.ts";
 import {
   WRAPPERS,
@@ -17,6 +18,7 @@ import {
   sampleRows,
   type EventRow,
   type PropertyRow,
+  type TreeRow,
 } from "./properties-model.ts";
 
 export interface SidePanelHost {
@@ -31,6 +33,16 @@ export interface SidePanelHost {
 }
 
 type Tab = "properties" | "events";
+
+export function structureContextMenuEntries(
+  row: TreeRow,
+  edit: () => unknown,
+  remove: () => unknown,
+): ContextMenuEntry[] {
+  const entries: ContextMenuEntry[] = [{ label: `Editar propriedades de ${row.label}`, action: edit }];
+  if (row.depth > 0) entries.push("separator", { label: `Excluir ${row.label}`, action: remove });
+  return entries;
+}
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const created = document.createElement(tag);
@@ -225,6 +237,20 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
       item.style.paddingInlineStart = `${6 + row.depth * 12}px`;
       item.dataset.path = row.path;
       item.addEventListener("click", () => host.select(row.path, true));
+      item.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        host.select(row.path, true);
+        const path = pathFromKey(row.path);
+        showContextMenu(structureContextMenuEntries(
+          row,
+          () => {
+            host.select(row.path, true);
+            tab = "properties";
+            refresh();
+          },
+          () => void host.apply({ edits: [{ kind: "remove", path }], select: path.slice(0, -1) }),
+        ), event.clientX, event.clientY, `Ações de ${row.label}`);
+      });
       list.append(item);
     }
     section.append(list);
