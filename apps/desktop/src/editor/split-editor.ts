@@ -10,6 +10,7 @@
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { Tab } from "../state/tab";
+import { createSplitOrientation, splitOrientationButtonState } from "./split-orientation";
 
 export interface SplitEditorDependencies {
   /** `.editor-area`: o editor principal e o painel ao lado ficam nela. */
@@ -36,6 +37,7 @@ export function createSplitEditor(dependencies: SplitEditorDependencies) {
   /** Aba ativa antes da atual: a que abre ao lado com Ctrl+\. */
   let previousId: number | null = null;
   let renderedDoc: unknown = null;
+  const orientation = createSplitOrientation();
 
   const pane = document.createElement("section");
   pane.id = "editor-secondary";
@@ -46,13 +48,26 @@ export function createSplitEditor(dependencies: SplitEditorDependencies) {
   header.className = "editor-secondary-header";
   const title = document.createElement("span");
   title.className = "editor-secondary-title";
+  const direction = document.createElement("button");
+  direction.type = "button";
+  direction.className = "editor-secondary-orientation";
+  direction.textContent = "↕";
+  direction.setAttribute("aria-pressed", "false");
+  function updateOrientation() {
+    const state = splitOrientationButtonState(orientation.current());
+    direction.title = state.title;
+    direction.setAttribute("aria-label", state.label);
+    direction.setAttribute("aria-pressed", String(state.pressed));
+    direction.textContent = orientation.current() === "side-by-side" ? "↕" : "↔";
+    dependencies.area.classList.toggle("split-stacked", orientation.current() === "stacked");
+  }
   const close = document.createElement("button");
   close.type = "button";
   close.className = "editor-secondary-close";
   close.textContent = "×";
   close.title = "Fechar a divisão (Ctrl+\\)";
   close.setAttribute("aria-label", "Fechar a divisão do editor");
-  header.append(title, close);
+  header.append(title, direction, close);
   const host = document.createElement("div");
   host.className = "editor-secondary-host";
   host.title = "Clique para editar esta aba";
@@ -79,6 +94,8 @@ export function createSplitEditor(dependencies: SplitEditorDependencies) {
     renderedDoc = null;
     pane.hidden = true;
     dependencies.area.classList.remove("split");
+    orientation.reset();
+    updateOrientation();
     mainOnLeft = true;
     placeSlots();
     dependencies.changed();
@@ -175,6 +192,10 @@ export function createSplitEditor(dependencies: SplitEditorDependencies) {
     if (event.button !== 0) return;
     event.preventDefault();
     swap({ x: event.clientX, y: event.clientY });
+  });
+  direction.addEventListener("click", () => {
+    orientation.toggle();
+    updateOrientation();
   });
   close.onclick = hide;
 
