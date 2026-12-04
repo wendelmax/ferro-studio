@@ -46,7 +46,7 @@ export function nextCommandIndex(count: number, current: number, direction: "Arr
 export const TAB_COMMANDS: ReadonlySet<string> = new Set([
   "Executar", "Depurar", "Interromper", "Pausar", "Continuar", "Próxima instrução",
   "Entrar na função", "Sair da função", "Renomear símbolo", "Formatar código-fonte", "Analisar projeto Cargo", "Testar projeto Cargo",
-  "Executar como Rust", "Gerar executável", "Lançar release", "Criar instalador", "Exportar para Rust (Cargo)",
+  "Executar como Rust", "Gerar executável", "Lançar release", "Criar instalador",
   "Abrir painel Aprender", "Abrir exemplos", "Abrir Console", "Abrir Mensagens", "Abrir Testes", "Abrir Depuração",
   "Limpar console", "Copiar saída do console",
   "Salvar", "Salvar como", "Parâmetros de execução", "Fechar aba", "Fechar todas as abas", "Localizar e substituir",
@@ -59,7 +59,7 @@ export const TAB_COMMANDS: ReadonlySet<string> = new Set([
 export const RUST_UNSUPPORTED_COMMANDS: ReadonlySet<string> = new Set([
   "Executar", "Depurar", "Interromper", "Pausar", "Continuar", "Próxima instrução",
   "Entrar na função", "Sair da função", "Renomear símbolo", "Formatar código-fonte",
-  "Gerar executável", "Lançar release", "Criar instalador", "Exportar para Rust (Cargo)",
+  "Gerar executável", "Lançar release", "Criar instalador",
   "Buscar na estrutura", "Filtrar variável", "Filtrar vetor", "Filtrar matriz", "Filtrar função",
   "Filtrar constante", "Mostrar todos os tipos", "Filtrar tipo inteiro", "Filtrar tipo caracter",
   "Filtrar tipo real", "Filtrar tipo cadeia", "Filtrar tipo logico", "Filtrar tipo vazio",
@@ -69,7 +69,7 @@ export const RUST_UNSUPPORTED_COMMANDS: ReadonlySet<string> = new Set([
 export const MARKUP_UNSUPPORTED_COMMANDS: ReadonlySet<string> = new Set([
   "Executar", "Depurar", "Interromper", "Pausar", "Continuar", "Próxima instrução",
   "Entrar na função", "Sair da função", "Renomear símbolo", "Parâmetros de execução",
-  "Gerar executável", "Lançar release", "Criar instalador", "Exportar para Rust (Cargo)",
+  "Gerar executável", "Lançar release", "Criar instalador",
   "Filtrar variável", "Filtrar vetor", "Filtrar matriz", "Filtrar função",
   "Filtrar constante", "Mostrar todos os tipos", "Filtrar tipo inteiro", "Filtrar tipo caracter",
   "Filtrar tipo real", "Filtrar tipo cadeia", "Filtrar tipo logico", "Filtrar tipo vazio",
@@ -146,13 +146,13 @@ export function isPaletteCommandAvailable(command: string, context: PaletteConte
   if (TAB_COMMANDS.has(command) && !hasTab) return false;
   const idle = !context.runActive && !context.ferroRunPending;
   if (context.programa) {
-    if (command === "Executar" || command === "Exportar para Rust (Cargo)") return idle;
+    if (command === "Executar") return idle;
     if (command === "Executar como Rust") return idle && context.canRunAsRust;
     if (command === "Gerar executável" || command === "Lançar release" || command === "Criar instalador") return idle && context.programaVm === true;
     if (!context.programaVm && DEBUG_COMMANDS.has(command)) return command === "Interromper" && context.runActive;
   }
   if (context.screen) {
-    if (command === "Executar" || command === "Exportar para Rust (Cargo)") return idle;
+    if (command === "Executar") return idle;
     // Uma tela vira o app do projeto: Gerar executável e Lançar release valem.
     if (command === "Gerar executável" || command === "Lançar release" || command === "Criar instalador") return idle;
     if (DEBUG_COMMANDS.has(command)) return command === "Interromper" && context.runActive;

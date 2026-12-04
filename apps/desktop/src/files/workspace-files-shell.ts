@@ -15,7 +15,7 @@ type FileStateDependencies = Pick<FileIODependencies,
 
 type WorkspaceDependencies = Pick<WorkspaceExplorerHost,
   "activeId" | "homeId" | "openWorkspaceSource" | "renderTabs" | "setExplorerVisible" | "cargoProjectDetected" | "screenOpened" | "reloadTab"
-  | "contextualGuidance" | "runPrograma" | "exportPrograma" | "programaRunAvailability" | "programaChanged" | "flushAutoSave" | "cancelAutoSave"
+  | "contextualGuidance" | "runPrograma" | "exportProgramaWeb" | "programaRunAvailability" | "programaChanged" | "flushAutoSave" | "cancelAutoSave"
   | "scheduleAutoSave" | "reloadManifestTab" | "showMenu"> & {
   openExercise: (document: ExerciseDocument, workspaceExercise?: WorkspaceExerciseRef) => void;
 };
@@ -90,7 +90,7 @@ export function createWorkspaceFilesShell(dependencies: WorkspaceFilesShellDepen
     fileEdits: fileIO.fileEdits,
     contextualGuidance: dependencies.workspace.contextualGuidance,
     runPrograma: dependencies.workspace.runPrograma,
-    exportPrograma: dependencies.workspace.exportPrograma,
+    exportProgramaWeb: dependencies.workspace.exportProgramaWeb,
     programaRunAvailability: dependencies.workspace.programaRunAvailability,
     programaChanged: dependencies.workspace.programaChanged,
     recentWorkspaces: {

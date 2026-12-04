@@ -226,7 +226,7 @@ function e2eHarnessScript(scenario, width, height, runId) {
       await sleep(80);
       const items = [...document.querySelectorAll(".ide-context-menu [role=menuitem]")].map((item) => item.textContent);
       check("compile-menu", items.some((t) => t.startsWith("Gerar executável")) && items.some((t) => t.startsWith("Lançar release"))
-        && items.some((t) => t.startsWith("Exportar para Rust")), items.join(" | "));
+        && !items.some((t) => /exportar.*rust|macroquad|cargo/i.test(t)), items.join(" | "));
       document.querySelector(".ide-context-menu")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       await sleep(50);
     }

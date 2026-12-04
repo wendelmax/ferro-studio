@@ -62,9 +62,9 @@ export function deriveLanguageControls(
     return [id, { disabled: runtimeUnavailable || stateDisabled, title, description: unavailableReason }];
   }));
   const exportControl = screen
-    ? { disabled: state.busy, title: "Gerar o app do projeto, com as telas (Ctrl+Shift+B); ▾ para release e exportar para Rust com Slint" }
+    ? { disabled: state.busy, title: "Gerar o app do projeto, com as telas (Ctrl+Shift+B); ▾ para release e instaladores" }
     : ferro
-      ? { disabled: state.busy, title: "Gerar o executável do programa (Ctrl+Shift+B); ▾ para release e exportar para Rust" }
+      ? { disabled: state.busy, title: "Gerar o executável do programa (Ctrl+Shift+B); ▾ para release e instaladores" }
       : rustFile
         ? { disabled: true, title: "Arquivos .rs não são suportados pelo editor." }
         : { disabled: true, title: "Abra um programa ou uma tela para compilar." };

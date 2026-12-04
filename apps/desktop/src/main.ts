@@ -47,7 +47,7 @@ import { FERRO_TEMPLATE, tabName } from "./state/tabs";
 import { createTabsShell } from "./state/tabs-shell";
 import { createLanguageControlsView } from "./state/language-controls-view";
 import { createBuildActions } from "./run/build-action";
-import { createExportAction, createProgramaExportAction, type ProgramaExportOrigin } from "./run/export-action";
+import { createGameWebExportAction } from "./run/game-web-export";
 import { installDesktopContextMenuPolicy, showContextMenu } from "./shell/context-menu";
 import { createSplitEditor } from "./editor/split-editor";
 import { editorColors } from "./editor/theme";
@@ -453,11 +453,10 @@ const languageControlsView = createLanguageControlsView({
 function syncLanguageControls(tab: Tab) {
   languageControlsView.sync(tab);
   if (workspaceExplorer.handlesPrograma(tab)) {
-    const gameSource = Boolean(editorProgramaVm(tab));
     $<HTMLButtonElement>("btn-run").title = "Executar programa Ferro (Shift+F6)";
-    if (!gameSource) {
-      $<HTMLButtonElement>("btn-export").title = workspaceExplorer.currentPrograma()?.initial.kind === "game"
-        ? "Exportar jogo para Rust (Macroquad)" : "Exportar programa como workspace Cargo";
+    if (!editorProgramaVm(tab)) {
+      $<HTMLButtonElement>("btn-export").disabled = true;
+      $<HTMLButtonElement>("btn-export").title = "Compilação de programas com vários projetos ainda não está disponível.";
       $<HTMLButtonElement>("btn-export-menu").disabled = true;
     }
   }
@@ -504,7 +503,7 @@ const workspaceFilesShell = createWorkspaceFilesShell({
     },
     reloadManifestTab: reloadOpenManifest,
     runPrograma: (asRust) => runWorkspacePrograma(asRust),
-    exportPrograma: () => exportWorkspacePrograma({ kind: "explorer" }),
+    exportProgramaWeb: () => exportGameWeb(),
     showMenu: showContextMenu,
     programaRunAvailability: () => ({ busy: isExecutionBusy(runState), cargo: toolchainState.cargoAvailable() === true }),
     programaChanged: () => {
@@ -667,11 +666,10 @@ const consoleBox = $("console");
 const inputForm = $<HTMLFormElement>("console-form");
 const inputField = $<HTMLInputElement>("console-input");
 
-/** Executar e exportar telas (ADR 0018, seções 5 e 6). */
+/** Executar telas (ADR 0018, seção 5). */
 const screenExecution = createScreenExecution({
   files: screenFiles,
   start: api.startScreenRun,
-  exportCargo: api.exportScreenCargo,
   setStatus,
   appendConsole,
   showConsole: () => showPanel("console"),
@@ -776,24 +774,13 @@ async function runWorkspacePrograma(asRust: boolean) {
   }
 }
 
-const exportPrograma = createProgramaExportAction({
+const exportGameWeb = createGameWebExportAction({
   currentWorkspace: () => workspaceExplorer.currentPrograma()?.workspaceId,
   load: api.workspaceProgramaInfo,
   save: saveProgramaTabs,
-  exportNative: (id, path, name) => api.exportGameCargo(null, "", name, id, path),
   exportWeb: api.exportGameWeb,
-  exportWorkspace: api.exportProgramaCargo,
-  chooseGameTarget: (entries) => {
-    const button = $<HTMLButtonElement>("btn-export");
-    const rect = button.getBoundingClientRect();
-    showContextMenu(entries, rect.left, rect.bottom + 4, "Exportar jogo");
-  },
   setStatus,
 });
-
-async function exportWorkspacePrograma(origin: ProgramaExportOrigin) {
-  if (!isExecutionBusy(runState)) await exportPrograma(origin);
-}
 const runShell = createRunShell({
   activeTab,
   tabs: tabCollection.tabs,
@@ -832,23 +819,11 @@ const runShell = createRunShell({
 });
 renderDebugEmptyGuidance(false);
 void api.listenScreenOutput((output) => appendConsole(output.text, output.error ? "error" : undefined));
-const exportActive = createExportAction({
-  activeTab,
-  currentSource: () => view.state.doc.toString(),
-  screen: {
-    handles: (tab) => programaExecution.handles(tab) || screenExecution.handles(tab),
-    exportCargo: (tab) => programaExecution.handles(tab) ? exportWorkspacePrograma({ kind: "tab", workspaceId: tab.workspaceId }) : screenExecution.exportCargo(tab),
-  },
-  exportFerroRust: api.exportFerroRust,
-  exportCargoProject: api.exportCargoProject,
-  exportGame: api.exportGameCargo,
-  setStatus,
-});
 const buildActions = createBuildActions({
   api,
   activeTab,
   currentSource: () => view.state.doc.toString(),
-  // Num projeto, uma tela vira o app do projeto inteiro; solta, só exporta para Rust.
+  // Programas e telas de um workspace têm ações de build quando suportadas.
   kind: (tab) => (!tab
     ? "none"
     : programaExecution.handles(tab) && !editorProgramaVm(tab) ? "none" : screenExecution.handles(tab)
@@ -857,7 +832,6 @@ const buildActions = createBuildActions({
   unsavedInProject: (tab) => Boolean(tab.workspaceId)
     && tabCollection.tabs().some((other) => other.workspaceId === tab.workspaceId && isDirty(other)),
   busy: () => runState.runId !== null || runState.ferroRunPending,
-  exportCargo: exportActive,
   showMenu: showContextMenu,
   setStatus,
   dom: {
@@ -876,14 +850,8 @@ const buildActions = createBuildActions({
     resultClose: $<HTMLButtonElement>("build-result-close"),
   },
 });
-// Compilar: gera o app (o programa, ou o projeto inteiro quando a aba é de um
-// projeto com telas); numa tela solta, abre o menu com a exportação para Rust.
-$("btn-export").onclick = (event) => {
-  const tab = activeTab();
-  if (tab && programaExecution.handles(tab) && !editorProgramaVm(tab)) void exportWorkspacePrograma({ kind: "tab", workspaceId: tab.workspaceId });
-  else if (tab && screenExecution.handles(tab) && !tab.workspaceId) buildActions.showMenu(event.currentTarget as HTMLElement);
-  else void buildActions.build();
-};
+// Compilar gera o executável Ferro, sem exportar o código gerado.
+$("btn-export").onclick = () => void buildActions.build();
 $("btn-export-menu").onclick = (event) => buildActions.showMenu(event.currentTarget as HTMLElement);
 const {
   runState,
@@ -1432,11 +1400,8 @@ mountIdeCommandShell({
     openSettings: () => openSettings("theme"),
     resetLayout,
     openOwnershipLab: openOwnershipLabView,
-    exportActive: () => exportActive(),
     buildExecutable: () => {
-      const tab = activeTab();
-      return tab && programaExecution.handles(tab) && !editorProgramaVm(tab)
-        ? exportWorkspacePrograma({ kind: "tab", workspaceId: tab.workspaceId }) : buildActions.build();
+      return buildActions.build();
     },
     releaseProgram: () => buildActions.openRelease(),
     createInstallers: () => buildActions.openInstallers(),
