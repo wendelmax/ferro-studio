@@ -12,6 +12,7 @@ import {
   workspaceSubfolderPath,
   programaNamespaces,
   workspaceProjectBadge,
+  desktopProjectLibraryChoices,
 } from "../src/workspace-explorer.ts";
 
 test("cenas referenciadas expõem namespaces para o completador do projeto", () => {
@@ -48,6 +49,30 @@ test("somente jogos usam o selo Partida no Explorador", () => {
   assert.equal(workspaceProjectBadge({ kind: "game", isInitial: true }), "partida");
   assert.equal(workspaceProjectBadge({ kind: "desktop", isInitial: true }), "projeto");
   assert.equal(workspaceProjectBadge({ kind: "game", isInitial: false }), "projeto");
+});
+
+test("projetos de janela oferecem Recursos, sem a biblioteca de Regras ou o termo Sprites", () => {
+  assert.deepEqual(desktopProjectLibraryChoices("janelas"), {
+    logicVisible: false,
+    logic: false,
+    resourcesVisible: true,
+    resources: true,
+    resourcesDetailVisible: false,
+  });
+  assert.deepEqual(desktopProjectLibraryChoices("jogo"), {
+    logicVisible: true,
+    logic: true,
+    resourcesVisible: true,
+    resources: true,
+    resourcesDetailVisible: true,
+  });
+  assert.deepEqual(desktopProjectLibraryChoices("console"), {
+    logicVisible: true,
+    logic: true,
+    resourcesVisible: false,
+    resources: false,
+    resourcesDetailVisible: false,
+  });
 });
 import { ideSource } from "./support/ide-source.mjs";
 import { ideStyles } from "./support/ide-styles.mjs";
