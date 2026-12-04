@@ -29,6 +29,16 @@ export function workspaceProjectBadge(project: Pick<ProgramaInfoProject, "kind" 
   return project.kind === "game" && project.isInitial ? "partida" : "projeto";
 }
 
+export function desktopProjectLibraryChoices(kind: "programa" | "console" | "janelas" | "jogo") {
+  return {
+    logicVisible: kind !== "janelas",
+    logic: kind === "jogo" || kind === "console",
+    resourcesVisible: kind !== "console",
+    resources: kind === "jogo" || kind === "janelas",
+    resourcesDetailVisible: kind === "jogo",
+  };
+}
+
 export interface ProgramaInfo {
   name: string;
   manifestPath: string;

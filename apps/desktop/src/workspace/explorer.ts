@@ -45,6 +45,7 @@ import {
   type ProgramaInfo,
   programaNamespaces,
   workspaceProjectBadge,
+  desktopProjectLibraryChoices,
   projectStartFile,
   type WorkspaceEntry,
 } from "../workspace-explorer";
@@ -819,7 +820,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   /** O nome do programa acompanha o do projeto até a pessoa mudá-lo (como no Visual Studio). */
   let programaNameEdited = false;
 
-  function chosenProjectKind(): api.ProjectKind {
+  function chosenProjectKind(): "programa" | "console" | "janelas" | "jogo" {
     const chosen = document.querySelector<HTMLInputElement>('input[name="project-kind"]:checked')?.value;
     return chosen === "programa" || chosen === "jogo" || chosen === "console" ? chosen : "janelas";
   }
@@ -829,10 +830,12 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     const kind = chosenProjectKind();
     const inPrograma = !desktopProjectExample && kind !== "programa";
     $("desktop-programa-options").hidden = !inPrograma;
-    // O console já vem com as regras; sem janela, não usa sprites nem sons.
-    $<HTMLInputElement>("desktop-programa-logic").checked = kind === "jogo" || kind === "console";
-    $<HTMLInputElement>("desktop-programa-resources").checked = kind === "jogo";
-    $("desktop-programa-resources-label").hidden = kind === "console";
+    const libraries = desktopProjectLibraryChoices(kind);
+    $("desktop-programa-logic-label").hidden = !libraries.logicVisible;
+    $<HTMLInputElement>("desktop-programa-logic").checked = libraries.logic;
+    $("desktop-programa-resources-label").hidden = !libraries.resourcesVisible;
+    $<HTMLInputElement>("desktop-programa-resources").checked = libraries.resources;
+    $("desktop-programa-resources-detail").hidden = !libraries.resourcesDetailVisible;
     if (!programaNameEdited) {
       $<HTMLInputElement>("desktop-programa-name").value = $<HTMLInputElement>("desktop-project-name").value;
     }
