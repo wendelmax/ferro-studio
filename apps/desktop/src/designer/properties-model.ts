@@ -21,7 +21,7 @@ export function elementTreeRows(root: DesignNode): TreeRow[] {
   return rows;
 }
 
-export type PropertyEditor = "number" | "text" | "bool" | "choice" | "anchors" | "thickness" | "names" | "tracks";
+export type PropertyEditor = "number" | "text" | "bool" | "choice" | "anchors" | "thickness" | "names" | "tracks" | "image";
 
 export type ThicknessSides = { left: number; top: number; right: number; bottom: number };
 export type ThicknessSideInputs = Record<keyof ThicknessSides, string>;
@@ -194,9 +194,11 @@ export function propertyRows(schema: DesignSchema, root: DesignNode, path: reado
       return {
         name: attribute.name,
         description: attribute.description,
-        editor: node.tag === "Grade" && attribute.type === "tracks"
-          ? "tracks"
-          : attribute.name === "Colunas" && node.tag === "Tabela" ? "names" : editorFor(attribute, value),
+        editor: node.tag === "Imagem" && attribute.name === "Arquivo"
+          ? "image"
+          : node.tag === "Grade" && attribute.type === "tracks"
+            ? "tracks"
+            : attribute.name === "Colunas" && node.tag === "Tabela" ? "names" : editorFor(attribute, value),
         value,
         required: attribute.required,
         min: attribute.min,

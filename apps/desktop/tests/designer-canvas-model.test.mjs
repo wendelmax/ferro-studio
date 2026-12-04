@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildCanvasModel,
   buildSceneCanvasModel,
+  imagePaths,
   nodeAt,
   pathAtOffset,
   pathFromKey,
@@ -40,6 +41,27 @@ test("espessura e trilhas viram CSS como no WPF", () => {
   assert.equal(thicknessCss("x"), null);
   assert.equal(tracksCss("Auto,*,2*,120"), "auto 1fr 2fr 120px");
   assert.equal(tracksCss(undefined), "1fr");
+});
+
+test("modelo da prévia liga imagens declaradas ao conteúdo carregado do projeto", () => {
+  const root = node("Janela", { Nome: "Principal", Titulo: "Teste" }, [
+    el("Imagem", { Nome: "logo", Arquivo: "recursos/logo.png" }),
+    el("Imagem", { Nome: "logoDuplicado", Arquivo: "recursos/logo.png" }),
+    el("Imagem", { Nome: "semArquivo" }),
+  ]);
+  assert.deepEqual(imagePaths(root), ["recursos/logo.png"]);
+  const model = buildCanvasModel(root, {}, true, null, new Map([["recursos/logo.png", "data:image/png;base64,AA=="]]));
+  assert.equal(model.window.children[0].imageUrl, "data:image/png;base64,AA==");
+  assert.equal(model.window.children[1].imageUrl, "data:image/png;base64,AA==");
+  assert.equal(model.window.children[2].imageUrl, null);
+});
+
+test("canvas monta a imagem disponível como recurso visual", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/designer/canvas-dom.ts", import.meta.url), "utf8");
+  assert.match(source, /case "image"[\s\S]*?if \(box\.imageUrl\)/);
+  assert.match(source, /image\.src = box\.imageUrl/);
+  assert.match(source, /image\.className = "design-image-preview"/);
 });
 
 test("texto com tecla de acesso, sublinhado duplo, vínculos e chaves escapadas", () => {

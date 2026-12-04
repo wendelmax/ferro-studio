@@ -1703,6 +1703,7 @@ dependencies = [
 name = "ferro-desktop"
 version = "0.9.1"
 dependencies = [
+ "base64 0.23.1",
  "cab",
  "cap-std",
  "ferro-executor",

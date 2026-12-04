@@ -286,3 +286,21 @@ test("painel oferece editor acessível para trilhas da Grade e não salva entrad
   assert.match(source, /value === null/);
   assert.match(source, /Corrija os valores; eles não serão alterados até ficarem válidos/);
 });
+
+test("propriedade Arquivo do componente Imagem usa seletor de recursos", () => {
+  const schema = {
+    window: { name: "Janela", attributes: [] },
+    elements: [{ name: "Imagem", attributes: [attr("Arquivo", "path")] }],
+  };
+  const tree = node("Janela", [], {}, [node("Imagem", [0], { Arquivo: "recursos/logo.png" })]);
+  assert.equal(propertyRows(schema, tree, [0])[0].editor, "image");
+});
+
+test("painel de Imagem preserva valores ausentes e só grava escolha não cancelada", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/designer/side-panel.ts", import.meta.url), "utf8");
+  assert.match(source, /case "image"/);
+  assert.match(source, /Ausente: \$\{pathValue\}/);
+  assert.match(source, /chooseImageResource\(/);
+  assert.match(source, /commit\(path, row\.name, selectedPath\)/);
+});

@@ -73,6 +73,8 @@ export type CanvasBox = {
   pages: { title: TextRun[]; path: string }[];
   /** Títulos das colunas da `Tabela` (as linhas ficam em `items`). */
   columns: string[];
+  /** Prévia carregada de `Imagem Arquivo`, quando o recurso está disponível. */
+  imageUrl?: string | null;
   /** Tamanho do conteúdo da `Rolagem`, quando declarado. */
   content: [number | null, number | null] | null;
   /** `SeletorData` e `SeletorHora`: o valor para mostrar (`15/03/2026`) e no formato do navegador (`2026-03-15`). */
@@ -109,7 +111,7 @@ export type DefaultSizes = Readonly<Record<string, readonly [number, number]>>;
 /** Valores de `<DadosExemplo>`: o designer mostra `Resultado: 42` em vez de `{dados.resultado}`. */
 export type SampleData = ReadonlyMap<string, string>;
 
-type BuildContext = { sizes: DefaultSizes; sample: SampleData; selected: string | null };
+type BuildContext = { sizes: DefaultSizes; sample: SampleData; selected: string | null; imageSources: ReadonlyMap<string, string> };
 
 const KINDS: Record<string, CanvasKind> = {
   Janela: "window",
@@ -274,6 +276,20 @@ export function sampleData(root: DesignNode): SampleData {
   return new Map((element?.attributes ?? []).map((attribute) => [attribute.name, attribute.value]));
 }
 
+/** Caminhos únicos usados pelos controles `Imagem` da tela. */
+export function imagePaths(root: DesignNode): string[] {
+  const paths = new Set<string>();
+  const visit = (node: DesignNode) => {
+    if (node.tag === "Imagem") {
+      const path = attributeOf(node, "Arquivo");
+      if (path) paths.add(path);
+    }
+    node.children.forEach(visit);
+  };
+  visit(root);
+  return [...paths];
+}
+
 function visualChildren(node: DesignNode): DesignNode[] {
   return node.children.filter((child) => !NOT_VISUAL.has(child.tag));
 }
@@ -389,6 +405,7 @@ function element(node: DesignNode, parent: ParentLayout, ctx: BuildContext): Can
       result.items = node.children.filter((child) => child.tag === "Item").map((child) => child.text ?? "");
       break;
     case "image":
+      result.imageUrl = ctx.imageSources.get(attrs.get("Arquivo") ?? "") ?? null;
       result.text = [{ text: attrs.get("Arquivo") ?? "Imagem", kind: "plain" }];
       break;
     case "tabs": {
@@ -536,8 +553,14 @@ function dock(nodes: DesignNode[], ctx: BuildContext): CanvasBox {
 }
 
 /** Monta o modelo do canvas a partir da raiz `<Janela>`. */
-export function buildCanvasModel(root: DesignNode, sizes: DefaultSizes = {}, useSample = true, selected: string | null = null): CanvasModel {
-  const ctx: BuildContext = { sizes, sample: useSample ? sampleData(root) : new Map(), selected };
+export function buildCanvasModel(
+  root: DesignNode,
+  sizes: DefaultSizes = {},
+  useSample = true,
+  selected: string | null = null,
+  imageSources: ReadonlyMap<string, string> = new Map(),
+): CanvasModel {
+  const ctx: BuildContext = { sizes, sample: useSample ? sampleData(root) : new Map(), selected, imageSources };
   const attrs = attributes(root);
   const style: CanvasStyle = {
     position: "relative",
