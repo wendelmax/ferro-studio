@@ -6,3 +6,6 @@ license.workspace = true
 description = "Tabela única dos formatos de arquivo do Ferro Studio: extensões canônicas, antigas e retiradas"
 
 [dependencies]
+
+[lints]
+workspace = true

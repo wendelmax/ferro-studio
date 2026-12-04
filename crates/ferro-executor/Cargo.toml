@@ -45,13 +45,13 @@ ferro-bytecode = { path = "../ferro-bytecode" }
 ferro-vm = { path = "../ferro-vm" }
 miniz_oxide = "0.8"
 # Instalador do Windows (.msi) gerado em Rust puro, de qualquer sistema.
-msi = "0.11"
-cab = "0.6"
+msi.workspace = true
+cab.workspace = true
 uuid = "1"
 ferro-service = { path = "../ferro-service", optional = true }
 ferro-rust = { path = "../ferro-rust", optional = true }
 ferro-tela = { path = "../ferro-tela", optional = true }
-serde_json = { version = "1", optional = true }
+serde_json = { workspace = true, optional = true }
 # Só o renderizador por software e o backend winit: o binário fica menor e,
 # com o fontconfig carregado só ao abrir a janela, um app de console roda até
 # num Linux sem interface gráfica (depende só da libc).
@@ -62,10 +62,10 @@ i-slint-backend-selector = { version = "=1.19.1", default-features = false, opti
 i-slint-backend-winit = { version = "=1.19.1", default-features = false, optional = true }
 # Janela gráfica (Graficos): os quadros da VM desenhados por software.
 tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"], optional = true }
-ab_glyph = { version = "0.2", optional = true }
+ab_glyph = { workspace = true, optional = true }
 # Sons: o mesmo motor da IDE.
 rodio = { version = "0.23", default-features = false, features = ["playback", "symphonia-mp3", "symphonia-wav", "symphonia-pcm"], optional = true }
-tempfile = { version = "3", optional = true }
+tempfile = { workspace = true, optional = true }
 
 # Janela dos jogos (Graficos, Teclado, Mouse): desenho, entrada e janela pelo
 # Macroquad, o mesmo motor da exportação Rust de jogos (ADR 0022).
@@ -74,3 +74,6 @@ macroquad = { version = "0.4", default-features = false, optional = true }
 [dev-dependencies]
 # Janelas sem tela nos testes (CI): o cenário de paridade roda pela ponte Slint.
 i-slint-backend-testing = "=1.19.1"
+
+[lints]
+workspace = true

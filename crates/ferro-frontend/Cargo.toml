@@ -7,3 +7,6 @@ description = "Frontend didático Ferro que baixa para HIR compartilhada"
 
 [dependencies]
 ferro-hir = { path = "../ferro-hir" }
+
+[lints]
+workspace = true

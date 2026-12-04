@@ -10,3 +10,6 @@ ferro-hir = { path = "../ferro-hir" }
 
 [dev-dependencies]
 ferro-frontend = { path = "../ferro-frontend" }
+
+[lints]
+workspace = true

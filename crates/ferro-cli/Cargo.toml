@@ -21,3 +21,6 @@ ferro-vm = { path = "../ferro-vm" }
 ferro-service = { path = "../ferro-service" }
 # Executa programas com telas e jogos (`ferro executar`).
 ferro-executor = { path = "../ferro-executor" }
+
+[lints]
+workspace = true

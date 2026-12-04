@@ -180,7 +180,7 @@ jobs:
         timeout-minutes: 3
         run: npm run test:e2e
       - name: Clippy do app
-        run: cargo clippy -p ferro-desktop -- -D warnings
+        run: cargo clippy -p ferro-desktop --all-targets -- -D warnings
       - name: Compilar o app com protocolo de produção
         env:
           CARGO_PROFILE_DEV_DEBUG: "0"
