@@ -80,6 +80,21 @@ export function programaProjectForPath(programa: ProgramaInfo | null, path: stri
   return nearest[0]?.folder === nearest[1]?.folder ? undefined : nearest[0];
 }
 
+export function workspaceProjectForFolder(programa: Pick<ProgramaInfo, "projects"> | null, folder: string | null) {
+  if (!programa || folder === null) return undefined;
+  const candidates = programa.projects.filter((project) =>
+    folder === project.folder || Boolean(project.folder && folder.startsWith(`${project.folder}/`)))
+    .sort((a, b) => b.folder.length - a.folder.length);
+  if (candidates[0]?.folder === candidates[1]?.folder) return undefined;
+  return candidates[0];
+}
+
+export function workspaceCreateFileOptions(kind: ProgramaInfoProject["kind"] | undefined) {
+  const options = [{ value: "source", label: "Ferro (.fer)" }];
+  if (kind === "game") options.push({ value: "scene", label: "Cena 2D (.cena)" });
+  return options;
+}
+
 export function workspaceCloseScope(programa: boolean, projectKey?: string, project = false) {
   if (projectKey !== undefined || (!programa && project)) return "Fechar projeto";
   return programa ? "Fechar programa" : "Fechar pasta";

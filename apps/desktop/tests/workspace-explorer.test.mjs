@@ -13,6 +13,8 @@ import {
   programaNamespaces,
   workspaceProjectBadge,
   desktopProjectLibraryChoices,
+  workspaceProjectForFolder,
+  workspaceCreateFileOptions,
 } from "../src/workspace-explorer.ts";
 
 test("cenas referenciadas expõem namespaces para o completador do projeto", () => {
@@ -73,6 +75,22 @@ test("projetos de janela oferecem Recursos, sem a biblioteca de Regras ou o term
     resources: false,
     resourcesDetailVisible: false,
   });
+});
+
+test("o diálogo Novo arquivo oferece Cena somente no projeto de jogo selecionado", () => {
+  const programa = { projects: [
+    { key: "Janela", kind: "desktop", folder: "Janela" },
+    { key: "Jogo", kind: "game", folder: "Jogos/Principal" },
+    { key: "Recursos", kind: "library", folder: "Recursos" },
+  ] };
+  assert.equal(workspaceProjectForFolder(programa, "Jogos/Principal/Fases"), programa.projects[1]);
+  assert.deepEqual(workspaceCreateFileOptions("game"), [
+    { value: "source", label: "Ferro (.fer)" },
+    { value: "scene", label: "Cena 2D (.cena)" },
+  ]);
+  assert.deepEqual(workspaceCreateFileOptions("desktop"), [{ value: "source", label: "Ferro (.fer)" }]);
+  assert.deepEqual(workspaceCreateFileOptions("library"), [{ value: "source", label: "Ferro (.fer)" }]);
+  assert.deepEqual(workspaceCreateFileOptions(undefined), [{ value: "source", label: "Ferro (.fer)" }]);
 });
 import { ideSource } from "./support/ide-source.mjs";
 import { ideStyles } from "./support/ide-styles.mjs";
@@ -139,6 +157,12 @@ test("builds new Ferro and scene filenames from the selected type", () => {
 test("the workspace create dialog offers 2D scene files", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /<option value="scene">Cena 2D \(\.cena\)<\/option>/);
+});
+
+test("workspace create dialog derives file types from the selected project's kind", () => {
+  const explorer = readFileSync(new URL("../src/workspace/explorer.ts", import.meta.url), "utf8");
+  assert.match(explorer, /workspaceProjectForFolder\(programa, selectedWorkspaceFolder\)/);
+  assert.match(explorer, /workspaceCreateFileOptions\(project\?\.kind\)/);
 });
 
 test("rejects empty names, path separators, and extensions that conflict with the language", () => {

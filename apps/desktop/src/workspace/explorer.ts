@@ -45,6 +45,8 @@ import {
   type ProgramaInfo,
   programaNamespaces,
   workspaceProjectBadge,
+  workspaceProjectForFolder,
+  workspaceCreateFileOptions,
   desktopProjectLibraryChoices,
   projectStartFile,
   type WorkspaceEntry,
@@ -1704,6 +1706,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     $<HTMLFormElement>("workspace-create-form").reset();
     const folderInput = $<HTMLInputElement>("workspace-create-folder");
     folderInput.value = selectedWorkspaceFolder ?? "";
+    const project = workspaceProjectForFolder(programa, selectedWorkspaceFolder);
+    selectOptions($<HTMLSelectElement>("workspace-create-language"), workspaceCreateFileOptions(project?.kind), "source");
     dialog.showModal();
     $("workspace-create-name").focus();
   }
