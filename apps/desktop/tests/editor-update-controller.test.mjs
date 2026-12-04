@@ -50,7 +50,7 @@ test("document changes clear transient state and refresh exercise, tabs, preview
   assert.equal(tab.exerciseTestRun, undefined);
   assert.equal(tab.rustPreview.stale, true);
   assert.deepEqual(events.map(([name]) => name), [
-    "messages", "exerciseTests", "tabs", "stale", "schedulePreview", "selectionChanged",
+    "messages", "exerciseTests", "tabs", "stale", "schedulePreview",
     "renderLearningPanel", "cursor", "mappingGutter", "center",
   ]);
 });
@@ -64,7 +64,7 @@ test("Rust edits do not invalidate generated Ferro preview or schedule bridge up
   assert.deepEqual(events.map(([name]) => name), ["messages", "exerciseTests", "tabs", "renderLearningPanel", "cursor", "mappingGutter"]);
 });
 
-test("selection updates only render visible learning content and defer guarded centering", async () => {
+test("selection updates do not rerender learning content and defer guarded centering", async () => {
   const { handleUpdate, events, setState } = fixture({ panelVisible: false });
   const updateState = {};
 
@@ -72,15 +72,15 @@ test("selection updates only render visible learning content and defer guarded c
   setState(updateState);
   await new Promise((resolve) => queueMicrotask(resolve));
 
-  assert.deepEqual(events.map(([name]) => name), ["selectionChanged", "cursor", "mappingGutter", "center"]);
+  assert.deepEqual(events.map(([name]) => name), ["cursor", "mappingGutter", "center"]);
 });
 
-test("does not center a selection after the editor has moved to another state", async () => {
+test("selection changes do not rerender learning content when a panel is visible", async () => {
   const { handleUpdate, events, setState } = fixture();
 
   handleUpdate({ docChanged: false, selectionSet: true, state: {} });
   setState({});
   await new Promise((resolve) => queueMicrotask(resolve));
 
-  assert.deepEqual(events.map(([name]) => name), ["selectionChanged", "renderLearningPanel", "cursor", "mappingGutter"]);
+  assert.deepEqual(events.map(([name]) => name), ["cursor", "mappingGutter"]);
 });
