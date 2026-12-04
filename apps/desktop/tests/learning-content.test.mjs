@@ -28,6 +28,7 @@ test("conceitos apontam para exercícios .fer existentes", async () => {
   assert.equal(concepts.get("variables"), "ferro-12-saudacao-cadeia");
   assert.equal(concepts.get("conditionals"), "ferro-11-par-ou-impar");
   assert.equal(concepts.get("loops"), "ferro-03-soma-ate-n");
+  assert.equal(concepts.get("ownership"), "ferro-16-copiar-cadeia");
   assert.equal(concepts.get("functions"), "ferro-04-funcao-fatorial");
   assert.equal(concepts.get("option-result"), "ferro-05-divisao-segura");
   assert.equal(concepts.get("collections"), "ferro-06-filtrar-positivos");
@@ -41,6 +42,7 @@ test("cada prompt de prática combina com o enunciado real do exercício .fer as
     ["variables", /nome/i],
     ["conditionals", /par|ímpar/i],
     ["loops", /1 até N/i],
+    ["ownership", /cadeia|cópia/i],
     ["functions", /função/i],
     ["option-result", /divi/i],
     ["collections", /positivos/i],

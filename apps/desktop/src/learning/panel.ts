@@ -8,7 +8,6 @@ import type { LearningMode } from "../learning-mode";
 import { learningPinForMode, setLearningPin, toggleLearningPin } from "../learning-pins";
 import { LEARNING_TRAIL, learningTrailProgress } from "./trail";
 import type { Tab } from "../state/tab";
-import { mountOwnershipLab, type OwnershipLabHost } from "./ownership-view";
 
 export interface LearningPanelHost {
   activeTab(): Tab | undefined;
@@ -19,13 +18,9 @@ export interface LearningPanelHost {
   openFerroExample?(fileName: string): Promise<void>;
   /** Mostra a trilha de lições na página inicial. */
   openTrail?(): void;
-  /** Abre o Laboratório de Ownership em modo expandido no painel. */
-  openOwnershipLab?(): void;
-  ownership?: OwnershipLabHost;
 }
 
 export function mountLearningPanel(host: LearningPanelHost) {
-  const ownership = mountOwnershipLab(host.ownership);
   const exerciseProgress = createExerciseProgress();
   let selectedLearningConceptId = "variables";
   let learningPracticeBusy = false;
@@ -73,10 +68,6 @@ export function mountLearningPanel(host: LearningPanelHost) {
     $("learning-ferro-caption").textContent = concept.ferroExample.caption;
     $("learning-ferro-code").textContent = concept.ferroExample.code;
 
-    const ownershipLab = $<HTMLElement>("ownership-lab");
-    const showOwnershipLab = learningMode !== "beginner" && concept.id === "ownership";
-    ownershipLab.hidden = !showOwnershipLab;
-    if (showOwnershipLab) ownership.render();
   }
 
   $<HTMLSelectElement>("learning-concept").onchange = (event) => {
@@ -125,10 +116,5 @@ export function mountLearningPanel(host: LearningPanelHost) {
 
   return {
     render: renderLearningPanel,
-    /** Seleciona explicitamente um conceito (ex.: ao abrir o Laboratório de Ownership pela Ajuda). */
-    selectConcept(id: string) {
-      selectedLearningConceptId = id;
-      renderLearningPanel();
-    },
   };
 }

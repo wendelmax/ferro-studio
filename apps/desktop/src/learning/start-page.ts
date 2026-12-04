@@ -20,7 +20,6 @@ export interface StartPageDependencies {
   openLesson: (id: string) => Promise<unknown>;
   openExample: (fileName: string) => Promise<void>;
   openConcepts: () => void;
-  openOwnershipLab: () => void;
   setStatus: (message: string, kind?: "error" | "ok") => void;
 }
 
@@ -118,14 +117,6 @@ export function mountStartPage(dependencies: StartPageDependencies) {
           dependencies.setStatus(`Não foi possível abrir o exemplo ${fileName}.`, "error"));
       };
       exampleLinks.append(example);
-    }
-    if (stage.id === "ownership") {
-      const lab = document.createElement("button");
-      lab.type = "button";
-      lab.className = "learn-chip learn-chip-lab";
-      lab.textContent = "Laboratório de Ownership";
-      lab.onclick = () => dependencies.openOwnershipLab();
-      exampleLinks.append(lab);
     }
     examplesSection.hidden = exampleLinks.childElementCount === 0;
   }

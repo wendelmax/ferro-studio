@@ -73,7 +73,6 @@ function renderHighlightedCode(source: string): HTMLPreElement {
 export interface MountHelpOptions {
   openExample: (source: string, file: string) => void;
   runExample?: (source: string, file: string) => void;
-  openOwnershipLab?: () => void;
 }
 
 export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, file: string) => void)) {
@@ -482,14 +481,6 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
         }
         table.append(thead, tbody);
         article.append(table);
-      }
-      if (ferroTopic.id === "ferro:ponte-rust" && options.openOwnershipLab) {
-        const labBtn = document.createElement("button");
-        labBtn.type = "button";
-        labBtn.className = "primary help-action-cta";
-        labBtn.textContent = "Abrir Laboratório de Ownership";
-        labBtn.onclick = () => options.openOwnershipLab?.();
-        article.append(labBtn);
       }
       if (ferroTopic.example) {
         article.append(buildCodeBlock(ferroTopic.example.title, ferroTopic.example.source, ferroTopic.example.fileName, true));

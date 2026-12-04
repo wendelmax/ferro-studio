@@ -60,9 +60,6 @@
   --shadow-tooltip: 0 4px 12px rgba(0, 0, 0, 0.16);
   --runtime-error-bg: color-mix(in srgb, var(--error) 18%, transparent);
   --debug-line-bg: color-mix(in srgb, var(--warning) 22%, transparent);
-  --ownership-lab-bg: color-mix(in srgb, var(--surface) 72%, var(--bg));
-  --ownership-diagnostic-bg: color-mix(in srgb, var(--error) 14%, var(--bg));
-  --ownership-current-line-bg: color-mix(in srgb, var(--accent) 18%, transparent);
   --home-menu-divider: color-mix(in srgb, var(--home-title-text) 35%, transparent);
   --graphics-bg: #000000;
   --graphics-text: #ffffff;
@@ -254,9 +251,6 @@
     --shadow-tooltip: none !important;
     --runtime-error-bg: Mark !important;
     --debug-line-bg: Highlight !important;
-    --ownership-lab-bg: Canvas !important;
-    --ownership-diagnostic-bg: Mark !important;
-    --ownership-current-line-bg: Highlight !important;
     --home-menu-divider: ButtonBorder !important;
     --graphics-bg: Canvas !important;
     --graphics-text: CanvasText !important;

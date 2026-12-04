@@ -256,18 +256,12 @@ const {
       newTab(source, null, file);
       void runProgram(false, false);
     },
-    openOwnershipLab: () => openOwnershipLabView(),
     isActive: () => tabCollection.activeId() === helpId,
   },
   learningPanel: {
     openFerroExercise: async (exerciseId) => { await exerciseWorkbench?.openFerroById(exerciseId); },
     openFerroExample: (fileName) => openCatalogExample(fileName),
     openTrail: () => startPage.show("learn"),
-    openOwnershipLab: () => openOwnershipLabView(),
-    ownership: {
-      isRustcAvailable: () => toolchainState.rustcAvailable() === true,
-      checkRustSource: api.checkRustSource,
-    },
   },
   update: {
     renderMessages,
@@ -1181,7 +1175,6 @@ const startPage = mountStartPage({
     returnToEditor();
     showPanel("learning");
   },
-  openOwnershipLab: () => openOwnershipLabView(),
   setStatus,
 });
 learningStore.setErrorHandler((message) => setStatus(message, "error"));
@@ -1248,13 +1241,6 @@ function returnToEditor() {
   }
   const target = openTabs.find(({ id }) => id === lastCodeTabId) ?? openTabs[0];
   activate(target.id);
-}
-function openOwnershipLabView() {
-  if (!tabCollection.tabs().length) newTab();
-  else returnToEditor();
-  showPanel("learning");
-  learningPanel.selectConcept("ownership");
-  $("ownership-lab").scrollIntoView?.({ block: "start" });
 }
 const ideExamplesView = $("ide-examples-view");
 const editorArea = document.querySelector<HTMLElement>(".editor-area")!;
@@ -1418,7 +1404,6 @@ mountIdeCommandShell({
     },
     openSettings: () => openSettings("theme"),
     resetLayout,
-    openOwnershipLab: openOwnershipLabView,
     buildExecutable: () => {
       return buildActions.build();
     },
