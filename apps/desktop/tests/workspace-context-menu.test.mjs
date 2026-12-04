@@ -3,7 +3,7 @@ import test from "node:test";
 import { workspaceContextMenuEntries } from "../src/workspace/context-menu.ts";
 
 function callbacks(actions = [], omit = []) {
-  return Object.fromEntries(["open", "properties", "createFile", "createScreen", "rename", "delete", "close", "addReference", "removeReference", "toggle", "convert"]
+  return Object.fromEntries(["open", "properties", "createProject", "createFile", "createScreen", "rename", "delete", "close", "addReference", "removeReference", "toggle", "convert", "setInitial"]
     .filter((key) => !omit.includes(key)).map((key) => [key, () => actions.push(key)]));
 }
 
@@ -21,11 +21,35 @@ test("folder context menu offers file and screen creation and expansion", () => 
 });
 
 test("project context menu includes project properties and close", () => {
-  const entry = { kind: "project", name: "App", path: "#programa/App", project: { kind: "file", name: "app.projeto", path: "App/app.projeto" }, info: { key: "App" }, entries: [] };
+  const entry = { kind: "project", name: "App", path: "#programa/App", project: { kind: "file", name: "app.projeto", path: "App/app.projeto" }, info: { key: "App", kind: "desktop", isInitial: true }, entries: [] };
   const entries = workspaceContextMenuEntries(entry, callbacks());
   assert.deepEqual(entries.filter((item) => item !== "separator").map((item) => item.label), [
     "Propriedades do projeto", "Novo arquivo", "Nova tela", "Fechar projeto",
   ]);
+});
+
+test("eligible project context menu can set the project as the startup project", () => {
+  const actions = [];
+  const entry = { kind: "project", name: "App", path: "#programa/App", project: { kind: "file", name: "app.projeto", path: "App/app.projeto" }, info: { key: "App", kind: "desktop", isInitial: false }, entries: [] };
+  const entries = workspaceContextMenuEntries(entry, callbacks(actions));
+  const setInitial = entries.find((item) => item !== "separator" && item.label === "Definir como projeto de partida");
+  assert.ok(setInitial);
+  setInitial.action();
+  assert.deepEqual(actions, ["setInitial"]);
+});
+
+test("libraries, the current startup project, and projects without the action cannot become startup", () => {
+  const project = (kind, isInitial) => ({
+    kind: "project", name: "App", path: "#programa/App",
+    project: { kind: "file", name: "app.projeto", path: "App/app.projeto" },
+    info: { key: "App", kind, isInitial }, entries: [],
+  });
+  const labels = (entry, actions = callbacks()) => workspaceContextMenuEntries(entry, actions)
+    .filter((item) => item !== "separator").map((item) => item.label);
+  assert.ok(!labels(project("library", false)).includes("Definir como projeto de partida"));
+  assert.ok(!labels(project("desktop", true)).includes("Definir como projeto de partida"));
+  assert.ok(!labels(project("desktop", false), callbacks([], ["setInitial"]))
+    .includes("Definir como projeto de partida"));
 });
 
 test("screen and reference entries offer only their relevant actions", () => {
