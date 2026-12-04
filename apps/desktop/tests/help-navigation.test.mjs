@@ -112,7 +112,7 @@ test("F1 abre ajuda de manifestos e distingue recursos do programa de biblioteca
 });
 
 test("todos os IDs da ajuda de projetos e programas resolvem para artigos HTML", () => {
-  const ids = ["arquivo-ferro-avulso", "programa", "projeto", "referencia", "bibliotecas", "constante-recurso", "jogos-e-cli"];
+  const ids = ["arquivo-ferro-avulso", "programa", "projeto", "referencia", "bibliotecas", "constante-recurso", "jogos-e-cli", "telas-referencia", "cenas"];
   const assets = helpCatalog.FERRO_HELP_PROGRAM_ASSETS;
   assert.ok(assets, "catálogo de artigos de projetos ausente");
   assert.deepEqual(Object.keys(assets).sort(), ids.map((id) => `ferro:${id}`).sort());

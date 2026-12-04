@@ -1,0 +1,112 @@
+<title>Referência de Telas (.design)</title>
+<body>
+  <h1>Referência de Telas (.design)</h1>
+  <p>Um arquivo <code>.design</code> descreve uma janela e seus controles em pseudo-XAML (versão <code>Formato="1"</code>). A raiz é sempre <code>&lt;Janela&gt;</code>, e cada controle ou contêiner segue o esquema único usado pelo validador, pela caixa de ferramentas e pelo painel de propriedades.</p>
+
+  <h2>1. Janela e contêineres (9)</h2>
+  <p>Contêineres organizam outros elementos. <code>Janela</code>, <code>Painel</code>, <code>Grupo</code>, <code>Aba</code> e <code>Rolagem</code> usam posicionamento livre por <code>X</code> e <code>Y</code>. Os demais calculam a posição dos filhos automaticamente.</p>
+  <table>
+    <thead>
+      <tr><th>Elemento</th><th>Função</th><th>Atributos próprios e eventos</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>Janela</code></td><td>Raiz da tela; posiciona filhos por <code>X</code>/<code>Y</code></td><td><code>Nome</code>*, <code>Formato</code> (<code>1</code>), <code>Titulo</code>* (OneWay), <code>Largura</code>*, <code>Altura</code>*, <code>Redimensionavel</code>, <code>Preenchimento</code>, <code>Dados</code>, <code>AoAbrir</code>, <code>AoFechar</code></td></tr>
+      <tr><td><code>Painel</code></td><td>Agrupa controles com <code>X</code>/<code>Y</code> relativos ao painel</td><td><code>Titulo</code> (OneWay), <code>Borda</code>, <code>Preenchimento</code></td></tr>
+      <tr><td><code>Grupo</code></td><td>Moldura com título; <code>X</code>/<code>Y</code> relativos ao grupo</td><td><code>Titulo</code> (OneWay)</td></tr>
+      <tr><td><code>Abas</code></td><td>Páginas com abas no topo; aceita apenas <code>&lt;Aba&gt;</code></td><td><code>AbaAtual</code> (0..99, TwoWay), <code>AoSelecionar</code></td></tr>
+      <tr><td><code>Aba</code></td><td>Uma página dentro de <code>&lt;Abas&gt;</code></td><td><code>Titulo</code> (OneWay)</td></tr>
+      <tr><td><code>Rolagem</code></td><td>Área rolável com <code>X</code>/<code>Y</code> relativos ao conteúdo</td><td><code>LarguraConteudo</code>, <code>AlturaConteudo</code></td></tr>
+      <tr><td><code>Pilha</code></td><td>Empilha filhos na vertical ou horizontal</td><td><code>Orientacao</code> (<code>Vertical</code> | <code>Horizontal</code>), <code>Espaco</code>, <code>Preenchimento</code></td></tr>
+      <tr><td><code>Grade</code></td><td>Distribui filhos em linhas e colunas</td><td><code>Linhas</code> (Tracks), <code>Colunas</code> (Tracks), <code>Espaco</code>, <code>Preenchimento</code></td></tr>
+      <tr><td><code>Encaixe</code></td><td>Prende filhos às bordas; o último sem <code>Encaixar</code> ocupa o centro</td><td><code>Preenchimento</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Controles visuais (16)</h2>
+  <table>
+    <thead>
+      <tr><th>Elemento</th><th>Função</th><th>Atributos próprios e eventos</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>Rotulo</code></td><td>Texto fixo ou vinculado ao estado</td><td><code>Texto</code> (OneWay; <code>_</code> define tecla de acesso)</td></tr>
+      <tr><td><code>Botao</code></td><td>Botão clicável</td><td><code>Texto</code> (OneWay), <code>Preenchimento</code>, <code>AoClicar</code></td></tr>
+      <tr><td><code>CaixaTexto</code></td><td>Campo de entrada de texto</td><td><code>Texto</code> (TwoWay), <code>TextoVazio</code>, <code>SomenteLeitura</code> (OneWay), <code>Senha</code>, <code>Multilinha</code>, <code>AoAlterar</code></td></tr>
+      <tr><td><code>CaixaSelecao</code></td><td>Caixa de marcação (sim/não)</td><td><code>Texto</code> (OneWay), <code>Marcado</code> (TwoWay), <code>AoAlterar</code></td></tr>
+      <tr><td><code>BotaoOpcao</code></td><td>Opção exclusiva dentro de um grupo</td><td><code>Texto</code> (OneWay), <code>Marcado</code> (TwoWay), <code>Grupo</code>, <code>AoAlterar</code></td></tr>
+      <tr><td><code>Lista</code></td><td>Lista de <code>&lt;Item&gt;</code> com seleção</td><td><code>Selecionado</code> (-1..100000, TwoWay), <code>AoSelecionar</code></td></tr>
+      <tr><td><code>Combo</code></td><td>Lista suspensa de <code>&lt;Item&gt;</code></td><td><code>Selecionado</code> (-1..100000, TwoWay), <code>AoSelecionar</code></td></tr>
+      <tr><td><code>Deslizante</code></td><td>Barra deslizante numérica</td><td><code>Valor</code> (TwoWay), <code>Minimo</code> (OneWay), <code>Maximo</code> (OneWay), <code>AoAlterar</code></td></tr>
+      <tr><td><code>CaixaNumero</code></td><td>Campo numérico com setas</td><td><code>Valor</code> (TwoWay), <code>Minimo</code> (OneWay), <code>Maximo</code> (OneWay), <code>AoAlterar</code></td></tr>
+      <tr><td><code>Interruptor</code></td><td>Chave liga/desliga</td><td><code>Texto</code> (OneWay), <code>Marcado</code> (TwoWay), <code>AoAlterar</code></td></tr>
+      <tr><td><code>BarraProgresso</code></td><td>Progresso de 0 a 100</td><td><code>Valor</code> (0..100, OneWay), <code>Indeterminado</code> (OneWay)</td></tr>
+      <tr><td><code>IndicadorOcupado</code></td><td>Animação de carregamento</td><td><code>Ativo</code> (OneWay)</td></tr>
+      <tr><td><code>Tabela</code></td><td>Linhas e colunas; cada <code>&lt;Item&gt;</code> usa <code>;</code> entre células</td><td><code>Colunas</code> (Names), <code>Selecionado</code> (TwoWay), <code>AoSelecionar</code></td></tr>
+      <tr><td><code>SeletorData</code></td><td>Calendário para escolher dia, mês e ano</td><td><code>Dia</code> (1..31, TwoWay), <code>Mes</code> (1..12, TwoWay), <code>Ano</code> (1..9999, TwoWay), <code>AoAlterar</code></td></tr>
+      <tr><td><code>SeletorHora</code></td><td>Relógio para escolher hora e minuto</td><td><code>Hora</code> (0..23, TwoWay), <code>Minuto</code> (0..59, TwoWay), <code>AoAlterar</code></td></tr>
+      <tr><td><code>Imagem</code></td><td>Exibe imagem da pasta do projeto</td><td><code>Arquivo</code> (caminho relativo sem <code>..</code>)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. Componentes não visuais e menus (6)</h2>
+  <p>Componentes ficam diretamente dentro de <code>&lt;Janela&gt;</code> e não herdam atributos visuais. <code>ItemMenu</code> e <code>Separador</code> só podem aparecer dentro de <code>Menu</code>, <code>MenuContexto</code> ou de outro <code>ItemMenu</code> (submenus).</p>
+  <table>
+    <thead>
+      <tr><th>Elemento</th><th>Categoria</th><th>Atributos e eventos</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>Temporizador</code></td><td>Componente</td><td><code>Nome</code>, <code>Intervalo</code>* (10..86400000 ms), <code>Ativo</code> (OneWay), <code>AoDisparar</code></td></tr>
+      <tr><td><code>Menu</code></td><td>Componente</td><td>Barra de menus no topo da janela; contém <code>&lt;ItemMenu&gt;</code></td></tr>
+      <tr><td><code>MenuContexto</code></td><td>Componente</td><td><code>Nome</code>, <code>Alvo</code>* (nome do controle onde abre com botão direito)</td></tr>
+      <tr><td><code>DialogoArquivo</code></td><td>Componente</td><td><code>Nome</code>, <code>Titulo</code>, <code>Modo</code> (<code>Abrir</code> | <code>Salvar</code>), <code>Filtro</code> (ex.: <code>"*.txt;*.csv"</code>)</td></tr>
+      <tr><td><code>ItemMenu</code></td><td>Item de menu</td><td><code>Nome</code>, <code>Texto</code> (OneWay), <code>Habilitado</code> (OneWay), <code>AoClicar</code></td></tr>
+      <tr><td><code>Separador</code></td><td>Item de menu</td><td>Linha divisória entre opções; sem atributos</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4. Elementos auxiliares: &lt;Item&gt; e &lt;DadosExemplo&gt;</h2>
+  <ul>
+    <li><code>&lt;Item&gt;texto&lt;/Item&gt;</code>: usado dentro de <code>&lt;Lista&gt;</code>, <code>&lt;Combo&gt;</code> e <code>&lt;Tabela&gt;</code> (em tabelas, separe células com <code>;</code>). Não aceita atributos nem elementos filhos.</li>
+    <li><code>&lt;DadosExemplo campo="valor" /&gt;</code>: filho direto e único de <code>&lt;Janela&gt;</code> quando <code>Dados</code> está declarado. Fornece valores de pré-visualização para o designer visual; não aceita elementos filhos.</li>
+  </ul>
+
+  <h2>5. Atributos visuais comuns</h2>
+  <p>Todos os controles e contêineres visuais (exceto <code>Janela</code>) aceitam:</p>
+  <ul>
+    <li><b>Identificação e tamanho:</b> <code>Nome</code>, <code>Largura</code> (1..10000), <code>Altura</code> (1..10000), <code>Margem</code> (<code>Thickness</code>).</li>
+    <li><b>Posicionamento livre (em <code>Janela</code>, <code>Painel</code>, <code>Grupo</code>, <code>Aba</code>, <code>Rolagem</code>):</b> <code>X</code>, <code>Y</code> (-10000..10000) e <code>Ancora</code> (<code>Anchors</code>).</li>
+    <li><b>Posicionamento em layouts (<code>Pilha</code>, <code>Grade</code>, <code>Encaixe</code>):</b> <code>Alinhamento</code> e <code>AlinhamentoVertical</code> (<code>Inicio</code>, <code>Centro</code>, <code>Fim</code>, <code>Esticar</code>).</li>
+    <li><b>Específicos de contêiner:</b> <code>Linha</code> e <code>Coluna</code> (0..99, apenas em <code>Grade</code>); <code>Encaixar</code> (<code>Cima</code>, <code>Baixo</code>, <code>Esquerda</code>, <code>Direita</code>, apenas em <code>Encaixe</code>).</li>
+    <li><b>Estado e acessibilidade:</b> <code>Visivel</code> (OneWay), <code>Habilitado</code> (OneWay), <code>Dica</code> (OneWay), <code>Descricao</code> (texto para leitores de tela).</li>
+  </ul>
+
+  <h2>6. Tipos compostos</h2>
+  <ul>
+    <li><b><code>Thickness</code> (<code>Margem</code>, <code>Preenchimento</code>):</b> 1 número (<code>"8"</code> = todos os lados), 2 números (<code>"8,4"</code> = horizontal, vertical) ou 4 números (<code>"1,2,3,4"</code> = esquerda, cima, direita, baixo), de 0 a 10000.</li>
+    <li><b><code>Tracks</code> (<code>Linhas</code>, <code>Colunas</code> na <code>Grade</code>):</b> lista separada por vírgulas usando <code>Auto</code>, <code>*</code> ou <code>N*</code> (peso 1..100) ou tamanho fixo em pixels (1..10000), como <code>"Auto,*,2*,120"</code>.</li>
+    <li><b><code>Anchors</code> (<code>Ancora</code>):</b> combinação sem repetição de <code>Cima</code>, <code>Baixo</code>, <code>Esquerda</code>, <code>Direita</code> (ex.: <code>"Cima,Esquerda,Direita"</code>).</li>
+    <li><b><code>Choice</code>:</b> valor exato entre opções fixas (<code>Inicio|Centro|Fim|Esticar</code>, <code>Cima|Baixo|Esquerda|Direita</code>, <code>Vertical|Horizontal</code>, <code>Abrir|Salvar</code>).</li>
+    <li><b><code>Names</code> (<code>Colunas</code> na <code>Tabela</code>):</b> títulos separados por vírgula sem itens vazios (ex.: <code>"Nome,Idade"</code>); fica apenas na marcação.</li>
+  </ul>
+
+  <h2>7. Data binding (vínculos com Dados)</h2>
+  <p>Declare <code>Dados="MeuEstado"</code> na <code>&lt;Janela&gt;</code> e vincule atributos com <code>{dados.campo}</code> (aceita caminhos aninhados como <code>{dados.usuario.nome}</code>):</p>
+  <ul>
+    <li><b><code>OneWay</code> (estado → tela):</b> atualiza a interface quando <code>dados</code> muda. Em atributos de texto, pode misturar texto literal e vários vínculos (ex.: <code>Texto="Olá, {dados.nome}!"</code>). Nos demais atributos (<code>Visivel</code>, <code>Habilitado</code>, <code>Valor</code> de progresso), o valor deve ser um único vínculo.</li>
+    <li><b><code>TwoWay</code> (estado ↔ tela):</b> em controles de entrada e seleção, sincroniza nos dois sentidos; exige um único vínculo sem texto ao redor (ex.: <code>Texto="{dados.nome}"</code>).</li>
+    <li><b>Escape de chaves:</b> use <code>\{</code> e <code>\}</code> para escrever chaves literais sem abrir um vínculo.</li>
+  </ul>
+
+  <h2>8. Code-behind, mapeamento e eventos</h2>
+  <p>O compilador gera um <code>registro</code> com o <code>Nome</code> da janela contendo as propriedades da janela, um campo para cada controle nomeado e o campo <code>dados</code>. Os atributos dos controles são convertidos de <code>PascalCase</code> para <code>snake_case</code> (por exemplo, <code>TextoVazio</code> → <code>texto_vazio</code>, <code>SomenteLeitura</code> → <code>somente_leitura</code>). Controles de lista (<code>Lista</code>, <code>Combo</code>, <code>Tabela</code>) expõem também o campo <code>itens: vetor&lt;cadeia&gt;</code>.</p>
+  <p>Atributos exclusivos de layout (<code>Margem</code>, <code>Preenchimento</code>, <code>Alinhamento</code>, <code>Linha</code>, <code>Coluna</code>, <code>Encaixar</code>, <code>Ancora</code>, <code>Linhas</code>, <code>Colunas</code>, <code>Espaco</code>), eventos e <code>Nome</code> não entram no registro do controle. Cada função de evento recebe e devolve o registro da tela, e outra janela pode ser aberta com <code>Telas.abrir</code> e encerrada com <code>Telas.concluir</code> ou <code>Telas.fechar</code>.</p>
+
+  <code class="codigo-ferro" data-type="sintaxe" data-title="Exemplo de tela com Grade, vínculos e DadosExemplo">&lt;Janela Nome="TelaCadastro" Formato="1" Titulo="Cadastro" Largura="420" Altura="260" Dados="Perfil" AoAbrir="ao_abrir"&gt;
+    &lt;DadosExemplo nome="Ana" ativo="verdadeiro" /&gt;
+    &lt;Grade Linhas="Auto,Auto,*" Colunas="Auto,*" Espaco="8" Preenchimento="12"&gt;
+        &lt;Rotulo Linha="0" Coluna="0" Texto="Nome:" /&gt;
+        &lt;CaixaTexto Nome="txtNome" Linha="0" Coluna="1" Texto="{dados.nome}" TextoVazio="Digite o nome" AoAlterar="txtNome_alterar" /&gt;
+        &lt;CaixaSelecao Nome="chkAtivo" Linha="1" Coluna="1" Texto="Ativo" Marcado="{dados.ativo}" /&gt;
+        &lt;Botao Nome="btnSalvar" Linha="2" Coluna="1" Alinhamento="Fim" AlinhamentoVertical="Fim" Texto="Salvar" AoClicar="btnSalvar_clicar" /&gt;
+    &lt;/Grade&gt;
+&lt;/Janela&gt;</code>
+</body>
