@@ -19,6 +19,8 @@ ferro-tela = { path = "../../../crates/ferro-tela" }
 ferro-rust = { path = "../../../crates/ferro-rust" }
 ferro-formatos = { path = "../../../crates/ferro-formatos" }
 ferro-executor = { path = "../../../crates/ferro-executor" }
+image = { version = "0.25", default-features = false, features = ["png"] }
+hound = "3.5"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 tar = "0.4"
 flate2 = "1"

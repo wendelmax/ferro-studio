@@ -2,7 +2,7 @@ import { icon } from "../icons.ts";
 // Explorador do workspace: árvore de arquivos, abrir e restaurar pasta, e os
 // diálogos de criar, renomear, excluir e exportar arquivos.
 
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ask, open as openDialog } from "@tauri-apps/plugin-dialog";
 import type { createFileEdits } from "../files/file-edits";
 import * as api from "../api";
 import type { RecentWorkspaceEntry, RecentWorkspaceKind } from "../files/recent-workspaces";
@@ -1511,6 +1511,39 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     }
   }
 
+  async function importLocalLibraryFiles() {
+    const workspace = workspaceState;
+    if (!workspace) return;
+    const button = $<HTMLButtonElement>("library-import-local");
+    button.disabled = true;
+    try {
+      const selected = await openDialog({ multiple: true, filters: [{ name: "Imagens e áudios", extensions: ["png", "wav"] }] });
+      if (!selected) return;
+      const paths = (Array.isArray(selected) ? selected : [selected]).filter((path): path is string => typeof path === "string");
+      if (!paths.length) return;
+      const library = resourceLibraries().length ? $<HTMLSelectElement>("library-target").value : "";
+      if (library) {
+        const usedBy = activeProjectKey() ?? programa?.initial ?? null;
+        const result = await api.importLocalResourcesToPrograma(workspace.id, library, paths, usedBy === library ? null : usedBy);
+        libraryAudio?.pause();
+        $<HTMLDialogElement>("library-dialog").close();
+        adoptPrograma(result.info);
+        await refreshWorkspace();
+        setStatus(`Recursos adicionados: ${result.constants.join(", ")}.`, "ok");
+      } else {
+        const added = await api.importLocalResources(workspace.id, paths);
+        libraryAudio?.pause();
+        $<HTMLDialogElement>("library-dialog").close();
+        await refreshWorkspace();
+        setStatus(`${added.length} arquivo(s) importado(s) para recursos/.`, "ok");
+      }
+    } catch (error) {
+      showLibraryError(typeof error === "string" ? error : String(error));
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function openScreenCreateDialog() {
     if (screenCreationPending) return;
     if (!workspaceState) {
@@ -1928,6 +1961,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   $("workspace-new-screen").onclick = openScreenCreateDialog;
   $("workspace-library").onclick = () => void openLibraryDialog();
   $<HTMLFormElement>("library-form").addEventListener("submit", (event) => void submitLibraryDialog(event));
+  $("library-import-local").addEventListener("click", () => void importLocalLibraryFiles());
   $("library-cancel").onclick = () => {
     libraryAudio?.pause();
     $<HTMLDialogElement>("library-dialog").close();
