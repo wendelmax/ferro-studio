@@ -78,7 +78,8 @@ const bridgeConcepts: LearningConcept[] = [
     whatChanged: "Atribuir uma cadeia cria uma cópia de valor: a variável original continua disponível depois da atribuição.",
     whyItMatters: "Esse comportamento permite reutilizar valores com clareza, sem transferir a disponibilidade de uma variável para outra.",
     practice: "Atribua a cadeia `origem` a `copia` e escreva os dois nomes para observar que ambos continuam disponíveis.",
-    ferroExample: example("seja origem = \"Olá\";\nseja copia = origem;\nescreva(origem);", "Exemplo Ferro (.fer): a cadeia original continua disponível"),
+    practiceFerroExerciseId: "ferro-16-copiar-cadeia",
+    ferroExample: example("seja origem = \"Olá\";\nseja copia = origem;\nescreva(origem, \" | \", copia);", "Exemplo Ferro (.fer): os dois nomes continuam disponíveis"),
     provenance: "manual-selection",
   },
   {

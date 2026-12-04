@@ -277,7 +277,7 @@ function e2eHarnessScript(scenario, width, height, runId) {
     settingsDialog.close();
     await sleep(100);
 
-    // 5. Início → Aprender → Conceitos ao lado do código: conceitos FERRO + Ownership Lab
+    // 5. Início → Aprender → conceitos e prática de valores em Ferro
     document.querySelector('[data-activity="home"]').click();
     document.getElementById("home-view-learn").click();
     await sleep(150);
@@ -294,9 +294,10 @@ function e2eHarnessScript(scenario, width, height, runId) {
     conceptPicker.value = "ownership";
     conceptPicker.dispatchEvent(new Event("change", { bubbles: true }));
     await sleep(100);
-    check("ownership-lab-visible-with-provenance",
-      isVisible(document.getElementById("ownership-lab")) &&
-      (document.getElementById("ownership-provenance").textContent || "").includes("Simulação didática"));
+    const ownershipPractice = document.getElementById("learning-practice-open");
+    check("ownership-concept-opens-ferro-practice",
+      !document.getElementById("ownership-lab") && isVisible(ownershipPractice) &&
+      ownershipPractice.dataset.exerciseId === "ferro-16-copiar-cadeia");
 
     // 5b. Painel: à direita, maximizado, oculto (Ctrl+J) e de volta embaixo
     {

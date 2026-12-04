@@ -91,6 +91,7 @@ const BUILTIN_RAW: &[&str] = &[
     include_str!("../assets/exercicios/13-registro-ponto.licao"),
     include_str!("../assets/exercicios/14-enum-semaforo.licao"),
     include_str!("../assets/exercicios/15-contrato-generico.licao"),
+    include_str!("../assets/exercicios/16-copiar-cadeia.licao"),
 ];
 
 static BUILTIN_CATALOG: LazyLock<Vec<FerroExerciseDefinition>> = LazyLock::new(|| {
@@ -341,9 +342,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn evaluates_the_ferro_value_copy_practice_in_the_ferro_vm() {
+        let source = "funcao inicio() { seja origem: cadeia = leia(); seja copia: cadeia = origem; escreva(origem, \" | \", copia); }";
+        let result = check_ferro_exercise("ferro-16-copiar-cadeia", source).unwrap();
+
+        assert_eq!(result.status, FerroExerciseStatus::Passed);
+        assert_eq!(result.total, 2);
+        assert_eq!(result.passed, 2);
+        assert!(
+            result
+                .cases
+                .iter()
+                .all(|case| case.actual_output.contains(" | "))
+        );
+    }
+
+    #[test]
     fn evaluates_all_builtin_ferro_exercises_with_passing_and_failing_solutions() {
         let catalog = ferro_exercises();
-        assert_eq!(catalog.len(), 15);
+        assert_eq!(catalog.len(), 16);
         for summary in &catalog {
             assert_eq!(summary.schema_version, FERRO_EXERCISE_SCHEMA_VERSION);
             assert!(ferro_frontend::lower(&summary.starter_code).is_ok());
@@ -409,6 +426,10 @@ mod tests {
             (
                 "ferro-15-contrato-generico",
                 "registro Retangulo { largura: inteiro, altura: inteiro, } registro Quadrado { lado: inteiro, } contrato Medivel { funcao medida() -> inteiro; } implemente Medivel para Retangulo { funcao medida(este: Retangulo) -> inteiro { este.largura * este.altura } } implemente Medivel para Quadrado { funcao medida(este: Quadrado) -> inteiro { este.lado * este.lado } } funcao calcular<T que implementa Medivel>(item: T) -> inteiro { item.medida() } funcao inicio() { seja retangulo = Retangulo { largura: 4, altura: 5 }; seja quadrado = Quadrado { lado: 7 }; escreval(calcular(retangulo)); escreval(calcular(quadrado)); }",
+            ),
+            (
+                "ferro-16-copiar-cadeia",
+                "funcao inicio() { seja origem: cadeia = leia(); seja copia: cadeia = origem; escreva(origem, \" | \", copia); }",
             ),
         ];
 

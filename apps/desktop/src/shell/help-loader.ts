@@ -10,8 +10,6 @@ export function createHelpLoader(options: {
   openExample: (source: string, file: string) => void;
   /** Abre um exemplo da ajuda numa nova aba e executa na VM. */
   runExample?: (source: string, file: string) => void;
-  /** Abre o Laboratório de Ownership a partir da Ajuda. */
-  openOwnershipLab?: () => void;
   /** A aba de ajuda está ativa (para focar a busca ao abrir). */
   isActive: () => boolean;
 }) {
@@ -24,7 +22,6 @@ export function createHelpLoader(options: {
         help = mountHelp({
           openExample: options.openExample,
           runExample: options.runExample,
-          openOwnershipLab: options.openOwnershipLab,
         });
       }).catch((error) => {
         $("help-article").textContent = "Não foi possível carregar a ajuda.";

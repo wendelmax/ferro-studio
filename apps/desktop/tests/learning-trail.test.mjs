@@ -27,6 +27,19 @@ test("learning trail catalog is versioned and maps examples to FERRO exercises",
   }
 });
 
+test("the composite-data stage keeps its exercise IDs without claiming ownership", async () => {
+  const { LEARNING_TRAIL } = await import(moduleUrl.href);
+  const stage = LEARNING_TRAIL.find(({ id }) => id === "ownership");
+
+  assert.ok(stage);
+  assert.equal(stage.title, "Valores e dados compostos");
+  assert.deepEqual(stage.exercises.map(({ id }) => id), [
+    "ferro-13-registro-ponto",
+    "ferro-14-enum-semaforo",
+    "ferro-10-somar-lista-json",
+  ]);
+});
+
 test("an empty exercise catalog has an explicit empty state", async () => {
   const { learningTrailProgress } = await import(moduleUrl.href);
   const progress = learningTrailProgress([], () => false);

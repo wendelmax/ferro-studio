@@ -77,8 +77,8 @@ export const LEARNING_TRAIL: LearningTrailStage[] = [
   },
   {
     id: "ownership",
-    title: "Ownership e dados compostos",
-    description: "Aplique tipos compostos (registro/enum) e regras de propriedade a coleções.",
+    title: "Valores e dados compostos",
+    description: "Aplique valores, registros, enums e coleções em programas Ferro.",
     examplePaths: ["06-registros-enums.fer", "10-vetores-dinamicos.fer"],
     exercises: [
       { id: "ferro-13-registro-ponto", title: "Área com registro Retangulo" },

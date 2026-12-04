@@ -166,7 +166,7 @@ export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
     summary: "Equivalência direta de conceitos entre `.fer` e `.rs`, do código didático ao Rust nativo.",
     paragraphs: [
       "Cada construção de Ferro foi desenhada para espelhar Rust real com o mínimo de atrito. Ative o botão `Rust` na barra superior para inspecionar o código Rust gerado lado a lado com source maps interativos.",
-      "Quando quiser ir além da semântica de cópia por valor do Ferro e estudar ownership, movimento e empréstimos (`&T` / `&mut T`), use o painel `Aprender` no modo Ponte ou Rust para abrir o Laboratório de Ownership.",
+      "No Ferro, atribuir uma cadeia cria uma cópia de valor: os dois nomes continuam disponíveis. Os conceitos e exercícios do painel Aprender usam essa semântica do Ferro.",
     ],
     comparisonRows: [
       ["Binding imutável", "seja x: inteiro = 10;", "let x: i32 = 10;"],

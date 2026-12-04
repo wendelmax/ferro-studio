@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ferro-16-copiar-cadeia",
+  "title": "Copiar uma cadeia sem perder o valor original",
+  "statement": "Leia uma cadeia, atribua seu valor a copia e escreva os dois nomes separados por uma barra vertical.",
+  "starter_code": "funcao inicio() {\n    seja origem: cadeia = leia();\n    seja copia: cadeia = \"\";\n    escreva(origem, \" | \", copia);\n}\n",
+  "hints": [
+    "Na declaração de copia, use a variável origem como valor inicial."
+  ],
+  "cases": [
+    { "name": "texto Ferro", "input": "Ferro\n", "expected_output": "Ferro | Ferro" },
+    { "name": "texto com acento", "input": "Olá\n", "expected_output": "Olá | Olá" }
+  ]
+}
