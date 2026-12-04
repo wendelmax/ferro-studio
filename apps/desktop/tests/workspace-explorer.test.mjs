@@ -222,7 +222,7 @@ test("workspace create dialog exposes Ferro and scene choices, but no Rust choic
   assert.match(html, /<option value="scene">[^<]*\.cena\)<\/option>/);
   assert.doesNotMatch(html, /<option value="rust">/);
   assert.doesNotMatch(html, /<option value="por">/);
-  assert.match(html, /id="workspace-create-error"[^>]*role="status"/);
+  assert.match(html, /id="workspace-create-error"[^>]*role="alert"/);
   assert.match(html, /id="workspace-create-submit"/);
   assert.match(html, /id="workspace-create-cancel"/);
 });
