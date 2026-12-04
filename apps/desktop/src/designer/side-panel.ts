@@ -14,6 +14,8 @@ import {
   planWrap,
   propertyEdit,
   propertyRows,
+  thicknessInputValue,
+  thicknessSides,
   sampleEdit,
   sampleRows,
   schemaFor,
@@ -109,6 +111,44 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
           label.append(box, document.createTextNode(choice));
           group.append(label);
         }
+        return group;
+      }
+      case "thickness": {
+        const group = element("div", "design-thickness");
+        group.id = id;
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", `${row.name}, em pixels`);
+        const parsed = thicknessSides(row.value);
+        const values = parsed ?? { left: null, top: null, right: null, bottom: null };
+        const fields = new Map<keyof typeof values, HTMLInputElement>();
+        const error = element("small", "design-thickness-error");
+        error.setAttribute("aria-live", "polite");
+        for (const [side, labelText] of [
+          ["left", "Esquerda"], ["top", "Cima"], ["right", "Direita"], ["bottom", "Baixo"],
+        ] as const) {
+          const label = element("label", undefined, labelText);
+          const input = element("input");
+          input.type = "number";
+          input.min = "0";
+          input.step = "1";
+          input.value = values[side] === null ? "" : String(values[side]);
+          input.setAttribute("aria-label", labelText);
+          fields.set(side, input);
+          label.append(input);
+          group.append(label);
+          input.addEventListener("change", () => {
+            const current = Object.fromEntries([...fields].map(([key, field]) => [key, field.value])) as Record<keyof typeof values, string>;
+            const value = thicknessInputValue(current);
+            if (value === null) {
+              error.textContent = "Informe um número inteiro não negativo em cada lado.";
+              return;
+            }
+            error.textContent = "";
+            commit(path, row.name, value);
+          });
+        }
+        if (!parsed && row.value) error.textContent = "Valor salvo inválido. Corrija os quatro lados ou deixe todos vazios para restaurar o padrão.";
+        group.append(error);
         return group;
       }
       default: {

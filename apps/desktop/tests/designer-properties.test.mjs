@@ -9,6 +9,9 @@ import {
   planWrap,
   propertyEdit,
   propertyRows,
+  thicknessSides,
+  thicknessInputValue,
+  thicknessValue,
 } from "../src/designer/properties-model.ts";
 import { SCENE_DESIGN_SCHEMA } from "../src/designer/scene-schema.ts";
 
@@ -103,6 +106,31 @@ test("cada tipo ganha o editor certo; valor vinculado é editado como texto", ()
   assert.equal(stacked.Habilitado.editor, "bool");
 });
 
+test("espessuras convertem os formatos compactos em quatro lados e de volta", () => {
+  assert.deepEqual(thicknessSides("8"), { left: 8, top: 8, right: 8, bottom: 8 });
+  assert.deepEqual(thicknessSides("8,4"), { left: 8, top: 4, right: 8, bottom: 4 });
+  assert.deepEqual(thicknessSides("1,2,3,4"), { left: 1, top: 2, right: 3, bottom: 4 });
+  assert.equal(thicknessSides("-1"), null);
+  assert.equal(thicknessSides("1,2,3"), null);
+  assert.equal(thicknessValue({ left: 5, top: 5, right: 5, bottom: 5 }), "5");
+  assert.equal(thicknessValue({ left: 5, top: 2, right: 5, bottom: 2 }), "5,2");
+  assert.equal(thicknessValue({ left: 1, top: 2, right: 3, bottom: 4 }), "1,2,3,4");
+  assert.equal(thicknessInputValue({ left: "", top: "", right: "", bottom: "" }), "");
+  assert.equal(thicknessInputValue({ left: "8", top: "", right: "8", bottom: "4" }), null);
+  assert.equal(thicknessInputValue({ left: "-1", top: "2", right: "3", bottom: "4" }), null);
+  assert.equal(thicknessInputValue({ left: "1.5", top: "2", right: "3", bottom: "4" }), null);
+  assert.equal(thicknessInputValue({ left: "8", top: "4", right: "8", bottom: "4" }), "8,4");
+});
+
+test("atributos Espessura usam editor por lado", () => {
+  const schema = {
+    window: { name: "Janela", attributes: [] },
+    elements: [{ name: "Botao", attributes: [attr("Margem", "thickness")] }],
+  };
+  const tree = node("Janela", [], {}, [node("Botao", [0], { Margem: "8,4" })]);
+  assert.equal(propertyRows(schema, tree, [0])[0].editor, "thickness");
+});
+
 test("janela e componentes não filtram por contêiner; Formato fica de fora", () => {
   const window = propertyRows(SCHEMA, TREE, []);
   assert.deepEqual(window.map((row) => row.name), ["Nome", "Titulo"]);
@@ -169,4 +197,18 @@ test("designer structure exposes selectable controls without claiming an unsuppo
   assert.match(source, /list\.setAttribute\(\"aria-label\", \"Elementos da tela\"\)/);
   assert.match(source, /item\.setAttribute\(\"aria-pressed\", String\(row\.path === selected\)\)/);
   assert.doesNotMatch(source, /setAttribute\(\"role\", \"treeitem\"\)/);
+});
+
+test("painel oferece quatro campos acessíveis e restaura o padrão de espessura", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/designer/side-panel.ts", import.meta.url), "utf8");
+  assert.match(source, /case "thickness"/);
+  for (const side of ["Esquerda", "Cima", "Direita", "Baixo"]) {
+    assert.ok(source.includes(`"${side}"`));
+  }
+  assert.match(source, /input\.setAttribute\("aria-label", labelText\)/);
+  assert.match(source, /input\.min = "0"/);
+  assert.match(source, /value === null/);
+  assert.match(source, /commit\(path, row\.name, value\)/);
+  assert.match(source, /thicknessInputValue\(/);
 });

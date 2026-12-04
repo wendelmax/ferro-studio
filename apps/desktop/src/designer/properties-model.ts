@@ -21,7 +21,42 @@ export function elementTreeRows(root: DesignNode): TreeRow[] {
   return rows;
 }
 
-export type PropertyEditor = "number" | "text" | "bool" | "choice" | "anchors";
+export type PropertyEditor = "number" | "text" | "bool" | "choice" | "anchors" | "thickness";
+
+export type ThicknessSides = { left: number; top: number; right: number; bottom: number };
+export type ThicknessSideInputs = Record<keyof ThicknessSides, string>;
+
+/** Lê os formatos de Espessura do `.design` e os expande para cada lado. */
+export function thicknessSides(value: string): ThicknessSides | null {
+  const parts = value.split(",").map((part) => part.trim());
+  if (![1, 2, 4].includes(parts.length) || parts.some((part) => !/^\d+$/.test(part))) return null;
+  const numbers = parts.map(Number);
+  if (numbers.some((part) => !Number.isSafeInteger(part))) return null;
+  if (numbers.length === 1) return { left: numbers[0], top: numbers[0], right: numbers[0], bottom: numbers[0] };
+  if (numbers.length === 2) return { left: numbers[0], top: numbers[1], right: numbers[0], bottom: numbers[1] };
+  return { left: numbers[0], top: numbers[1], right: numbers[2], bottom: numbers[3] };
+}
+
+/** Grava no formato mais curto equivalente, na ordem esquerda,cima,direita,baixo. */
+export function thicknessValue(sides: ThicknessSides): string {
+  const { left, top, right, bottom } = sides;
+  if (left === top && left === right && left === bottom) return String(left);
+  if (left === right && top === bottom) return `${left},${top}`;
+  return `${left},${top},${right},${bottom}`;
+}
+
+/** `null` significa entrada incompleta/inválida; string vazio restaura o padrão. */
+export function thicknessInputValue(inputs: ThicknessSideInputs): string | null {
+  const values = Object.values(inputs);
+  if (values.every((value) => value === "")) return "";
+  if (values.some((value) => !/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))) return null;
+  return thicknessValue({
+    left: Number(inputs.left),
+    top: Number(inputs.top),
+    right: Number(inputs.right),
+    bottom: Number(inputs.bottom),
+  });
+}
 
 export type PropertyRow = {
   name: string;
@@ -48,6 +83,7 @@ const PLACEMENT_FITS: Record<DesignAttributeInfo["placement"], (layout: Containe
 
 function editorFor(attribute: DesignAttributeInfo, value: string): PropertyEditor {
   if (attribute.binding !== "none" && value.trimStart().startsWith("{")) return "text";
+  if (attribute.type === "thickness") return "thickness";
   switch (attribute.type) {
     case "integer":
       return "number";
