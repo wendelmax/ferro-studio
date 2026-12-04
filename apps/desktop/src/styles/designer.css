@@ -561,6 +561,30 @@
   color: var(--error);
 }
 
+.design-tracks-editor,
+.design-tracks-rows {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.design-tracks-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(48px, 0.8fr) auto auto auto;
+  gap: 3px;
+  min-width: 0;
+}
+
+.design-tracks-row button,
+.design-tracks-editor > button {
+  min-width: 0;
+  padding: 2px 5px;
+}
+
+.design-tracks-error {
+  color: var(--error);
+}
+
 .design-event-line {
   display: flex;
   gap: 4px;

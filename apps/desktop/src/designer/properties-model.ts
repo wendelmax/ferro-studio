@@ -21,7 +21,7 @@ export function elementTreeRows(root: DesignNode): TreeRow[] {
   return rows;
 }
 
-export type PropertyEditor = "number" | "text" | "bool" | "choice" | "anchors" | "thickness" | "names";
+export type PropertyEditor = "number" | "text" | "bool" | "choice" | "anchors" | "thickness" | "names" | "tracks";
 
 export type ThicknessSides = { left: number; top: number; right: number; bottom: number };
 export type ThicknessSideInputs = Record<keyof ThicknessSides, string>;
@@ -78,6 +78,52 @@ export function moveTableColumn(names: readonly string[], from: number, to: numb
   const moved = [...names];
   const [name] = moved.splice(from, 1);
   moved.splice(to, 0, name);
+  return moved;
+}
+
+export type GridTrack = { kind: "auto" | "star" | "pixels"; value: string };
+
+/** Interpreta trilhas aceitas pelo formato; tokens inválidos continuam editáveis no inspetor. */
+export function gridTracks(value: string): GridTrack[] {
+  if (value.trim() === "") return [{ kind: "star", value: "1" }];
+  return value.split(",").map((raw) => {
+    const part = raw.trim();
+    if (part === "Auto") return { kind: "auto", value: "" };
+    if (part === "*") return { kind: "star", value: "1" };
+    const star = /^(\d+)\*$/.exec(part);
+    if (star) return { kind: "star", value: star[1] };
+    return { kind: "pixels", value: part };
+  });
+}
+
+/** Retorna null sem gravar quando há trilha vazia, fora do intervalo ou incompleta. */
+export function gridTracksValue(tracks: readonly GridTrack[]): string | null {
+  if (tracks.length === 0) return null;
+  const parts: string[] = [];
+  for (const track of tracks) {
+    if (track.kind === "auto") {
+      parts.push("Auto");
+      continue;
+    }
+    if (!/^\d+$/.test(track.value)) return null;
+    const value = Number(track.value);
+    if (!Number.isSafeInteger(value)) return null;
+    if (track.kind === "star") {
+      if (value < 1 || value > 100) return null;
+      parts.push(value === 1 ? "*" : `${value}*`);
+    } else {
+      if (value < 1 || value > 10_000) return null;
+      parts.push(String(value));
+    }
+  }
+  return parts.join(",");
+}
+
+export function moveGridTrack(tracks: readonly GridTrack[], from: number, to: number): GridTrack[] | null {
+  if (from < 0 || from >= tracks.length || to < 0 || to >= tracks.length) return null;
+  const moved = [...tracks];
+  const [track] = moved.splice(from, 1);
+  moved.splice(to, 0, track);
   return moved;
 }
 
@@ -148,7 +194,9 @@ export function propertyRows(schema: DesignSchema, root: DesignNode, path: reado
       return {
         name: attribute.name,
         description: attribute.description,
-        editor: attribute.name === "Colunas" && node.tag === "Tabela" ? "names" : editorFor(attribute, value),
+        editor: node.tag === "Grade" && attribute.type === "tracks"
+          ? "tracks"
+          : attribute.name === "Colunas" && node.tag === "Tabela" ? "names" : editorFor(attribute, value),
         value,
         required: attribute.required,
         min: attribute.min,

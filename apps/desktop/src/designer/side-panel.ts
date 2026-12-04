@@ -19,10 +19,14 @@ import {
   tableColumnNames,
   tableColumnNamesValue,
   moveTableColumn,
+  gridTracks,
+  gridTracksValue,
+  moveGridTrack,
   sampleEdit,
   sampleRows,
   schemaFor,
   type EventRow,
+  type GridTrack,
   type PropertyRow,
   type TreeRow,
 } from "./properties-model.ts";
@@ -232,6 +236,109 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
             group.querySelector<HTMLInputElement>(`input[aria-label="Título da coluna ${names.length}"]`)?.focus();
           }
         });
+        render();
+        return group;
+      }
+      case "tracks": {
+        const group = element("div", "design-tracks-editor");
+        group.id = id;
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", `${row.name} da Grade`);
+        let tracks = gridTracks(row.value);
+        const error = element("small", "design-tracks-error");
+        error.setAttribute("aria-live", "polite");
+
+        const save = (next: GridTrack[]) => {
+          const value = gridTracksValue(next);
+          if (value === null) {
+            error.textContent = "Use Auto, *, um peso de 1 a 100 ou pixels de 1 a 10.000.";
+            return false;
+          }
+          error.textContent = "";
+          void host.apply({ edits: [propertyEdit(path, row.name, value)], select: path });
+          return true;
+        };
+
+        const add = element("button", undefined, "Adicionar trilha");
+        add.type = "button";
+        add.addEventListener("click", () => {
+          const next = [...tracks, { kind: "star", value: "1" } satisfies GridTrack];
+          if (save(next)) {
+            tracks = next;
+            render();
+          }
+        });
+
+        const render = () => {
+          const rows = element("div", "design-tracks-rows");
+          tracks.forEach((track, index) => {
+            const line = element("div", "design-tracks-row");
+            const kind = element("select");
+            kind.setAttribute("aria-label", `Tipo da trilha ${index + 1}`);
+            for (const [value, label] of [["auto", "Automática"], ["star", "Proporcional"], ["pixels", "Pixels"]]) {
+              const option = element("option", undefined, label);
+              option.value = value;
+              kind.append(option);
+            }
+            kind.value = track.kind;
+            kind.addEventListener("change", () => {
+              const next = [...tracks];
+              const nextKind = kind.value as GridTrack["kind"];
+              next[index] = {
+                kind: nextKind,
+                value: nextKind === "auto" ? "" : nextKind === track.kind ? track.value : nextKind === "star" ? "1" : "120",
+              };
+              tracks = next;
+              save(next);
+              render();
+            });
+
+            const amount = element("input");
+            amount.type = "text";
+            amount.inputMode = "numeric";
+            amount.value = track.value;
+            amount.disabled = track.kind === "auto";
+            amount.placeholder = track.kind === "star" ? "1–100" : "1–10.000";
+            amount.setAttribute("aria-label", `${track.kind === "star" ? "Peso" : "Tamanho em pixels"} da trilha ${index + 1}`);
+            amount.addEventListener("change", () => {
+              const next = [...tracks];
+              next[index] = { ...track, value: amount.value.trim() };
+              tracks = next;
+              save(next);
+            });
+
+            const move = (offset: number, label: string) => {
+              const button = element("button", undefined, label);
+              button.type = "button";
+              button.setAttribute("aria-label", `${label} trilha ${index + 1}`);
+              button.disabled = index + offset < 0 || index + offset >= tracks.length;
+              button.addEventListener("click", () => {
+                const next = moveGridTrack(tracks, index, index + offset);
+                if (next && save(next)) {
+                  tracks = next;
+                  render();
+                }
+              });
+              return button;
+            };
+            const remove = element("button", undefined, "Remover");
+            remove.type = "button";
+            remove.setAttribute("aria-label", `Remover trilha ${index + 1}`);
+            remove.disabled = tracks.length <= 1;
+            remove.addEventListener("click", () => {
+              const next = tracks.filter((_, current) => current !== index);
+              if (save(next)) {
+                tracks = next;
+                render();
+              }
+            });
+            line.append(kind, amount, move(-1, "↑"), move(1, "↓"), remove);
+            rows.append(line);
+          });
+          group.replaceChildren(rows, error, add);
+        };
+
+        if (gridTracksValue(tracks) === null) error.textContent = "Há trilhas inválidas salvas. Corrija os valores; eles não serão alterados até ficarem válidos.";
         render();
         return group;
       }
