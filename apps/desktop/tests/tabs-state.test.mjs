@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
 import { createTabFactory, isTabDirty, tabName } from "../src/state/tabs.ts";
 
-test("tab factory assigns unique ids, detects language, and activates each created tab", () => {
+test("tab factory assigns unique ids, detects Ferro language, and activates each created tab", () => {
   const tabs = [];
   const activations = [];
   const factory = createTabFactory({
@@ -13,30 +13,36 @@ test("tab factory assigns unique ids, detects language, and activates each creat
   });
 
   const first = factory.create({ text: "funcao inicio() {}", path: "aula.fer" });
-  const second = factory.create({ text: "fn main() {}", path: "main.rs" });
+  const second = factory.create({ text: "funcao principal() {}", path: "segundo.fer" });
 
   assert.deepEqual([first.id, second.id], [1, 2]);
   assert.equal(first.language, "ferro-rust");
-  assert.equal(second.language, "rust");
+  assert.equal(second.language, "ferro-rust");
   assert.deepEqual(tabs, [first, second]);
   assert.deepEqual(activations, [1, 2]);
   assert.ok(first.state instanceof EditorState);
   assert.equal(first.state.doc.toString(), "funcao inicio() {}");
 });
 
-test("tab factory keeps workspace, exercise, and explicit language metadata", () => {
+test("tab factory rejects standalone Rust files", () => {
+  const factory = createTabFactory({ extensions: () => [], addTab() {}, activate() {} });
+  assert.throws(() => factory.create({ text: "fn main() {}", path: "main.rs" }), /Arquivos \.rs não são suportados/);
+  assert.throws(() => factory.create({ text: "fn main() {}", path: null, explicitLanguage: "rust" }), /Arquivos \.rs não são suportados/);
+});
+
+test("tab factory keeps workspace and exercise metadata for Ferro documents", () => {
   const factory = createTabFactory({ extensions: () => [], addTab() {}, activate() {} });
   const exercise = { id: "EX-1" };
   const tab = factory.create({
-    text: "fn main() {}", path: null, exampleName: "exemplo.rs", exercise,
-    explicitLanguage: "rust", workspaceFile: { id: "workspace", path: "src/main.rs", preferenceKey: "ws" },
+    text: "funcao principal() {}", path: null, exampleName: "Exemplo FER", exercise,
+    workspaceFile: { id: "workspace", path: "src/main.fer", preferenceKey: "ws" },
   });
 
-  assert.equal(tab.language, "rust");
-  assert.equal(tab.exampleName, "exemplo.rs");
+  assert.equal(tab.language, "ferro-rust");
+  assert.equal(tab.exampleName, "Exemplo FER");
   assert.equal(tab.exercise, exercise);
   assert.equal(tab.workspaceId, "workspace");
-  assert.equal(tab.workspacePath, "src/main.rs");
+  assert.equal(tab.workspacePath, "src/main.fer");
   assert.equal(tab.workspacePreferenceKey, "ws");
   assert.deepEqual(tab.diagnostics, []);
   assert.deepEqual(tab.symbols, []);

@@ -19,7 +19,6 @@ import {
 export interface OwnershipLabHost {
   isRustcAvailable(): boolean;
   checkRustSource(source: string): Promise<RustSourceCompileDiagnostic[]>;
-  openRustScenario(source: string, fileName: string): void;
 }
 
 const ownershipStateLabels: Record<OwnershipBindingState, string> = {
@@ -232,15 +231,6 @@ export function mountOwnershipLab(host?: OwnershipLabHost) {
           renderRustcPanel();
         }
       }
-    };
-  }
-
-  const openRsButton = document.getElementById("ownership-open-rs") as HTMLButtonElement | null;
-  if (openRsButton) {
-    openRsButton.onclick = () => {
-      const scenario = getOwnershipScenario(ownershipScenarioId);
-      if (!scenario || !host) return;
-      host.openRustScenario(scenario.source, scenario.fixture);
     };
   }
 

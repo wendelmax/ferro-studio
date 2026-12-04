@@ -35,12 +35,12 @@ function fixture({ rustResult = true, cargoResult = true, rustfmtResult = true, 
   return { calls, controller, setTab: (value) => { tab = value; } };
 }
 
-test("enables Rust and refreshes learning and lint state for an active Rust tab", async () => {
+test("checks rustc for Ferro generated-code execution and refreshes shell state", async () => {
   const f = fixture();
   await f.controller.initialize();
   assert.deepEqual(f.calls, [
     ["rustc", true],
-    ["rustHelp", "Toolchain Rust (rustc) instalada: arquivos .rs são executados com ela."],
+    ["rustHelp", "Toolchain Rust (rustc) instalada: disponível para executar programas Ferro gerados."],
     ["learningMode"], ["sync", { id: 1, language: "rust", workspacePreferenceKey: "course" }], ["forceLint"],
     ["cargo", true], ["sync", { id: 1, language: "rust", workspacePreferenceKey: "course" }],
     ["rustfmt", true], ["sync", { id: 1, language: "rust", workspacePreferenceKey: "course" }],

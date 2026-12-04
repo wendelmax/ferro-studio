@@ -9,13 +9,11 @@ test("detects Ferro from case-insensitive .fer paths and rejects removed .fer", 
 
 test("keeps Ferro as the default for non-Rust paths", () => {
   assert.equal(detectSourceLanguage("/tmp/programa.fer"), "ferro-rust");
-  assert.equal(detectSourceLanguage("/tmp/lib.rs"), "rust");
   assert.equal(detectSourceLanguage("/tmp/programa.txt"), "ferro-rust");
 });
 
-test("adds the correct source extension for Rust documents", () => {
-  assert.equal(ensureSourceExtension("/tmp/lib", "rust"), "/tmp/lib.rs");
-  assert.equal(ensureSourceExtension("/tmp/lib.rs", "rust"), "/tmp/lib.rs");
+test("rejects standalone Rust files as editor documents", () => {
+  assert.throws(() => detectSourceLanguage("/tmp/lib.rs"), /\.rs.*não são suportados/i);
 });
 
 test("adds the active language extension without changing an explicit source suffix", () => {

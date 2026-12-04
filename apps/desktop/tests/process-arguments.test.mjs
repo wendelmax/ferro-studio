@@ -32,7 +32,7 @@ test("encaminha argv como lista tipada do editor ao processo Rust, sem shell", (
   assert.match(api, /runRustSource = \(id: number, source: string, args: string\[\]/);
   assert.match(api, /invoke<RustSourceRunResult>\("run_rust_source", \{ id, source, args \}\)/);
   assert.match(main, /args\.disabled = controls\.arguments\.disabled/);
-  assert.match(languageCapabilities, /disabled: !rustFile/);
+  assert.match(languageCapabilities, /disabled: true/);
   assert.match(main, /parseArguments: parseProcessArguments/);
   assert.match(rustExecution, /dependencies\.parseArguments\(dependencies\.argumentsText\(\)\)[\s\S]*dependencies\.runRustSource\(id, source, rustArgs\)/);
   assert.match(html, /placeholder='ex\.: 42 "João Silva"'/);
@@ -41,13 +41,13 @@ test("encaminha argv como lista tipada do editor ao processo Rust, sem shell", (
   assert.doesNotMatch(runner, /Command::new\(args|sh -c.*args/);
 });
 
-test("execution parameters are hidden for Ferro, which takes no argv", async () => {
+test("execution parameters are unavailable in the IDE", async () => {
   const { isPaletteCommandAvailable } = await import("../src/command-palette.ts");
   const context = {
     language: "ferro-rust", cargoProject: false, cargoAvailable: false, canRunAsRust: false,
     runActive: false, paused: false, ferroRunPending: false,
   };
   assert.equal(isPaletteCommandAvailable("Parâmetros de execução", context), false);
-  assert.equal(isPaletteCommandAvailable("Parâmetros de execução", { ...context, language: "rust" }), true);
+  assert.equal(isPaletteCommandAvailable("Parâmetros de execução", { ...context, language: "rust" }), false);
   assert.equal(isPaletteCommandAvailable("Parâmetros de execução", { ...context, language: null }), false);
 });

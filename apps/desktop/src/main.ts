@@ -245,11 +245,8 @@ const {
       if (!$<HTMLElement>("learning-panel").hidden) learningPanel.render();
     },
     openDetachedRust: (code) => {
-      const tab = newTab(code, null, undefined, undefined, undefined, "rust");
-      setStatus("Rust copiado para uma nova aba .rs independente. A origem e a prévia vinculada permanecem intactas.", "ok");
-      view.focus();
-      renderTabs();
-      syncLanguageControls(tab);
+      void code;
+      setStatus("O editor não abre arquivos .rs independentes. Abra um arquivo .fer.", "error");
     },
   },
   help: {
@@ -269,13 +266,6 @@ const {
     ownership: {
       isRustcAvailable: () => toolchainState.rustcAvailable() === true,
       checkRustSource: api.checkRustSource,
-      openRustScenario: (source, fileName) => {
-        const tab = newTab(source, null, fileName, undefined, undefined, "rust");
-        setStatus(`Cenário "${fileName}" aberto em uma nova aba .rs para testar com rustc.`, "ok");
-        view.focus();
-        renderTabs();
-        syncLanguageControls(tab);
-      },
     },
   },
   update: {

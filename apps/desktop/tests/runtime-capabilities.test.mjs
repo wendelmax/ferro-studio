@@ -16,14 +16,14 @@ test("Ferro runs and debugs in the VM without rustc and runs generated Rust only
   assert.equal(canFormatSource("ferro-rust", true), true);
 });
 
-test("independent Rust files require rustc and remain non-debuggable", () => {
+test("independent Rust files cannot run, debug or format", () => {
   assert.equal(canRunSource("rust", null), false);
   assert.equal(canRunSource("rust", false), false);
-  assert.equal(canRunSource("rust", true), true);
+  assert.equal(canRunSource("rust", true), false);
   assert.equal(canDebugSource("rust"), false);
   assert.equal(canFormatSource("rust", null), false);
   assert.equal(canFormatSource("rust", false), false);
-  assert.equal(canFormatSource("rust", true), true);
+  assert.equal(canFormatSource("rust", true), false);
 });
 
 test("desktop markup is formatted but never run, debugged or exported to Rust", () => {

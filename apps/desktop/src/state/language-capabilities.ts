@@ -31,7 +31,7 @@ export function deriveLanguageControls(
   const markupFile = tab.language === "markup";
   const buttons = Object.fromEntries(LANGUAGE_BUTTON_IDS.map((id) => {
     const isRun = id === "btn-run";
-    const cargoDetectionPending = rustFile && Boolean(tab.workspaceId && tab.workspacePath) && tab.cargoProject === undefined;
+    const cargoDetectionPending = false;
     const screenDebug = screen && id === "btn-debug";
     const runtimeUnavailable = screen
       ? screenDebug
@@ -49,20 +49,14 @@ export function deriveLanguageControls(
       ? ""
       : markupFile
       ? "Arquivos de marcação descrevem a tela; ela executa pelo projeto desktop."
+      : rustFile
+      ? "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer."
       : cargoDetectionPending
       ? "Verificando se este arquivo pertence a um projeto Cargo."
-      : rustFile && state.rustcAvailable !== true
-        ? "Instale a toolchain Rust para executar arquivos .rs."
-        : rustFile && tab.cargoProject === true && state.cargoAvailable === false
-          ? "Instale Cargo para executar o projeto Rust."
-          : rustFile && !isRun
-            ? "Depuração Rust ainda não está disponível."
-            : "";
+      : "";
     const title = unavailableReason
       || (screen && isRun ? "Executar a tela numa janela própria (Shift+F6)" : "")
       || (ferro && isRun ? "Executar na VM do Ferro (Shift+F6)" : "")
-      || (rustFile && isRun && tab.cargoProject === true ? "Compilar e executar o projeto Cargo (scripts e dependências executam localmente)" : "")
-      || (rustFile && isRun ? "Compilar e executar Rust 2021 com rustc (execução sem sandbox)" : "")
       || state.defaultTitles[id]
       || "";
     return [id, { disabled: runtimeUnavailable || stateDisabled, title, description: unavailableReason }];
@@ -72,22 +66,22 @@ export function deriveLanguageControls(
     : ferro
       ? { disabled: state.busy, title: "Gerar o executável do programa (Ctrl+Shift+B); ▾ para release e exportar para Rust" }
       : rustFile
-        ? { disabled: true, title: "Este arquivo já é Rust: compile com cargo build." }
+        ? { disabled: true, title: "Arquivos .rs não são suportados pelo editor." }
         : { disabled: true, title: "Abra um programa ou uma tela para compilar." };
   const argumentsControl = {
-    disabled: !rustFile,
+    disabled: true,
     title: markupFile
       ? "Parâmetros de execução não se aplicam a arquivos de marcação."
       : ferro
       ? "Parâmetros ainda não são suportados em Ferro."
       : rustFile
-        ? "Espaços separam itens; aspas duplas agrupam. O programa recebe argv, sem shell."
+        ? "Arquivos .rs não são suportados pelo editor."
         : "",
   };
   const format = {
     disabled: !canFormatSource(tab.language, state.rustfmtAvailable),
-    title: rustFile && state.rustfmtAvailable !== true
-      ? "Instale o componente rustfmt com `rustup component add rustfmt`."
+    title: rustFile
+      ? "Arquivos .rs não são suportados pelo editor."
       : "Formatar código-fonte",
   };
 // Os módulos vêm do catálogo da biblioteca padrão, a mesma lista do autocompletar.
@@ -98,7 +92,7 @@ const FERRO_LIBRARY_NAMES: ReadonlySet<string> = new Set(FERRO_STDLIB_MODULES);
     return [name, {
       disabled: rustFile || !ferroAvailable,
       title: rustFile
-        ? "Bibliotecas Ferro não se aplicam a Rust."
+        ? "Arquivos .rs não são suportados pelo editor."
         : markupFile
         ? "Bibliotecas Ferro não se aplicam a arquivos de marcação."
         : ferroAvailable
@@ -108,8 +102,8 @@ const FERRO_LIBRARY_NAMES: ReadonlySet<string> = new Set(FERRO_STDLIB_MODULES);
   }));
   const symbolActions = {
     disabled: !ferro,
-    description: rustFile
-      ? "Navegação e renomeação de símbolos Rust ainda não estão implementadas."
+      description: rustFile
+      ? "Arquivos .rs não são suportados pelo editor."
       : markupFile
         ? "Navegação e renomeação de símbolos não se aplicam a arquivos de marcação."
         : "",

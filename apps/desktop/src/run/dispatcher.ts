@@ -9,6 +9,7 @@ export interface RunDispatcherDependencies {
   argumentsText: () => string;
   breakpointLines: (state: EditorState) => number[];
   rustExecution: { run: (pauseOnStart: boolean) => Promise<void> };
+  setStatus: (message: string, kind?: "error" | "ok") => void;
   ferroRustExecution: {
     run: (tab: Tab, document: Text, breakpoints: number[], pauseOnStart: boolean, asRust: boolean) => Promise<void>;
   };
@@ -48,7 +49,7 @@ export function createRunDispatcher(dependencies: RunDispatcherDependencies) {
     // Outra marcação (.projeto, .design fora de um workspace) não executa.
     if (tab.language === "markup") return;
     if (tab.language === "rust") {
-      await dependencies.rustExecution.run(pauseOnStart);
+      dependencies.setStatus("Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.", "error");
       return;
     }
     const document = dependencies.currentDocument();
