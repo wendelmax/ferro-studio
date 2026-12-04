@@ -94,8 +94,15 @@ test("web playground shell is a viewport-height workbench", () => {
   for (const className of ["pg-titlebar", "pg-toolbar", "pg-workspace", "pg-statusbar"]) {
     assert.match(html, new RegExp(`class="${className}"`), `falta .${className}`);
   }
-  assert.doesNotMatch(html, /<footer\b/);
+  assert.match(html, /<main class="pg-workspace">/);
+  assert.match(html, /<footer class="pg-statusbar">/);
   assert.match(html, /class="pg-statusbar"[\s\S]*id="pg-status"/);
+  assert.match(html, /<button id="pg-tab-terminal"[^>]*role="tab"[^>]*aria-controls="pg-panel-terminal"/);
+  assert.match(html, /<button id="pg-tab-tela"[^>]*role="tab"[^>]*aria-controls="pg-panel-tela"/);
+  assert.match(html, /<button id="pg-tab-syntax"[^>]*role="tab"[^>]*aria-controls="pg-panel-syntax"/);
+  assert.match(html, /<section id="pg-panel-terminal"[^>]*role="tabpanel"[^>]*aria-labelledby="pg-tab-terminal"/);
+  assert.match(html, /<section id="pg-panel-tela"[^>]*role="tabpanel"[^>]*aria-labelledby="pg-tab-tela"/);
+  assert.match(html, /<section id="pg-panel-syntax"[^>]*role="tabpanel"[^>]*aria-labelledby="pg-tab-syntax"/);
 
   assert.match(css, /\.pg-app\s*\{[^}]*grid-template-rows:/);
   assert.match(css, /100dvh/);
@@ -639,6 +646,7 @@ test("web playground autocomplete suggests Ferro words and supports keyboard sel
       }
     }
     setAttribute(key, value) { this.attributes.set(key, String(value)); }
+    removeAttribute(key) { this.attributes.delete(key); }
     addEventListener(type, fn) {
       if (!this.listeners.has(type)) this.listeners.set(type, []);
       this.listeners.get(type).push(fn);
@@ -696,11 +704,19 @@ test("web playground autocomplete suggests Ferro words and supports keyboard sel
     editor.fire("input");
     assert.equal(list.hidden, false);
     assert.ok(list.children.some((child) => child.textContent === "escreval"));
+    assert.equal(editor.attributes.get("aria-expanded"), "true");
+    assert.equal(editor.attributes.get("aria-activedescendant"), "pg-completion-0");
+    assert.equal(list.children[0].id, "pg-completion-0");
 
     editor.fire("keydown", { key: "ArrowDown", ctrlKey: false, metaKey: false, preventDefault() {} });
+    if (list.children.length > 1) {
+      assert.equal(editor.attributes.get("aria-activedescendant"), "pg-completion-1");
+    }
     editor.fire("keydown", { key: "Enter", ctrlKey: false, metaKey: false, preventDefault() {} });
     assert.equal(editor.value, "escreval");
     assert.equal(list.hidden, true);
+    assert.equal(editor.attributes.get("aria-expanded"), "false");
+    assert.equal(editor.attributes.has("aria-activedescendant"), false);
 
     editor.value = "escr";
     editor.selectionStart = editor.selectionEnd = 4;
@@ -752,6 +768,7 @@ test("web playground syntax panel filters entries and inserts the selected snipp
       }
     }
     setAttribute(key, value) { this.attributes.set(key, String(value)); }
+    removeAttribute(key) { this.attributes.delete(key); }
     addEventListener(type, fn) {
       if (!this.listeners.has(type)) this.listeners.set(type, []);
       this.listeners.get(type).push(fn);
@@ -861,6 +878,7 @@ test("web playground terminal shows stdin history and literal stdout with the ac
       }
     }
     setAttribute(key, value) { this.attributes.set(key, String(value)); }
+    removeAttribute(key) { this.attributes.delete(key); }
     addEventListener(type, fn) {
       if (!this.listeners.has(type)) this.listeners.set(type, []);
       this.listeners.get(type).push(fn);

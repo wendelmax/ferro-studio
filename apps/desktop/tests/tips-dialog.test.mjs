@@ -146,3 +146,10 @@ test("syntax-tips.ts monta TIP_ITEMS e TIP_IDS_BY_CATEGORY com import.meta.glob"
 	assert.match(adapter, /import\.meta\.glob/);
 	assert.match(adapter, /\?raw/);
 });
+
+test("tips.ts restaura o foco ao fechar e não intercepta setas nas abas de categoria", () => {
+	const tips = read("src/tips.ts");
+	assert.match(tips, /previousFocus\s*=\s*document\.activeElement instanceof HTMLElement \? document\.activeElement : null/);
+	assert.match(tips, /dialog\.addEventListener\("close",\s*\(\)\s*=>\s*\{[\s\S]*previousFocus\?\.focus\(\)/);
+	assert.match(tips, /closest\?\.\("\[data-tips-category\]"\)/);
+});

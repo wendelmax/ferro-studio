@@ -113,6 +113,7 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
           const box = element("input");
           box.type = "checkbox";
           box.checked = checked.has(choice);
+          box.dataset.focusKey = choice;
           box.addEventListener("change", () => {
             if (box.checked) checked.add(choice);
             else checked.delete(choice);
@@ -143,6 +144,7 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
           input.step = "1";
           input.value = values[side] === null ? "" : String(values[side]);
           input.setAttribute("aria-label", labelText);
+          input.dataset.focusKey = side;
           fields.set(side, input);
           label.append(input);
           group.append(label);
@@ -182,6 +184,9 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
         };
 
         const render = () => {
+          const activeKey = group.contains?.(document.activeElement)
+            ? (document.activeElement as HTMLElement | null)?.dataset?.focusKey
+            : undefined;
           const rows = element("div", "design-names-rows");
           names.forEach((name, index) => {
             const line = element("div", "design-names-row");
@@ -189,6 +194,7 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
             input.type = "text";
             input.value = name;
             input.setAttribute("aria-label", `Título da coluna ${index + 1}`);
+            input.dataset.focusKey = `name-${index}`;
             input.spellcheck = false;
             input.addEventListener("change", () => {
               const next = [...names];
@@ -199,6 +205,7 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
               const button = element("button", undefined, label);
               button.type = "button";
               button.setAttribute("aria-label", `${label} coluna ${index + 1}`);
+              button.dataset.focusKey = `${offset < 0 ? "up" : "down"}-${index}`;
               button.disabled = index + offset < 0 || index + offset >= names.length;
               button.addEventListener("click", () => {
                 const next = moveTableColumn(names, index, index + offset);
@@ -212,6 +219,7 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
             const remove = element("button", undefined, "Remover");
             remove.type = "button";
             remove.setAttribute("aria-label", `Remover coluna ${index + 1}`);
+            remove.dataset.focusKey = `remove-${index}`;
             remove.disabled = names.length <= 1;
             remove.addEventListener("click", () => {
               const next = names.filter((_, current) => current !== index);
@@ -224,10 +232,12 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
             rows.append(line);
           });
           group.replaceChildren(rows, error, add);
+          if (activeKey) group.querySelector<HTMLElement>(`[data-focus-key="${activeKey}"]`)?.focus();
         };
 
         const add = element("button", undefined, "Adicionar coluna");
         add.type = "button";
+        add.dataset.focusKey = "add";
         add.addEventListener("click", () => {
           const existing = new Set(names.map((name) => name.toLocaleLowerCase("pt-BR")));
           let suffix = names.length + 1;
@@ -264,6 +274,7 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
 
         const add = element("button", undefined, "Adicionar trilha");
         add.type = "button";
+        add.dataset.focusKey = "add";
         add.addEventListener("click", () => {
           const next = [...tracks, { kind: "star", value: "1" } satisfies GridTrack];
           if (save(next)) {
@@ -273,11 +284,15 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
         });
 
         const render = () => {
+          const activeKey = group.contains?.(document.activeElement)
+            ? (document.activeElement as HTMLElement | null)?.dataset?.focusKey
+            : undefined;
           const rows = element("div", "design-tracks-rows");
           tracks.forEach((track, index) => {
             const line = element("div", "design-tracks-row");
             const kind = element("select");
             kind.setAttribute("aria-label", `Tipo da trilha ${index + 1}`);
+            kind.dataset.focusKey = `kind-${index}`;
             for (const [value, label] of [["auto", "Automática"], ["star", "Proporcional"], ["pixels", "Pixels"]]) {
               const option = element("option", undefined, label);
               option.value = value;
@@ -303,6 +318,7 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
             amount.disabled = track.kind === "auto";
             amount.placeholder = track.kind === "star" ? "1–100" : "1–10.000";
             amount.setAttribute("aria-label", `${track.kind === "star" ? "Peso" : "Tamanho em pixels"} da trilha ${index + 1}`);
+            amount.dataset.focusKey = `amount-${index}`;
             amount.addEventListener("change", () => {
               const next = [...tracks];
               next[index] = { ...track, value: amount.value.trim() };
@@ -314,6 +330,7 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
               const button = element("button", undefined, label);
               button.type = "button";
               button.setAttribute("aria-label", `${label} trilha ${index + 1}`);
+              button.dataset.focusKey = `${offset < 0 ? "up" : "down"}-${index}`;
               button.disabled = index + offset < 0 || index + offset >= tracks.length;
               button.addEventListener("click", () => {
                 const next = moveGridTrack(tracks, index, index + offset);
@@ -327,6 +344,7 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
             const remove = element("button", undefined, "Remover");
             remove.type = "button";
             remove.setAttribute("aria-label", `Remover trilha ${index + 1}`);
+            remove.dataset.focusKey = `remove-${index}`;
             remove.disabled = tracks.length <= 1;
             remove.addEventListener("click", () => {
               const next = tracks.filter((_, current) => current !== index);
@@ -339,6 +357,7 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
             rows.append(line);
           });
           group.replaceChildren(rows, error, add);
+          if (activeKey) group.querySelector<HTMLElement>(`[data-focus-key="${activeKey}"]`)?.focus();
         };
 
         if (gridTracksValue(tracks) === null) error.textContent = "Há trilhas inválidas salvas. Corrija os valores; eles não serão alterados até ficarem válidos.";
@@ -347,10 +366,10 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
       }
       case "image": {
         const group = element("div", "design-image-picker");
-        group.id = id;
         const select = element("select");
         const available = host.imageFiles?.() ?? [];
         select.id = id;
+        select.dataset.focusKey = "select";
         select.setAttribute("aria-label", "Arquivo da imagem");
         const placeholder = element("option", undefined, "Escolha uma imagem");
         placeholder.value = "";
@@ -368,6 +387,7 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
         });
         const browse = element("button", undefined, "Procurar no projeto…");
         browse.type = "button";
+        browse.dataset.focusKey = "browse";
         browse.addEventListener("click", async () => {
           await chooseImageResource(
             () => host.browseImage?.() ?? Promise.resolve(null),
@@ -404,12 +424,20 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
     const list = element("div", "design-property-list");
     for (const row of rows) {
       const id = `design-prop-${++uid}`;
-      const label = element("label", "design-property-name", row.name + (row.required ? " *" : ""));
-      label.htmlFor = id;
-      label.title = row.description;
       const editor = propertyEditor(row, path, id);
       editor.dataset.property = row.name;
       editor.title = row.description;
+      const isGroup = editor.getAttribute("role") === "group";
+      const label = element(isGroup ? "span" : "label", "design-property-name", row.name + (row.required ? " *" : ""));
+      if (isGroup) {
+        const labelId = `${id}-label`;
+        label.id = labelId;
+        editor.removeAttribute("aria-label");
+        editor.setAttribute("aria-labelledby", labelId);
+      } else {
+        (label as HTMLLabelElement).htmlFor = id;
+      }
+      label.title = row.description;
       list.append(label, editor);
     }
     return list;
@@ -452,12 +480,12 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
     section.append(element("h3", "design-side-subtitle", "Dados de exemplo"));
     const data = tree.attributes.find((attribute) => attribute.name === "Dados")?.value;
     if (!data) {
-      section.append(element("p", "design-side-empty", "Declare `Dados` na janela para mostrar valores de exemplo nos vínculos."));
+      section.append(element("p", "design-side-empty", "Declare Dados na janela para mostrar valores de exemplo nos vínculos."));
       return section;
     }
     const fields = host.dataFields?.() ?? null;
     if (!fields || fields.length === 0) {
-      section.append(element("p", "design-side-empty", `Os campos aparecem quando o código da tela declara \`registro ${data}\`.`));
+      section.append(element("p", "design-side-empty", `Os campos aparecem quando o código da tela declara registro ${data}.`));
       return section;
     }
     const list = element("div", "design-property-list");
@@ -513,8 +541,7 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
       item.style.paddingInlineStart = `${6 + row.depth * 12}px`;
       item.dataset.path = row.path;
       item.addEventListener("click", () => host.select(row.path, true));
-      item.addEventListener("contextmenu", (event) => {
-        event.preventDefault();
+      const openItemContextMenu = (x: number, y: number) => {
         host.select(row.path, true);
         const path = pathFromKey(row.path);
         const schema = host.schema();
@@ -532,7 +559,18 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
             ...(info?.defaultEvent ? [info.defaultEvent] : []),
           ])],
           (eventName) => host.createHandler?.(row.path, eventName),
-        ), event.clientX, event.clientY, `Ações de ${row.label}`);
+        ), x, y, `Ações de ${row.label}`);
+      };
+      item.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        openItemContextMenu(event.clientX, event.clientY);
+      });
+      item.addEventListener("keydown", (event) => {
+        if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+          event.preventDefault();
+          const rect = item.getBoundingClientRect();
+          openItemContextMenu(rect.left + rect.width / 2, rect.bottom);
+        }
       });
       list.append(item);
     }
@@ -591,6 +629,7 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
     for (const [value, label] of [["properties", "Propriedades"], ["events", "Eventos"]] as const) {
       const button = element("button", undefined, label);
       button.type = "button";
+      button.dataset.tab = value;
       button.setAttribute("role", "tab");
       button.setAttribute("aria-selected", String(tab === value));
       button.addEventListener("click", () => {
@@ -605,6 +644,12 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
     return section;
   }
 
+  function escapeAttr(value: string): string {
+    return typeof CSS !== "undefined" && typeof CSS.escape === "function"
+      ? CSS.escape(value)
+      : value.replace(/["\\]/g, "\\$&");
+  }
+
   function refresh() {
     const schema = host.schema();
     const tree = host.tree();
@@ -612,11 +657,24 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
       container.replaceChildren();
       return;
     }
-    // Mantém o foco no mesmo campo depois de redesenhar.
-    const focused = (document.activeElement as HTMLElement | null)?.dataset?.property;
+    // Mantém o foco no mesmo campo, aba, item da árvore ou controle composto depois de redesenhar.
+    const active = document.activeElement as HTMLElement | null;
+    const inside = active && (typeof container.contains === "function" ? container.contains(active) : true) ? active : null;
+    const focusTreePath = inside?.classList?.contains("design-tree-item") ? inside.dataset?.path : undefined;
+    const focusTab = inside?.dataset?.tab;
+    const focusKey = inside?.dataset?.focusKey;
+    const focusProp = (inside?.closest?.("[data-property]") as HTMLElement | null)?.dataset?.property ?? inside?.dataset?.property;
     const selected = host.selected() ?? "";
     container.replaceChildren(structure(tree, selected), properties(schema, tree, selected));
-    if (focused) container.querySelector<HTMLElement>(`[data-property="${CSS.escape(focused)}"]`)?.focus();
+    if (focusTreePath !== undefined) {
+      container.querySelector<HTMLElement>(`.design-tree-item[data-path="${escapeAttr(focusTreePath)}"]`)?.focus();
+    } else if (focusTab) {
+      container.querySelector<HTMLElement>(`.design-side-tabs [data-tab="${escapeAttr(focusTab)}"]`)?.focus();
+    } else if (focusProp && focusKey) {
+      container.querySelector<HTMLElement>(`[data-property="${escapeAttr(focusProp)}"] [data-focus-key="${escapeAttr(focusKey)}"]`)?.focus();
+    } else if (focusProp) {
+      container.querySelector<HTMLElement>(`[data-property="${escapeAttr(focusProp)}"]`)?.focus();
+    }
   }
 
   return { refresh };

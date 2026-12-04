@@ -87,10 +87,15 @@ dialog h2 {
 }
 
 .command-option[aria-selected="true"],
-.command-option:hover,
-.command-option:focus-visible {
+.command-option:hover {
   background: var(--tab-active);
   outline: none;
+}
+
+.command-option:focus-visible {
+  background: var(--tab-active);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .command-option kbd {

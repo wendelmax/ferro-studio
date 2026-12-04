@@ -304,3 +304,15 @@ test("painel de Imagem preserva valores ausentes e só grava escolha não cancel
   assert.match(source, /chooseImageResource\(/);
   assert.match(source, /commit\(path, row\.name, selectedPath\)/);
 });
+
+test("painel lateral corrige labels de grupos, remove crases literais, suporta Shift+F10/ContextMenu e preserva foco", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/designer/side-panel.ts", import.meta.url), "utf8");
+  assert.match(source, /editor\.setAttribute\("aria-labelledby", labelId\)/);
+  assert.doesNotMatch(source, /Declare `Dados`/);
+  assert.doesNotMatch(source, /declara \\`registro/);
+  assert.match(source, /event\.key === "ContextMenu" \|\| \(event\.shiftKey && event\.key === "F10"\)/);
+  assert.match(source, /\.design-tree-item\[data-path="/);
+  assert.match(source, /\.design-side-tabs \[data-tab="/);
+  assert.match(source, /\[data-focus-key="/);
+});
