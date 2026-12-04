@@ -537,6 +537,30 @@
   color: var(--error);
 }
 
+.design-names-editor,
+.design-names-rows {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.design-names-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 3px;
+  min-width: 0;
+}
+
+.design-names-row button,
+.design-names-editor > button {
+  min-width: 0;
+  padding: 2px 5px;
+}
+
+.design-names-error {
+  color: var(--error);
+}
+
 .design-event-line {
   display: flex;
   gap: 4px;
