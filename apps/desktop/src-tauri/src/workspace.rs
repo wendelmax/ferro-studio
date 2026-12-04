@@ -3868,20 +3868,31 @@ pub async fn workspace_create_desktop_project(
             .any(|e| e.id == id && e.kind == ferro_tela::project::ProjectKind::Game)
     });
     let game = game && !example_is_game;
-    desktop_project_folder_name(&name)?;
+    let requested_name = desktop_project_folder_name(&name)?;
     let session = session.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
         let Some(selected) = app
             .dialog()
             .file()
-            .set_title("Escolha onde criar o projeto")
-            .blocking_pick_folder()
+            .set_title("Salvar projeto")
+            .set_file_name(&requested_name)
+            .blocking_save_file()
         else {
             return Ok(None);
         };
-        let parent = selected
+        let destination = selected
             .into_path()
-            .map_err(|error| format!("Não foi possível usar a pasta selecionada: {error}"))?;
+            .map_err(|error| format!("Não foi possível usar o local selecionado: {error}"))?;
+        let parent = destination
+            .parent()
+            .ok_or_else(|| "Escolha uma pasta para salvar o projeto.".to_string())?;
+        let selected_name = destination
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or_else(|| {
+                "O nome do projeto não pode ser representado nesta interface.".to_string()
+            })?;
+        let name = desktop_project_folder_name(selected_name)?;
         // Aplicativo com janelas e jogo nascem num `.programa`, como projeto e
         // solução no Visual Studio. Os exemplos seguem o próprio modelo.
         let in_programa = example.is_none()
@@ -3899,6 +3910,11 @@ pub async fn workspace_create_desktop_project(
                 resources: game,
                 ..ProgramaTemplateOptions::default()
             });
+            // Se o nome do programa acompanhava o nome digitado do projeto,
+            // mantém esse vínculo quando a pessoa altera o nome no seletor.
+            if options.programa_name.as_deref() == Some(requested_name.as_str()) {
+                options.programa_name = Some(name.clone());
+            }
             if kind.as_deref() != Some("programa-com-projetos") {
                 options.game = game;
             }
@@ -3908,14 +3924,14 @@ pub async fn workspace_create_desktop_project(
                 options.game = false;
                 options.resources = false;
             }
-            let (root, open_path) = create_multi_project_in(&parent, &name, &options)?;
+            let (root, open_path) = create_multi_project_in(parent, &name, &options)?;
             let listing = open_workspace_root(&app, &session, root)?;
             return Ok(Some(DesktopProjectCreated { listing, open_path }));
         }
         let root = if program {
-            create_program_project_in(&parent, &name)?
+            create_program_project_in(parent, &name)?
         } else {
-            create_desktop_project_in(&parent, &name, example.as_deref())?
+            create_desktop_project_in(parent, &name, example.as_deref())?
         };
         let root = fs::canonicalize(root)
             .map_err(|error| format!("Não foi possível acessar o projeto criado: {error}"))?;
