@@ -1566,7 +1566,7 @@ const tips = mountTips(
   () => {
     const tipsDialog = $<HTMLDialogElement>("tips");
     if (tipsDialog.open) tipsDialog.close();
-    themeEditor.open();
+    openSettings("theme");
   },
   (topicId) => {
     activate(helpId);

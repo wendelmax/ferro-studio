@@ -61,3 +61,8 @@ test("vista de exemplos ocupa a área central e mantém o editor como conteúdo 
   const openView = main.match(/function openExamplesView\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
   assert.doesNotMatch(openView, /activate\(/, "abrir exemplos não troca a aba de código ativa");
 });
+
+test("posicionamento Ferro-first na Home, Sobre e atalho de tema nas Dicas", () => {
+  assert.doesNotMatch(html, /Evolua para Rust|evoluir para Rust real \(\.rs\)/);
+  assert.match(main, /mountTips\([\s\S]*?openSettings\("theme"\)/);
+});

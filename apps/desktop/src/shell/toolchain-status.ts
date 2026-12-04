@@ -21,11 +21,11 @@ export function createToolchainStatusController(dependencies: ToolchainStatusDep
       const available = await dependencies.checkRust();
       dependencies.setRustcAvailable(available);
       dependencies.setRustHelpText(available
-        ? "Toolchain Rust (rustc) instalada: disponível para executar programas Ferro gerados."
-        : "Toolchain Rust (rustc) não encontrada: necessária para executar programas Ferro gerados.");
+        ? "Toolchain Rust (rustc) instalada (opcional): programas Ferro executam normalmente na VM nativa."
+        : "Toolchain Rust (rustc) não encontrada: opcional — programas Ferro executam normalmente na VM nativa.");
     } catch {
       dependencies.setRustcAvailable(false);
-      dependencies.setRustHelpText("Não foi possível verificar o rustc usado para executar programas Ferro gerados.");
+      dependencies.setRustHelpText("Não foi possível verificar a toolchain Rust (rustc). Ela é opcional: programas Ferro executam normalmente na VM nativa.");
     }
     dependencies.restoreLearningMode();
     const tab = dependencies.activeTab();
