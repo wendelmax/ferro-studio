@@ -39,7 +39,7 @@ export interface FerroHoverInfo {
 
 const FERRO_KEYWORDS = [
   "funcao", "inicio", "seja", "mutavel", "se", "senao",
-  "enquanto", "para", "pare", "continue", "retorne",
+  "enquanto", "faca", "para", "pare", "continue", "retorne",
   "registro", "enum", "contrato", "implemente", "escolha", "caso",
 ] as const;
 
@@ -276,7 +276,7 @@ function classifyFerroToken(stream: StringStream, state: FerroState): string | n
     return "punctuation";
   }
   if (stream.match("->") || stream.match("=>")) return "operator";
-  if (stream.match(/^[+\-*/%=<>!&|^?]+/)) return "operator";
+  if (stream.match(/^[+\-*/%=<>!&|^~?]+/)) return "operator";
   return null;
 }
 

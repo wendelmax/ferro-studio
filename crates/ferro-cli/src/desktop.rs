@@ -29,12 +29,15 @@ pub(crate) fn code_behind_design(path: &Path) -> Option<String> {
         .flatten()
 }
 
-/// Diagnósticos de um `.design` ou `.projeto`. No manifesto, também confere
-/// se a janela inicial (num aplicativo) ou a entrada (num jogo) existe na
-/// pasta dele.
+/// Diagnósticos de um `.design`, `.cena` ou `.projeto`. No manifesto, também
+/// confere se a janela inicial (num aplicativo) ou a entrada (num jogo) existe
+/// na pasta dele.
 pub(crate) fn diagnose(path: &Path, source: &str) -> Vec<Diagnostic> {
     if is_design_file(path) {
         return ferro_tela::analyze(source).diagnostics;
+    }
+    if ferro_formatos::kind_of(path, &[Kind::Scene]).is_some() {
+        return ferro_tela::scene::analyze_scene(source, None).diagnostics;
     }
     let analysis = project::analyze_manifest(source);
     let mut diagnostics = analysis.diagnostics;
@@ -355,5 +358,19 @@ pub(crate) fn format_markup(path: &Path, source: &str, check_only: bool) -> Exit
             eprintln!("{file}: não foi possível gravar: {error}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn diagnose_validates_valid_scene_without_errors() {
+        let source = r#"<Cena Nome="Fase1" Largura="100" Altura="100">
+    <Objeto Nome="titulo" Tipo="Texto" Texto="Olá, mundo" X="4" Y="8" Largura="80" Altura="20" />
+</Cena>"#;
+        let diagnostics = diagnose(Path::new("fase1.cena"), source);
+        assert!(diagnostics.is_empty(), "{diagnostics:?}");
     }
 }

@@ -181,3 +181,8 @@ test("separa os projetos de exemplo em Jogos e Projetos desktop", () => {
   assert.deepEqual(desktop[0].entries[0].entries.map((entry) => entry.name), ["Contador"]);
   assert.deepEqual(buildGameExampleFolder([projetos[0]]), []);
 });
+
+test("ferro-stdlib-catalog não usa -> vazio em assinaturas", () => {
+  const catalog = readFileSync(new URL("../src/ferro-stdlib-catalog.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(catalog, /->\s*vazio\b/);
+});

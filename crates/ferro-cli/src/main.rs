@@ -921,10 +921,13 @@ fn print_syntax() {
              escreval(\"Olá, {{nome}}!\");\n\
          }}\n\
          \n\
-         Tipos: inteiro, real, logico, caracter, cadeia, vetor<T> e vazio.\n\
+         Tipos: inteiro, real, logico, caracter, cadeia, vetor<T>, Opcao<T>, Resultado<T, E>.\n\
+         Compostos: registro, enum, contrato/implemente.\n\
          Declarações: seja nome = valor; | seja mutavel nome: Tipo = valor;\n\
-         Controle: se/senao, enquanto, para, escolha/caso, pare, continue.\n\
-         Funções: funcao nome(parametro: Tipo) -> Tipo {{ ... }}\n\
+         Controle: se/senao, enquanto, faca ... enquanto, para, escolha/caso, pare, continue.\n\
+         Funções: funcao nome(parametro: Tipo) -> Tipo {{ ... }} (sem retorno: omita -> Tipo)\n\
+         Erros: propague Opcao/Resultado com ? ou trate com escolha/caso.\n\
+         Bibliotecas padrão: Matematica, Texto, Tipos, Util, Calendario, Arquivos, Json, Internet, Graficos, Teclado, Mouse, Sons.\n\
          Comentários: // linha ou /* bloco */\n\
          Consulte a Ajuda do Ferro Studio para a referência completa."
     );

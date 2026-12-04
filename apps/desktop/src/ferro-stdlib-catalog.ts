@@ -325,7 +325,7 @@ export const FERRO_STDLIB_CATALOG: readonly FerroStdlibModule[] = [
       source: `funcao inicio() {\n    se (Dialogo.confirmar("Salvar as notas?")) {\n        Dialogo.mensagem("Notas salvas.");\n    }\n}\n`,
     },
     items: [
-      fn("mensagem", "Dialogo.mensagem(texto: cadeia) -> vazio", "Mostra um aviso com o botão OK, preso à janela da tela."),
+      fn("mensagem", "Dialogo.mensagem(texto: cadeia)", "Mostra um aviso com o botão OK, preso à janela da tela."),
       fn("confirmar", "Dialogo.confirmar(texto: cadeia) -> logico", "Pergunta com Sim e Não; devolve `verdadeiro` para Sim."),
       fn("abrir_arquivo", "Dialogo.abrir_arquivo(dialogo: DialogoArquivo) -> Opcao<cadeia>", "Escolhe um arquivo para abrir com o título e o filtro do `<DialogoArquivo>` da tela (`t.dlgAbrir`); `Opcao::Nenhum` se o usuário cancelar."),
       fn("salvar_arquivo", "Dialogo.salvar_arquivo(dialogo: DialogoArquivo) -> Opcao<cadeia>", "Escolhe onde salvar, com o título e o filtro do `<DialogoArquivo>` da tela; `Opcao::Nenhum` se o usuário cancelar."),
@@ -343,7 +343,7 @@ export const FERRO_STDLIB_CATALOG: readonly FerroStdlibModule[] = [
       source: `funcao inicio() {\n    AreaTransferencia.copiar("42");\n    escolha AreaTransferencia.colar() {\n        caso Opcao::Algum(texto) => { escreva(texto); }\n        caso Opcao::Nenhum => { escreva("Nada para colar"); }\n    }\n}\n`,
     },
     items: [
-      fn("copiar", "AreaTransferencia.copiar(texto: cadeia) -> vazio", "Põe o texto na área de transferência do sistema."),
+      fn("copiar", "AreaTransferencia.copiar(texto: cadeia)", "Põe o texto na área de transferência do sistema."),
       fn("colar", "AreaTransferencia.colar() -> Opcao<cadeia>", "Texto da área de transferência; `Opcao::Nenhum` se ela estiver vazia ou sem texto."),
     ],
   },
@@ -359,7 +359,7 @@ export const FERRO_STDLIB_CATALOG: readonly FerroStdlibModule[] = [
       source: `funcao inicio() {\n    Notificacao.mostrar("Backup", "As notas foram salvas.");\n}\n`,
     },
     items: [
-      fn("mostrar", "Notificacao.mostrar(titulo: cadeia, texto: cadeia) -> vazio", "Mostra uma notificação do sistema; com título vazio, usa o título da janela."),
+      fn("mostrar", "Notificacao.mostrar(titulo: cadeia, texto: cadeia)", "Mostra uma notificação do sistema; com título vazio, usa o título da janela."),
     ],
   },
   {
@@ -374,9 +374,9 @@ export const FERRO_STDLIB_CATALOG: readonly FerroStdlibModule[] = [
       source: `registro Conta {\n    nome: cadeia\n}\n\nfuncao editar(tela: Conta) -> Conta {\n    Telas.abrir("EditarConta", tela, "edicao_terminou");\n    retorne tela;\n}\n\nfuncao edicao_terminou(tela: Conta, resposta: Opcao<Conta>) -> Conta {\n    escolha resposta {\n        caso Opcao::Algum(conta) => { retorne conta; }\n        caso Opcao::Nenhum => { retorne tela; }\n    }\n}\n\nfuncao inicio() {\n    seja c: Conta = Conta { nome: "Ana" };\n    escreva(editar(c).nome);\n}\n`,
     },
     items: [
-      fn("abrir", "Telas.abrir(tela: cadeia, dados: Dados, retorno: cadeia) -> vazio", "Abre a tela do projeto com esse nome por cima desta; `Telas.abrir(\"Sobre\")` abre sem dados e sem resposta. Com dados, eles viram o `dados` da outra tela, e a função de retorno `f(tela: J, resposta: Opcao<Dados>) -> J` é chamada quando ela fechar."),
-      fn("concluir", "Telas.concluir() -> vazio", "Fecha esta tela quando a função terminar; quem a abriu recebe `Opcao::Algum` com os `dados` dela."),
-      fn("fechar", "Telas.fechar() -> vazio", "Fecha esta tela sem resposta (`Opcao::Nenhum`). Na janela inicial, encerra o programa."),
+      fn("abrir", "Telas.abrir(tela: cadeia, dados: Dados, retorno: cadeia)", "Abre a tela do projeto com esse nome por cima desta; `Telas.abrir(\"Sobre\")` abre sem dados e sem resposta. Com dados, eles viram o `dados` da outra tela, e a função de retorno `f(tela: J, resposta: Opcao<Dados>) -> J` é chamada quando ela fechar."),
+      fn("concluir", "Telas.concluir()", "Fecha esta tela quando a função terminar; quem a abriu recebe `Opcao::Algum` com os `dados` dela."),
+      fn("fechar", "Telas.fechar()", "Fecha esta tela sem resposta (`Opcao::Nenhum`). Na janela inicial, encerra o programa."),
     ],
   },
   {
