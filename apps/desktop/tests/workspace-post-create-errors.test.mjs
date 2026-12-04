@@ -13,7 +13,7 @@ test("project opening failures after creation preserve the new project and repor
 test("screen opening failures after creation preserve the screen and report the stage", () => {
   const submit = source.match(/async function submitScreenCreateDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
   assert.match(submit, /api\.createWorkspaceScreen\([\s\S]*?catch[\s\S]*showScreenCreateError/);
-  assert.match(submit, /dialog\.close\(\);[\s\S]*showScreen\(created\)[\s\S]*catch[\s\S]*setStatus\(`Tela criada, mas/);
+  assert.match(submit, /dialog\.close\("created"\);[\s\S]*showScreen\(created\)[\s\S]*catch[\s\S]*setStatus\(`Tela criada, mas/);
 });
 
 test("resource additions retain a visible refresh failure instead of reporting success", () => {
