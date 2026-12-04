@@ -13,7 +13,6 @@ export interface FerroHelpTopic {
   readonly title: string;
   readonly summary: string;
   readonly paragraphs: readonly string[];
-  readonly comparisonRows?: readonly [string, string, string][];
   readonly example?: FerroHelpExample;
 }
 
@@ -37,12 +36,12 @@ export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
   {
     id: "ferro:visao-geral",
     title: "Ferro: Visão geral e tipos",
-    summary: "Sintaxe tipada com imutabilidade padrão e compilação direta para VM, WASM e Rust.",
+    summary: "Sintaxe tipada com imutabilidade padrão e execução direta na VM, em WebAssembly e em executáveis nativos.",
     paragraphs: [
-      "Ferro (`.fer`) é pseudocódigo em português para aprender programação. Sua sintaxe e seus conceitos se inspiram em Rust, permitindo avançar gradualmente dos algoritmos para uma linguagem de uso profissional. Todo vínculo começa imutável com `seja`; use `seja mutavel` quando precisar alterar o valor.",
+      "Ferro (`.fer`) é uma linguagem em português para aprender programação com tipos explícitos e diagnóstico claro. Todo vínculo começa imutável com `seja`; use `seja mutavel` quando precisar alterar o valor.",
       "Para começar no Ferro Studio, crie um arquivo em `Novo Arquivo` → `Novo Ferro (.fer)`, escreva uma função `inicio` e selecione `Executar` (Shift+F6). A saída aparece no Console e erros ficam em Mensagens. Use `Depurar` (Shift+F5) para acompanhar a execução passo a passo.",
       "Abra a Ajuda com F1 para consultar a sintaxe e as bibliotecas. No painel `Aprender`, escolha um conceito, leia a explicação e pratique pelo exercício relacionado. Os exemplos podem ser abertos no editor para você alterar e executar.",
-      "Os tipos escalares disponíveis são `inteiro` (`i32`), `real` (`f64`), `logico` (`bool`), `cadeia` (`String` UTF-8 com orçamento de memória) e `caracter` (`char` Unicode), sem coerções implícitas entre tipos.",
+      "Os tipos escalares disponíveis são `inteiro` (`i32`), `real` (`f64`), `logico` (`bool`), `cadeia` (`String` UTF-8 com orçamento de memória) e `caracter` (`char` Unicode), sem coerções implícitas entre tipos. No Ferro, atribuir uma cadeia cria uma cópia de valor: os dois nomes continuam disponíveis.",
     ],
     example: {
       title: "Variáveis, funções e controle de fluxo",
@@ -56,7 +55,7 @@ export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
     summary: "Use `senao se` para testar alternativas em sequência, sem criar blocos extras.",
     paragraphs: [
       "Cada `senao se` verifica uma nova condição somente quando as anteriores forem falsas. O bloco `senao` final é opcional e cobre os demais casos.",
-      "O encadeamento é representado como condicionais aninhadas e funciona da mesma forma na VM, em WebAssembly e no Rust gerado.",
+      "O encadeamento é representado como condicionais aninhadas e mantém o mesmo comportamento na VM e em WebAssembly.",
     ],
     example: {
       title: "Classificação por nota",
@@ -70,7 +69,7 @@ export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
     summary: "Estruturas de repetição tipadas com controle explícito por `pare` e `continue`.",
     paragraphs: [
       "Em Ferro você pode usar `para (seja mutavel i = 0; i < n; i += 1)`, `enquanto (condicao)` e `faca { ... } enquanto (condicao);`.",
-      "Use `continue;` para pular para a próxima iteração e `pare;` para interromper o laço imediatamente, com o mesmo comportamento na VM e no Rust gerado.",
+      "Use `continue;` para pular para a próxima iteração e `pare;` para interromper o laço imediatamente, tanto na execução quanto na depuração passo a passo.",
     ],
     example: {
       title: "Soma seletiva com para, continue e pare",
@@ -95,7 +94,7 @@ export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
   {
     id: "ferro:opcao-resultado",
     title: "Opcao<T>, Resultado<T, E> e operador ?",
-    summary: "Tratamento explícito de ausência e falhas sem null ou exceções, mapeado para `Option` e `Result` em Rust.",
+    summary: "Tratamento explícito de ausência e falhas sem null ou exceções.",
     paragraphs: [
       "`Opcao<T>` possui as variantes `Opcao::Algum(valor)` e `Opcao::Nenhum`. `Resultado<T, E>` possui `Resultado::Ok(valor)` e `Resultado::Erro(erro)`.",
       "Use `escolha` para tratar todas as variantes de forma exaustiva, ou o operador pós-fixo `?` dentro de funções que retornam `Opcao<...>` ou `Resultado<..., E>` compatível.",
@@ -160,30 +159,6 @@ export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
       "O registro do estado vira o registro de `Dados=\"...\"` da `<Janela>`. Para começar, crie um projeto desktop com o exemplo do contador e compare.",
     ],
   },
-  {
-    id: "ferro:ponte-rust",
-    title: "Ponte Ferro ↔ Rust",
-    summary: "Equivalência direta de conceitos entre `.fer` e `.rs`, do código didático ao Rust nativo.",
-    paragraphs: [
-      "Cada construção de Ferro foi desenhada para espelhar Rust real com o mínimo de atrito. Ative o botão `Rust` na barra superior para inspecionar o código Rust gerado lado a lado com source maps interativos.",
-      "No Ferro, atribuir uma cadeia cria uma cópia de valor: os dois nomes continuam disponíveis. Os conceitos e exercícios do painel Aprender usam essa semântica do Ferro.",
-    ],
-    comparisonRows: [
-      ["Binding imutável", "seja x: inteiro = 10;", "let x: i32 = 10;"],
-      ["Binding mutável", "seja mutavel n: inteiro = 0;", "let mut n: i32 = 0;"],
-      ["Função com retorno", "funcao dobro(x: inteiro) -> inteiro", "fn dobro(x: i32) -> i32"],
-      ["Vetor dinâmico", "vetor<inteiro> / adicionar(v, x)", "Vec<i32> / v.push(x)"],
-      ["Tipo composto", "registro Ponto { x: inteiro }", "struct Ponto { x: i32 }"],
-      ["Enum + exaustividade", "escolha v { caso A => { ... } }", "match v { A => { ... } }"],
-      ["Ausência / Erro", "Opcao<T> / Resultado<T, E> / ?", "Option<T> / Result<T, E> / ?"],
-      ["Operadores lógicos", "&&, ||, !", "&&, ||, !"],
-    ],
-    example: {
-      title: "Registro + Resultado pronto para comparar em Rust",
-      fileName: "guia-ponte-rust.fer",
-      source: `registro Retangulo {\n    largura: inteiro,\n    altura: inteiro,\n}\n\nfuncao area(r: Retangulo) -> inteiro {\n    retorne r.largura * r.altura;\n}\n\nfuncao inicio() {\n    seja caixa: Retangulo = Retangulo { largura: 5, altura: 3 };\n    escreva("Área = ", area(caixa));\n}\n`,
-    },
-  },
 ];
 
 export const FERRO_HELP_LIBRARIES: readonly FerroHelpLibrary[] = FERRO_STDLIB_CATALOG;
@@ -202,7 +177,7 @@ export function filterFerroHelp(query: string): {
   }
   const topics = FERRO_HELP_TOPICS.filter((topic) =>
     normalizeHelpQuery(
-      `${topic.title} ${topic.summary} ${topic.paragraphs.join(" ")} ${(topic.comparisonRows ?? []).flat().join(" ")}`,
+      `${topic.title} ${topic.summary} ${topic.paragraphs.join(" ")}`,
     ).includes(normalized),
   );
   const libraries = FERRO_HELP_LIBRARIES.filter((lib) =>

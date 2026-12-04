@@ -30,9 +30,9 @@ test("help history supports back, forward, deduplication, and truncating forward
   assert.equal(history.canForward(), false);
 
   assert.equal(history.back(), "ferro-lib:Texto");
-  history.visit("ferro:ponte-rust");
+  history.visit("ferro:telas");
   assert.equal(history.canForward(), false);
-  assert.equal(history.current(), "ferro:ponte-rust");
+  assert.equal(history.current(), "ferro:telas");
 });
 
 test("buildSyntaxTopicTree orders language sections pedagogically with nested directories", () => {

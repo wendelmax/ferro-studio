@@ -39,21 +39,7 @@ function renderTipVisual(kind: string): SVGSVGElement {
     el("circle", { cx: "60", cy: "24", r: "4", class: "tip-dot" }),
   );
 
-  if (kind === "rust-bridge") {
-    svg.append(
-      el("rect", { x: "28", y: "52", width: "244", height: "132", rx: "8", class: "tip-card" }),
-      el("rect", { x: "288", y: "52", width: "244", height: "132", rx: "8", class: "tip-card" }),
-      el("text", { x: "42", y: "74", class: "tip-label" }, "programa.fer"),
-      el("text", { x: "302", y: "74", class: "tip-label-accent" }, "Rust gerado (.rs)"),
-      el("text", { x: "42", y: "102", class: "tip-code" }, "seja nota = 10;"),
-      el("text", { x: "42", y: "124", class: "tip-code" }, "escreva(\"Nota: \", nota);"),
-      el("text", { x: "302", y: "102", class: "tip-code" }, "let nota: i32 = 10;"),
-      el("text", { x: "302", y: "124", class: "tip-code" }, "print!(\"Nota: {}\", nota);"),
-      el("path", { d: "M274 114 L286 114", class: "tip-stroke-accent" }),
-      el("rect", { x: "42", y: "148", width: "92", height: "22", rx: "5", class: "tip-pill" }),
-      el("text", { x: "54", y: "163", class: "tip-pill-text" }, "Source map"),
-    );
-  } else if (kind === "debugger") {
+  if (kind === "debugger") {
     svg.append(
       el("rect", { x: "28", y: "52", width: "312", height: "132", rx: "8", class: "tip-card" }),
       el("rect", { x: "352", y: "52", width: "180", height: "132", rx: "8", class: "tip-card" }),
@@ -103,13 +89,13 @@ function renderTipVisual(kind: string): SVGSVGElement {
       el("rect", { x: "222", y: "52", width: "310", height: "132", rx: "8", class: "tip-card" }),
       el("text", { x: "42", y: "74", class: "tip-label-accent" }, "Explorador"),
       el("text", { x: "42", y: "100", class: "tip-code" }, "meu-projeto/"),
-      el("text", { x: "54", y: "122", class: "tip-code" }, "main.fer"),
-      el("text", { x: "54", y: "144", class: "tip-code" }, "Cargo.toml"),
-      el("text", { x: "54", y: "166", class: "tip-code" }, "src/main.rs"),
-      el("text", { x: "238", y: "74", class: "tip-label" }, "Cargo & Rust nativo"),
-      el("text", { x: "238", y: "106", class: "tip-code" }, "cargo build · cargo check · cargo test"),
+      el("text", { x: "54", y: "122", class: "tip-code" }, "programa.fer"),
+      el("text", { x: "54", y: "144", class: "tip-code" }, "JanelaPrincipal.tela"),
+      el("text", { x: "54", y: "166", class: "tip-code" }, "recursos/"),
+      el("text", { x: "238", y: "74", class: "tip-label" }, "Projeto Ferro"),
+      el("text", { x: "238", y: "106", class: "tip-code" }, "Executar · Depurar · Compilar"),
       el("rect", { x: "238", y: "126", width: "140", height: "24", rx: "5", class: "tip-pill" }),
-      el("text", { x: "252", y: "142", class: "tip-pill-text" }, "Exportar projeto"),
+      el("text", { x: "252", y: "142", class: "tip-pill-text" }, "Gerar executável"),
     );
   } else if (kind === "palette") {
     svg.append(

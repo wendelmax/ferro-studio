@@ -414,11 +414,6 @@ dialog h2 {
   fill: var(--error);
 }
 
-.tip-stroke-accent {
-  stroke: var(--accent);
-  stroke-width: 2;
-}
-
 .tip-label {
   fill: var(--muted);
   font-family: var(--font-sans);
