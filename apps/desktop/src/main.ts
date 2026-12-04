@@ -501,10 +501,8 @@ const workspaceFilesShell = createWorkspaceFilesShell({
       else tab.state = EditorState.create({ doc: text, extensions: tabExtensions(tab.language) });
     },
     reloadManifestTab: reloadOpenManifest,
-    runPrograma: (asRust) => runWorkspacePrograma(asRust),
     exportProgramaWeb: () => exportGameWeb(),
     showMenu: showContextMenu,
-    programaRunAvailability: () => ({ busy: isExecutionBusy(runState), cargo: toolchainState.cargoAvailable() === true }),
     programaChanged: () => {
       const tab = activeTab();
       if (tab) syncLanguageControls(tab);

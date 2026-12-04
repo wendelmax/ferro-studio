@@ -88,9 +88,7 @@ export interface WorkspaceExplorerHost {
   };
   /** Detecção de Cargo.toml terminada para uma aba Rust (`checked` é falso se ela falhou). */
   cargoProjectDetected(tab: Tab, checked: boolean): void;
-  runPrograma(asRust: boolean): Promise<void>;
   exportProgramaWeb(): Promise<void>;
-  programaRunAvailability(): { busy: boolean; cargo: boolean };
   programaChanged(): void;
   recentWorkspaces: {
     remember(path: string, kind: RecentWorkspaceKind): void;
@@ -157,26 +155,12 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   }
 
   function renderProgramaControls() {
-    const start = programaStart();
-    $("programa-controls").hidden = !programa;
+    const closed = programa?.projects.filter((project) => project.closed) ?? [];
+    $("programa-controls").hidden = !closed.length;
     const close = $<HTMLButtonElement>("workspace-close");
     close.hidden = !workspaceState;
     close.disabled = workspaceLoading || programaUpdating;
     close.textContent = closeScope() ?? "Fechar pasta";
-    if (!programa || !start) return;
-    const { busy, cargo } = host.programaRunAvailability();
-    const initial = $<HTMLSelectElement>("programa-initial");
-    selectOptions(initial, programa.projects.filter((project) => project.kind !== "library")
-      .map((project) => ({ value: project.key, label: `${project.key} — ${project.displayName}` })), start.key);
-    initial.disabled = busy || programaUpdating || workspaceLoading;
-    $<HTMLButtonElement>("programa-run").disabled = initial.disabled;
-    const rust = $<HTMLButtonElement>("programa-run-rust");
-    rust.disabled = initial.disabled || start.kind === "game" || !cargo;
-    const hint = start.kind === "game" ? GAME_CARGO_RUN_HINT
-      : !cargo ? "É preciso ter Cargo para executar como Rust." : "";
-    rust.title = hint;
-    $("programa-rust-hint").textContent = hint;
-    const closed = programa.projects.filter((project) => project.closed);
     $("programa-reopen-label").hidden = !closed.length;
     selectOptions($<HTMLSelectElement>("programa-reopen"), [
       { value: "", label: "Escolha o projeto…" },
@@ -226,6 +210,9 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     if (entry.kind === "programa" || entry.kind === "project") {
       const manifest = entry.kind === "programa" ? entry.manifest : entry.project;
       actions.properties = () => void openWorkspaceFile(manifest).catch((error) => setStatus(String(error), "error"));
+    }
+    if (entry.kind === "project" && entry.info.kind !== "library" && !entry.info.isInitial) {
+      actions.setInitial = () => void updatePrograma((id) => api.setProgramaInitial(id, entry.info.key));
     }
     if (entry.kind === "programa") actions.createProject = () => $<HTMLButtonElement>("workspace-new-project").click();
     if (entry.kind === "folder" || entry.kind === "programa" || entry.kind === "project") {
@@ -658,12 +645,6 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   }
 
   $("workspace-close").onclick = () => void closeWorkspace();
-  $("programa-run").onclick = () => void host.runPrograma(false);
-  $("programa-run-rust").onclick = () => void host.runPrograma(true);
-  $<HTMLSelectElement>("programa-initial").onchange = (event) => {
-    const key = (event.currentTarget as HTMLSelectElement).value;
-    void updatePrograma((id) => api.setProgramaInitial(id, key));
-  };
   $<HTMLSelectElement>("programa-reopen").onchange = (event) => {
     const key = (event.currentTarget as HTMLSelectElement).value;
     if (key) void openProgramaProject(key);

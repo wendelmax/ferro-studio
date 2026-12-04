@@ -14,6 +14,7 @@ export type WorkspaceContextActions = {
   removeReference?: () => unknown;
   toggle?: () => unknown;
   convert?: () => unknown;
+  setInitial?: () => unknown;
 };
 
 /** Opções contextuais válidas para cada tipo de nó do Explorador. */
@@ -48,6 +49,10 @@ export function workspaceContextMenuEntries(entry: ExplorerEntry, actions: Works
     case "project":
       add("Propriedades do projeto", actions.properties);
       separator();
+      if (entry.info.kind !== "library" && !entry.info.isInitial) {
+        add("Definir como projeto de partida", actions.setInitial);
+      }
+      if (result[result.length - 1] !== "separator") separator();
       add("Novo arquivo", actions.createFile);
       add("Nova tela", actions.createScreen);
       separator();

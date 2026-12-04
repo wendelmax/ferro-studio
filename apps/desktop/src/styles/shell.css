@@ -496,7 +496,7 @@ body:has(#code[hidden]) .titlebar-actions {
   font-size: var(--font-size-sm);
 }
 
-#programa-rust-hint, #programa-reopen-label {
+#programa-reopen-label {
   width: 100%;
 }
 

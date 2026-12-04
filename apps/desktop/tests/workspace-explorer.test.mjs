@@ -221,6 +221,15 @@ test("Explorer handles right-click only on tree items with custom actions", () =
   assert.match(contextHandler, /host\.showMenu\(entries, event\.clientX, event\.clientY/);
 });
 
+test("project startup is configured from its context menu while execution stays global", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const explorer = readFileSync(new URL("../src/workspace/explorer.ts", import.meta.url), "utf8");
+  assert.match(html, /id="btn-run"/);
+  assert.doesNotMatch(html, /id="programa-initial"|id="programa-run"|id="programa-run-rust"/);
+  assert.match(html, /id="programa-reopen"/);
+  assert.match(explorer, /actions\.setInitial\s*=\s*\(\)\s*=>\s*void updatePrograma\(\(id\)\s*=>\s*api\.setProgramaInitial\(id, entry\.info\.key\)\)/);
+});
+
 test("validates relative subfolder paths and computes parent folders for expansion", () => {
   assert.equal(workspaceSubfolderPath(""), "");
   assert.equal(workspaceSubfolderPath("   "), "");
