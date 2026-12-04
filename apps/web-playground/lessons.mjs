@@ -40,13 +40,13 @@ export const LESSONS = [
     starter: `funcao inicio() {
     seja mutavel total = 0;
     para (seja mutavel i: inteiro = 1; i <= 3; i += 1) {
-        total += 1;
+        total += i;
     }
     escreval(total);
 }
 `,
     stdin: "",
-    expected: ["4"],
+    expected: ["10"],
   },
   {
     id: "vetores",
@@ -122,7 +122,7 @@ export const LESSON_SOLUTIONS = {
   lacos: `funcao inicio() {
     seja mutavel total = 0;
     para (seja mutavel i: inteiro = 1; i <= 4; i += 1) {
-        total += 1;
+        total += i;
     }
     escreval(total);
 }

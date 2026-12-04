@@ -17,6 +17,12 @@ test("trilha tem seis lições completas com soluções distintas do ponto de pa
     assert.equal(typeof lesson.expected, "object", `${lesson.id}: expected deve ser lista`);
     assert.notEqual(LESSON_SOLUTIONS[lesson.id], lesson.starter, `${lesson.id}: solução igual ao starter`);
   }
+
+  const loops = LESSONS.find((lesson) => lesson.id === "lacos");
+  assert.ok(loops);
+  assert.deepEqual(loops.expected, ["10"]);
+  assert.match(loops.starter, /total \+= i;/);
+  assert.match(LESSON_SOLUTIONS.lacos, /total \+= i;/);
 });
 
 test("checkLesson compara stdout linha a linha com o stdin fixo da lição", () => {
