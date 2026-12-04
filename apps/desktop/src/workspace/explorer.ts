@@ -876,6 +876,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     cancel.disabled = true;
     dialog.setAttribute("aria-busy", "true");
     showDesktopProjectError(null);
+    let created: Awaited<ReturnType<typeof api.createDesktopProject>> | null;
     try {
       // Aplicativo e jogo: o programa com o nome dele e as bibliotecas escolhidas.
       const options = !desktopProjectExample && kind !== "programa" ? {
@@ -885,18 +886,40 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         resources: $<HTMLInputElement>("desktop-programa-resources").checked,
         programaName: programName,
       } : undefined;
-      const created = await api.createDesktopProject(name, desktopProjectExample, kind, options);
-      if (request !== workspaceRequest || !created) return;
+      created = await api.createDesktopProject(name, desktopProjectExample, kind, options);
+    } catch (message) {
+      if (request === workspaceRequest) {
+        const errorMessage = typeof message === "string" ? message : String(message);
+        showDesktopProjectError(errorMessage);
+        $("desktop-project-error").focus();
+      }
+      desktopProjectCreationPending = false;
+      dialog.removeAttribute("aria-busy");
+      submit.disabled = false;
+      cancel.disabled = false;
+      return;
+    }
+    if (request !== workspaceRequest || !created) {
+      desktopProjectCreationPending = false;
+      dialog.removeAttribute("aria-busy");
+      submit.disabled = false;
+      cancel.disabled = false;
+      return;
+    }
+
+    dialog.close();
+    workspaceState = created.listing;
+    workspaceError = null;
+    adoptPrograma(null);
+    selectedWorkspacePath = created.openPath;
+    selectedWorkspaceFolder = null;
+    expandedWorkspaceFolders.clear();
+    host.setExplorerVisible(true);
+    renderWorkspaceExplorer();
+    try {
       const graph = await loadPrograma(created.listing);
       if (request !== workspaceRequest) return;
-      dialog.close();
-      workspaceState = created.listing;
       adoptPrograma(graph);
-      workspaceError = null;
-      selectedWorkspacePath = created.openPath;
-      selectedWorkspaceFolder = null;
-      expandedWorkspaceFolders.clear();
-      host.setExplorerVisible(true);
       renderWorkspaceExplorer();
       const rootPath = await api.workspaceRootPath(created.listing.id);
       host.recentWorkspaces.remember(rootPath, workspaceHasManifest(created.listing.entries) ? "project" : "folder");
@@ -906,15 +929,9 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         path: created.openPath,
       });
       setStatus(`Projeto criado: ${created.listing.name}`, "ok");
-    } catch (message) {
+    } catch (error) {
       if (request === workspaceRequest) {
-        const errorMessage = typeof message === "string" ? message : String(message);
-        if (dialog.open) {
-          showDesktopProjectError(errorMessage);
-          $("desktop-project-error").focus();
-        } else {
-          setStatus(errorMessage, "error");
-        }
+        setStatus(`Projeto criado, mas não foi possível abri-lo: ${String(error).replace(/^Error: /, "")}`, "error");
       }
     } finally {
       desktopProjectCreationPending = false;
@@ -924,29 +941,31 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     }
   }
 
-  async function refreshWorkspace() {
+  async function refreshWorkspace(): Promise<boolean> {
     const selected = workspaceState;
-    if (!selected || workspaceLoading) return;
+    if (!selected || workspaceLoading) return false;
     const request = ++workspaceRequest;
     workspaceLoading = true;
     workspaceError = null;
     renderWorkspaceExplorer();
     try {
       const refreshed = await api.refreshWorkspace(selected.id);
-      if (request !== workspaceRequest || workspaceState?.id !== selected.id) return;
+      if (request !== workspaceRequest || workspaceState?.id !== selected.id) return false;
       workspaceState = refreshed;
       const graph = await loadPrograma(refreshed);
-      if (request !== workspaceRequest) return;
+      if (request !== workspaceRequest) return false;
       adoptPrograma(graph);
       workspaceError = null;
       renderWorkspaceExplorer();
       setStatus(`Projeto atualizado: ${refreshed.name}`, "ok");
+      return true;
     } catch (error) {
       if (request === workspaceRequest) {
         workspaceError = String(error);
         renderWorkspaceExplorer();
         setStatus(String(error), "error");
       }
+      return false;
     } finally {
       if (request === workspaceRequest) {
         workspaceLoading = false;
@@ -1491,16 +1510,22 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     }
     const submit = $<HTMLButtonElement>("library-submit");
     submit.disabled = true;
+    let addedToWorkspace = false;
     try {
       const library = resourceLibraries().length ? $<HTMLSelectElement>("library-target").value : "";
       if (library) {
         // Num programa: a biblioteca de recursos cadastra cada item como constante.
         const usedBy = activeProjectKey() ?? programa?.initial ?? null;
         const result = await api.addLibraryItemsToPrograma(workspace.id, library, paths, usedBy === library ? null : usedBy);
+        addedToWorkspace = true;
         libraryAudio?.pause();
         $<HTMLDialogElement>("library-dialog").close();
         adoptPrograma(result.info);
-        await refreshWorkspace();
+        const refreshed = await refreshWorkspace();
+        if (!refreshed) {
+          setStatus("Recursos adicionados, mas não foi possível atualizar o Explorador.", "error");
+          return;
+        }
         const constants = result.constants.join(", ");
         setStatus(
           `Prontos para usar: ${constants}${result.referenceAdded && usedBy ? ` (${usedBy} passou a referenciar ${library})` : ""}.`,
@@ -1509,9 +1534,14 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         return;
       }
       const added = await api.addLibraryItems(workspace.id, paths);
+      addedToWorkspace = true;
       libraryAudio?.pause();
       $<HTMLDialogElement>("library-dialog").close();
-      await refreshWorkspace();
+      const refreshed = await refreshWorkspace();
+      if (!refreshed) {
+        setStatus("Recursos adicionados, mas não foi possível atualizar o Explorador.", "error");
+        return;
+      }
       const skipped = paths.length - added.length;
       setStatus(
         added.length
@@ -1520,8 +1550,15 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         "ok",
       );
     } catch (error) {
-      showLibraryError(typeof error === "string" ? error : String(error));
-      $("library-error").focus();
+      const message = typeof error === "string" ? error : String(error);
+      if ($<HTMLDialogElement>("library-dialog").open) {
+        showLibraryError(message);
+        $("library-error").focus();
+      } else if (addedToWorkspace) {
+        setStatus(`Recursos adicionados, mas ocorreu um erro ao atualizar o Explorador: ${message}`, "error");
+      } else {
+        setStatus(message, "error");
+      }
     } finally {
       submit.disabled = false;
     }
@@ -1532,6 +1569,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     if (!workspace) return;
     const button = $<HTMLButtonElement>("library-import-local");
     button.disabled = true;
+    let importedToWorkspace = false;
     try {
       const selected = await openDialog({ multiple: true, filters: [{ name: "Imagens e áudios", extensions: ["png", "wav"] }] });
       if (!selected) return;
@@ -1541,21 +1579,38 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       if (library) {
         const usedBy = activeProjectKey() ?? programa?.initial ?? null;
         const result = await api.importLocalResourcesToPrograma(workspace.id, library, paths, usedBy === library ? null : usedBy);
+        importedToWorkspace = true;
         libraryAudio?.pause();
         $<HTMLDialogElement>("library-dialog").close();
         adoptPrograma(result.info);
-        await refreshWorkspace();
+        const refreshed = await refreshWorkspace();
+        if (!refreshed) {
+          setStatus("Recursos importados, mas não foi possível atualizar o Explorador.", "error");
+          return;
+        }
         setStatus(`Recursos adicionados: ${result.constants.join(", ")}.`, "ok");
       } else {
         const added = await api.importLocalResources(workspace.id, paths);
+        importedToWorkspace = true;
         libraryAudio?.pause();
         $<HTMLDialogElement>("library-dialog").close();
-        await refreshWorkspace();
+        const refreshed = await refreshWorkspace();
+        if (!refreshed) {
+          setStatus("Recursos importados, mas não foi possível atualizar o Explorador.", "error");
+          return;
+        }
         setStatus(`${added.length} arquivo(s) importado(s) para recursos/.`, "ok");
       }
     } catch (error) {
-      showLibraryError(typeof error === "string" ? error : String(error));
-      $("library-error").focus();
+      const message = typeof error === "string" ? error : String(error);
+      if ($<HTMLDialogElement>("library-dialog").open) {
+        showLibraryError(message);
+        $("library-error").focus();
+      } else if (importedToWorkspace) {
+        setStatus(`Recursos importados, mas ocorreu um erro ao atualizar o Explorador: ${message}`, "error");
+      } else {
+        setStatus(message, "error");
+      }
     } finally {
       button.disabled = false;
     }
@@ -1589,20 +1644,32 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     cancel.disabled = true;
     dialog.setAttribute("aria-busy", "true");
     showScreenCreateError(null);
+    let created: api.WorkspaceScreenResult;
     try {
-      const created = await api.createWorkspaceScreen(workspace.id, name, screenTargetFolder() || null);
-      if (workspaceState?.id !== workspace.id) return;
-      dialog.close();
+      created = await api.createWorkspaceScreen(workspace.id, name, screenTargetFolder() || null);
+    } catch (error) {
+      const message = String(error).replace(/^Error: /, "");
+      showScreenCreateError(message);
+      $("screen-create-name").focus();
+      screenCreationPending = false;
+      dialog.removeAttribute("aria-busy");
+      submit.disabled = false;
+      cancel.disabled = false;
+      return;
+    }
+    if (workspaceState?.id !== workspace.id) {
+      screenCreationPending = false;
+      dialog.removeAttribute("aria-busy");
+      submit.disabled = false;
+      cancel.disabled = false;
+      return;
+    }
+    dialog.close();
+    try {
       await showScreen(created);
       setStatus(`Tela criada: ${name}`, "ok");
     } catch (error) {
-      const message = String(error).replace(/^Error: /, "");
-      if (dialog.open) {
-        showScreenCreateError(message);
-        $("screen-create-name").focus();
-      } else {
-        setStatus(message, "error");
-      }
+      setStatus(`Tela criada, mas não foi possível abri-la: ${String(error).replace(/^Error: /, "")}`, "error");
     } finally {
       screenCreationPending = false;
       dialog.removeAttribute("aria-busy");

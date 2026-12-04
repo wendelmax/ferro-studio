@@ -80,7 +80,7 @@ test("creation dialogs block duplicate submits and cancellation while work is pe
 test("a created project opens as workspace with its first screen", () => {
   const submit = ideSource().match(/async function submitDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
   assert.match(submit, /api\.createDesktopProject\(name, desktopProjectExample, kind, options\)/);
-  assert.match(submit, /if \(request !== workspaceRequest \|\| !created\) return;/);
+  assert.match(submit, /if \(request !== workspaceRequest \|\| !created\) \{[\s\S]*?return;/);
   assert.match(submit, /workspaceState = created\.listing;/);
   assert.match(submit, /selectedWorkspacePath = created\.openPath;/);
   assert.match(submit, /await openWorkspaceFile\(/);
