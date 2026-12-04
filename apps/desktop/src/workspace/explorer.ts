@@ -44,6 +44,7 @@ import {
   type ScreenEntry,
   type ProgramaInfo,
   programaNamespaces,
+  workspaceProjectBadge,
   projectStartFile,
   type WorkspaceEntry,
 } from "../workspace-explorer";
@@ -392,7 +393,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         const badge = document.createElement("span");
         badge.className = "workspace-tree-badge";
         badge.textContent = entry.kind === "programa" ? "programa"
-          : entry.kind === "project" && entry.info.isInitial ? "partida" : project ? "projeto" : "tela";
+          : entry.kind === "project" ? workspaceProjectBadge(entry.info) : project ? "projeto" : "tela";
         badge.setAttribute("aria-hidden", "true");
         button.append(badge);
       }
