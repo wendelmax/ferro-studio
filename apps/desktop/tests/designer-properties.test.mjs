@@ -15,6 +15,9 @@ import {
   tableColumnNames,
   tableColumnNamesValue,
   moveTableColumn,
+  gridTracks,
+  gridTracksValue,
+  moveGridTrack,
 } from "../src/designer/properties-model.ts";
 import { SCENE_DESIGN_SCHEMA } from "../src/designer/scene-schema.ts";
 
@@ -158,6 +161,37 @@ test("apenas Colunas da Tabela ganha o editor de lista", () => {
   assert.equal(propertyRows(schema, tree, [1])[0].editor, "text");
 });
 
+test("trilhas da Grade preservam formatos Auto, proporcional e pixels", () => {
+  const tracks = gridTracks("Auto,*,2*,120");
+  assert.deepEqual(tracks, [
+    { kind: "auto", value: "" },
+    { kind: "star", value: "1" },
+    { kind: "star", value: "2" },
+    { kind: "pixels", value: "120" },
+  ]);
+  assert.equal(gridTracksValue(tracks), "Auto,*,2*,120");
+  assert.deepEqual(gridTracks(""), [{ kind: "star", value: "1" }], "atributo ausente usa o padrão proporcional da prévia");
+  assert.equal(gridTracksValue([{ kind: "pixels", value: "" }]), null);
+  assert.equal(gridTracksValue([{ kind: "star", value: "101" }]), null);
+  assert.equal(gridTracksValue([{ kind: "pixels", value: "10001" }]), null);
+  assert.deepEqual(moveGridTrack(tracks, 3, 0), [tracks[3], ...tracks.slice(0, 3)]);
+  assert.equal(moveGridTrack(tracks, 0, 4), null);
+  assert.deepEqual(gridTracks("bad,,"), [
+    { kind: "pixels", value: "bad" },
+    { kind: "pixels", value: "" },
+    { kind: "pixels", value: "" },
+  ], "valores inválidos continuam recuperáveis no editor");
+});
+
+test("Linhas e Colunas de Grade usam o editor de trilhas", () => {
+  const schema = {
+    window: { name: "Janela", attributes: [] },
+    elements: [{ name: "Grade", attributes: [attr("Linhas", "tracks"), attr("Colunas", "tracks")] }],
+  };
+  const tree = node("Janela", [], {}, [node("Grade", [0], { Linhas: "Auto,*", Colunas: "120,2*" })]);
+  assert.deepEqual(propertyRows(schema, tree, [0]).map((row) => row.editor), ["tracks", "tracks"]);
+});
+
 test("janela e componentes não filtram por contêiner; Formato fica de fora", () => {
   const window = propertyRows(SCHEMA, TREE, []);
   assert.deepEqual(window.map((row) => row.name), ["Nome", "Titulo"]);
@@ -238,4 +272,17 @@ test("painel oferece quatro campos acessíveis e restaura o padrão de espessura
   assert.match(source, /value === null/);
   assert.match(source, /commit\(path, row\.name, value\)/);
   assert.match(source, /thicknessInputValue\(/);
+});
+
+test("painel oferece editor acessível para trilhas da Grade e não salva entrada inválida", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/designer/side-panel.ts", import.meta.url), "utf8");
+  assert.match(source, /case "tracks"/);
+  assert.match(source, /Adicionar trilha/);
+  assert.match(source, /Automática/);
+  assert.match(source, /Proporcional/);
+  assert.match(source, /Pixels/);
+  assert.match(source, /gridTracksValue\(next\)/);
+  assert.match(source, /value === null/);
+  assert.match(source, /Corrija os valores; eles não serão alterados até ficarem válidos/);
 });
