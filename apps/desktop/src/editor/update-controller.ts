@@ -17,7 +17,6 @@ export interface EditorUpdateDependencies {
   markPreviewStale: (preview: RustPreviewState, source: string) => RustPreviewState;
   learningMode: () => LearningMode;
   schedulePreview: () => void;
-  selectionChanged: () => void;
   learningPanelVisible: () => boolean;
   renderLearningPanel: () => void;
   renderCursor: () => void;
@@ -56,8 +55,7 @@ export function createEditorUpdateController(dependencies: EditorUpdateDependenc
       }
       dependencies.schedulePreview();
     }
-    if (update.selectionSet) dependencies.selectionChanged();
-    if ((update.selectionSet || update.docChanged) && dependencies.learningPanelVisible()) {
+    if (update.docChanged && dependencies.learningPanelVisible()) {
       dependencies.renderLearningPanel();
     }
     if (update.selectionSet || update.docChanged) dependencies.renderCursor();

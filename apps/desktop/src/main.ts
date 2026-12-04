@@ -274,7 +274,6 @@ const {
     renderTabs,
     markPreviewStale: markRustPreviewStale,
     schedulePreview: () => rustPreview.schedule(),
-    selectionChanged: () => learningPanel.selectionChanged(),
     learningPanelVisible: () => !$<HTMLElement>("learning-panel").hidden,
     renderLearningPanel: () => learningPanel.render(),
     renderCursor,

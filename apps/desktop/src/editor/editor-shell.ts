@@ -26,7 +26,7 @@ export interface EditorShellDependencies {
   learningMode: () => LearningMode;
   preview: Omit<RustPreviewHost, "sourceView" | "editorExtensions">;
   help: Parameters<typeof createHelpLoader>[0];
-  learningPanel: Omit<LearningPanelHost, "sourceView" | "activeTab" | "learningMode">;
+  learningPanel: Omit<LearningPanelHost, "activeTab" | "learningMode">;
   update: Omit<EditorUpdateDependencies, "activeTab" | "currentEditorState" | "learningMode" | "centerActive">;
   navigation: Omit<EditorNavigationBindingsDependencies, "activeLanguage" | "selectionHead">;
   extensions: Omit<EditorExtensionDependencies,
@@ -49,7 +49,6 @@ export function createEditorShell(dependencies: EditorShellDependencies) {
   const help = createHelpLoader(dependencies.help);
   const learningPanel = mountLearningPanel({
     ...dependencies.learningPanel,
-    sourceView: view,
     activeTab: dependencies.activeTab,
     learningMode: dependencies.learningMode,
   });

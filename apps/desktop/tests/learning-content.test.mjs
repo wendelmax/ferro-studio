@@ -5,7 +5,7 @@ import { ideSource } from "./support/ide-source.mjs";
 
 const moduleUrl = new URL("../src/learning-content.ts", import.meta.url);
 
-test("Beginner, Ferro, Bridge e Rust apresentam os conceitos próprios de cada nível", async () => {
+test("Beginner, Ferro, Bridge e Rust mantêm o catálogo didático em Ferro", async () => {
   const { conceptsForMode } = await import(moduleUrl.href);
   const beginner = conceptsForMode("beginner");
   const ferro = conceptsForMode("ferro");
@@ -18,10 +18,10 @@ test("Beginner, Ferro, Bridge e Rust apresentam os conceitos próprios de cada n
     bridge.map(({ id }) => id),
     ["variables", "conditionals", "loops", "mutability", "ownership", "borrowing", "functions", "option-result", "collections", "records-enums"],
   );
-  assert.deepEqual(rust.map(({ id }) => id), ["mutability", "ownership", "borrowing"]);
+  assert.deepEqual(rust.map(({ id }) => id), ferro.map(({ id }) => id));
 });
 
-test("conceitos apontam para exercícios .fer existentes e Rust-only não aponta para exercício FERRO", async () => {
+test("conceitos apontam para exercícios .fer existentes", async () => {
   const { conceptsForMode } = await import(moduleUrl.href);
   const concepts = new Map(conceptsForMode("bridge").map(({ id, practiceFerroExerciseId }) => [id, practiceFerroExerciseId]));
 
@@ -32,7 +32,6 @@ test("conceitos apontam para exercícios .fer existentes e Rust-only não aponta
   assert.equal(concepts.get("option-result"), "ferro-05-divisao-segura");
   assert.equal(concepts.get("collections"), "ferro-06-filtrar-positivos");
   assert.equal(concepts.get("records-enums"), "ferro-13-registro-ponto");
-  for (const concept of conceptsForMode("rust")) assert.equal(concept.practiceFerroExerciseId, undefined, concept.id);
 });
 
 test("cada prompt de prática combina com o enunciado real do exercício .fer associado", async () => {
@@ -62,7 +61,7 @@ test("cada prompt de prática combina com o enunciado real do exercício .fer as
   assert.ok(!exercisesTs.includes("pseudocódigo clássico (.por)"), "diálogo de exercícios não deve listar grupo legado .por");
 });
 
-test("cada conceito em Beginner, Bridge e Rust tem explicação completa, sem alegar detecção automática", async () => {
+test("cada conceito em todos os modos tem explicação e exemplo exclusivamente em Ferro", async () => {
   const { conceptsForMode } = await import(moduleUrl.href);
   for (const mode of ["beginner", "bridge", "rust"]) {
     for (const concept of conceptsForMode(mode)) {
@@ -72,7 +71,10 @@ test("cada conceito em Beginner, Bridge e Rust tem explicação completa, sem al
       assert.ok(concept.whyItMatters.trim(), `${mode}/${concept.id}: por que importa`);
       assert.ok(concept.practice.trim(), `${mode}/${concept.id}: praticar`);
       assert.equal(concept.provenance, "manual-selection");
-      if (mode !== "rust") assert.ok(concept.ferroExample.code.trim(), `${mode}/${concept.id}: exemplo Ferro`);
+      assert.ok(concept.ferroExample.code.trim(), `${mode}/${concept.id}: exemplo Ferro`);
+      assert.equal("rustExample" in concept, false, `${mode}/${concept.id}: sem exemplo Rust`);
+      const text = [concept.title, concept.definition, concept.whatChanged, concept.whyItMatters, concept.practice].join(" ");
+      assert.doesNotMatch(text, /\bRust\b|\blet mut\b|\bVec</i, `${mode}/${concept.id}: sem comparação com Rust`);
     }
   }
 });
@@ -85,27 +87,28 @@ test("cartão Aprender apresenta seções nomeadas e renderiza o conteúdo do ca
     assert.match(main, new RegExp(`\\$\\("${id}"\\)\\.textContent = concept\\.`));
   }
   assert.match(html, /<article class="learning-card">/);
+  assert.match(html, /<h4>Código Ferro<\/h4>/);
   assert.match(html, /<h3 id="learning-title" aria-live="polite" aria-atomic="true">/);
   assert.match(html, /id="learning-practice-open"[^>]*hidden/);
   assert.match(html, /id="learning-practice-status"[^>]*role="status"/);
   assert.match(main, /exercises\.openFerroById\(exerciseId\)/);
 });
 
-test("ownership explica move de String e identifica o trecho como exemplo editorial", async () => {
+test("o conceito de cadeia explica cópia de valor em Ferro", async () => {
   const { findLearningConcept } = await import(moduleUrl.href);
   const concept = findLearningConcept("ownership");
   assert.ok(concept);
-  assert.match(concept.definition, /mov|propriedade/i);
-  assert.match(concept.rustExample.code, /String::from/);
-  assert.equal(concept.rustExample.provenance, "editorial");
-  assert.match(concept.rustExample.caption, /didático.*não é código gerado/i);
+  assert.match(concept.definition, /Ferro|cadeia|cópia/i);
+  assert.match(concept.ferroExample.code, /seja origem/);
+  assert.equal("rustExample" in concept, false);
 });
 
-test("exemplo introdutório de borrowing usa a referência de string idiomática", async () => {
+test("conceitos sobre funções usam exemplos e práticas Ferro", async () => {
   const { conceptsForMode } = await import(moduleUrl.href);
-  const concept = conceptsForMode("rust").find(({ id }) => id === "borrowing");
+  const concept = conceptsForMode("ferro").find(({ id }) => id === "borrowing");
   assert.ok(concept);
-  assert.match(concept.rustExample.code, /fn tamanho\(texto: &str\)/);
+  assert.match(concept.ferroExample.code, /funcao mostrarTamanho/);
+  assert.match(concept.practice, /\.fer/);
 });
 
 test("mudança de modo mantém o conceito compatível ou volta ao primeiro disponível", async () => {
@@ -115,14 +118,15 @@ test("mudança de modo mantém o conceito compatível ou volta ao primeiro dispo
   assert.equal(resolveConceptForMode("rust", "borrowing").id, "borrowing");
 });
 
-test("inspector Aprender identifica seleção manual, deixa exemplos Rust inicialmente ocultos e sem progresso", () => {
+test("inspector Aprender oferece exemplos somente em Ferro e não sugere comparação Rust", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const main = ideSource();
   assert.match(html, /id="learning-inspector-slot"/);
   assert.match(html, /id="learning-panel"[^>]*role="region"/);
   assert.match(main, /\$\("learning-inspector-slot"\)\.append\(\$\("learning-panel"\)\)/);
   assert.match(html, /Conceito selecionado manualmente/);
-  assert.match(html, /id="learning-rust-example" hidden/);
+  assert.doesNotMatch(html, /id="learning-rust-example"|id="learning-rust-peek"|Ver em Rust/);
+  assert.doesNotMatch(main, /learningContextAtSelection|rustSnippet|Rust aparece como próximo passo|Compare os conceitos.*Rust/);
   assert.match(html, /Estudar um conceito não registra progresso/);
 });
 
