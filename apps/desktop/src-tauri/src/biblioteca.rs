@@ -99,6 +99,139 @@ pub fn library_add(
     add_to_project(&root, &paths)
 }
 
+#[derive(Clone, Debug)]
+pub(crate) struct LocalResource {
+    pub(crate) relative: String,
+    pub(crate) bytes: Vec<u8>,
+    pub(crate) kind: ferro_tela::project::ResourceKind,
+    pub(crate) name_hint: String,
+}
+
+/// Lê apenas imagens PNG e áudios WAV reconhecidos pelo runtime do Ferro.
+pub(crate) fn read_local_resources(paths: &[String]) -> Result<Vec<LocalResource>, String> {
+    use ferro_tela::project::ResourceKind;
+    if paths.len() > 256 {
+        return Err("Selecione no máximo 256 arquivos por vez.".into());
+    }
+    let mut resources = Vec::with_capacity(paths.len());
+    let mut total_bytes = 0u64;
+    for path in paths {
+        let source = std::path::Path::new(path);
+        let name = source
+            .file_name()
+            .and_then(|name| name.to_str())
+            .filter(|name| !name.is_empty() && *name != "." && *name != "..")
+            .ok_or_else(|| format!("Nome de arquivo inválido: {}", source.display()))?;
+        let extension = source
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let metadata = fs::metadata(source)
+            .map_err(|error| format!("Não foi possível ler {}: {error}", source.display()))?;
+        if !metadata.is_file() {
+            return Err(format!("`{name}` não é um arquivo regular."));
+        }
+        if metadata.len() > 64 * 1024 * 1024 {
+            return Err(format!("`{name}` excede o limite de 64 MiB."));
+        }
+        total_bytes = total_bytes.saturating_add(metadata.len());
+        if total_bytes > 256 * 1024 * 1024 {
+            return Err("O tamanho total dos arquivos excede 256 MiB.".into());
+        }
+        let bytes = fs::read(source)
+            .map_err(|error| format!("Não foi possível ler {}: {error}", source.display()))?;
+        let (folder, kind, valid) = match extension.as_str() {
+            "png" => (
+                "sprites",
+                ResourceKind::Image,
+                image::load_from_memory_with_format(&bytes, image::ImageFormat::Png).is_ok(),
+            ),
+            "wav" => (
+                "sons",
+                ResourceKind::Sound,
+                hound::WavReader::new(std::io::Cursor::new(&bytes)).is_ok(),
+            ),
+            _ => {
+                return Err(format!(
+                    "Formato não suportado: `{name}`. Importe arquivos PNG ou WAV."
+                ));
+            }
+        };
+        if !valid {
+            return Err(format!(
+                "O conteúdo de `{name}` não corresponde a um arquivo {} válido.",
+                extension.to_ascii_uppercase()
+            ));
+        }
+        resources.push(LocalResource {
+            relative: format!("{}/{folder}/{name}", ferro_tela::project::RESOURCES_DIR),
+            bytes,
+            kind,
+            name_hint: name.to_owned(),
+        });
+    }
+    Ok(resources)
+}
+
+pub(crate) fn unique_target(root: &std::path::Path, relative: &str) -> String {
+    let target = root.join(relative);
+    if !target.exists() {
+        return relative.to_owned();
+    }
+    let path = std::path::Path::new(relative);
+    let parent = path.parent().unwrap_or(std::path::Path::new(""));
+    let stem = path
+        .file_stem()
+        .and_then(|part| part.to_str())
+        .unwrap_or("recurso");
+    let extension = path
+        .extension()
+        .and_then(|part| part.to_str())
+        .unwrap_or("");
+    for index in 2.. {
+        let name = if extension.is_empty() {
+            format!("{stem}_{index}")
+        } else {
+            format!("{stem}_{index}.{extension}")
+        };
+        let candidate = parent.join(name).to_string_lossy().replace('\\', "/");
+        if !root.join(&candidate).exists() {
+            return candidate;
+        }
+    }
+    unreachable!()
+}
+
+#[tauri::command]
+pub fn library_import_files(
+    session: State<'_, WorkspaceSession>,
+    workspace_id: String,
+    paths: Vec<String>,
+) -> Result<Vec<String>, String> {
+    let root = session.root(&workspace_id)?;
+    import_local_to_project(&root, &paths)
+}
+
+pub(crate) fn import_local_to_project(
+    root: &std::path::Path,
+    paths: &[String],
+) -> Result<Vec<String>, String> {
+    let resources = read_local_resources(paths)?;
+    let mut added = Vec::new();
+    for resource in resources {
+        let relative = unique_target(root, &resource.relative);
+        let target = root.join(&relative);
+        if let Some(parent) = target.parent() {
+            fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        }
+        fs::write(&target, resource.bytes)
+            .map_err(|error| format!("Não foi possível gravar {relative}: {error}"))?;
+        added.push(relative);
+    }
+    Ok(added)
+}
+
 pub(crate) fn add_to_project(
     root: &std::path::Path,
     paths: &[String],
@@ -187,6 +320,54 @@ mod tests {
             b"meu"
         );
         assert!(add_to_project(&dir, &["sprites/nao_existe.png".to_owned()]).is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn importa_recursos_locais_validando_formato_e_colisoes() {
+        let dir = std::env::temp_dir().join(format!("ferro-import-local-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let png = dir.join("nave.png");
+        fs::write(
+            &png,
+            ferro_tela::biblioteca::file("sprites/nave_azul.png").unwrap(),
+        )
+        .unwrap();
+        let wav = dir.join("som.wav");
+        fs::write(
+            &wav,
+            ferro_tela::biblioteca::file("sons/moeda.wav").unwrap(),
+        )
+        .unwrap();
+        let local = read_local_resources(&[
+            png.to_string_lossy().into_owned(),
+            wav.to_string_lossy().into_owned(),
+        ])
+        .unwrap();
+        assert_eq!(local.len(), 2);
+        assert!(
+            local
+                .iter()
+                .any(|resource| resource.relative.ends_with("/sons/som.wav"))
+        );
+        let target = dir.join("projeto");
+        fs::create_dir_all(target.join("recursos/sprites")).unwrap();
+        fs::write(target.join("recursos/sprites/nave.png"), b"anterior").unwrap();
+        let added =
+            import_local_to_project(&target, &[png.to_string_lossy().into_owned()]).unwrap();
+        assert_eq!(added, ["recursos/sprites/nave_2.png"]);
+        assert_eq!(
+            fs::read(target.join(&added[0])).unwrap(),
+            fs::read(&png).unwrap()
+        );
+
+        let invalid = dir.join("invalido.png");
+        fs::write(&invalid, b"nao e PNG").unwrap();
+        assert!(read_local_resources(&[invalid.to_string_lossy().into_owned()]).is_err());
+        let unsupported = dir.join("script.rs");
+        fs::write(&unsupported, "fn main() {}").unwrap();
+        assert!(read_local_resources(&[unsupported.to_string_lossy().into_owned()]).is_err());
         let _ = fs::remove_dir_all(&dir);
     }
 }

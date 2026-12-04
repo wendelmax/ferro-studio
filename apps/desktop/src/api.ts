@@ -640,6 +640,9 @@ export const listLibrary = () => invoke<LibraryItem[]>("library_items");
 /** Copia itens da biblioteca para `recursos/` do projeto; devolve os caminhos copiados. */
 export const addLibraryItems = (workspaceId: string, paths: string[]) =>
   invoke<string[]>("library_add", { workspaceId, paths });
+/** Importa arquivos PNG/WAV escolhidos no computador para recursos/ do projeto. */
+export const importLocalResources = (workspaceId: string, paths: string[]) =>
+  invoke<string[]>("library_import_files", { workspaceId, paths });
 /** Itens cadastrados numa biblioteca de recursos de um `.programa`. */
 export type LibraryProgramaAdded = {
   /** Constantes para usar no código (`Sprites.moeda`), na ordem dos itens. */
@@ -651,3 +654,6 @@ export type LibraryProgramaAdded = {
 /** Copia os itens para `recursos/` da biblioteca de recursos e cadastra um `<Recurso>` para cada um. */
 export const addLibraryItemsToPrograma = (workspaceId: string, libraryKey: string, paths: string[], usedBy: string | null) =>
   invoke<LibraryProgramaAdded>("library_add_to_programa", { workspaceId, libraryKey, paths, usedBy });
+/** Importa arquivos locais e cadastra recursos numa Biblioteca de Recursos do programa. */
+export const importLocalResourcesToPrograma = (workspaceId: string, libraryKey: string, paths: string[], usedBy: string | null) =>
+  invoke<LibraryProgramaAdded>("library_import_files_to_programa", { workspaceId, libraryKey, paths, usedBy });

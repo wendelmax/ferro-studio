@@ -628,6 +628,109 @@ impl WorkspaceSession {
         })?
         .ok_or_else(no_programa)
     }
+
+    pub(crate) fn import_local_resources_to_programa(
+        &self,
+        id: &str,
+        library_key: &str,
+        paths: &[String],
+        used_by: Option<&str>,
+    ) -> Result<LibraryProgramaAdded, String> {
+        use ferro_tela::project::{NewResource, add_resources};
+        let imported = crate::biblioteca::read_local_resources(paths)?;
+        self.with_programa(id, |root, path, programa, state| {
+            let library = project_for_key(&programa, library_key)?;
+            if library.manifest.kind != ProjectKind::Library
+                || library.manifest.purpose != Some(Purpose::Resources)
+            {
+                return Err(format!(
+                    "`{library_key}` não é uma biblioteca de recursos (Finalidade=\"Recursos\")."
+                ));
+            }
+            let relative = |file: &Path| {
+                file.strip_prefix(&programa.root)
+                    .map(Path::to_path_buf)
+                    .map_err(|_| "Projeto fora do programa.".to_string())
+            };
+            let mut items = Vec::new();
+            let mut created: Vec<PathBuf> = Vec::new();
+            let mut originals: Vec<(PathBuf, String)> = Vec::new();
+            let operation = (|| {
+                for resource in &imported {
+                    let rel = crate::biblioteca::unique_target(
+                        &library.dir,
+                        resource
+                            .relative
+                            .strip_prefix("recursos/")
+                            .unwrap_or(&resource.relative),
+                    );
+                    let file = Path::new("recursos").join(rel);
+                    let target = library.dir.join(&file);
+                    if let Some(parent) = target.parent() {
+                        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+                    }
+                    fs::write(&target, &resource.bytes).map_err(|error| {
+                        format!("Não foi possível gravar {}: {error}", file.display())
+                    })?;
+                    created.push(target);
+                    items.push(NewResource {
+                        path: file.to_string_lossy().replace('\\', "/"),
+                        kind: resource.kind,
+                        name_hint: resource.name_hint.clone(),
+                    });
+                }
+                let library_manifest = relative(&library.path)?;
+                let source = fs::read_to_string(checked_file(root, &library_manifest, false)?)
+                    .map_err(|error| error.to_string())?;
+                let (updated, names) = add_resources(&source, &items)?;
+                if updated != source {
+                    write_relative_file(root, &library_manifest, &updated)?;
+                    originals.push((library_manifest, source));
+                }
+                let mut reference_added = false;
+                if let Some(user) = used_by.filter(|user| *user != library_key) {
+                    let project = project_for_key(&programa, user)?;
+                    if !project.references.iter().any(|key| key == library_key) {
+                        let manifest = relative(&project.path)?;
+                        let source = fs::read_to_string(checked_file(root, &manifest, false)?)
+                            .map_err(|error| error.to_string())?;
+                        write_relative_file(
+                            root,
+                            &manifest,
+                            &edit_reference(&source, library_key, true)?,
+                        )?;
+                        originals.push((manifest, source));
+                        reference_added = true;
+                    }
+                }
+                match load_programa(root) {
+                    Ok(programa) => Ok(LibraryProgramaAdded {
+                        constants: names
+                            .iter()
+                            .map(|name| format!("{library_key}.{name}"))
+                            .collect(),
+                        copied: created.len(),
+                        reference_added,
+                        info: info(path, &programa, state),
+                    }),
+                    Err(_) => {
+                        let error = diagnostic_error(root);
+                        Err(error)
+                    }
+                }
+            })();
+            if operation.is_err() {
+                for (manifest, source) in originals {
+                    let _ = write_relative_file(root, &manifest, &source);
+                }
+                for file in created {
+                    let _ = fs::remove_file(file);
+                }
+            }
+            operation
+        })?
+        .ok_or_else(no_programa)
+    }
 }
 
 #[tauri::command]
@@ -639,6 +742,22 @@ pub fn library_add_to_programa(
     used_by: Option<String>,
 ) -> Result<LibraryProgramaAdded, String> {
     session.add_library_to_programa(&workspace_id, &library_key, &paths, used_by.as_deref())
+}
+
+#[tauri::command]
+pub fn library_import_files_to_programa(
+    session: State<'_, WorkspaceSession>,
+    workspace_id: String,
+    library_key: String,
+    paths: Vec<String>,
+    used_by: Option<String>,
+) -> Result<LibraryProgramaAdded, String> {
+    session.import_local_resources_to_programa(
+        &workspace_id,
+        &library_key,
+        &paths,
+        used_by.as_deref(),
+    )
 }
 
 fn no_programa() -> String {
