@@ -1,5 +1,62 @@
 # Histórico de versões
 
+## 0.9.5 (2026-12-04)
+
+### Novidades
+
+- **designer:** choose image from project resources (#496)
+- **explorer:** add item-specific context menus
+- **editor:** edit secondary split pane
+- **editor:** toggle split editor orientation
+- **designer:** create component events from structure menu
+- **designer:** create default events from structure menu
+- **ide:** allow closing home tab (#444)
+
+### Correções
+
+- **explorer:** filter file types by project kind (#485)
+- **projects:** offer resources for window apps (#482)
+- **explorer:** hide game startup badge on window projects (#481)
+- **explorer:** move startup selection to project menu (#473)
+- **ide:** use save dialog for new projects (#472)
+- **designer:** align structure accessibility semantics (#445)
+
+### Documentação
+
+- **ide:** remove stale Rust bridge references from help and tips (#507)
+- audit labs for Ferro migration (#498)
+
+### Manutenção
+
+- centralize workspace dependencies, lints, CI and fail-fast DOM lookup (#526)
+- Harden create dialog cancellation (#506)
+- Preserve errors after workspace creation (#505)
+- Improve create dialog error guidance (#504)
+- Document game asset library boundaries (#500)
+- Move ownership learning practice to Ferro (#499)
+- Editar trilhas da Grade no inspetor (#495)
+- Editar colunas da Tabela no inspetor (#494)
+- Editar espessuras por lado no designer (#493)
+- Mapear propriedades do designer de janelas
+- Importar recursos locais para projetos
+- Remover comparação Rust do painel Aprender (#471)
+- Remover ações de exportação Rust da IDE (#470)
+- Descontinuar abertura e execução de arquivos rs (#469)
+- Remove Rust file creation from IDE (#462)
+- Remove IDE Rust comparison preview (#460)
+- Remove generated Rust panel from web playground (#466)
+- Show generated screen members in code-behind editor
+- Suggest screen component properties in code-behind
+- Suggest screen component names in code-behind
+- Add component actions to designer structure menu
+- Refine screen designer view selector
+- Make undo and redo global workbench actions
+- Make split view the screen designer default
+- Remove redundant Code button from screen designer
+- Remove redundant screen toolbar button
+
+Comparação completa: https://github.com/wendelmax/ferro-studio/compare/v0.9.1...v0.9.5
+
 ## 0.9.1 (2026-12-03)
 
 ### Documentação

@@ -1,7 +1,7 @@
 {
   "name": "ferro-studio-desktop",
   "private": true,
-  "version": "0.9.1",
+  "version": "0.9.5",
   "type": "module",
   "license": "LGPL-3.0-only",
   "scripts": {

@@ -1,6 +1,6 @@
 # Maintainer: Ferro Studio Contributors <https://github.com/wendelmax/ferro-studio>
 pkgname=ferro-studio
-pkgver=0.9.1
+pkgver=0.9.5
 pkgrel=1
 pkgdesc="Ferro Studio — IDE educacional em português com ponte para Rust"
 arch=('x86_64' 'aarch64')
