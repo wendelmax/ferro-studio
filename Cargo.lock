@@ -1704,7 +1704,6 @@ name = "ferro-desktop"
 version = "0.9.1"
 dependencies = [
  "base64 0.23.1",
- "cab",
  "cap-std",
  "ferro-executor",
  "ferro-formatos",
@@ -1715,7 +1714,6 @@ dependencies = [
  "hound",
  "icns",
  "image 0.25.10",
- "msi",
  "semver",
  "serde",
  "serde_json",

@@ -10,7 +10,10 @@ description = "Lowering didático de Ferro (.fer) para Rust"
 ferro-hir = { path = "../ferro-hir" }
 ferro-frontend = { path = "../ferro-frontend" }
 ferro-tela = { path = "../ferro-tela", features = ["frontend"] }
-serde = { version = "1", features = ["derive"] }
+serde.workspace = true
 
 [dev-dependencies]
-tempfile = "3"
+tempfile.workspace = true
+
+[lints]
+workspace = true

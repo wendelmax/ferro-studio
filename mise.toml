@@ -3,8 +3,6 @@
 [tools]
 rust = "1.99.1"
 node = "24.23.0"
-# O corpus clássico ainda requer compatibilidade com Java 8.
-java = "temurin-8.0.512+9"
 
 [tasks.test]
 description = "Testa todos os crates do workspace"
@@ -17,7 +15,3 @@ run = "cargo clippy --workspace --all-targets -- -D warnings"
 [tasks.check]
 description = "Valida íntegra: Rust + frontend"
 run = ["cargo test --workspace", "cd apps/desktop && npm run build"]
-
-[tasks.corpus]
-description = "Compara a VM com as saídas gravadas do corpus"
-run = "cargo test -p ferro-vm --test regressao"

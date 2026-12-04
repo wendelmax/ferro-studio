@@ -16,4 +16,7 @@ ferro-frontend = { path = "../ferro-frontend" }
 ferro-rust = { path = "../ferro-rust" }
 ferro-vm = { path = "../ferro-vm", default-features = false }
 ferro-service = { path = "../ferro-service", default-features = false }
-serde_json = "1"
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -17,10 +17,10 @@ stdlib = [
 [dependencies]
 ferro-hir = { path = "../ferro-hir" }
 ferro-bytecode = { path = "../ferro-bytecode" }
-ureq = { version = "2", optional = true }
-ab_glyph = { version = "0.2", optional = true }
+ureq = { workspace = true, optional = true }
+ab_glyph = { workspace = true, optional = true }
 ttf-parser = { version = "0.25", optional = true }
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp"], optional = true }
+image = { workspace = true, features = ["png", "jpeg", "gif", "bmp"], optional = true }
 
 [dev-dependencies]
 ferro-frontend = { path = "../ferro-frontend" }
@@ -28,3 +28,6 @@ ferro-frontend = { path = "../ferro-frontend" }
 [[test]]
 name = "catalogo_bibliotecas"
 required-features = ["stdlib"]
+
+[lints]
+workspace = true
