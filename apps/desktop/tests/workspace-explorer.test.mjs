@@ -11,6 +11,7 @@ import {
   workspaceSourceFileName,
   workspaceSubfolderPath,
   programaNamespaces,
+  workspaceProjectBadge,
 } from "../src/workspace-explorer.ts";
 
 test("cenas referenciadas expõem namespaces para o completador do projeto", () => {
@@ -41,6 +42,12 @@ test("programa lista chaves, referências e telas agrupadas sem repetir os proje
     ["references", "Referências"], ["screen", "Principal"],
   ]);
   assert.equal(root.entries[0].entries[0].entries[0].name, "Logica");
+});
+
+test("somente jogos usam o selo Partida no Explorador", () => {
+  assert.equal(workspaceProjectBadge({ kind: "game", isInitial: true }), "partida");
+  assert.equal(workspaceProjectBadge({ kind: "desktop", isInitial: true }), "projeto");
+  assert.equal(workspaceProjectBadge({ kind: "game", isInitial: false }), "projeto");
 });
 import { ideSource } from "./support/ide-source.mjs";
 import { ideStyles } from "./support/ide-styles.mjs";

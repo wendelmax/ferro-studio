@@ -24,6 +24,11 @@ export interface ProgramaInfoProject {
   sceneNamespaces?: ProgramaNamespace[];
 }
 
+/** O marcador de projeto inicial só é relevante para jogos. */
+export function workspaceProjectBadge(project: Pick<ProgramaInfoProject, "kind" | "isInitial">): "partida" | "projeto" {
+  return project.kind === "game" && project.isInitial ? "partida" : "projeto";
+}
+
 export interface ProgramaInfo {
   name: string;
   manifestPath: string;
