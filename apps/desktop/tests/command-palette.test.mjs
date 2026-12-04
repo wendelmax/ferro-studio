@@ -148,13 +148,17 @@ test("markup tabs hide run, debug and FERRO symbol commands but keep formatting"
   assert.equal(isPaletteCommandAvailable("Executar como Rust", context), false);
 });
 
-test("a screen offers run and export in the palette but no debugging", () => {
+test("a screen offers run in the palette but no debugging or Rust export", () => {
   const context = {
     language: "markup", cargoProject: false, cargoAvailable: false, canRunAsRust: false,
     runActive: false, paused: false, ferroRunPending: false, screen: true,
   };
   assert.equal(isPaletteCommandAvailable("Executar", context), true);
-  assert.equal(isPaletteCommandAvailable("Exportar para Rust (Cargo)", context), true);
   assert.equal(isPaletteCommandAvailable("Depurar", context), false);
-  assert.equal(isPaletteCommandAvailable("Exportar para Rust (Cargo)", { ...context, screen: false }), false);
+});
+
+test("Rust export commands are absent from the command palette", async () => {
+  const { TAB_COMMANDS } = await import("../src/command-palette.ts");
+  assert.equal(TAB_COMMANDS.has("Exportar para Rust (Cargo)"), false);
+  assert.equal(TAB_COMMANDS.has("Exportar jogo para Rust (Macroquad)"), false);
 });

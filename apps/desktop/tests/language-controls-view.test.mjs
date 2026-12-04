@@ -74,17 +74,17 @@ test("refreshes controls when the active tab becomes Rust with missing tools", (
   assert.equal(f.buttons.get("editor-rename").attributes["aria-description"], "Arquivos .rs não são suportados pelo editor.");
 });
 
-test("a screen runs and exports from the title bar but does not debug", () => {
+test("a screen keeps project build controls and runs without debugging", () => {
   const f = fixture();
   f.view.sync({ language: "markup", symbols: [], screen: true });
   assert.equal(f.buttons.get("btn-run").disabled, false);
   assert.equal(f.buttons.get("btn-run").title, "Executar a tela numa janela própria (Shift+F6)");
   assert.equal(f.buttons.get("btn-debug").disabled, true);
   assert.equal(f.buttons.get("btn-export").disabled, false);
-  assert.match(f.buttons.get("btn-export").title, /Slint/);
+  assert.match(f.buttons.get("btn-export").title, /release e instaladores/);
 });
 
-test("export follows the active file: programs export, Rust and plain markup do not", () => {
+test("compilation follows the active file and is unavailable for Rust or plain markup", () => {
   const f = fixture();
   f.view.sync({ language: "ferro-rust", symbols: [] });
   assert.equal(f.buttons.get("btn-export").disabled, false);

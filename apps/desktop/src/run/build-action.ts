@@ -1,5 +1,4 @@
-// Compilar: o executável do programa (Ctrl+Shift+B), a release para vários
-// sistemas e a exportação para Rust (Cargo), todos no botão Compilar da barra.
+// Compilar: executável do programa, release para vários sistemas e instaladores.
 //
 // O executável é a VM Ferro com o programa gravado dentro: roda em qualquer
 // computador do sistema escolhido, sem a IDE e sem Rust instalado.
@@ -49,7 +48,7 @@ export type CompileKind = "program" | "screen" | "none";
 export function compileMenuEntries(
   kind: CompileKind,
   busy: boolean,
-  actions: { build: () => unknown; release: () => unknown; installers: () => unknown; exportCargo: () => unknown },
+  actions: { build: () => unknown; release: () => unknown; installers: () => unknown },
 ): ContextMenuEntry[] {
   const program = kind === "program" && !busy;
   // Uma tela solta (fora de um projeto) não vira app: o menu diz por quê.
@@ -58,8 +57,6 @@ export function compileMenuEntries(
     { label: `Gerar executável${why}`, shortcut: "Ctrl+Shift+B", action: actions.build, disabled: !program },
     { label: `Lançar release…${why}`, action: actions.release, disabled: !program },
     { label: `Criar instalador…${why}`, action: actions.installers, disabled: !program },
-    "separator",
-    { label: "Exportar para Rust (Cargo)", action: actions.exportCargo, disabled: kind === "none" || busy },
   ];
 }
 
@@ -73,7 +70,6 @@ export interface BuildActionsDependencies {
   /** Há arquivos não salvos no projeto da aba: o app leva os arquivos do disco. */
   unsavedInProject: (tab: Tab) => boolean;
   busy: () => boolean;
-  exportCargo: () => Promise<void>;
   showMenu: (entries: ContextMenuEntry[], x: number, y: number, label: string) => void;
   setStatus: (message: string, kind?: "error" | "ok") => void;
   dom: {
@@ -298,7 +294,6 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
         build: () => void build(),
         release: () => void openRelease("release"),
         installers: () => void openRelease("installers"),
-        exportCargo: () => void dependencies.exportCargo(),
       }),
       rect.left,
       rect.bottom + 4,

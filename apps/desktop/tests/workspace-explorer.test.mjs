@@ -252,7 +252,9 @@ test("workspace refresh, subfolder creation, and Cargo scaffold export expose ac
   assert.match(libRust, /workspace::workspace_refresh/);
   assert.match(libRust, /workspace::export_cargo_project/);
   assert.match(main, /api\.refreshWorkspace/);
-  assert.match(main, /api\.exportCargoProject/);
+  assert.doesNotMatch(main, /api\.exportCargoProject/);
+  const explorer = readFileSync(new URL("../src/workspace/explorer.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(explorer, /Exportar programa como workspace Cargo/);
   assert.match(main, /workspaceSubfolderPath/);
 });
 

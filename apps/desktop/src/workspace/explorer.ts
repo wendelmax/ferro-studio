@@ -53,7 +53,7 @@ import type { ContextualHelpLevel } from "../contextual-guidance";
 import { workspaceContextMenuEntries, type WorkspaceContextActions } from "./context-menu.ts";
 
 type WorkspaceFile = Extract<WorkspaceEntry, { kind: "file" }>;
-export const GAME_CARGO_RUN_HINT = "Executar como Rust pelo workspace Cargo não está disponível quando a partida é Jogo. Use a VM ou exporte o jogo nativo para Macroquad.";
+export const GAME_CARGO_RUN_HINT = "Executar como Rust pelo workspace Cargo não está disponível quando a partida é Jogo. Use a VM do Ferro.";
 
 /** O que o explorador precisa das abas e do resto da IDE. */
 export interface WorkspaceExplorerHost {
@@ -89,7 +89,7 @@ export interface WorkspaceExplorerHost {
   /** Detecção de Cargo.toml terminada para uma aba Rust (`checked` é falso se ela falhou). */
   cargoProjectDetected(tab: Tab, checked: boolean): void;
   runPrograma(asRust: boolean): Promise<void>;
-  exportPrograma(): Promise<void>;
+  exportProgramaWeb(): Promise<void>;
   programaRunAvailability(): { busy: boolean; cargo: boolean };
   programaChanged(): void;
   recentWorkspaces: {
@@ -432,7 +432,9 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         actions.append(properties);
         if (entry.kind === "project") actions.append(treeAction("×", workspaceCloseScope(true, entry.info.key),
           async () => { await closeWorkspace(entry.info.key); }));
-        if (entry.kind === "programa") actions.append(treeAction("⧉", "Exportar programa como workspace Cargo", host.exportPrograma));
+        if (entry.kind === "programa" && programa?.projects.some((project) => project.isInitial && project.kind === "game")) {
+          actions.append(treeAction("↗", "Exportar jogo para WebAssembly", host.exportProgramaWeb));
+        }
         projectActions = actions;
       }
       row.style.paddingInlineStart = `${depth * 16}px`;

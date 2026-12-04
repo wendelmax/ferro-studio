@@ -2,8 +2,6 @@
  * Executar uma tela (ADR 0018, seção 5): a partir do `.design` ou do
  * code-behind, junta os dois arquivos (com o que ainda não foi salvo) e abre a
  * tela numa janela própria. A saída de `escreva` e os erros vão para o console.
- * Exportar (seção 6) usa os mesmos dois textos para gerar um projeto Cargo
- * com a tela em Slint.
  */
 import { fileKind } from "../file-formats.ts";
 import type { Tab } from "../state/tab.ts";
@@ -13,8 +11,6 @@ export interface ScreenExecutionHost {
   files: ScreenFilesHost;
   /** Inicia a sessão e abre a janela; rejeita com a mensagem do primeiro problema. */
   start: (designSource: string, codeSource: string, workspaceId: string, designPath: string) => Promise<string>;
-  /** Pede a pasta e grava o projeto Cargo; `null` se o aluno cancelou. */
-  exportCargo?: (designSource: string, codeSource: string, workspaceId: string, designPath: string) => Promise<{ packageName: string; projectDir: string } | null>;
   setStatus: (message: string, kind?: "error" | "ok") => void;
   appendConsole: (text: string, kind?: string) => void;
   showConsole: () => void;
@@ -50,18 +46,6 @@ export function createScreenExecution(host: ScreenExecutionHost) {
       } catch (error) {
         host.setStatus(`Não foi possível executar a tela: ${message(error)}`, "error");
         host.appendConsole(`Não foi possível executar a tela ${name}: ${message(error)}\n`, "error");
-        host.showConsole();
-      }
-    },
-    async exportCargo(tab: Tab): Promise<void> {
-      const screen = await screenSources(host.files, tab);
-      if (!screen || !host.exportCargo) return;
-      try {
-        const exported = await host.exportCargo(screen.design, screen.code, screen.workspaceId, screen.designPath);
-        if (exported) host.setStatus(`Projeto Cargo "${exported.packageName}" com a tela em Slint exportado em ${exported.projectDir}`, "ok");
-      } catch (error) {
-        host.setStatus(`Não foi possível exportar a tela: ${message(error)}`, "error");
-        host.appendConsole(`Não foi possível exportar a tela ${screen.name}:\n${message(error)}\n`, "error");
         host.showConsole();
       }
     },

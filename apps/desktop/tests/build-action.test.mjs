@@ -16,15 +16,14 @@ test("o menu Compilar segue o que está aberto", () => {
   const noop = () => {};
   const labels = (entries) => entries.filter((entry) => entry !== "separator")
     .map((entry) => [entry.label, Boolean(entry.disabled)]);
-  const actions = { build: noop, release: noop, installers: noop, exportCargo: noop };
+  const actions = { build: noop, release: noop, installers: noop };
   assert.deepEqual(labels(compileMenuEntries("program", false, actions)), [
-    ["Gerar executável", false], ["Lançar release…", false], ["Criar instalador…", false], ["Exportar para Rust (Cargo)", false],
+    ["Gerar executável", false], ["Lançar release…", false], ["Criar instalador…", false],
   ]);
   assert.deepEqual(labels(compileMenuEntries("screen", false, actions)), [
     ["Gerar executável (abra a pasta do projeto da tela)", true],
     ["Lançar release… (abra a pasta do projeto da tela)", true],
     ["Criar instalador… (abra a pasta do projeto da tela)", true],
-    ["Exportar para Rust (Cargo)", false],
   ], "uma tela solta não vira app, e o menu diz por quê");
   assert.ok(labels(compileMenuEntries("program", true, actions)).every(([, disabled]) => disabled), "durante a execução, nada");
 });
