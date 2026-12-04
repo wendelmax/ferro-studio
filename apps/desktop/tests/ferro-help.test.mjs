@@ -141,3 +141,21 @@ test("filterFerroHelp matches accents, library functions and topics case-insensi
   assert.equal(empty.topics.length, 0);
   assert.equal(empty.libraries.length, 0);
 });
+
+test("Ajuda Ferro não oferece comparação com Rust nem referencia o botão Rust removido", () => {
+  assert.equal(FERRO_HELP_TOPICS.some((topic) => topic.id === "ferro:ponte-rust"), false);
+  for (const topic of FERRO_HELP_TOPICS) {
+    assert.equal("comparisonRows" in topic, false, `${topic.id}: não deve conter comparisonRows`);
+    const text = [topic.title, topic.summary, ...topic.paragraphs, topic.example?.title ?? ""].join(" ");
+    assert.doesNotMatch(text, /botão `Rust`|Rust gerado|\.rs\b|Option` e `Result` em Rust/i, `${topic.id}: referência obsoleta a Rust`);
+  }
+
+  const helpRenderer = readFileSync(new URL("../src/help.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(helpRenderer, /comparisonRows|Rust \(\.rs\)/);
+
+  const languageIndex = readFileSync(
+    new URL("../src/help-assets/topicos/linguagem_ferro/index.html", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(languageIndex, /mostra uma tradução do seu programa para Rust/i);
+});

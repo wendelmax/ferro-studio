@@ -453,35 +453,6 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
       for (const text of ferroTopic.paragraphs) {
         article.append(paragraph(text));
       }
-      if (ferroTopic.comparisonRows?.length) {
-        const table = document.createElement("table");
-        const thead = document.createElement("thead");
-        const headRow = document.createElement("tr");
-        for (const col of ["Conceito", "Ferro (.fer)", "Rust (.rs)"]) {
-          const th = document.createElement("th");
-          th.textContent = col;
-          headRow.append(th);
-        }
-        thead.append(headRow);
-        const tbody = document.createElement("tbody");
-        for (const [concept, ferroCode, rustCode] of ferroTopic.comparisonRows) {
-          const tr = document.createElement("tr");
-          const tdConcept = document.createElement("td");
-          tdConcept.textContent = concept;
-          const tdFerro = document.createElement("td");
-          const codeFerro = document.createElement("code");
-          codeFerro.textContent = ferroCode;
-          tdFerro.append(codeFerro);
-          const tdRust = document.createElement("td");
-          const codeRust = document.createElement("code");
-          codeRust.textContent = rustCode;
-          tdRust.append(codeRust);
-          tr.append(tdConcept, tdFerro, tdRust);
-          tbody.append(tr);
-        }
-        table.append(thead, tbody);
-        article.append(table);
-      }
       if (ferroTopic.example) {
         article.append(buildCodeBlock(ferroTopic.example.title, ferroTopic.example.source, ferroTopic.example.fileName, true));
       }

@@ -5,15 +5,7 @@
     "title": "Comece direto em Ferro (.fer)",
     "shortcut": "Ctrl+N",
     "visual": "ferro",
-    "description": "Novos arquivos já nascem em Ferro (.fer), com variáveis imutáveis por padrão (seja), tipos explícitos, registros, enums e execução imediata na máquina virtual — sem precisar instalar o compilador Rust."
-  },
-  {
-    "id": "ponte-rust",
-    "badge": "Prévia Rust",
-    "title": "Compare seu código com Rust lado a lado",
-    "shortcut": "Botão Rust",
-    "visual": "rust-bridge",
-    "description": "Clique em Rust na barra superior para ver a tradução gerada em tempo real. Clique nos marcadores da margem para navegar entre cada linha do Ferro e o trecho correspondente em Rust, ou desvincule para editar um arquivo .rs independente."
+    "description": "Novos arquivos já nascem em Ferro (.fer), com variáveis imutáveis por padrão (seja), tipos explícitos, registros, enums e execução imediata na máquina virtual — sem precisar instalar ferramentas externas."
   },
   {
     "id": "depurador-vm",
@@ -40,12 +32,12 @@
     "description": "Num projeto desktop, a tela abre no designer: arraste botões e campos da caixa de ferramentas, dê duplo clique para criar a função do evento e clique em Executar para abrir a tela numa janela própria."
   },
   {
-    "id": "workspace-cargo",
+    "id": "workspace-projetos",
     "badge": "Projetos",
-    "title": "Organize projetos no Explorador e rode Cargo",
+    "title": "Organize projetos Ferro no Explorador",
     "shortcut": "Ctrl+Shift+E",
     "visual": "workspace",
-    "description": "Abra qualquer pasta de projeto para criar, renomear, excluir e exportar arquivos .fer e .rs. Quando o Rust estiver instalado, a IDE reconhece projetos Cargo e executa binários e testes no painel inferior."
+    "description": "Abra ou crie uma pasta de projeto para organizar arquivos .fer, telas .tela, bibliotecas e recursos no Explorador, além de compilar executáveis diretamente pela IDE."
   },
   {
     "id": "paleta-comandos",
@@ -53,7 +45,7 @@
     "title": "Encontre qualquer ação na Paleta de comandos",
     "shortcut": "Ctrl+Shift+P",
     "visual": "palette",
-    "description": "Pressione Ctrl+Shift+P para buscar e acionar rapidamente execução, depuração, formatação, renomeação de símbolos, projetos Cargo, configurações e layout sem tirar as mãos do teclado."
+    "description": "Pressione Ctrl+Shift+P para buscar e acionar rapidamente execução, depuração, formatação, renomeação de símbolos, projetos, configurações e layout sem tirar as mãos do teclado."
   },
   {
     "id": "temas-acessibilidade",

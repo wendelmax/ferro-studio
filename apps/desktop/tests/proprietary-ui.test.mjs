@@ -30,12 +30,18 @@ test("todos os data-icon do HTML resolvem para ícones vetoriais SVG próprios",
   }
 });
 
-test("dicas da IDE são proprietárias de Ferro/Rust sem imagens legadas", () => {
+test("dicas da IDE são proprietárias de Ferro sem imagens legadas nem fluxos Rust removidos", () => {
   assert.ok(Array.isArray(tipsJson) && tipsJson.length >= 6);
   for (const tip of tipsJson) {
     assert.ok(tip.id && tip.badge && tip.title && tip.shortcut && tip.visual && tip.description);
     assert.equal("image" in tip, false);
+    assert.notEqual(tip.id, "ponte-rust");
+    assert.notEqual(tip.visual, "rust-bridge");
+    const text = `${tip.title} ${tip.shortcut} ${tip.description}`;
+    assert.doesNotMatch(text, /Botão Rust|\.rs\b|projetos Cargo|rode Cargo/i, `${tip.id}: referência obsoleta`);
   }
+  const tipsSource = readFileSync(new URL("../src/tips.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(tipsSource, /rust-bridge|Rust gerado|Cargo\.toml|src\/main\.rs|Cargo & Rust nativo/);
   assert.match(html, /id="tips-visual"/);
   assert.doesNotMatch(html, /id="tips-image"/);
 });
