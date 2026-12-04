@@ -12,6 +12,9 @@ import {
   thicknessSides,
   thicknessInputValue,
   thicknessValue,
+  tableColumnNames,
+  tableColumnNamesValue,
+  moveTableColumn,
 } from "../src/designer/properties-model.ts";
 import { SCENE_DESIGN_SCHEMA } from "../src/designer/scene-schema.ts";
 
@@ -129,6 +132,30 @@ test("atributos Espessura usam editor por lado", () => {
   };
   const tree = node("Janela", [], {}, [node("Botao", [0], { Margem: "8,4" })]);
   assert.equal(propertyRows(schema, tree, [0])[0].editor, "thickness");
+});
+
+test("colunas da Tabela são editadas como títulos distintos e ordenados", () => {
+  assert.deepEqual(tableColumnNames(" Nome, Nota Final "), ["Nome", "Nota Final"]);
+  assert.equal(tableColumnNamesValue([" Nome ", "Nota Final"]), "Nome,Nota Final");
+  assert.equal(tableColumnNamesValue(["Nome", " nome "]), null, "duplicidade sem diferença de caixa é bloqueada");
+  assert.equal(tableColumnNamesValue(["Nome", "   "]), null, "título vazio é bloqueado");
+  assert.equal(tableColumnNamesValue(["Nome, sobrenome"]), null, "vírgula não pode fazer parte do título serializado");
+  assert.equal(tableColumnNamesValue([]), null);
+  assert.deepEqual(moveTableColumn(["Nome", "Nota", "Presença"], 2, 0), ["Presença", "Nome", "Nota"]);
+  assert.equal(moveTableColumn(["Nome"], 0, 1), null);
+});
+
+test("apenas Colunas da Tabela ganha o editor de lista", () => {
+  const schema = {
+    window: { name: "Janela", attributes: [] },
+    elements: [
+      { name: "Tabela", attributes: [attr("Colunas", "names")] },
+      { name: "Grade", attributes: [attr("Colunas", "names")] },
+    ],
+  };
+  const tree = node("Janela", [], {}, [node("Tabela", [0], { Colunas: "Nome,Nota" }), node("Grade", [1], { Colunas: "Auto,*" })]);
+  assert.equal(propertyRows(schema, tree, [0])[0].editor, "names");
+  assert.equal(propertyRows(schema, tree, [1])[0].editor, "text");
 });
 
 test("janela e componentes não filtram por contêiner; Formato fica de fora", () => {

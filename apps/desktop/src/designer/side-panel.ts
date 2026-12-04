@@ -16,6 +16,9 @@ import {
   propertyRows,
   thicknessInputValue,
   thicknessSides,
+  tableColumnNames,
+  tableColumnNamesValue,
+  moveTableColumn,
   sampleEdit,
   sampleRows,
   schemaFor,
@@ -149,6 +152,87 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
         }
         if (!parsed && row.value) error.textContent = "Valor salvo inválido. Corrija os quatro lados ou deixe todos vazios para restaurar o padrão.";
         group.append(error);
+        return group;
+      }
+      case "names": {
+        const group = element("div", "design-names-editor");
+        group.id = id;
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", `${row.name} da tabela`);
+        let names = tableColumnNames(row.value);
+        const error = element("small", "design-names-error");
+        error.setAttribute("aria-live", "polite");
+
+        const save = (next: string[]) => {
+          const value = tableColumnNamesValue(next);
+          if (value === null) {
+            error.textContent = "Os títulos devem ser preenchidos e únicos.";
+            return false;
+          }
+          error.textContent = "";
+          void host.apply({ edits: [propertyEdit(path, row.name, value)], select: path });
+          return true;
+        };
+
+        const render = () => {
+          const rows = element("div", "design-names-rows");
+          names.forEach((name, index) => {
+            const line = element("div", "design-names-row");
+            const input = element("input");
+            input.type = "text";
+            input.value = name;
+            input.setAttribute("aria-label", `Título da coluna ${index + 1}`);
+            input.spellcheck = false;
+            input.addEventListener("change", () => {
+              const next = [...names];
+              next[index] = input.value.trim();
+              if (save(next)) names = next.map((title) => title.trim());
+            });
+            const move = (offset: number, label: string) => {
+              const button = element("button", undefined, label);
+              button.type = "button";
+              button.setAttribute("aria-label", `${label} coluna ${index + 1}`);
+              button.disabled = index + offset < 0 || index + offset >= names.length;
+              button.addEventListener("click", () => {
+                const next = moveTableColumn(names, index, index + offset);
+                if (next && save(next)) {
+                  names = next;
+                  render();
+                }
+              });
+              return button;
+            };
+            const remove = element("button", undefined, "Remover");
+            remove.type = "button";
+            remove.setAttribute("aria-label", `Remover coluna ${index + 1}`);
+            remove.disabled = names.length <= 1;
+            remove.addEventListener("click", () => {
+              const next = names.filter((_, current) => current !== index);
+              if (save(next)) {
+                names = next;
+                render();
+              }
+            });
+            line.append(input, move(-1, "↑"), move(1, "↓"), remove);
+            rows.append(line);
+          });
+          group.replaceChildren(rows, error, add);
+        };
+
+        const add = element("button", undefined, "Adicionar coluna");
+        add.type = "button";
+        add.addEventListener("click", () => {
+          const existing = new Set(names.map((name) => name.toLocaleLowerCase("pt-BR")));
+          let suffix = names.length + 1;
+          while (existing.has(`coluna ${suffix}`)) suffix++;
+          const next = [...names, `Coluna ${suffix}`];
+          if (save(next)) {
+            names = next;
+            render();
+            group.querySelector<HTMLInputElement>(`input[aria-label="Título da coluna ${names.length}"]`)?.focus();
+          }
+        });
+        render();
         return group;
       }
       default: {

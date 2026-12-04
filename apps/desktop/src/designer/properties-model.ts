@@ -21,7 +21,7 @@ export function elementTreeRows(root: DesignNode): TreeRow[] {
   return rows;
 }
 
-export type PropertyEditor = "number" | "text" | "bool" | "choice" | "anchors" | "thickness";
+export type PropertyEditor = "number" | "text" | "bool" | "choice" | "anchors" | "thickness" | "names";
 
 export type ThicknessSides = { left: number; top: number; right: number; bottom: number };
 export type ThicknessSideInputs = Record<keyof ThicknessSides, string>;
@@ -56,6 +56,29 @@ export function thicknessInputValue(inputs: ThicknessSideInputs): string | null 
     right: Number(inputs.right),
     bottom: Number(inputs.bottom),
   });
+}
+
+/** Parse lista de títulos separados por vírgula, aparando espaços externos. */
+export function tableColumnNames(value: string): string[] {
+  return value.split(",").map((name) => name.trim());
+}
+
+/** Serializa a lista sem espaços externos; valores vazios/duplicados são inválidos. */
+export function tableColumnNamesValue(names: readonly string[]): string | null {
+  const normalized = names.map((name) => name.trim());
+  if (normalized.length === 0 || normalized.some((name) => name.length === 0 || name.includes(","))) return null;
+  const unique = new Set(normalized.map((name) => name.toLocaleLowerCase("pt-BR")));
+  if (unique.size !== normalized.length) return null;
+  return normalized.join(",");
+}
+
+/** Move um título sem mutar a lista; índices inválidos retornam null. */
+export function moveTableColumn(names: readonly string[], from: number, to: number): string[] | null {
+  if (from < 0 || from >= names.length || to < 0 || to >= names.length) return null;
+  const moved = [...names];
+  const [name] = moved.splice(from, 1);
+  moved.splice(to, 0, name);
+  return moved;
 }
 
 export type PropertyRow = {
@@ -125,7 +148,7 @@ export function propertyRows(schema: DesignSchema, root: DesignNode, path: reado
       return {
         name: attribute.name,
         description: attribute.description,
-        editor: editorFor(attribute, value),
+        editor: attribute.name === "Colunas" && node.tag === "Tabela" ? "names" : editorFor(attribute, value),
         value,
         required: attribute.required,
         min: attribute.min,
