@@ -525,7 +525,7 @@
           <option value="source" selected>Ferro (.fer)</option>
           <option value="scene">Cena 2D (.cena)</option>
         </select>
-        <p id="workspace-create-error" role="status" aria-live="polite" hidden></p>
+        <p id="workspace-create-error" role="alert" aria-live="assertive" hidden></p>
         <div class="dialog-actions">
           <button id="workspace-create-submit" type="submit">Criar e abrir</button>
           <button id="workspace-create-cancel" type="button">Cancelar</button>
@@ -540,7 +540,7 @@
         <label for="screen-create-name">Nome da tela</label>
         <input id="screen-create-name" type="text" required maxlength="64" autocomplete="off" spellcheck="false" placeholder="ex.: TelaCadastro" aria-describedby="screen-create-error" />
         <p id="screen-create-folder" class="screen-create-folder"></p>
-        <p id="screen-create-error" role="status" aria-live="polite" hidden></p>
+        <p id="screen-create-error" role="alert" aria-live="assertive" tabindex="-1" hidden></p>
         <div class="dialog-actions">
           <button id="screen-create-submit" type="submit">Criar e abrir</button>
           <button id="screen-create-cancel" type="button">Cancelar</button>
@@ -558,7 +558,7 @@
         <div id="library-sounds" class="library-sounds"></div>
         <label id="library-target-label" hidden>Cadastrar em <select id="library-target"></select></label>
         <p id="library-hint" class="library-hint">No código: <code>Graficos.carregar_imagem("recursos/sprites/nave_azul.png")</code> e <code>Sons.carregar_som("recursos/sons/moeda.wav")</code>.</p>
-        <p id="library-error" role="status" aria-live="polite" hidden></p>
+        <p id="library-error" role="alert" aria-live="assertive" tabindex="-1" hidden></p>
         <div class="dialog-actions">
           <button id="library-import-local" type="button">Importar arquivos do computador</button>
           <button id="library-submit" type="submit">Adicionar ao projeto</button>
@@ -608,7 +608,7 @@
         <input id="desktop-project-name" type="text" required maxlength="64" autocomplete="off" spellcheck="false" placeholder="ex.: Calculadora" aria-describedby="desktop-project-error" />
         <div id="desktop-programa-options" hidden>
           <label for="desktop-programa-name">Nome do programa</label>
-          <input id="desktop-programa-name" type="text" maxlength="64" autocomplete="off" spellcheck="false" aria-describedby="desktop-programa-hint" />
+          <input id="desktop-programa-name" type="text" maxlength="64" autocomplete="off" spellcheck="false" aria-describedby="desktop-programa-hint desktop-project-error" />
           <p id="desktop-programa-hint" class="dialog-hint">O programa reúne o projeto e as bibliotecas, como a solução no Visual Studio. Acompanha o nome do projeto até você mudá-lo.</p>
           <fieldset class="project-libraries">
             <legend>Bibliotecas</legend>
@@ -616,7 +616,7 @@
             <label id="desktop-programa-resources-label"><input id="desktop-programa-resources" type="checkbox" /> Recursos <span id="desktop-programa-resources-detail">(<code>Sprites</code>)</span></label>
           </fieldset>
         </div>
-        <p id="desktop-project-error" role="status" aria-live="polite" hidden></p>
+        <p id="desktop-project-error" role="alert" aria-live="assertive" tabindex="-1" hidden></p>
         <div class="dialog-actions">
           <button id="desktop-project-submit" type="submit">Escolher local e criar</button>
           <button id="desktop-project-cancel" type="button">Cancelar</button>

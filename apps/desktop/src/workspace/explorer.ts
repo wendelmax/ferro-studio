@@ -908,7 +908,13 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       setStatus(`Projeto criado: ${created.listing.name}`, "ok");
     } catch (message) {
       if (request === workspaceRequest) {
-        showDesktopProjectError(typeof message === "string" ? message : String(message));
+        const errorMessage = typeof message === "string" ? message : String(message);
+        if (dialog.open) {
+          showDesktopProjectError(errorMessage);
+          $("desktop-project-error").focus();
+        } else {
+          setStatus(errorMessage, "error");
+        }
       }
     } finally {
       desktopProjectCreationPending = false;
@@ -1395,6 +1401,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       check.type = "checkbox";
       check.value = item.path;
       check.setAttribute("aria-label", item.name);
+      check.setAttribute("aria-describedby", "library-error");
       if (item.kind === "sprite") {
         const card = document.createElement("label");
         card.className = "library-sprite";
@@ -1471,7 +1478,15 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     const paths = [...document.querySelectorAll<HTMLInputElement>("#library-form input[type=checkbox]:checked")]
       .map((check) => check.value);
     if (paths.length === 0) {
-      showLibraryError("Marque ao menos um sprite ou som.");
+      const firstItem = document.querySelector<HTMLInputElement>("#library-form input[type=checkbox]");
+      if (firstItem) {
+        firstItem.setAttribute("aria-invalid", "true");
+        showLibraryError("Marque ao menos um recurso.");
+        firstItem.focus();
+      } else {
+        showLibraryError("Não há recursos disponíveis para adicionar.");
+        $("library-error").focus();
+      }
       return;
     }
     const submit = $<HTMLButtonElement>("library-submit");
@@ -1506,6 +1521,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       );
     } catch (error) {
       showLibraryError(typeof error === "string" ? error : String(error));
+      $("library-error").focus();
     } finally {
       submit.disabled = false;
     }
@@ -1539,6 +1555,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       }
     } catch (error) {
       showLibraryError(typeof error === "string" ? error : String(error));
+      $("library-error").focus();
     } finally {
       button.disabled = false;
     }
@@ -1579,7 +1596,13 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       await showScreen(created);
       setStatus(`Tela criada: ${name}`, "ok");
     } catch (error) {
-      showScreenCreateError(String(error).replace(/^Error: /, ""));
+      const message = String(error).replace(/^Error: /, "");
+      if (dialog.open) {
+        showScreenCreateError(message);
+        $("screen-create-name").focus();
+      } else {
+        setStatus(message, "error");
+      }
     } finally {
       screenCreationPending = false;
       dialog.removeAttribute("aria-busy");
@@ -1890,7 +1913,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     } catch (error) {
       const message = String(error).replace(/^Error: /, "");
       if ($<HTMLDialogElement>("workspace-create-dialog").open) {
-        showWorkspaceCreateError(message);
+        showWorkspaceCreateError(message, "name");
         name.focus();
       } else {
         workspaceError = message;
@@ -1930,6 +1953,16 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     programaNameEdited = true;
     $<HTMLInputElement>("desktop-programa-name").setAttribute("aria-invalid", "false");
     showDesktopProjectError(null);
+  });
+  $("screen-create-name").addEventListener("input", () => showScreenCreateError(null));
+  $("workspace-create-name").addEventListener("input", () => showWorkspaceCreateError(null));
+  $("workspace-create-folder").addEventListener("input", () => showWorkspaceCreateError(null));
+  $("library-form").addEventListener("change", (event) => {
+    if (!(event.target instanceof HTMLInputElement) || event.target.type !== "checkbox") return;
+    document.querySelectorAll<HTMLInputElement>("#library-form input[type=checkbox]").forEach((input) => {
+      input.setAttribute("aria-invalid", "false");
+    });
+    showLibraryError(null);
   });
   $("home-new-project").onclick = () => openDesktopProjectDialog();
   $("workspace-new-project").onclick = () => openDesktopProjectDialog();
