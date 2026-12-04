@@ -30,6 +30,7 @@ import {
   type PropertyRow,
   type TreeRow,
 } from "./properties-model.ts";
+import { chooseImageResource, imageChoiceOptions } from "./image-resource.ts";
 
 export interface SidePanelHost {
   schema: () => DesignSchema | null;
@@ -41,6 +42,8 @@ export interface SidePanelHost {
   createHandler?: (path: string, event: string) => Promise<boolean>;
   /** Campos do registro de `Dados`, lidos do code-behind; `null` enquanto carregam ou sem código. */
   dataFields?: () => DataField[] | null;
+  imageFiles?: () => string[];
+  browseImage?: () => Promise<string | null>;
 }
 
 type Tab = "properties" | "events";
@@ -340,6 +343,41 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
 
         if (gridTracksValue(tracks) === null) error.textContent = "Há trilhas inválidas salvas. Corrija os valores; eles não serão alterados até ficarem válidos.";
         render();
+        return group;
+      }
+      case "image": {
+        const group = element("div", "design-image-picker");
+        group.id = id;
+        const select = element("select");
+        const available = host.imageFiles?.() ?? [];
+        select.id = id;
+        select.setAttribute("aria-label", "Arquivo da imagem");
+        const placeholder = element("option", undefined, "Escolha uma imagem");
+        placeholder.value = "";
+        select.append(placeholder);
+        for (const pathValue of imageChoiceOptions(row.value, available)) {
+          const option = element("option", undefined, pathValue === row.value && !available.includes(pathValue)
+            ? `Ausente: ${pathValue}` : pathValue);
+          option.value = pathValue;
+          select.append(option);
+        }
+        select.value = row.value;
+        select.addEventListener("change", () => {
+          if (select.value) commit(path, row.name, select.value);
+          else select.value = row.value;
+        });
+        const browse = element("button", undefined, "Procurar no projeto…");
+        browse.type = "button";
+        browse.addEventListener("click", async () => {
+          await chooseImageResource(
+            () => host.browseImage?.() ?? Promise.resolve(null),
+            (selectedPath) => commit(path, row.name, selectedPath),
+          );
+        });
+        group.append(select, browse);
+        if (row.value && !available.includes(row.value)) {
+          group.append(element("small", "design-image-missing", "O arquivo não está disponível no projeto; escolha outro para corrigir."));
+        }
         return group;
       }
       default: {

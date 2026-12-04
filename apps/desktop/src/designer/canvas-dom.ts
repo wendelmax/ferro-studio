@@ -195,7 +195,13 @@ function content(element: HTMLElement, box: CanvasBox): void {
       break;
     }
     case "image":
-      if (box.text) runs(element, box.text);
+      if (box.imageUrl) {
+        const image = document.createElement("img");
+        image.className = "design-image-preview";
+        image.src = box.imageUrl;
+        image.alt = box.name ?? "";
+        element.append(image);
+      } else if (box.text) runs(element, box.text);
       break;
     case "panel":
       if (box.text) {

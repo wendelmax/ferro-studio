@@ -1267,6 +1267,7 @@ pub fn run_app() {
             workspace::workspace_refresh,
             workspace::workspace_cargo_project_available,
             workspace::workspace_read_file,
+            workspace::workspace_image_data_url,
             workspace::workspace_write_file,
             workspace::workspace_create_file,
             workspace::workspace_restore,

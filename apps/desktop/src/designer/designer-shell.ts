@@ -12,7 +12,7 @@
 import type { DataField, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
 import { acceptedExtensions, fileExtension, fileKind, stripFileExtension } from "../file-formats.ts";
 import type { Tab } from "../state/tab.ts";
-import { buildCanvasModel, buildSceneCanvasModel, hasTabs, nodeAt, pathAtOffset, pathFromKey, pathKey, type DefaultSizes } from "./canvas-model.ts";
+import { buildCanvasModel, buildSceneCanvasModel, hasTabs, imagePaths, nodeAt, pathAtOffset, pathFromKey, pathKey, type DefaultSizes } from "./canvas-model.ts";
 import { markSelection, renderCanvas } from "./canvas-dom.ts";
 import type { CanvasInteractionHost } from "./interactions.ts";
 import { insertPlan, keyboardTarget } from "./interactions.ts";
@@ -30,6 +30,8 @@ export type DesignerHost = CanvasInteractionHost & {
   sizes: () => DefaultSizes;
   dataFields: () => DataField[] | null;
   createHandler: (path: string, event?: string) => Promise<boolean>;
+  imageFiles: () => string[];
+  browseImage: () => Promise<string | null>;
 };
 
 export interface DesignerShellDependencies {
@@ -41,6 +43,9 @@ export interface DesignerShellDependencies {
   status: HTMLElement;
   toolbox?: HTMLElement;
   sceneResources?: (tab: Tab) => string[];
+  imageFiles?: (tab: Tab) => string[];
+  browseImage?: (tab: Tab) => Promise<string | null>;
+  loadImage?: (tab: Tab, path: string) => Promise<string | null>;
   buttons: Record<DesignView, HTMLButtonElement>;
   activeTab: () => Tab | undefined;
   source: () => string;
@@ -62,7 +67,7 @@ export interface DesignerShellDependencies {
   redo?: () => boolean;
   /** Desenho do canvas; o padrão monta o DOM com `canvas-dom.ts`. Substituível em testes sem DOM. */
   canvas?: {
-    paint: (tree: DesignNode, sizes: DefaultSizes, selected: string | null) => void;
+    paint: (tree: DesignNode, sizes: DefaultSizes, selected: string | null, images?: ReadonlyMap<string, string>) => void;
     highlight: (selected: string | null) => void;
   };
   hasFile: (workspaceId: string | undefined, path: string) => boolean;
@@ -139,15 +144,16 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
   let sizes: DefaultSizes = {};
   let schema: DesignSchema | null = null;
   let dataFields: DataField[] | null = null;
+  let imageSources: ReadonlyMap<string, string> = new Map();
   let timer: unknown = null;
   let renderGeneration = 0;
   let interactions: { refresh: () => void } | null = null;
   const currentFrame = () => dependencies.viewport.querySelector<HTMLElement>(".design-frame");
   const canvas = dependencies.canvas ?? {
-    paint(next: DesignNode, defaults: DefaultSizes, selected: string | null) {
+    paint(next: DesignNode, defaults: DefaultSizes, selected: string | null, images: ReadonlyMap<string, string> = new Map()) {
       const frame = renderCanvas(isSceneTab(dependencies.activeTab())
         ? buildSceneCanvasModel(next)
-        : buildCanvasModel(next, defaults, true, selected));
+        : buildCanvasModel(next, defaults, true, selected, images));
       dependencies.viewport.replaceChildren(frame);
       markSelection(frame, selected);
     },
@@ -210,8 +216,23 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     let selected = selections.get(tab.id) ?? null;
     if (selected !== null && !nodeAt(next, pathFromKey(selected))) selected = null;
     selections.set(tab.id, selected);
-    canvas.paint(next, sizes, selected);
+    imageSources = new Map();
+    canvas.paint(next, sizes, selected, imageSources);
     interactions?.refresh();
+    if (!isSceneTab(tab) && dependencies.loadImage) {
+      const paths = imagePaths(next);
+      const loaded = await Promise.all(paths.map(async (path) => {
+        try {
+          const source = await dependencies.loadImage!(tab, path);
+          return source ? [path, source] as const : null;
+        } catch {
+          return null;
+        }
+      }));
+      if (generation !== renderGeneration || dependencies.activeTab() !== tab) return;
+      imageSources = new Map(loaded.filter((entry): entry is readonly [string, string] => entry !== null));
+      canvas.paint(next, sizes, selected, imageSources);
+    }
     if (dependencies.dataFields) {
       const source = dependencies.source();
       void dependencies.dataFields(tab, source).then((fields) => {
@@ -271,7 +292,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     if (!tab) return;
     selections.set(tab.id, path);
     // Com Abas, a seleção decide qual aba aparece: redesenha em vez de só destacar.
-    if (tree && hasTabs(tree)) canvas.paint(tree, sizes, path);
+    if (tree && hasTabs(tree)) canvas.paint(tree, sizes, path, imageSources);
     else canvas.highlight(path);
     interactions?.refresh();
     if (moveCursor && path !== null && tree) {
@@ -351,6 +372,14 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     sizes: () => sizes,
     dataFields: () => dataFields,
     createHandler,
+    imageFiles: () => {
+      const tab = dependencies.activeTab();
+      return tab ? dependencies.imageFiles?.(tab) ?? [] : [];
+    },
+    browseImage: () => {
+      const tab = dependencies.activeTab();
+      return tab ? dependencies.browseImage?.(tab) ?? Promise.resolve(null) : Promise.resolve(null);
+    },
   }) ?? null;
 
   function history(direction: "undo" | "redo") {

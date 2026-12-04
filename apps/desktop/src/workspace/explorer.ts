@@ -2109,6 +2109,11 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         .map((file) => file.path)
         .filter((path) => path.startsWith(prefix) && !path.slice(prefix.length).includes("/"));
     },
+    /** Todos os caminhos de arquivo do workspace, inclusive subpastas. */
+    allFiles(workspaceId: string | undefined): string[] {
+      if (workspaceId !== workspaceState?.id) return [];
+      return collectWorkspaceFiles(workspaceState?.entries ?? []).map((file) => file.path);
+    },
     /** Se o arquivo existe no workspace aberto. */
     hasFile(workspaceId: string | undefined, path: string): boolean {
       return workspaceId === workspaceState?.id

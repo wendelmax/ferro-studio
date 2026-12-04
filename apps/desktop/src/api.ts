@@ -465,6 +465,9 @@ export const restoreWorkspace = () => invoke<WorkspaceListing | null>("workspace
 export const closeWorkspace = (workspaceId: string) => invoke<void>("workspace_close", { workspaceId });
 export const readWorkspaceFile = (workspaceId: string, relativePath: string) =>
   invoke<WorkspaceFile>("workspace_read_file", { workspaceId, relativePath });
+/** Prévia de imagem relativa ao workspace, validada contra caminhos externos. */
+export const workspaceImageDataUrl = (workspaceId: string, relativePath: string) =>
+  invoke<string>("workspace_image_data_url", { workspaceId, relativePath });
 export const writeWorkspaceFile = (workspaceId: string, relativePath: string, source: string) =>
   invoke<void>("workspace_write_file", { workspaceId, relativePath, source });
 export const createWorkspaceFile = (workspaceId: string, fileName: string, folder?: string) =>

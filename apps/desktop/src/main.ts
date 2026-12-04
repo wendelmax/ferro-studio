@@ -41,6 +41,7 @@ import { learningModeFor, type LearningMode } from "./learning-mode";
 import { createPaletteContext } from "./command-palette";
 import { setScreenDeclarationsInEditor } from "./designer/codebehind-declarations";
 import { markRustPreviewStale } from "./rust-preview-state";
+import { workspaceRelativeImagePath } from "./designer/image-resource";
 import * as api from "./api";
 import type { Tab } from "./state/tab";
 import { FERRO_TEMPLATE, tabName } from "./state/tabs";
@@ -599,6 +600,27 @@ designer = mountDesignerShell({
   status: $("design-status"),
   toolbox: $("design-toolbox"),
   sceneResources: (tab) => workspaceExplorer.namespacesForTab(tab).filter((namespace) => namespace.purpose === "resources").flatMap((namespace) => namespace.constants),
+  imageFiles: (tab) => workspaceExplorer.allFiles(tab.workspaceId),
+  browseImage: async (tab) => {
+    if (!tab.workspaceId) return null;
+    try {
+      const root = await api.workspaceRootPath(tab.workspaceId);
+      const selected = await openDialog({
+        multiple: false,
+        defaultPath: root,
+        title: "Escolher imagem dentro do projeto",
+        filters: [{ name: "Imagens", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"] }],
+      });
+      if (typeof selected !== "string") return null;
+      const relative = workspaceRelativeImagePath(root, selected);
+      if (!relative) setStatus("Escolha uma imagem que esteja dentro da pasta do projeto.", "error");
+      return relative;
+    } catch (error) {
+      setStatus(String(error).replace(/^Error: /, ""), "error");
+      return null;
+    }
+  },
+  loadImage: (tab, path) => tab.workspaceId ? api.workspaceImageDataUrl(tab.workspaceId, path) : Promise.resolve(null),
   buttons: {
     design: $<HTMLButtonElement>("design-view-design"),
     split: $<HTMLButtonElement>("design-view-split"),

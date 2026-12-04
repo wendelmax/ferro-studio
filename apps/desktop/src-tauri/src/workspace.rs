@@ -14,6 +14,15 @@ mod tests {
 
     static NEXT_DIR: AtomicUsize = AtomicUsize::new(0);
 
+    #[test]
+    fn image_preview_data_url_uses_the_image_mime_and_rejects_other_files() {
+        assert_eq!(
+            super::image_data_url("PNG", b"png-bytes").unwrap(),
+            "data:image/png;base64,cG5nLWJ5dGVz"
+        );
+        assert!(super::image_data_url("wav", b"audio").is_err());
+    }
+
     struct TempDir(std::path::PathBuf);
 
     impl TempDir {
@@ -3056,6 +3065,28 @@ pub(crate) fn checked_file(
     relative: &Path,
     allow_exercise: bool,
 ) -> Result<PathBuf, String> {
+    let candidate = checked_existing_file(root, relative)?;
+    let metadata =
+        fs::metadata(&candidate).map_err(|_| "O arquivo não está mais disponível.".to_string())?;
+    if !metadata.is_file()
+        || !(supported_program(&candidate)
+            || supported_markup(&candidate)
+            || allow_exercise && is_exercise(&candidate))
+    {
+        if is_legacy_extension(&candidate) {
+            return Err("Arquivos legados .por e .pex não são suportados no Ferro Studio.".into());
+        }
+        return Err(format!(
+            "O explorador só abre arquivos {}.",
+            all_extensions()
+        ));
+    }
+    Ok(candidate)
+}
+
+/// Caminho relativo existente dentro do workspace, recusando symlinks. A
+/// checagem de extensão fica a cargo do serviço que consome o arquivo.
+fn checked_existing_file(root: &Path, relative: &Path) -> Result<PathBuf, String> {
     if relative.as_os_str().is_empty()
         || relative.is_absolute()
         || relative
@@ -3081,21 +3112,6 @@ pub(crate) fn checked_file(
         if index + 1 < components.len() && !metadata.is_dir() {
             return Err("O caminho do arquivo é inválido.".into());
         }
-    }
-    let metadata =
-        fs::metadata(&candidate).map_err(|_| "O arquivo não está mais disponível.".to_string())?;
-    if !metadata.is_file()
-        || !(supported_program(&candidate)
-            || supported_markup(&candidate)
-            || allow_exercise && is_exercise(&candidate))
-    {
-        if is_legacy_extension(&candidate) {
-            return Err("Arquivos legados .por e .pex não são suportados no Ferro Studio.".into());
-        }
-        return Err(format!(
-            "O explorador só abre arquivos {}.",
-            all_extensions()
-        ));
     }
     let canonical = fs::canonicalize(&candidate)
         .map_err(|_| "O arquivo não está mais disponível.".to_string())?;
@@ -4062,6 +4078,54 @@ pub fn workspace_read_file(
         relative_path,
         source,
     })
+}
+
+fn image_mime(extension: &str) -> Result<&'static str, String> {
+    Ok(match extension.to_ascii_lowercase().as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "bmp" => "image/bmp",
+        "svg" => "image/svg+xml",
+        _ => return Err("O arquivo escolhido não é uma imagem compatível.".into()),
+    })
+}
+
+fn image_data_url(extension: &str, bytes: &[u8]) -> Result<String, String> {
+    let mime = image_mime(extension)?;
+    use base64::Engine as _;
+    Ok(format!(
+        "data:{mime};base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    ))
+}
+
+#[tauri::command]
+pub fn workspace_image_data_url(
+    workspace_id: String,
+    relative_path: String,
+    session: State<'_, WorkspaceSession>,
+) -> Result<String, String> {
+    let root = session.root(&workspace_id)?;
+    let relative = Path::new(&relative_path);
+    let absolute = checked_existing_file(&root, relative)?;
+    let metadata = fs::metadata(&absolute)
+        .map_err(|error| format!("Não foi possível ler a imagem: {error}"))?;
+    if !metadata.is_file() {
+        return Err("O caminho escolhido não aponta para um arquivo.".into());
+    }
+    if metadata.len() > 32 * 1024 * 1024 {
+        return Err("A imagem é grande demais para a prévia do designer (limite: 32 MB).".into());
+    }
+    let extension = relative
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or("");
+    image_mime(extension)?;
+    let bytes =
+        fs::read(&absolute).map_err(|error| format!("Não foi possível ler a imagem: {error}"))?;
+    image_data_url(extension, &bytes)
 }
 
 #[tauri::command]
