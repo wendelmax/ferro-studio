@@ -12,31 +12,23 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-LGPL--3.0--only-blue" alt="Licença LGPL-3.0-only" /></a>
 </p>
 
-Ambiente educacional para aprender lógica com pseudocódigo em português, usando
-Rust como inspiração e como próxima etapa na evolução do aprendizado.
+Ambiente de programação em português para aprender lógica, criar aplicativos desktop com **Designer Visual**, desenvolver jogos 2D com **Editor de Cenas (`.cena`)** e biblioteca embutida de sprites e sons, e gerar executáveis e instaladores nativos sem exigir Rust instalado.
 
-O Ferro Studio reúne editor, console, depurador, designer visual, ajuda, exemplos
-e exercícios corrigidos automaticamente. **Ferro (`.fer`)** é uma linguagem de
-pseudocódigo em português, com tipos explícitos, imutabilidade por padrão,
-registros, enumerações e tratamento de erros. Rust inspira seus conceitos e é
-apresentado como caminho de evolução do aprendizado, com suporte direto a arquivos
-**Rust (`.rs`)** e projetos Cargo. O código `.fer` pode ser
-visualizado lado a lado em Rust e exportado como projeto Cargo, permitindo ao
-aluno avançar do pseudocódigo em português para uma linguagem usada
-profissionalmente.
+O Ferro Studio reúne editor, console, depurador, designer visual, editor de cenas, ajuda integrada, exemplos, exercícios corrigidos automaticamente e um **Web Playground** no navegador. **Ferro (`.fer`)** é uma linguagem em português com tipos explícitos, imutabilidade por padrão, registros, enumerações e tratamento de erros. Como capacidade avançada opcional, a IDE e a CLI também oferecem prévia/exportação para **Rust (`.rs`)** e projetos Cargo, além de suporte direto a arquivos `.rs` e workspaces Cargo.
 
 ## Para quem é
 
 - **Estudantes** que estão começando em lógica de programação e querem escrever
   código em português, ver erros enquanto digitam e acompanhar a execução passo
   a passo.
-- **Professores** que buscam uma trilha progressiva de lógica até Rust, com
-  ajuda integrada, catálogo de 42 exemplos `.fer` e 6 projetos de desktop e jogos, janela gráfica/áudio,
-  telas desktop com designer visual e exercícios `.licao` com correção
+- **Professores** que buscam uma trilha progressiva de programação em português, com
+  ajuda integrada, catálogo de 42 exemplos `.fer` e 7 projetos de exemplo de desktop e jogos, janela gráfica/áudio,
+  telas desktop com designer visual, cenas 2D e exercícios `.licao` com correção
   automática.
-- **Quem quer chegar ao Rust**: o Ferro ensina conceitos essenciais do
+- **Quem quer ir além com Rust (opcional)**: o Ferro ensina conceitos inspirados no
   Rust (variáveis imutáveis por padrão, `Opcao`, `Resultado`, `escolha`
-  exaustivo, operador `?`) e mostra o Rust equivalente com mapeamento de origem.
+  exaustivo, operador `?`) e permite visualizar ou exportar o código equivalente
+  para projetos Cargo quando desejar.
 - **Desenvolvedores** interessados em compiladores, máquinas virtuais, WASM ou
   IDEs educacionais: o núcleo da linguagem está em crates Rust independentes da
   interface.
@@ -63,11 +55,12 @@ Os instaladores ainda não são assinados. No Windows, o SmartScreen pode exibir
 em **Executar assim mesmo**. No macOS, abra o aplicativo pela primeira vez com
 o botão direito e escolha **Abrir**.
 
-Programas `.fer` executam e depuram diretamente na máquina virtual da IDE, sem
-precisar instalar nada além do instalador. O Rust ([rustup.rs](https://rustup.rs))
-só é necessário para executar arquivos `.rs`, projetos Cargo e a opção
-**Executar como Rust** da paleta de comandos, que compila o Rust gerado a
-partir de um `.fer`.
+Programas `.fer`, aplicativos desktop, jogos 2D, executáveis nativos e instaladores
+gerados pela IDE funcionam diretamente com a máquina virtual e o executor embutidos,
+sem precisar instalar nada além do instalador (sem exigir Rust instalado). O Rust
+([rustup.rs](https://rustup.rs)) só é necessário para os recursos avançados opcionais:
+executar arquivos `.rs`, compilar projetos Cargo exportados e usar a opção
+**Executar como Rust** da paleta de comandos.
 
 ## O que a IDE oferece
 
@@ -76,10 +69,11 @@ partir de um `.fer`.
 - Erros e avisos em português enquanto você digita, com indicação da linha.
 - Console com entrada de dados (`leia`) e parâmetros de execução.
 - Depurador com pontos de parada, execução passo a passo, pilha de chamadas e inspeção de variáveis, vetores, registros e enums.
-- Janela gráfica para programas que usam `Graficos`, `Teclado` e `Mouse`, reprodução de áudio com `Sons` e telas desktop (`.design` + código) com designer visual.
-- Ajuda integrada em português, catálogo de 42 exemplos `.fer` e 6 projetos de desktop e jogos, 8 dicas ilustradas da IDE e 14 exercícios `.licao` com correção automática.
-- Ponte lado a lado Ferro ↔ Rust com mapeamento de origem (`MappingGutter`), diff de traduções e desvinculação segura para editar `.rs` independente.
-- Execução de arquivos Rust avulsos e projetos Cargo (`cargo check` / `cargo test` / `cargo run`).
+- Janela gráfica para programas que usam `Graficos`, `Teclado` e `Mouse`, reprodução de áudio com `Sons`, jogos 2D com **Editor de Cenas (`.cena`)** e **biblioteca embutida de sprites e sons**, e telas desktop (`.design` + código) com **Designer Visual**.
+- Geração de **executáveis únicos e instaladores nativos** (Windows `.msi`/`.exe`, Linux `.deb`/`.tar.gz`, macOS `.app`) diretamente pela IDE (`Compilar ▾`), sem exigir Rust instalado.
+- **Web Playground (WASM)** para experimentar, validar, formatar e executar código `.fer` no navegador, sem instalação.
+- Ajuda integrada em português, catálogo de 42 exemplos `.fer` e 7 projetos de exemplo de desktop e jogos, 7 dicas ilustradas da IDE e 16 exercícios `.licao` com correção automática.
+- Capacidade avançada opcional de ponte lado a lado Ferro ↔ Rust com mapeamento de origem (`MappingGutter`), diff de traduções, exportação para Cargo/Macroquad/Slint e execução de arquivos `.rs` avulsos e projetos Cargo (`cargo check` / `cargo test` / `cargo run`).
 - Temas padronizados com contraste WCAG AA (`>= 4,5:1`): `Sistema` automático (VS Code Light/Dark Modern), `IntelliJ Rust Dark/Light`, `GitHub`, `One Dark Pro`, `Dracula`, `Catppuccin Mocha`, `Night Owl`, `Alto contraste` e editor de temas personalizados.
 
 ### Atalhos do depurador
@@ -141,9 +135,9 @@ funcao inicio() {
 }
 ```
 
-Programas `.fer` podem ser exportados como um arquivo Rust ou como um projeto
+Programas `.fer` podem ser exportados opcionalmente como um arquivo Rust ou como um projeto
 Cargo completo. Os exemplos comentados aparecem no menu de exemplos da IDE. Detalhes sobre a
-exportação e a execução de Rust estão em [`docs/FERRO-RUST.md`](docs/FERRO-RUST.md).
+exportação avançada e a execução de Rust estão em [`docs/FERRO-RUST.md`](docs/FERRO-RUST.md).
 
 ## Linha de comando
 
@@ -163,6 +157,7 @@ ferro validar Arcade                            # valida o programa e suas refer
 ferro executar Arcade/arcade.programa            # executa o projeto de partida na VM
 ferro exportar-cargo Arcade arcade-nativo       # exporta o jogo nativo Macroquad
 ferro exportar-cargo Arcade/arcade.programa arcade-cargo # exporta o workspace Cargo
+ferro exportar-web Arcade arcade-web             # exporta o jogo em WebAssembly estático para a Web
 ferro formatar programa.fer                    # formata (--check só confere)
 ferro exportar-rust programa.fer               # imprime o Rust gerado
 ferro exportar-cargo programa.fer projeto      # gera um projeto Cargo
@@ -205,14 +200,16 @@ com erro. `formatar` também aceita `.design`, `.projeto` e `.programa`.
 
 | Caminho | Conteúdo |
 |---|---|
+| `crates/ferro-formatos` | tabela única dos formatos de arquivo do Ferro Studio |
 | `crates/ferro-hir` | representação intermediária tipada, spans e diagnósticos compartilhados |
 | `crates/ferro-frontend` | lexer, parser, formatador e verificação de tipos do Ferro (`.fer`) |
 | `crates/ferro-bytecode` | conjunto de instruções e compilador HIR → bytecode |
 | `crates/ferro-vm` | máquina virtual, bibliotecas padrão/multimídia, protocolo gráfico e depurador |
+| `crates/ferro-executor` | executor autônomo de apps empacotados (VM + Slint + janela gráfica) |
 | `crates/ferro-rust` | geração de código Rust, projetos Cargo e source maps |
 | `crates/ferro-wasm` | núcleo do Ferro compilado para WebAssembly (`wasm32-unknown-unknown`) |
 | `crates/ferro-service` | camada usada pela IDE: verificar, executar, depurar, exemplos e exercícios `.licao` |
-| `crates/ferro-tela` | formato `.design` das telas desktop (pseudo-XAML) e manifestos `.projeto` e `.programa`: parser, esquema, validação, formatação e modelos |
+| `crates/ferro-tela` | formato `.design` das telas desktop, `.cena` das cenas 2D e manifestos `.projeto` e `.programa`: parser, esquema, validação, formatação e modelos |
 | `crates/ferro-cli` | ferramentas de linha de comando do Ferro |
 | `apps/desktop` | IDE em Tauri v2 com frontend TypeScript e CodeMirror 6 |
 | `apps/web-playground` | playground web estático sem dependências usando `ferro-wasm` (`scripts/build-web-playground.sh`) |

@@ -212,7 +212,6 @@ continua sendo uma forma de iniciar o mesmo binário.
 
 Os instaladores não incluem nem instalam `rustc`. A toolchain Rust
 ([rustup.rs](https://rustup.rs)) só é necessária para executar arquivos `.rs`,
-projetos Cargo, a verificação real com `rustc` no Laboratório de Ownership e a
-opção **Executar como Rust**.
+projetos Cargo e a opção **Executar como Rust**.
 
 Arquivos legados `.por` e `.pex` não são suportados nesta versão (ADR 0016).

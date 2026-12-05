@@ -43,18 +43,22 @@ dados densos (como o Sniffnet), não para um editor de código completo.
 
 ```
 crates/
+  ferro-formatos/     # tabela única dos formatos de arquivo do Ferro Studio
   ferro-hir/          # representação intermediária tipada, spans e diagnósticos compartilhados
-  ferro-frontend/  # lexer, parser, formatador e checagem do Ferro (.fer)
+  ferro-frontend/     # lexer, parser, formatador e verificação de tipos do Ferro (.fer)
   ferro-bytecode/     # instruções e compilador HIR -> bytecode
   ferro-vm/           # VM, depurador, protocolo gráfico, stdlib e bibliotecas FERRO
-  ferro-rust/         # geração de código Rust, projetos Cargo e source maps
+  ferro-executor/     # executor autônomo de apps empacotados (VM + Slint + janela gráfica)
+  ferro-rust/         # geração de código Rust, projetos Cargo, Slint e Macroquad, e source maps
   ferro-wasm/         # núcleo FERRO sem dependências externas para WebAssembly
   ferro-service/      # fachada da IDE (análise, execução, depuração, exemplos e exercícios .licao)
+  ferro-tela/         # parser, esquema, validação e formatação de .design (Slint), .cena, .projeto e .programa
   ferro-cli/          # executável `ferro`
 apps/
   desktop/
-    src-tauri/           # comandos e eventos Tauri v2, workspace (cap-std), áudio/gráficos
-    src/                 # frontend (Vite + TypeScript + CodeMirror 6)
+    src-tauri/        # comandos e eventos Tauri v2, workspace (cap-std), áudio/gráficos
+    src/              # frontend (Vite + TypeScript + CodeMirror 6)
+  web-playground/     # playground web estático usando ferro-wasm
 ```
 
 ### Programas e projetos Ferro
@@ -87,39 +91,23 @@ Não portar o ANTLR mecanicamente foi deliberado: a IDE precisa de árvore de
 sintaxe tolerante, spans e mensagens melhores. A gramática `.g4` é usada como
 especificação (285 linhas).
 
-### Análise semântica
+### Análise semântica (`ferro-frontend` + `ferro-hir`)
 
-Portar de `core/.../analise/semantica`:
+- Tabela de símbolos e escopos léxicos (módulo, função, bloco);
+- Verificação de tipos explícitos, inferência em `seja` e imutabilidade por padrão (`seja mutavel`);
+- Checagem de `registro`, `enum`, `escolha` exaustivo, `Opcao<T>`, `Resultado<T, E>` e operador `?`;
+- Resolução de referências entre projetos (`.projeto` / `.programa`) e bibliotecas padrão do Ferro;
+- Diagnósticos compartilhados com `Span` em `ferro-hir` e recuperação de erros para manter a IDE responsiva.
 
-- tabela de símbolos e escopos (global, função, bloco);
-- resolução de nomes, bibliotecas e aliases (`inclua biblioteca X --> y`);
-- tipos, conversões implícitas e checagem de chamadas;
-- constantes, vetores/matrizes e parâmetros por referência (`&`);
-- avisos (variável não inicializada, símbolo global ocultado etc.).
+A HIR tipada alimenta diretamente o compilador de bytecode (`ferro-bytecode`) e,
+opcionalmente, o gerador Rust (`ferro-rust`).
 
-Saída atual: `Vec<Diagnostic>` com códigos `sem.*`, reutilizando o tipo da
-sintaxe. A HIR anotada com tipos fica para a fase 3, quando o compilador de
-bytecode precisar dela.
+### Telas, cenas e empacotamento (`ferro-tela`, `ferro-formatos`, `ferro-executor`)
 
-Implementação (`crates/ferro-semantics`):
-
-- `types.rs`: `Ty`, tabelas de compatibilidade (atribuição, binária, unária,
-  composta) portadas de `TabelaCompatibilidadeTiposFerro.java`;
-- `symbols.rs`: `Symbol`, `FunctionInfo`, `ScopeTable` com escopos léxicos;
-- `analyzer.rs`: passagem única na ordem do Java — includes → pré-registro de
-  funções → globais → corpos de funções → comandos soltos no topo.
-
-Decisões:
-
-- `Ty::Unknown` para retornos de bibliotecas ainda não modeladas: não gera
-  diagnóstico e se propaga de forma permissiva. Só a inclusão e o alias da
-  biblioteca são validados.
-- `inicio` só é exigida quando o arquivo tem bloco `programa` explícito.
-- Retorno obrigatório usa fluxo conservador (`retorne`; `se/senao` com ambos
-  retornando; `escolha` com `caso contrario` e todos os casos retornando).
-- Atribuição replica a ordem do Java para o diagnóstico de "não inicializada"
-  (`a = a + 1` com `a` sem valor é erro).
-- Funções de biblioteca aceitam vetores/matrizes inteiros como argumento.
+- `ferro-formatos`: tabela única de extensões canônicas (`.fer`, `.rs`, `.licao`, `.design`, `.cena`, `.projeto`, `.programa`) e extensões retiradas;
+- `ferro-tela`: parser, esquema e validação das telas desktop (`.design`), cenas 2D (`.cena`) e manifestos `.projeto`/`.programa`;
+- `ferro-executor`: binário autônomo com VM Ferro + runtime **Slint** para telas desktop + janela gráfica para jogos 2D, usado tanto na IDE quanto nos executáveis únicos gerados sem exigir Rust instalado;
+- `ferro-rust`: exportação opcional para projetos Cargo, interfaces **Slint** (`.slint`) e jogos nativos com **Macroquad**.
 
 ### Runtime: por que bytecode
 
@@ -223,7 +211,7 @@ Tauri traduz isso em comandos `debug_*` e no evento `run:paused`.
 
 - **Vite + TypeScript** (sem framework pesado; estado e painéis organizados em módulos/shells).
 - **CodeMirror 6**:
-  - destaque de sintaxe para pseudocódigo clássico, Ferro (`.fer`) e Rust (`@codemirror/lang-rust`);
+  - destaque de sintaxe para Ferro (`.fer`), marcação de telas/cenas e Rust (`@codemirror/lang-rust`);
   - `@codemirror/lint` para diagnósticos do backend;
   - autocomplete via catálogo/serviço;
   - busca, dobramento e multi-cursor nativos.
@@ -278,7 +266,7 @@ Paridade funcional completa: **6–9 meses**.
 
 ## 6. Estratégia de validação
 
-1. **Testes dourados**: cada `.por` do repositório original + saída esperada.
+1. **Testes de contrato e exemplos**: exemplos `.fer`, exercícios `.licao`, projetos de exemplo e fixtures do compilador/VM.
 2. **Testes diferenciais**: executar o mesmo programa no Java original e na VM
    Rust, comparando stdout/stderr. Requer JDK 8 para rodar a referência.
 3. **Fuzzing** do parser (não deve entrar em pânico nem travar).
