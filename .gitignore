@@ -3,6 +3,7 @@
 dist-arch/
 node_modules/
 dist/
+apps/web-playground/designer/
 .DS_Store
 .env
 .env.*

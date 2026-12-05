@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCanvasModel, sampleData } from "../src/designer/canvas-model.ts";
+import { buildCanvasModel, sampleData } from "../../shared/designer/canvas-model.ts";
 import { sampleEdit, sampleRows } from "../src/designer/properties-model.ts";
 
 function node(tag, path, attributes = {}, children = []) {
