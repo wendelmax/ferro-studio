@@ -1515,3 +1515,8 @@ test("web playground ships screen examples with .design and code tabs and a Tela
   const build = readFileSync(new URL("../../../scripts/build-web-playground.sh", import.meta.url), "utf8");
   assert.match(build, /strip-designer-modules\.mjs/);
 });
+
+test("web playground app.mjs não usa tokens obsoletos na colorização Ferro", () => {
+  const app = readFileSync(new URL("../../web-playground/app.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(app, /senao_se|faca_enquanto|\bnulo\b/);
+});
