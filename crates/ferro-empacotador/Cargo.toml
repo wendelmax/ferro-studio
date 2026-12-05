@@ -8,6 +8,7 @@ description = "Empacotamento e geração de instaladores (.msi e .ico) para prog
 [dependencies]
 msi.workspace = true
 cab.workspace = true
+thiserror.workspace = true
 uuid = "1"
 
 [lints]

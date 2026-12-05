@@ -83,8 +83,11 @@ fn cargo_description_uses_the_loaded_graph_and_program_relative_resources() {
     fs::remove_file(root.path().join("Bibliotecas/Sprites/recursos/jogador.png")).unwrap();
     fs::create_dir(root.path().join("Bibliotecas/Sprites/recursos/jogador.png")).unwrap();
     let error = ferro_service::programa::export_cargo(&programa).unwrap_err();
-    assert!(error.contains("programa.invalid-resource-path"));
-    assert!(error.contains("jogador.png"));
+    assert!(matches!(
+        error,
+        ferro_service::programa::ProgramaExportError::Export(ref message)
+            if message.contains("programa.invalid-resource-path") && message.contains("jogador.png")
+    ));
 }
 
 #[test]

@@ -23,6 +23,7 @@ mod rename;
 mod run;
 mod screen_bindings;
 mod screen_run;
+pub mod ts_types;
 
 use serde::Serialize;
 
@@ -38,12 +39,12 @@ pub use cargo_project::{
     test_cargo_project_with_cancel,
 };
 pub use designer::{
-    AttributeInfo, DataField, DesignAttribute, DesignEdit, DesignNode, DesignSchema, ElementInfo,
-    design_schema, design_tree, edit_design, edit_scene, screen_data_fields,
+    AttributeInfo, DataField, DesignAttribute, DesignEdit, DesignNode, DesignSchema, DesignerError,
+    ElementInfo, design_schema, design_tree, edit_design, edit_scene, screen_data_fields,
 };
 pub use ferro_examples::{FerroExample, ferro_examples, find_ferro_example};
 pub use ferro_exercises::{
-    FERRO_EXERCISE_SCHEMA_VERSION, FerroExerciseCase, FerroExerciseCaseOutcome,
+    ExerciseError, FERRO_EXERCISE_SCHEMA_VERSION, FerroExerciseCase, FerroExerciseCaseOutcome,
     FerroExerciseDefinition, FerroExerciseEvaluation, FerroExerciseStatus, FerroExerciseSummary,
     check_ferro_exercise, check_imported_ferro_exercise, evaluate_ferro_exercise, ferro_exercises,
     inspect_ferro_exercise, parse_ferro_exercise_json,
@@ -69,8 +70,8 @@ pub use programa_run::{
     start_prepared_programa, write_web_game,
 };
 pub use rename::{
-    RenameEdit, RenameTarget, SymbolLocation, rename_symbol_ferro_rs, rename_target_ferro_rs,
-    resolve_symbol_ferro_rs,
+    RenameEdit, RenameError, RenameTarget, SymbolLocation, rename_symbol_ferro_rs,
+    rename_target_ferro_rs, resolve_symbol_ferro_rs,
 };
 pub use run::{
     DebugFrameInfo, DebugInfo, DebugMappingInfo, DebugVarInfo, RunHandle, RunLimitReason,

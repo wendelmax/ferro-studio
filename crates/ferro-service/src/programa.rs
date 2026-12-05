@@ -180,8 +180,19 @@ pub fn export_description(
         .collect()
 }
 
+/// Erro tipado na exportação de um `.programa` para workspace Cargo.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ProgramaExportError {
+    #[error("O projeto `{key}` está fora da raiz do programa.")]
+    ProjectOutsideRoot { key: String },
+    #[error("{0}")]
+    Export(String),
+}
+
 /// Exporta os arquivos sem presumir que a chave é o nome da pasta de origem.
-pub fn export_cargo(programa: &Programa) -> Result<ferro_rust::ExportedPrograma, String> {
+pub fn export_cargo(
+    programa: &Programa,
+) -> Result<ferro_rust::ExportedPrograma, ProgramaExportError> {
     let dirs = programa
         .projects
         .iter()
@@ -190,15 +201,16 @@ pub fn export_cargo(programa: &Programa) -> Result<ferro_rust::ExportedPrograma,
                 .dir
                 .strip_prefix(&programa.root)
                 .map(|dir| (key.clone(), dir.to_path_buf()))
-                .map_err(|_| format!("O projeto `{key}` está fora da raiz do programa."))
+                .map_err(|_| ProgramaExportError::ProjectOutsideRoot { key: key.clone() })
         })
         .collect::<Result<BTreeMap<_, _>, _>>()?;
     ferro_rust::programa::export_programa_cargo_with_project_dirs(
         &programa.root,
-        &export_description(programa)?,
+        &export_description(programa).map_err(ProgramaExportError::Export)?,
         &programa.initial,
         &dirs,
     )
+    .map_err(ProgramaExportError::Export)
 }
 
 /// Versão do carregador para a interface: inclui arquivo, ajuda e correção.

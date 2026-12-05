@@ -586,7 +586,8 @@ impl WorkspaceSession {
             let library_manifest = relative(&library.path)?;
             let source = fs::read_to_string(checked_file(root, &library_manifest, false)?)
                 .map_err(|error| error.to_string())?;
-            let (updated, names) = add_resources(&source, &items)?;
+            let (updated, names) =
+                add_resources(&source, &items).map_err(|error| error.to_string())?;
             if updated != source {
                 write_relative_file(root, &library_manifest, &updated)?;
                 originals.push((library_manifest, source));
@@ -682,7 +683,7 @@ impl WorkspaceSession {
                 let library_manifest = relative(&library.path)?;
                 let source = fs::read_to_string(checked_file(root, &library_manifest, false)?)
                     .map_err(|error| error.to_string())?;
-                let (updated, names) = add_resources(&source, &items)?;
+                let (updated, names) = add_resources(&source, &items).map_err(|e| e.to_string())?;
                 if updated != source {
                     write_relative_file(root, &library_manifest, &updated)?;
                     originals.push((library_manifest, source));
@@ -842,7 +843,8 @@ pub(super) fn create_multi_project_in(
         logic: options.logic,
         resources: options.resources,
     };
-    let (template, open_path) = ferro_projeto::project::programa_template(&spec)?;
+    let (template, open_path) =
+        ferro_projeto::project::programa_template(&spec).map_err(|e| e.to_string())?;
     let name = desktop_project_folder_name(&programa_name)?;
     let root = create_project_in(parent, &name, &template)?;
     let validated = load_workspace_programa(&root).and_then(|loaded| {

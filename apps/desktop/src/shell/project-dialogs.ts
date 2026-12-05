@@ -1,102 +1,254 @@
 // Diálogos sobre o projeto: Sobre, verificação de atualizações, alertas
 // publicados, relato de problema e página para contribuir.
 
-import * as api from "../api/index.ts";
+import type * as ApiModule from "../api/index.ts";
 import { $ } from "../dom.ts";
 
-export function mountProjectDialogs(info: { version: string; license: string }) {
-  const aboutDialog = $<HTMLDialogElement>("about");
-  const reportDialog = $<HTMLDialogElement>("report");
-  const reportError = $("report-error");
-  const updates = $<HTMLDialogElement>("updates");
-  const updateStatus = $("update-status");
-  const updateNotes = $("update-notes");
-  const updateDownload = $<HTMLButtonElement>("update-download");
+async function loadApi(): Promise<typeof ApiModule> {
+  return await import("../api/index.ts");
+}
+
+function createCloseForm(): HTMLFormElement {
+  const form = document.createElement("form");
+  form.method = "dialog";
+  const close = document.createElement("button");
+  close.textContent = "Fechar";
+  form.append(close);
+  return form;
+}
+
+export function createAlertsDialog(parent: HTMLElement = document.body) {
+  const dialog = document.createElement("dialog");
+  dialog.id = "alerts";
+  dialog.className = "alerts-dialog";
+  dialog.setAttribute("aria-labelledby", "alerts-title");
+
+  const title = document.createElement("h2");
+  title.id = "alerts-title";
+  title.textContent = "Alertas";
+
+  const status = document.createElement("p");
+  status.id = "alerts-status";
+  status.setAttribute("role", "status");
+
+  const list = document.createElement("div");
+  list.id = "alerts-list";
+  list.className = "alerts-list";
+  list.hidden = true;
+
+  dialog.append(title, status, list, createCloseForm());
+  parent.append(dialog);
+  return { dialog, status, list };
+}
+
+export function createReportDialog(parent: HTMLElement = document.body) {
+  const dialog = document.createElement("dialog");
+  dialog.id = "report";
+  dialog.className = "report-dialog";
+  dialog.setAttribute("aria-labelledby", "report-title");
+
+  const title = document.createElement("h2");
+  title.id = "report-title";
+  title.textContent = "Houve algum problema?";
+
+  const description = document.createElement("p");
+  description.textContent = "No GitHub, inclua a versão, os passos para reproduzir o problema e o que aconteceu.";
+
+  const error = document.createElement("p");
+  error.id = "report-error";
+  error.setAttribute("role", "status");
+  error.hidden = true;
+
+  const actions = document.createElement("div");
+  actions.className = "dialog-actions";
+  const openButton = document.createElement("button");
+  openButton.id = "report-open";
+  openButton.textContent = "Reportar erro";
+  actions.append(openButton, createCloseForm());
+
+  dialog.append(title, description, error, actions);
+  parent.append(dialog);
+  return { dialog, error, openButton };
+}
+
+export function createUpdatesDialog(parent: HTMLElement = document.body) {
+  const dialog = document.createElement("dialog");
+  dialog.id = "updates";
+  dialog.className = "updates-dialog";
+  dialog.setAttribute("aria-labelledby", "update-title");
+
+  const title = document.createElement("h2");
+  title.id = "update-title";
+  title.textContent = "Atualizações";
+
+  const status = document.createElement("p");
+  status.id = "update-status";
+  status.setAttribute("role", "status");
+
+  const notes = document.createElement("pre");
+  notes.id = "update-notes";
+  notes.className = "update-notes";
+  notes.hidden = true;
+
+  const error = document.createElement("p");
+  error.id = "update-error";
+  error.setAttribute("role", "status");
+  error.hidden = true;
+  error.textContent = "Não foi possível abrir o navegador. Use github.com/wendelmax/ferro-studio/releases.";
+
+  const actions = document.createElement("div");
+  actions.className = "dialog-actions";
+  const downloadButton = document.createElement("button");
+  downloadButton.id = "update-download";
+  downloadButton.textContent = "Ver versões no GitHub";
+  actions.append(downloadButton, createCloseForm());
+
+  dialog.append(title, status, notes, error, actions);
+  parent.append(dialog);
+  return { dialog, status, notes, error, downloadButton };
+}
+
+export function createAboutDialog(parent: HTMLElement = document.body) {
+  const dialog = document.createElement("dialog");
+  dialog.id = "about";
+  dialog.className = "about-dialog";
+  dialog.setAttribute("aria-labelledby", "about-title");
+
+  const title = document.createElement("h2");
+  title.id = "about-title";
+  title.textContent = "Sobre o Ferro Studio";
+
+  const version = document.createElement("p");
+  version.id = "about-version";
+
+  const summaryText = document.createElement("p");
+  summaryText.textContent =
+    "Ferro Studio: ambiente de desenvolvimento educacional em português para aprender programação e criar apps desktop e jogos 2D com a linguagem Ferro.";
+
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = "Licença LGPL-3.0";
+  const license = document.createElement("pre");
+  license.id = "about-license";
+  details.append(summary, license);
+
+  const actions = document.createElement("div");
+  actions.className = "dialog-actions";
+  const updatesButton = document.createElement("button");
+  updatesButton.id = "about-updates";
+  updatesButton.textContent = "Verificar atualizações";
+  const reportButton = document.createElement("button");
+  reportButton.id = "about-report";
+  reportButton.textContent = "Relatar bug";
+  actions.append(updatesButton, reportButton, createCloseForm());
+
+  dialog.append(title, version, summaryText, details, actions);
+  parent.append(dialog);
+  return { dialog, version, license, updatesButton, reportButton };
+}
+
+export interface ProjectDialogsDeps {
+  checkUpdates?: typeof ApiModule.checkUpdates;
+  openProjectPage?: typeof ApiModule.openProjectPage;
+  projectAlerts?: typeof ApiModule.projectAlerts;
+  parent?: HTMLElement;
+}
+
+export function mountProjectDialogs(info: { version: string; license: string }, deps: ProjectDialogsDeps = {}) {
+  const parent = deps.parent ?? document.body;
+  const checkUpdatesFn = deps.checkUpdates ?? (async () => (await loadApi()).checkUpdates());
+  const openProjectPageFn = deps.openProjectPage ?? (async (page) => (await loadApi()).openProjectPage(page));
+  const projectAlertsFn = deps.projectAlerts ?? (async () => (await loadApi()).projectAlerts());
+
+  const about = createAboutDialog(parent);
+  const report = createReportDialog(parent);
+  const updates = createUpdatesDialog(parent);
+  const alerts = createAlertsDialog(parent);
+
   let updateRequest = 0;
   let alertRequest = 0;
 
   $("home-version").textContent = `v${info.version}`;
-  $("about-version").textContent = `Versão ${info.version}`;
-  $("about-license").textContent = info.license;
-  $("home-about").onclick = () => aboutDialog.showModal();
+  about.version.textContent = `Versão ${info.version}`;
+  about.license.textContent = info.license;
+  $("home-about").onclick = () => about.dialog.showModal();
 
-  $("about-updates").onclick = async () => {
+  about.updatesButton.onclick = async () => {
     const request = ++updateRequest;
-    updateNotes.hidden = true;
-    updateDownload.textContent = "Ver versões no GitHub";
-    updateStatus.textContent = "Verificando atualizações…";
-    $("update-error").hidden = true;
-    updates.showModal();
+    updates.notes.hidden = true;
+    updates.downloadButton.textContent = "Ver versões no GitHub";
+    updates.status.textContent = "Verificando atualizações…";
+    updates.error.hidden = true;
+    updates.dialog.showModal();
     try {
-      const result = await api.checkUpdates();
+      const result = await checkUpdatesFn();
       if (request !== updateRequest) return;
       if (result.status === "available") {
-        updateStatus.textContent = `Versão ${result.latest} disponível. Versão instalada ${result.current}.`;
-        updateNotes.textContent = result.notes;
-        updateNotes.hidden = !result.notes;
-        updateDownload.textContent = "Ver versões no GitHub";
+        updates.status.textContent = `Versão ${result.latest} disponível. Versão instalada ${result.current}.`;
+        updates.notes.textContent = result.notes;
+        updates.notes.hidden = !result.notes;
+        updates.downloadButton.textContent = "Ver versões no GitHub";
       } else if (result.status === "current") {
-        updateStatus.textContent = `O Ferro Studio ${result.current} está atualizado.`;
+        updates.status.textContent = `O Ferro Studio ${result.current} está atualizado.`;
       } else {
-        updateStatus.textContent = "Ainda não há uma versão estável publicada no GitHub.";
+        updates.status.textContent = "Ainda não há uma versão estável publicada no GitHub.";
       }
     } catch (message) {
       if (request === updateRequest) {
-        updateStatus.textContent = typeof message === "string" ? message : "Não foi possível verificar atualizações.";
+        updates.status.textContent = typeof message === "string" ? message : "Não foi possível verificar atualizações.";
       }
     }
   };
-  updateDownload.onclick = async () => {
-    updateDownload.disabled = true;
-    $("update-error").hidden = true;
+
+  updates.downloadButton.onclick = async () => {
+    updates.downloadButton.disabled = true;
+    updates.error.hidden = true;
     try {
-      await api.openProjectPage("releases");
+      await openProjectPageFn("releases");
     } catch {
-      $("update-error").hidden = false;
+      updates.error.hidden = false;
     } finally {
-      updateDownload.disabled = false;
+      updates.downloadButton.disabled = false;
     }
   };
 
   $("home-alerts").onclick = async () => {
     const request = ++alertRequest;
-    const dialog = $<HTMLDialogElement>("alerts");
-    const status = $("alerts-status");
-    const list = $("alerts-list");
-    status.hidden = false;
-    status.textContent = "Consultando alertas…";
-    list.hidden = true;
-    list.replaceChildren();
-    dialog.showModal();
+    alerts.status.hidden = false;
+    alerts.status.textContent = "Consultando alertas…";
+    alerts.list.hidden = true;
+    alerts.list.replaceChildren();
+    alerts.dialog.showModal();
     try {
-      const alerts = await api.projectAlerts();
+      const items = await projectAlertsFn();
       if (request !== alertRequest) return;
-      if (!alerts.length) {
-        status.textContent = "Não há alertas ou avisos.";
+      if (!items.length) {
+        alerts.status.textContent = "Não há alertas ou avisos.";
         return;
       }
-      for (const alert of alerts) {
+      for (const alert of items) {
         const article = document.createElement("article");
         const title = document.createElement("h3");
         title.textContent = alert.title;
         const message = document.createElement("p");
         message.textContent = alert.message;
         article.append(title, message);
-        list.append(article);
+        alerts.list.append(article);
       }
-      status.hidden = true;
-      list.hidden = false;
+      alerts.status.hidden = true;
+      alerts.list.hidden = false;
     } catch (message) {
       if (request === alertRequest) {
-        status.textContent = typeof message === "string" ? message : "Não foi possível consultar os alertas.";
+        alerts.status.textContent = typeof message === "string" ? message : "Não foi possível consultar os alertas.";
       }
     }
   };
 
-  $("home-report").onclick = $("about-report").onclick = () => {
-    reportError.hidden = true;
-    reportDialog.showModal();
+  $("home-report").onclick = about.reportButton.onclick = () => {
+    report.error.hidden = true;
+    report.dialog.showModal();
   };
+
   $("home-contribute").onclick = async () => {
     const button = $<HTMLButtonElement>("home-contribute");
     const error = $("home-contribute-error");
@@ -105,7 +257,7 @@ export function mountProjectDialogs(info: { version: string; license: string }) 
     button.textContent = "Abrindo…";
     error.hidden = true;
     try {
-      await api.openProjectPage("contribute");
+      await openProjectPageFn("contribute");
     } catch {
       error.textContent =
         "Não foi possível abrir o navegador. Consulte github.com/wendelmax/ferro-studio/blob/main/CONTRIBUTING.md para contribuir.";
@@ -115,22 +267,23 @@ export function mountProjectDialogs(info: { version: string; license: string }) 
       button.textContent = originalText;
     }
   };
-  $("report-open").onclick = async () => {
-    const button = $<HTMLButtonElement>("report-open");
-    button.disabled = true;
-    reportError.hidden = true;
+
+  report.openButton.onclick = async () => {
+    report.openButton.disabled = true;
+    report.error.hidden = true;
     try {
-      await api.openProjectPage("bug_report");
-      reportDialog.close();
+      await openProjectPageFn("bug_report");
+      report.dialog.close();
     } catch {
-      reportError.textContent = "Não foi possível abrir o navegador. Use github.com/wendelmax/ferro-studio/issues/new.";
-      reportError.hidden = false;
+      report.error.textContent =
+        "Não foi possível abrir o navegador. Use github.com/wendelmax/ferro-studio/issues/new.";
+      report.error.hidden = false;
     } finally {
-      button.disabled = false;
+      report.openButton.disabled = false;
     }
   };
 
   return {
-    showAbout: () => aboutDialog.showModal(),
+    showAbout: () => about.dialog.showModal(),
   };
 }

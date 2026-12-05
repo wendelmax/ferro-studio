@@ -99,7 +99,8 @@ fn add_permission_in(
     }
     let source = fs::read_to_string(&manifest)
         .map_err(|error| format!("Não foi possível ler o .projeto: {error}"))?;
-    let updated = ferro_projeto::project::add_permission(&source, module)?;
+    let updated =
+        ferro_projeto::project::add_permission(&source, module).map_err(|e| e.to_string())?;
     if updated != source {
         write_relative_file(root, Path::new(&manifest_path), &updated)?;
     }
@@ -227,6 +228,7 @@ fn program_template(name: &str) -> ferro_projeto::project::Template {
 fn desktop_project_folder_name(name: &str) -> Result<String, String> {
     let trimmed = name.trim();
     ferro_projeto::project::validate_project_name(trimmed)
+        .map_err(|e| e.to_string())
         .map_err(|message| format!("{message}."))?;
     if trimmed.starts_with('.') || trimmed.ends_with('.') {
         return Err("O nome do projeto não pode começar nem terminar com ponto.".into());
@@ -252,8 +254,12 @@ fn create_desktop_project_in(
 ) -> Result<PathBuf, String> {
     let folder_name = desktop_project_folder_name(name)?;
     let template = match example {
-        Some(id) => ferro_projeto::project::example_template(id, &folder_name)?,
-        None => ferro_projeto::project::desktop_template(&folder_name)?,
+        Some(id) => {
+            ferro_projeto::project::example_template(id, &folder_name).map_err(|e| e.to_string())?
+        }
+        None => {
+            ferro_projeto::project::desktop_template(&folder_name).map_err(|e| e.to_string())?
+        }
     };
     create_project_in(parent, &folder_name, &template)
 }
@@ -940,7 +946,7 @@ fn checked_folder(root: &Path, folder: &str) -> Result<PathBuf, String> {
 /// `.fer` (ADR 0018, Emenda 6). Devolve o caminho do `.design`.
 fn create_screen_in(project: &Path, name: &str) -> Result<PathBuf, String> {
     let name = name.trim();
-    let files = ferro_projeto::project::screen_template(name, name)?;
+    let files = ferro_projeto::project::screen_template(name, name).map_err(|e| e.to_string())?;
     if ferro_projeto::project::find_screen(project, name).is_some() {
         return Err(format!("O projeto já tem a tela `{name}`."));
     }
@@ -977,7 +983,7 @@ fn convert_screen_in(design: &Path) -> Result<Vec<(PathBuf, PathBuf)>, String> {
         .file_stem()
         .and_then(|stem| stem.to_str())
         .ok_or_else(|| "O nome da tela é inválido.".to_string())?;
-    ferro_projeto::project::validate_screen_name(name)?;
+    ferro_projeto::project::validate_screen_name(name).map_err(|e| e.to_string())?;
     let project = design
         .parent()
         .ok_or_else(|| "A tela não está numa pasta.".to_string())?;
@@ -1038,7 +1044,7 @@ struct ScreenRename {
 fn rename_screen_in(design: &Path, new_name: &str) -> Result<ScreenRename, String> {
     use ferro_projeto::project;
     let new_name = new_name.trim();
-    project::validate_screen_name(new_name)?;
+    project::validate_screen_name(new_name).map_err(|e| e.to_string())?;
     let old = design
         .file_stem()
         .and_then(|stem| stem.to_str())

@@ -33,13 +33,13 @@ dialog h2 {
 }
 
 /* Atalhos e paleta de comandos */
-#shortcut-list {
+.shortcut-list {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 6px var(--space-4);
 }
 
-#shortcut-list dd {
+.shortcut-list dd {
   margin: 0;
 }
 
@@ -377,17 +377,17 @@ dialog h2 {
 }
 
 /* Sobre, dicas, relatos, alertas e atualizações */
-#about {
+.about-dialog {
   max-width: min(580px, 90vw);
 }
 
-#about pre {
+.about-dialog pre {
   overflow: auto;
   max-height: 45vh;
   white-space: pre-wrap;
 }
 
-#about form {
+.about-dialog form {
   margin-top: var(--space-4);
 }
 
@@ -596,7 +596,7 @@ dialog h2 {
   margin-inline-end: auto;
 }
 
-#report {
+.report-dialog {
   max-width: min(440px, calc(100% - 24px));
 }
 
@@ -613,19 +613,19 @@ dialog h2 {
   display: none;
 }
 
-#alerts,
-#updates {
+.alerts-dialog,
+.updates-dialog {
   width: min(550px, calc(100% - 24px));
 }
 
-#update-notes {
+.update-notes {
   max-height: 40vh;
   overflow: auto;
   white-space: pre-wrap;
   font: inherit;
 }
 
-#alerts-list p {
+.alerts-list p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

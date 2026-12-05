@@ -9,6 +9,7 @@ description = "Manifestos .projeto e .programa, modelos, exemplos e biblioteca d
 ferro-hir = { path = "../ferro-hir" }
 ferro-formatos = { path = "../ferro-formatos" }
 ferro-tela = { path = "../ferro-tela" }
+thiserror.workspace = true
 
 [dev-dependencies]
 # O modelo de jogo traz um `principal.fer`: os testes conferem que ele compila.

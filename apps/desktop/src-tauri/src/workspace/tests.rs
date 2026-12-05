@@ -1730,7 +1730,8 @@ fn exports_complete_cargo_project_scaffold_without_overwriting_existing_folder()
 /// com `<Janela>`, o `principal.fer` com o ciclo do jogo e `recursos/`.
 fn create_game_project_in(parent: &Path, name: &str) -> Result<PathBuf, String> {
     let folder_name = super::desktop_project_folder_name(name)?;
-    let template = ferro_projeto::project::game_template(&folder_name)?;
+    let template =
+        ferro_projeto::project::game_template(&folder_name).map_err(|e| e.to_string())?;
     super::create_project_in(parent, &folder_name, &template)
 }
 

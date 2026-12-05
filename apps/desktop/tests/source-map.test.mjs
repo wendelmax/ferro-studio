@@ -15,17 +15,19 @@ const ui = readFileSync(new URL("../src/language/source-map-ui.ts", import.meta.
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
 test("Rust export API exposes generated and source editor ranges", () => {
+  assert.match(api, /type SourceMapQuality = "exact" \| "approximate" \| "generated_only"/);
   assert.match(
     api,
-    /interface SourceMapInfo[\s\S]*generatedStart: Position[\s\S]*generatedEnd: Position[\s\S]*sourceStart: Position \| null[\s\S]*sourceEnd: Position \| null[\s\S]*quality: "exact" \| "approximate" \| "generated_only"/,
+    /interface SourceMapInfo[\s\S]*generatedStart: Position[\s\S]*generatedEnd: Position[\s\S]*sourceStart: Position \| null[\s\S]*sourceEnd: Position \| null[\s\S]*quality: (?:"exact" \| "approximate" \| "generated_only"|SourceMapQuality)/,
   );
   assert.match(api, /interface RustExport[\s\S]*sourceMap: SourceMapInfo\[\]/);
 });
 
 test("FERRO run API distinguishes execution, compiler diagnostics, limits and cancellation", () => {
+  assert.match(api, /type RunLimitReason = "time" \| "output" \| "string_memory"/);
   assert.match(
     api,
-    /status: "executed"[\s\S]*status: "compile_error"[\s\S]*diagnostics: FerroRustCompileDiagnostic\[\][\s\S]*status: "compile_limit"[\s\S]*status: "runtime_limit"[\s\S]*reason: "time" \| "output" \| "string_memory"[\s\S]*status: "cancelled"/,
+    /status: "executed"[\s\S]*status: "compile_error"[\s\S]*diagnostics: FerroRustCompileDiagnostic\[\][\s\S]*status: "compile_limit"[\s\S]*status: "runtime_limit"[\s\S]*reason: (?:"time" \| "output" \| "string_memory"|RunLimitReason)[\s\S]*status: "cancelled"/,
   );
   assert.match(
     api,

@@ -16,6 +16,14 @@ use std::io::{Cursor, Write};
 
 use msi::{Category, CodePage, Column, Insert, LanguageId, Package, PackageType, Value};
 
+/// Erro ao empacotar um instalador `.msi`.
+#[derive(Debug, thiserror::Error)]
+pub enum MsiError {
+    /// Falha de E/S ao montar o banco MSI ou o gabinete CAB.
+    #[error("falha de E/S ao empacotar .msi: {0}")]
+    Io(#[from] std::io::Error),
+}
+
 /// O que o instalador sabe do app.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MsiApp {
@@ -359,7 +367,7 @@ fn cabinet(exe: &[u8], icon: &[u8]) -> std::io::Result<Vec<u8>> {
 
 /// O `.msi` do app: `exe` é o app gerado (executor com o app dentro) e
 /// `icon_ico`, o ícone em `.ico`.
-pub fn build_msi(app: &MsiApp, exe: &[u8], icon_ico: &[u8]) -> std::io::Result<Vec<u8>> {
+pub fn build_msi(app: &MsiApp, exe: &[u8], icon_ico: &[u8]) -> Result<Vec<u8>, MsiError> {
     let version = msi_version(&app.version);
     let upgrade_code = guid(&format!("ferro-upgrade:{}", app.stem));
     let product_code = guid(&format!(

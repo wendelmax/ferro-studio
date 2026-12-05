@@ -31,7 +31,8 @@ export function visibleDialogShortcuts(shortcuts: readonly Shortcut[]): Shortcut
 }
 
 /** Preenche a lista do diálogo "Atalhos de teclado". */
-export function renderShortcutList(shortcuts: readonly Shortcut[]) {
+export function renderShortcutList(shortcuts: readonly Shortcut[], list: HTMLElement = $("shortcut-list")) {
+  list.replaceChildren();
   for (const { label, command } of visibleDialogShortcuts(shortcuts)) {
     const term = document.createElement("dt");
     const shortcut = document.createElement("kbd");
@@ -39,6 +40,41 @@ export function renderShortcutList(shortcuts: readonly Shortcut[]) {
     shortcut.textContent = label;
     description.textContent = command;
     term.append(shortcut);
-    $("shortcut-list").append(term, description);
+    list.append(term, description);
   }
+}
+
+/** Cria o diálogo "Atalhos de teclado" fora do HTML estático. */
+export function createShortcutsDialog(parent: HTMLElement = document.body): {
+  dialog: HTMLDialogElement;
+  list: HTMLDListElement;
+} {
+  const existing = document.getElementById("shortcuts");
+  if (existing instanceof HTMLDialogElement) {
+    const list = existing.querySelector("dl");
+    if (list) return { dialog: existing, list };
+  }
+
+  const dialog = document.createElement("dialog");
+  dialog.id = "shortcuts";
+  dialog.className = "shortcuts-dialog";
+  dialog.setAttribute("aria-labelledby", "shortcuts-title");
+
+  const title = document.createElement("h2");
+  title.id = "shortcuts-title";
+  title.textContent = "Atalhos de teclado";
+
+  const list = document.createElement("dl");
+  list.id = "shortcut-list";
+  list.className = "shortcut-list";
+
+  const form = document.createElement("form");
+  form.method = "dialog";
+  const closeButton = document.createElement("button");
+  closeButton.textContent = "Fechar";
+  form.append(closeButton);
+
+  dialog.append(title, list, form);
+  parent.append(dialog);
+  return { dialog, list };
 }
