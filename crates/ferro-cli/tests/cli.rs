@@ -359,7 +359,11 @@ fn exports_a_game_programa_to_web_with_local_loader_and_build_script() {
     assert!(target.join("dist/game-runner.js").is_file());
     assert!(target.join("dist/ferro_wasm.wasm").is_file());
     assert!(target.join("dist/game.json").is_file());
-    assert!(target.join("dist/Sprites/recursos/sprites/nave_azul.png").is_file());
+    assert!(
+        target
+            .join("dist/Sprites/recursos/sprites/nave_azul.png")
+            .is_file()
+    );
     assert!(!target.join("Cargo.toml").exists());
     assert!(!target.join("construir-web.sh").exists());
 }

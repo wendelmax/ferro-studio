@@ -180,10 +180,30 @@ fn modelo_jogo_2d_exporta_web_com_assets_e_runtime_sem_rust() {
         .unwrap()
         .expect("modelo Jogo 2D deve ser exportável para Web");
     assert!(exported.files.iter().any(|(path, _)| path == "README.md"));
-    assert!(exported.files.iter().any(|(path, _)| path == "dist/index.html"));
-    assert!(exported.files.iter().any(|(path, _)| path == "dist/game-runner.js"));
-    assert!(exported.files.iter().any(|(path, _)| path == "dist/ferro_wasm.wasm"));
-    assert!(exported.files.iter().any(|(path, _)| path == "dist/game.json"));
+    assert!(
+        exported
+            .files
+            .iter()
+            .any(|(path, _)| path == "dist/index.html")
+    );
+    assert!(
+        exported
+            .files
+            .iter()
+            .any(|(path, _)| path == "dist/game-runner.js")
+    );
+    assert!(
+        exported
+            .files
+            .iter()
+            .any(|(path, _)| path == "dist/ferro_wasm.wasm")
+    );
+    assert!(
+        exported
+            .files
+            .iter()
+            .any(|(path, _)| path == "dist/game.json")
+    );
     assert!(
         exported
             .files
@@ -191,7 +211,12 @@ fn modelo_jogo_2d_exporta_web_com_assets_e_runtime_sem_rust() {
             .any(|(path, _)| path == "dist/Sprites/recursos/sprites/nave_azul.png")
     );
     assert!(!exported.files.iter().any(|(path, _)| path == "Cargo.toml"));
-    assert!(!exported.files.iter().any(|(path, _)| path == "construir-web.sh"));
+    assert!(
+        !exported
+            .files
+            .iter()
+            .any(|(path, _)| path == "construir-web.sh")
+    );
 }
 
 #[test]

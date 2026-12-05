@@ -284,9 +284,9 @@ pub fn export_prepared_game(
         &prepared.programa.name,
         resources,
     );
-    exported.map(Some).map_err(|diagnostics| {
-        map_ferro_diagnostics(prepared, &diagnostics)
-    })
+    exported
+        .map(Some)
+        .map_err(|diagnostics| map_ferro_diagnostics(prepared, &diagnostics))
 }
 
 pub fn export_prepared_game_web(
@@ -299,11 +299,8 @@ pub fn export_prepared_game_web(
         return Err(map_ferro_diagnostics(prepared, &diagnostics));
     }
     let module = ferro_bytecode::compile_ferro(&prepared.analyzed.program).map_err(|error| {
-        let diagnostic = ferro_hir::Diagnostic::error(
-            "programa.web-compile",
-            error.message,
-            error.span,
-        );
+        let diagnostic =
+            ferro_hir::Diagnostic::error("programa.web-compile", error.message, error.span);
         map_ferro_diagnostics(prepared, &[diagnostic])
     })?;
     let resources = collect_game_resources(prepared)?;

@@ -402,7 +402,8 @@ fn handle_graficos(
                     "Cada componente de cor deve estar entre 0 e 255.",
                 ));
             }
-            let color = (0xFF00_0000_u32 | ((r as u32) << 16) | ((g as u32) << 8) | b as u32) as i32;
+            let color =
+                (0xFF00_0000_u32 | ((r as u32) << 16) | ((g as u32) << 8) | b as u32) as i32;
             Ok(ok_value(Value::Int(color)))
         }
         "obter_rgb" | "obter_RGB" => {
@@ -674,7 +675,9 @@ fn handle_graficos(
             }
             Ok(Value::Void)
         }
-        _ => Err(format!("Função não suportada no navegador: `Graficos.{name}`.")),
+        _ => Err(format!(
+            "Função não suportada no navegador: `Graficos.{name}`."
+        )),
     })();
     Some(res)
 }
@@ -695,7 +698,9 @@ fn handle_teclado(
             let ch = char::from_u32(code as u32).unwrap_or('\0');
             Ok(Value::Char(ch))
         }
-        _ => Err(format!("Função não suportada no navegador: `Teclado.{name}`.")),
+        _ => Err(format!(
+            "Função não suportada no navegador: `Teclado.{name}`."
+        )),
     })();
     Some(res)
 }
@@ -708,14 +713,20 @@ fn handle_mouse(
     let res: Result<Value, String> = (|| match name {
         "botao_pressionado" => {
             let btn = as_int(args.first().ok_or("Faltou o botão do mouse.")?)?;
-            let down = host.mouse_buttons.get(btn as usize).copied().unwrap_or(false);
+            let down = host
+                .mouse_buttons
+                .get(btn as usize)
+                .copied()
+                .unwrap_or(false);
             Ok(Value::Bool(down))
         }
         "algum_botao_pressionado" => Ok(Value::Bool(host.mouse_buttons.iter().any(|&b| b))),
         "posicao_x" => Ok(Value::Int(host.mouse_x)),
         "posicao_y" => Ok(Value::Int(host.mouse_y)),
         "ocultar_cursor" | "exibir_cursor" => Ok(Value::Void),
-        _ => Err(format!("Função não suportada no navegador: `Mouse.{name}`.")),
+        _ => Err(format!(
+            "Função não suportada no navegador: `Mouse.{name}`."
+        )),
     })();
     Some(res)
 }
@@ -784,7 +795,8 @@ fn handle_sons(
             if args.len() >= 2 {
                 let id = as_int(&args[0])?;
                 let vol = as_int(&args[1])?.clamp(0, 100);
-                host.audio.push(json!({ "op": "volume", "id": id, "volume": vol }));
+                host.audio
+                    .push(json!({ "op": "volume", "id": id, "volume": vol }));
             }
             Ok(Value::Void)
         }
@@ -935,7 +947,8 @@ pub fn step(session_id: u32, input_json: &str) -> String {
             Ok(next) => next,
             Err(err) => return error(err.message),
         };
-        if let Err(err) = vm.call_function("desenhar", vec![next_state.clone()], DEFAULT_STEP_BUDGET)
+        if let Err(err) =
+            vm.call_function("desenhar", vec![next_state.clone()], DEFAULT_STEP_BUDGET)
         {
             return error(err.message);
         }

@@ -432,6 +432,7 @@
       const ctx = canvas.getContext("2d");
       if (started.draws) renderDraws(ctx, canvas, started.draws, loadedImages);
       if (started.audio) started.audio.forEach(audioEngine.handle);
+      document.documentElement.dataset.ferroStarted = "true";
 
       const keysDown = new Set();
       let mouseX = 0;
