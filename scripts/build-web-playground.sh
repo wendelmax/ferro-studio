@@ -19,6 +19,7 @@ cp apps/web-playground/index.html \
    apps/web-playground/playground-core.mjs \
    apps/web-playground/ferro-language.mjs \
    apps/web-playground/file-system.mjs \
+   apps/web-playground/desktop-download.mjs \
    apps/web-playground/lessons.mjs \
    apps/web-playground/favicon.svg \
    "$dist_dir/"

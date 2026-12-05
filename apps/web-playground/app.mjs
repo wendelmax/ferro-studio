@@ -8,6 +8,7 @@ import {
   loadPlaygroundRuntime,
 } from "./playground-core.mjs";
 import { FERRO_SYNTAX_ENTRIES, completeFerro, wordRangeAt } from "./ferro-language.mjs";
+import { pointToInstaller } from "./desktop-download.mjs";
 import { openFerFile, saveFerFile } from "./file-system.mjs";
 import { LESSONS, checkLesson } from "./lessons.mjs";
 import { icon } from "./icons.mjs";
@@ -1557,6 +1558,13 @@ function setupMenus() {
 
 populateMenus();
 setupMenus();
+// Os botões de baixar a IDE apontam direto para o instalador do sistema do
+// visitante; sem rede ou sem sistema conhecido, seguem na página de releases.
+void pointToInstaller([
+  byId("pg-desktop-cta"),
+  byId("pg-lesson-desktop-cta"),
+  document.querySelector?.('#pg-menu-file-panel [data-action="download-ide"]'),
+]);
 editorEl.addEventListener("input", () => {
   commitEditorChange();
   renderHighlight(editorEl.value);
