@@ -1,43 +1,5 @@
 # Histórico de versões
 
-## 0.10.0 (2026-12-05)
-
-### Novidades
-
-- **web:** exporta jogos para WebAssembly em 1 clique sem exigir Rust/Cargo (#550)
-- **cli:** add ferro testar command, extract workspace tests and expand core unit tests (#548)
-- **ide:** add syntax parity tests and complete top-level hover docs (#543)
-- **web:** move reference to collapsible side panel, fold cards and curate examples (#542)
-- **web:** add URL code sharing, desktop CTA and unit tests (#538)
-
-### Correções
-
-- **a11y:** fix focus management and ARIA semantics in designer, shell and playground (#536)
-- **ide:** remove stale rustc warning and residual Rust/Cargo UI (#533)
-- **learning:** fix web loop lesson and trail exercise ordering (#532)
-
-### Documentação
-
-- fill Ferro syntax, resource types, tips, playground and CLI gaps (#539)
-- **help:** document full .design and .cena reference (#535)
-- align README and technical docs with Ferro-first positioning (#534)
-
-### Manutenção
-
-- **release:** assinatura opcional dos instaladores Windows e macOS (#554)
-- Adota Biome no frontend e padroniza a extensão .ts nos imports (#553)
-- adotar thiserror, contratos TS-Rust e factories de diálogos (#525) (#551)
-- **ide:** consolidate root source files into domain modules (#549)
-- share designer runtime modules via apps/shared (#547)
-- Criar assistente visual de exercícios .licao e expandir trilha com Telas e Jogos (#546)
-- **ide:** split api by domain, extract preferences store and modularize explorer (#545)
-- extract ferro-projeto crate and gate os-runner in ferro-service (#544)
-- **ide:** remove zombie Rust preview and .rs/Cargo execution code (#540)
-- extract ferro-empacotador crate from ferro-executor (#537)
-- Corrigir divergências de sintaxe Ferro, destaque no Playground/IDE e validação de .cena (#531)
-
-Comparação completa: https://github.com/wendelmax/ferro-studio/compare/v0.9.5...v0.10.0
-
 ## 0.9.5 (2026-12-04)
 
 ### Novidades
