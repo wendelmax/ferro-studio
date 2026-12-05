@@ -6,7 +6,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use ferro_hir::Diagnostic;
-use ferro_tela::project;
+use ferro_projeto::project;
 
 use ferro_formatos::Kind;
 

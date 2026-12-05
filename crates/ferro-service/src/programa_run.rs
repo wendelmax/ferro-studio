@@ -8,7 +8,7 @@ use std::sync::atomic::AtomicBool;
 
 use ferro_formatos::Kind;
 use ferro_hir::SourceId;
-use ferro_tela::project::ProjectKind;
+use ferro_projeto::project::ProjectKind;
 use ferro_vm::Host;
 
 use crate::programa::{AnalyzedPrograma, Programa, analyze_programa_sources, load_programa};

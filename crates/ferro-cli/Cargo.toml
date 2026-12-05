@@ -14,6 +14,7 @@ ferro-hir = { path = "../ferro-hir" }
 ferro-frontend = { path = "../ferro-frontend" }
 ferro-rust = { path = "../ferro-rust" }
 ferro-tela = { path = "../ferro-tela", features = ["frontend"] }
+ferro-projeto = { path = "../ferro-projeto" }
 ferro-formatos = { path = "../ferro-formatos" }
 ferro-bytecode = { path = "../ferro-bytecode" }
 ferro-vm = { path = "../ferro-vm" }

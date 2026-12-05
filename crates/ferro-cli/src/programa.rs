@@ -7,7 +7,7 @@ use ferro_hir::{Diagnostic, Severity};
 use ferro_service::programa::{
     Programa, analyze_programa_screen, analyze_programa_sources, load_programa,
 };
-use ferro_tela::project::{ProjectKind, find_screen, list_screens};
+use ferro_projeto::project::{ProjectKind, find_screen, list_screens};
 
 pub(crate) fn validation_files(files: Vec<(PathBuf, bool)>) -> Vec<PathBuf> {
     let mut roots = BTreeSet::new();
@@ -49,7 +49,7 @@ pub(crate) fn validation_files(files: Vec<(PathBuf, bool)>) -> Vec<PathBuf> {
                 // como projetos avulsos. Só aceite escopos relativos seguros.
                 if let Ok(text) = super::read_source(path)
                     && let Some(manifest) =
-                        ferro_tela::programa::analyze_programa_manifest(&text).manifest
+                        ferro_projeto::programa::analyze_programa_manifest(&text).manifest
                 {
                     for project in manifest.projects {
                         let normalized = project.path.replace('\\', "/");
@@ -66,7 +66,7 @@ pub(crate) fn validation_files(files: Vec<(PathBuf, bool)>) -> Vec<PathBuf> {
                                     .filter(|path| path == &member)
                                     .and_then(|path| super::read_source(&path).ok())
                                     .and_then(|text| {
-                                        ferro_tela::project::analyze_manifest(&text).manifest
+                                        ferro_projeto::project::analyze_manifest(&text).manifest
                                     })
                                     .and_then(|manifest| manifest.game);
                                 if let Some(game) = game {

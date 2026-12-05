@@ -10,13 +10,20 @@ fn slint(design: &str, data: Option<&DataRecord>) -> String {
 
 #[test]
 fn contador_vira_componente_com_dados_e_callback() {
-    let template = ferro_tela::project::example_template("contador", "Contador").unwrap();
-    let design = &template
-        .files
-        .iter()
-        .find(|f| f.path.ends_with(".design"))
-        .unwrap()
-        .content;
+    let design = r#"<!-- Contador: um botão soma 1 e o rótulo mostra a contagem com {dados.contagem}. -->
+<Janela
+    Nome="JanelaPrincipal"
+    Titulo="Contador"
+    Largura="260"
+    Altura="140"
+    Dados="Estado"
+    Formato="1">
+    <Pilha Margem="16" Espaco="12">
+        <Rotulo Nome="lblContagem" Texto="Contagem: {dados.contagem}" />
+        <Botao Nome="btnInc" Texto="+1" AoClicar="btnInc_clicar" />
+    </Pilha>
+    <DadosExemplo contagem="3" />
+</Janela>"#;
     let data = DataRecord {
         name: "Estado".into(),
         fields: vec![DataField {

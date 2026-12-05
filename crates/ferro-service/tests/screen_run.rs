@@ -225,7 +225,7 @@ funcao relogio_disparar(tela: J) -> J {
 
 #[test]
 fn exemplo_do_contador_roda_como_tela() {
-    let template = ferro_tela::project::example_template("contador", "Contador").unwrap();
+    let template = ferro_projeto::project::example_template("contador", "Contador").unwrap();
     let file = |name: &str| {
         template
             .files

@@ -5,7 +5,7 @@ use ferro_rust::programa::{
     ExportedPrograma, ProgramaCrate, export_library_rs, export_programa_cargo,
     rust_run_unavailable_message, write_programa_cargo,
 };
-use ferro_tela::project::{GameWindow, ProjectKind, Purpose};
+use ferro_projeto::project::{GameWindow, ProjectKind, Purpose};
 use tempfile::TempDir;
 
 fn root() -> TempDir {

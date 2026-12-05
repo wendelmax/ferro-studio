@@ -171,7 +171,7 @@ fn pedidos_em_conflito_no_mesmo_evento() {
 
 #[test]
 fn exemplo_editar_perfil_devolve_o_registro_ou_preserva_o_original_ao_cancelar() {
-    let template = ferro_tela::project::example_template("editar-perfil", "Meu Perfil").unwrap();
+    let template = ferro_projeto::project::example_template("editar-perfil", "Meu Perfil").unwrap();
     let file = |path: &str| {
         template
             .files

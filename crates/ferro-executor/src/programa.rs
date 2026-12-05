@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use ferro_hir::Diagnostic;
 use ferro_service::programa::{Programa, analyze_programa_sources, load_programa};
-use ferro_tela::project::{GameWindow, ProjectKind};
+use ferro_projeto::project::{GameWindow, ProjectKind};
 use ferro_vm::{Io, StdIo, Vm};
 
 use crate::Package;

@@ -1,7 +1,8 @@
 //! Análise e formatação dos arquivos de marcação de projetos desktop FERRO
 //! (ADR 0018): o desenho da tela (`.design`) e o manifesto (`.projeto`).
 
-use ferro_tela::{Element, project, schema};
+use ferro_projeto::project;
+use ferro_tela::{Element, schema};
 
 use crate::outline::{SymbolInfo, SymbolKind};
 use crate::position::LineIndex;

@@ -1693,6 +1693,7 @@ dependencies = [
  "ferro-formatos",
  "ferro-frontend",
  "ferro-hir",
+ "ferro-projeto",
  "ferro-rust",
  "ferro-service",
  "ferro-tela",
@@ -1708,6 +1709,7 @@ dependencies = [
  "ferro-empacotador",
  "ferro-executor",
  "ferro-formatos",
+ "ferro-projeto",
  "ferro-rust",
  "ferro-service",
  "ferro-tela",
@@ -1745,6 +1747,7 @@ dependencies = [
  "ferro-bytecode",
  "ferro-frontend",
  "ferro-hir",
+ "ferro-projeto",
  "ferro-rust",
  "ferro-service",
  "ferro-tela",
@@ -1779,11 +1782,24 @@ name = "ferro-hir"
 version = "0.9.5"
 
 [[package]]
+name = "ferro-projeto"
+version = "0.9.5"
+dependencies = [
+ "ferro-bytecode",
+ "ferro-formatos",
+ "ferro-frontend",
+ "ferro-hir",
+ "ferro-tela",
+ "serde_json",
+]
+
+[[package]]
 name = "ferro-rust"
 version = "0.9.5"
 dependencies = [
  "ferro-frontend",
  "ferro-hir",
+ "ferro-projeto",
  "ferro-tela",
  "serde",
  "tempfile",
@@ -1797,6 +1813,7 @@ dependencies = [
  "ferro-formatos",
  "ferro-frontend",
  "ferro-hir",
+ "ferro-projeto",
  "ferro-rust",
  "ferro-tela",
  "ferro-vm",
@@ -1811,11 +1828,9 @@ dependencies = [
 name = "ferro-tela"
 version = "0.9.5"
 dependencies = [
- "ferro-bytecode",
  "ferro-formatos",
  "ferro-frontend",
  "ferro-hir",
- "serde_json",
 ]
 
 [[package]]

@@ -8,8 +8,11 @@ description = "Fachada do núcleo do Ferro para a IDE: análise e execução em 
 [features]
 # Sem `stdlib`, a VM fica sem gráficos, som e rede: é o que o playground
 # (WebAssembly) usa para executar as telas.
-default = ["stdlib"]
+# Sem `os-runner`, os executores de processo do sistema operacional (`ferro_run` e
+# `cargo_project`) ficam desabilitados.
+default = ["stdlib", "os-runner"]
 stdlib = ["ferro-vm/stdlib"]
+os-runner = ["dep:libc", "dep:windows-sys"]
 
 [dependencies]
 ferro-rust = { path = "../ferro-rust" }
@@ -18,15 +21,16 @@ ferro-hir = { path = "../ferro-hir" }
 ferro-bytecode = { path = "../ferro-bytecode" }
 ferro-vm = { path = "../ferro-vm", default-features = false }
 ferro-tela = { path = "../ferro-tela", features = ["frontend"] }
+ferro-projeto = { path = "../ferro-projeto" }
 ferro-formatos = { path = "../ferro-formatos" }
 serde.workspace = true
 serde_json.workspace = true
 
 [target.'cfg(unix)'.dependencies]
-libc = "0.2"
+libc = { version = "0.2", optional = true }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_SystemInformation"] }
+windows-sys = { version = "0.61", optional = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_SystemInformation"] }
 
 [dev-dependencies]
 tempfile.workspace = true

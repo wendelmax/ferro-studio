@@ -2,7 +2,7 @@
 //! projeto de partida não modifica o grafo no disco.
 use super::*;
 use ferro_service::programa::{Programa, Project, diagnose_programa, load_programa};
-use ferro_tela::project::{ProjectKind, Purpose};
+use ferro_projeto::project::{ProjectKind, Purpose};
 
 #[derive(Default)]
 pub(super) struct ProgramaSession {
@@ -144,7 +144,7 @@ fn start_path(project: &Project) -> Option<PathBuf> {
     if let Some((entry, _)) = project.manifest.entry() {
         Some(project.dir.join(entry.replace('\\', "/")))
     } else if project.manifest.kind == ProjectKind::Desktop {
-        ferro_tela::project::find_screen(&project.dir, &project.manifest.start_window)
+        ferro_projeto::project::find_screen(&project.dir, &project.manifest.start_window)
             .map(|screen| screen.design)
     } else {
         None
@@ -538,7 +538,7 @@ impl WorkspaceSession {
         paths: &[String],
         used_by: Option<&str>,
     ) -> Result<LibraryProgramaAdded, String> {
-        use ferro_tela::project::{NewResource, RESOURCES_DIR, ResourceKind, add_resources};
+        use ferro_projeto::project::{NewResource, RESOURCES_DIR, ResourceKind, add_resources};
         self.with_programa(id, |root, path, programa, state| {
             let library = project_for_key(&programa, library_key)?;
             if library.manifest.kind != ProjectKind::Library
@@ -557,7 +557,7 @@ impl WorkspaceSession {
             let mut items = Vec::new();
             let mut copied = 0;
             for item in paths {
-                let bytes = ferro_tela::biblioteca::file(item)
+                let bytes = ferro_projeto::biblioteca::file(item)
                     .ok_or_else(|| format!("A biblioteca não tem `{item}`."))?;
                 let file = format!("{RESOURCES_DIR}/{item}");
                 let target = library.dir.join(&file);
@@ -636,7 +636,7 @@ impl WorkspaceSession {
         paths: &[String],
         used_by: Option<&str>,
     ) -> Result<LibraryProgramaAdded, String> {
-        use ferro_tela::project::{NewResource, add_resources};
+        use ferro_projeto::project::{NewResource, add_resources};
         let imported = crate::biblioteca::read_local_resources(paths)?;
         self.with_programa(id, |root, path, programa, state| {
             let library = project_for_key(&programa, library_key)?;
@@ -834,7 +834,7 @@ pub(super) fn create_multi_project_in(
         .filter(|programa| !programa.is_empty())
         .unwrap_or(name)
         .to_owned();
-    let spec = ferro_tela::project::ProgramaSpec {
+    let spec = ferro_projeto::project::ProgramaSpec {
         programa_name: programa_name.clone(),
         project_name: name.to_owned(),
         game: options.game,
@@ -842,7 +842,7 @@ pub(super) fn create_multi_project_in(
         logic: options.logic,
         resources: options.resources,
     };
-    let (template, open_path) = ferro_tela::project::programa_template(&spec)?;
+    let (template, open_path) = ferro_projeto::project::programa_template(&spec)?;
     let name = desktop_project_folder_name(&programa_name)?;
     let root = create_project_in(parent, &name, &template)?;
     let validated = load_workspace_programa(&root).and_then(|loaded| {
@@ -983,9 +983,9 @@ pub(super) fn inspect_programa_file(
     let is_manifest = path == manifest_path || kind == Some(Kind::Manifest);
     if is_manifest && fs::read_to_string(&path).is_ok_and(|saved| saved != source) {
         let errors = if path == manifest_path {
-            ferro_tela::programa::analyze_programa_manifest(source).diagnostics
+            ferro_projeto::programa::analyze_programa_manifest(source).diagnostics
         } else {
-            ferro_tela::project::analyze_manifest(source).diagnostics
+            ferro_projeto::project::analyze_manifest(source).diagnostics
         };
         let index = LineIndex::new(source);
         return Ok(Some(Inspection {

@@ -3,7 +3,7 @@
 //! aceitos.
 
 fn exemplo(id: &str, arquivo: &str) -> String {
-    let template = ferro_tela::project::example_template(id, "Exemplo").unwrap();
+    let template = ferro_projeto::project::example_template(id, "Exemplo").unwrap();
     template
         .files
         .iter()

@@ -1,13 +1,13 @@
 //! Biblioteca de recursos: sprites e sons feitos para o Ferro Studio
 //! (`scripts/gerar_biblioteca.py`), que o aluno copia para `recursos/` do
-//! projeto. Os arquivos e o índice vêm de `ferro_tela::biblioteca`.
+//! projeto. Os arquivos e o índice vêm de `ferro_projeto::biblioteca`.
 
 use std::fs;
 
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
-use ferro_tela::biblioteca::INDEX;
+use ferro_projeto::biblioteca::INDEX;
 
 use crate::workspace::WorkspaceSession;
 
@@ -71,11 +71,11 @@ pub fn library_items() -> Vec<LibraryItem> {
     ] {
         for entry in entries {
             let path = format!("{folder}/{}", entry.arquivo);
-            let Some(bytes) = ferro_tela::biblioteca::file(&path) else {
+            let Some(bytes) = ferro_projeto::biblioteca::file(&path) else {
                 continue;
             };
             items.push(LibraryItem {
-                project_path: format!("{}/{path}", ferro_tela::project::RESOURCES_DIR),
+                project_path: format!("{}/{path}", ferro_projeto::project::RESOURCES_DIR),
                 data_url: format!("data:{mime};base64,{}", base64(bytes)),
                 path,
                 kind,
@@ -103,13 +103,13 @@ pub fn library_add(
 pub(crate) struct LocalResource {
     pub(crate) relative: String,
     pub(crate) bytes: Vec<u8>,
-    pub(crate) kind: ferro_tela::project::ResourceKind,
+    pub(crate) kind: ferro_projeto::project::ResourceKind,
     pub(crate) name_hint: String,
 }
 
 /// Lê apenas imagens PNG e áudios WAV reconhecidos pelo runtime do Ferro.
 pub(crate) fn read_local_resources(paths: &[String]) -> Result<Vec<LocalResource>, String> {
-    use ferro_tela::project::ResourceKind;
+    use ferro_projeto::project::ResourceKind;
     if paths.len() > 256 {
         return Err("Selecione no máximo 256 arquivos por vez.".into());
     }
@@ -165,7 +165,7 @@ pub(crate) fn read_local_resources(paths: &[String]) -> Result<Vec<LocalResource
             ));
         }
         resources.push(LocalResource {
-            relative: format!("{}/{folder}/{name}", ferro_tela::project::RESOURCES_DIR),
+            relative: format!("{}/{folder}/{name}", ferro_projeto::project::RESOURCES_DIR),
             bytes,
             kind,
             name_hint: name.to_owned(),
@@ -238,9 +238,9 @@ pub(crate) fn add_to_project(
 ) -> Result<Vec<String>, String> {
     let mut added = Vec::new();
     for path in paths {
-        let bytes = ferro_tela::biblioteca::file(path)
+        let bytes = ferro_projeto::biblioteca::file(path)
             .ok_or_else(|| format!("A biblioteca não tem `{path}`."))?;
-        let relative = format!("{}/{path}", ferro_tela::project::RESOURCES_DIR);
+        let relative = format!("{}/{path}", ferro_projeto::project::RESOURCES_DIR);
         let target = root.join(&relative);
         if target.exists() {
             continue;
@@ -266,11 +266,11 @@ mod tests {
         let no_indice = index.sprites.len() + index.sons.len();
         assert_eq!(
             no_indice,
-            ferro_tela::biblioteca::FILES.len(),
+            ferro_projeto::biblioteca::FILES.len(),
             "cada arquivo embutido está no índice"
         );
         let items = library_items();
-        assert_eq!(items.len(), ferro_tela::biblioteca::FILES.len());
+        assert_eq!(items.len(), ferro_projeto::biblioteca::FILES.len());
         assert!(
             items.iter().any(
                 |i| i.kind == "sprite" && i.data_url.starts_with("data:image/png;base64,iVBOR")
@@ -331,13 +331,13 @@ mod tests {
         let png = dir.join("nave.png");
         fs::write(
             &png,
-            ferro_tela::biblioteca::file("sprites/nave_azul.png").unwrap(),
+            ferro_projeto::biblioteca::file("sprites/nave_azul.png").unwrap(),
         )
         .unwrap();
         let wav = dir.join("som.wav");
         fs::write(
             &wav,
-            ferro_tela::biblioteca::file("sons/moeda.wav").unwrap(),
+            ferro_projeto::biblioteca::file("sons/moeda.wav").unwrap(),
         )
         .unwrap();
         let local = read_local_resources(&[

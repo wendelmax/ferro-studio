@@ -18,8 +18,8 @@ use ferro_hir::{
     Diagnostic, NamespaceValue, Program, ResourceKind, ResourceRef, Severity, SourceId, Span, Type,
     TypeId,
 };
-use ferro_tela::programa::{ProgramaManifest, analyze_programa_manifest};
-use ferro_tela::project::{
+use ferro_projeto::programa::{ProgramaManifest, analyze_programa_manifest};
+use ferro_projeto::project::{
     Manifest, ProjectKind, Purpose, RESOURCES_DIR, ResourceDecl,
     ResourceKind as ManifestResourceKind, analyze_manifest,
 };
@@ -132,7 +132,7 @@ pub fn export_description(
                 .filter(|source| &source.project == key);
             let mut screens = Vec::new();
             if manifest.kind == ProjectKind::Desktop {
-                for screen in ferro_tela::project::list_screens(&project.dir) {
+                for screen in ferro_projeto::project::list_screens(&project.dir) {
                     let path = relative_name(&programa.root, &screen.design);
                     let design = checked_path(&programa.root, &programa.root, &path)?;
                     if !design.is_file() {
