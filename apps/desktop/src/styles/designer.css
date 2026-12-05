@@ -262,6 +262,85 @@
   grid-row: 2;
 }
 
+/* Vista Tela: marcação | código | desenho, o desenho à direita (como o playground). */
+.editor-area[data-design-view="tela"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(420px, 1.25fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.editor-area[data-design-view="tela"] > #editor {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.editor-area[data-design-view="tela"] > .error-strip {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.editor-area[data-design-view="tela"] > #editor-secondary {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.editor-area[data-design-view="tela"] > #design-surface {
+  grid-column: 4;
+  grid-row: 1;
+}
+
+/* Tela ainda sem código: só marcação e desenho. */
+.editor-area[data-design-view="tela"]:not(.split) {
+  grid-template-columns: minmax(0, 1fr) auto minmax(420px, 1.25fr);
+}
+
+.editor-area[data-design-view="tela"]:not(.split) > #design-surface {
+  grid-column: 3;
+}
+
+/* Na coluna do desenho, as propriedades descem para baixo da janela desenhada. */
+.editor-area[data-design-view="tela"] > #design-surface {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(120px, 40%);
+}
+
+.editor-area[data-design-view="tela"] .design-toolbox {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  width: 136px;
+}
+
+.editor-area[data-design-view="tela"] .design-viewport {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.editor-area[data-design-view="tela"] .design-side {
+  grid-column: 2;
+  grid-row: 2;
+  border-top: 1px solid var(--border);
+  border-left: 0;
+}
+
+/* Sem largura para quatro colunas: marcação e código empilhados, desenho à direita. */
+@media (max-width: 1280px) {
+  .editor-area[data-design-view="tela"].split {
+    grid-template-columns: minmax(0, 1fr) auto minmax(380px, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .editor-area[data-design-view="tela"].split > #editor-secondary {
+    grid-column: 1 / span 2;
+    grid-row: 2;
+  }
+
+  .editor-area[data-design-view="tela"].split > #design-surface {
+    grid-column: 3;
+    grid-row: 1 / -1;
+  }
+}
+
 .design-frame {
   display: inline-flex;
   flex-direction: column;
