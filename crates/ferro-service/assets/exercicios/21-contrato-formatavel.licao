@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "ferro-21-contrato-formatavel",
+  "title": "Formatar itens com contrato",
+  "statement": "Implemente o contrato Formatavel para os registros Livro e Curso e use a função genérica exibir para imprimir cada item no formato \"Livro: <titulo>\" e \"Curso: <nome>\".",
+  "starter_code": "registro Livro {\n    titulo: cadeia,\n}\n\nregistro Curso {\n    nome: cadeia,\n}\n\ncontrato Formatavel {\n    funcao formatar() -> cadeia;\n}\n\nimplemente Formatavel para Livro {\n    funcao formatar(este: Livro) -> cadeia {\n        \"\"\n    }\n}\n\nimplemente Formatavel para Curso {\n    funcao formatar(este: Curso) -> cadeia {\n        \"\"\n    }\n}\n\nfuncao exibir<T que implementa Formatavel>(item: T) -> cadeia {\n    item.formatar()\n}\n\nfuncao inicio() {\n    seja titulo: cadeia = leia();\n    seja curso: cadeia = leia();\n    escreval(exibir(Livro { titulo: titulo }));\n    escreval(exibir(Curso { nome: curso }));\n}\n",
+  "hints": [
+    "Em implemente Formatavel para Livro, retorne \"Livro: \" + este.titulo.",
+    "Em implemente Formatavel para Curso, retorne \"Curso: \" + este.nome."
+  ],
+  "cases": [
+    { "name": "livro e curso", "input": "Algoritmos\nFerro\n", "expected_output": "Livro: Algoritmos\nCurso: Ferro" },
+    { "name": "outros nomes", "input": "Estruturas\nJogos 2D\n", "expected_output": "Livro: Estruturas\nCurso: Jogos 2D" }
+  ]
+}

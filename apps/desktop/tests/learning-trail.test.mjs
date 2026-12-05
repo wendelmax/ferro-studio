@@ -8,14 +8,20 @@ test("learning trail catalog is versioned and maps examples to FERRO exercises",
   const { LEARNING_TRAIL_VERSION, LEARNING_TRAIL } = await import(moduleUrl.href);
   const exampleDirectory = new URL("../../../crates/ferro-service/assets/exemplos-ferro/", import.meta.url);
   const exerciseDirectory = new URL("../../../crates/ferro-service/assets/exercicios/", import.meta.url);
-  const examples = new Set(await readdir(exampleDirectory));
+  const examples = new Set([
+    ...(await readdir(exampleDirectory)),
+    ...(await readdir(new URL("graficos/", exampleDirectory))),
+  ]);
   const exerciseFiles = new Set(await readdir(exerciseDirectory));
 
   assert.equal(LEARNING_TRAIL_VERSION, 2);
   assert.ok(LEARNING_TRAIL.length > 0);
   for (const stage of LEARNING_TRAIL) {
-    assert.ok(stage.examplePaths.length > 0, `${stage.id} must include a FERRO example`);
-    assert.ok(stage.exercises.length > 0, `${stage.id} must include a FERRO exercise`);
+    const hasGuidedProjects = (stage.projectExamples?.length ?? 0) > 0;
+    assert.ok(stage.examplePaths.length > 0 || hasGuidedProjects, `${stage.id} must include a FERRO example or project`);
+    if (!hasGuidedProjects) {
+      assert.ok(stage.exercises.length > 0, `${stage.id} must include a FERRO exercise`);
+    }
     for (const path of stage.examplePaths) assert.ok(examples.has(path), `Missing FERRO example ${path}`);
     for (const exercise of stage.exercises) {
       const filename = `${exercise.id.slice("ferro-".length)}.licao`;
@@ -25,6 +31,25 @@ test("learning trail catalog is versioned and maps examples to FERRO exercises",
       assert.equal(definition.title, exercise.title);
     }
   }
+});
+
+test("guided desktop and 2d game stages close the trail without granting fake exercise progress", async () => {
+  const { LEARNING_TRAIL, learningTrailProgress } = await import(moduleUrl.href);
+  const desktopStage = LEARNING_TRAIL.find(({ id }) => id === "telas-desktop");
+  const gameStage = LEARNING_TRAIL.find(({ id }) => id === "jogos-2d");
+
+  assert.ok(desktopStage);
+  assert.ok(gameStage);
+  assert.equal(desktopStage.exercises.length, 0);
+  assert.equal(gameStage.exercises.length, 0);
+  assert.ok((desktopStage.projectExamples?.length ?? 0) >= 3);
+  assert.ok((gameStage.projectExamples?.length ?? 0) >= 4);
+
+  const progress = learningTrailProgress(LEARNING_TRAIL, () => false);
+  const desktopProgress = progress.stages.find(({ stage }) => stage.id === "telas-desktop");
+  const gameProgress = progress.stages.find(({ stage }) => stage.id === "jogos-2d");
+  assert.equal(desktopProgress?.completed, false);
+  assert.equal(gameProgress?.completed, false);
 });
 
 test("the composite-data stage keeps its exercise IDs without claiming ownership", async () => {
@@ -37,6 +62,7 @@ test("the composite-data stage keeps its exercise IDs without claiming ownership
     "ferro-16-copiar-cadeia",
     "ferro-13-registro-ponto",
     "ferro-14-enum-semaforo",
+    "ferro-19-registro-enum-pedido",
     "ferro-10-somar-lista-json",
   ]);
 });
@@ -96,8 +122,9 @@ test("learning trail reports a clear completed state after all catalog exercises
   const all = new Set(LEARNING_TRAIL.flatMap(({ exercises }) => exercises.map(({ id }) => `ferro:${id}`)));
   const progress = learningTrailProgress(LEARNING_TRAIL, (identity) => all.has(identity));
 
+  const exerciseStages = LEARNING_TRAIL.filter(({ exercises }) => exercises.length > 0);
   assert.equal(progress.status, "completed");
-  assert.equal(progress.completedStages, LEARNING_TRAIL.length);
+  assert.equal(progress.completedStages, exerciseStages.length);
   assert.equal(progress.suggestedExercise, null);
   assert.match(progress.message, /concluída/i);
 });

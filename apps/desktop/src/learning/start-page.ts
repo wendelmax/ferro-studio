@@ -10,7 +10,7 @@ import type { Tab } from "../state/tab";
 import { continueLesson, findLesson, flatLessons, lessonLabel, nextLesson, type Lesson } from "./lessons";
 import { nextHomeView, type HomeView } from "./home-view-state";
 import type { LearningStore } from "./progress-store";
-import { LEARNING_TRAIL } from "./trail";
+import { LEARNING_TRAIL, type LearningTrailProjectExample } from "./trail";
 
 export type { HomeView } from "./home-view-state";
 
@@ -19,7 +19,9 @@ export interface StartPageDependencies {
   activateHome: () => void;
   openLesson: (id: string) => Promise<unknown>;
   openExample: (fileName: string) => Promise<void>;
+  openProjectExample?: (project: LearningTrailProjectExample) => void;
   openConcepts: () => void;
+  openLessonAuthor?: () => void;
   setStatus: (message: string, kind?: "error" | "ok") => void;
 }
 
@@ -102,10 +104,21 @@ export function mountStartPage(dependencies: StartPageDependencies) {
     $("learn-stage-detail-title").textContent = stage.title;
     $("learn-stage-detail-description").textContent = stage.description;
     const completed = stage.exercises.filter((exercise) => passed(exercise.id)).length;
-    $("learn-stage-detail-progress").textContent = `${completed} de ${stage.exercises.length} lições concluídas`;
+    $("learn-stage-detail-progress").textContent = stage.exercises.length > 0
+      ? `${completed} de ${stage.exercises.length} lições concluídas`
+      : "Etapa guiada: explore os projetos e exemplos abaixo.";
     lessonList.replaceChildren(...lessons.filter((lesson) => lesson.stage === stage).map((lesson) => lessonButton(lesson, current)));
 
     exampleLinks.replaceChildren();
+    for (const project of stage.projectExamples ?? []) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "learn-chip";
+      chip.textContent = project.name;
+      chip.title = `Abrir projeto de exemplo ${project.name}`;
+      chip.onclick = () => dependencies.openProjectExample?.(project);
+      exampleLinks.append(chip);
+    }
     for (const fileName of stage.examplePaths) {
       const example = document.createElement("button");
       example.type = "button";
@@ -158,7 +171,7 @@ export function mountStartPage(dependencies: StartPageDependencies) {
       copy.append(title, description);
       const count = document.createElement("span");
       count.className = "learn-stage-count";
-      count.textContent = `${completed}/${stageLessons.length}`;
+      count.textContent = stageLessons.length > 0 ? `${completed}/${stageLessons.length}` : "Guiada";
       tab.append(number, copy, count);
       tab.onclick = () => {
         selectedStageId = stage.id;
@@ -245,6 +258,10 @@ export function mountStartPage(dependencies: StartPageDependencies) {
   };
   $<HTMLButtonElement>("home-continue-learning").onclick = () => showView("learn", true);
   $<HTMLButtonElement>("learn-concepts").onclick = dependencies.openConcepts;
+  const authorButton = document.querySelector<HTMLButtonElement>("#learn-author-lesson");
+  if (authorButton) {
+    authorButton.onclick = () => dependencies.openLessonAuthor?.();
+  }
 
   progress.subscribe(render);
   dependencies.store.subscribe(render);

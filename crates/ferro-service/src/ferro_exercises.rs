@@ -19,6 +19,12 @@ pub struct FerroExerciseCase {
     pub name: String,
     pub input: String,
     pub expected_output: String,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub hidden: bool,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -92,6 +98,11 @@ const BUILTIN_RAW: &[&str] = &[
     include_str!("../assets/exercicios/14-enum-semaforo.licao"),
     include_str!("../assets/exercicios/15-contrato-generico.licao"),
     include_str!("../assets/exercicios/16-copiar-cadeia.licao"),
+    include_str!("../assets/exercicios/17-contagem-enquanto.licao"),
+    include_str!("../assets/exercicios/18-vetor-buscar-indice.licao"),
+    include_str!("../assets/exercicios/19-registro-enum-pedido.licao"),
+    include_str!("../assets/exercicios/20-arquivos-nota-rapida.licao"),
+    include_str!("../assets/exercicios/21-contrato-formatavel.licao"),
 ];
 
 static BUILTIN_CATALOG: LazyLock<Vec<FerroExerciseDefinition>> = LazyLock::new(|| {
@@ -204,9 +215,15 @@ pub fn evaluate_ferro_exercise(
     for case in &definition.cases {
         let interrupt = Arc::new(AtomicBool::new(false));
         let mut io = BoundedCaseIo::new(&case.input, MAX_CASE_OUTPUT_BYTES, Arc::clone(&interrupt));
+        #[cfg(not(target_arch = "wasm32"))]
+        let _case_workspace = CaseWorkspaceDir::new();
         let mut vm = Vm::new(&module, &mut io)
             .with_interrupt(interrupt)
             .with_string_memory_limit(MAX_CASE_STRING_BYTES);
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(root) = _case_workspace.as_ref().and_then(|dir| dir.canonical()) {
+            vm = vm.with_confined_ferro_workspace_dir(root);
+        }
 
         match vm.step(MAX_CASE_STEPS) {
             Ok(Status::Finished) => {
@@ -295,6 +312,34 @@ fn normalize_output(text: &str) -> String {
     text.replace("\r\n", "\n").trim().to_owned()
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+struct CaseWorkspaceDir {
+    path: std::path::PathBuf,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl CaseWorkspaceDir {
+    fn new() -> Option<Self> {
+        use std::sync::atomic::AtomicU64;
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        let id = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!("ferro-licao-{}-{id}", std::process::id()));
+        std::fs::create_dir_all(&path).ok()?;
+        Some(Self { path })
+    }
+
+    fn canonical(&self) -> Option<std::path::PathBuf> {
+        std::fs::canonicalize(&self.path).ok()
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Drop for CaseWorkspaceDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.path);
+    }
+}
+
 struct BoundedCaseIo {
     input: VecDeque<String>,
     output: String,
@@ -360,7 +405,7 @@ mod tests {
     #[test]
     fn evaluates_all_builtin_ferro_exercises_with_passing_and_failing_solutions() {
         let catalog = ferro_exercises();
-        assert_eq!(catalog.len(), 16);
+        assert_eq!(catalog.len(), 21);
         for summary in &catalog {
             assert_eq!(summary.schema_version, FERRO_EXERCISE_SCHEMA_VERSION);
             assert!(ferro_frontend::lower(&summary.starter_code).is_ok());
@@ -430,6 +475,26 @@ mod tests {
             (
                 "ferro-16-copiar-cadeia",
                 "funcao inicio() { seja origem: cadeia = leia(); seja copia: cadeia = origem; escreva(origem, \" | \", copia); }",
+            ),
+            (
+                "ferro-17-contagem-enquanto",
+                "funcao inicio() { seja mutavel n: inteiro = leia(); enquanto (n >= 1) { escreval(n); n -= 1; } escreval(\"Fogo!\"); }",
+            ),
+            (
+                "ferro-18-vetor-buscar-indice",
+                "funcao inicio() { seja mutavel n: inteiro = leia(); seja mutavel lista: vetor<inteiro> = []; para (seja mutavel i: inteiro = 0; i < n; i += 1) { seja v: inteiro = leia(); adicionar(lista, v); } seja k: inteiro = leia(); escolha obter(lista, k) { caso Opcao::Algum(valor) => { escreva(valor); } caso Opcao::Nenhum => { escreva(\"fora\"); } } }",
+            ),
+            (
+                "ferro-19-registro-enum-pedido",
+                "enum EstadoPedido { Novo, Enviado, Cancelado, } registro Pedido { cliente: cadeia, estado: EstadoPedido, } funcao estado_por_codigo(codigo: inteiro) -> EstadoPedido { se (codigo == 1) { retorne EstadoPedido::Novo; } senao se (codigo == 2) { retorne EstadoPedido::Enviado; } retorne EstadoPedido::Cancelado; } funcao inicio() { seja cliente: cadeia = leia(); seja codigo: inteiro = leia(); seja pedido: Pedido = Pedido { cliente: cliente, estado: estado_por_codigo(codigo) }; escolha pedido.estado { caso EstadoPedido::Novo => { escreva(pedido.cliente, \": novo\"); } caso EstadoPedido::Enviado => { escreva(pedido.cliente, \": enviado\"); } caso EstadoPedido::Cancelado => { escreva(pedido.cliente, \": cancelado\"); } } }",
+            ),
+            (
+                "ferro-20-arquivos-nota-rapida",
+                "funcao processar(conteudo: cadeia) -> Resultado<cadeia, cadeia> { seja _ok: logico = Arquivos.escrever_texto(\"nota.txt\", conteudo)?; retorne Arquivos.ler_texto(\"nota.txt\"); } funcao inicio() { seja frase: cadeia = leia(); escolha processar(frase) { caso Resultado::Ok(texto) => { escreva(texto); } caso Resultado::Erro(_) => { escreva(\"erro\"); } } }",
+            ),
+            (
+                "ferro-21-contrato-formatavel",
+                "registro Livro { titulo: cadeia, } registro Curso { nome: cadeia, } contrato Formatavel { funcao formatar() -> cadeia; } implemente Formatavel para Livro { funcao formatar(este: Livro) -> cadeia { \"Livro: \" + este.titulo } } implemente Formatavel para Curso { funcao formatar(este: Curso) -> cadeia { \"Curso: \" + este.nome } } funcao exibir<T que implementa Formatavel>(item: T) -> cadeia { item.formatar() } funcao inicio() { seja titulo: cadeia = leia(); seja curso: cadeia = leia(); escreval(exibir(Livro { titulo: titulo })); escreval(exibir(Curso { nome: curso })); }",
             ),
         ];
 

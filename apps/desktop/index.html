@@ -194,6 +194,7 @@
             </div>
             <div class="learn-more">
               <button id="home-exercises" type="button"><span data-icon="check-square"></span>Todas as lições e importar .licao</button>
+              <button id="learn-author-lesson" type="button"><span data-icon="file-plus"></span>Criar exercício .licao</button>
               <button id="learn-concepts" type="button"><span data-icon="book-open"></span>Conceitos ao lado do código</button>
             </div>
           </section>
@@ -718,6 +719,48 @@
       <div class="dialog-actions">
         <button id="exercise-solve" disabled>Resolver</button>
         <button id="exercise-import">Importar exercício</button>
+        <button id="exercise-author" type="button">Criar .licao</button>
+        <form method="dialog"><button>Fechar</button></form>
+      </div>
+    </dialog>
+
+    <dialog id="lesson-author" aria-labelledby="lesson-author-title">
+      <h2 id="lesson-author-title">Criar exercício (.licao)</h2>
+      <p class="settings-subtitle">Monte o enunciado, código inicial, dicas progressivas e casos de teste no formato oficial .licao.</p>
+      <div class="lesson-author-form">
+        <label for="lesson-author-title-input">Título da lição
+          <input id="lesson-author-title-input" type="text" placeholder="Ex.: Média de três notas" required />
+        </label>
+        <label for="lesson-author-id-input">Identificador (opcional)
+          <input id="lesson-author-id-input" type="text" placeholder="ferro-media-de-tres-notas" />
+        </label>
+        <label for="lesson-author-statement">Enunciado
+          <textarea id="lesson-author-statement" rows="3" placeholder="Descreva o que o programa deve ler e escrever." required></textarea>
+        </label>
+        <label for="lesson-author-starter">Código inicial (.fer)
+          <textarea id="lesson-author-starter" rows="5" spellcheck="false" required></textarea>
+        </label>
+        <section class="lesson-author-section" aria-labelledby="lesson-author-hints-title">
+          <div class="lesson-author-section-header">
+            <h3 id="lesson-author-hints-title">Dicas progressivas</h3>
+            <button id="lesson-author-add-hint" type="button">+ Adicionar dica</button>
+          </div>
+          <div id="lesson-author-hints" class="lesson-author-list"></div>
+        </section>
+        <section class="lesson-author-section" aria-labelledby="lesson-author-cases-title">
+          <div class="lesson-author-section-header">
+            <h3 id="lesson-author-cases-title">Casos de teste</h3>
+            <button id="lesson-author-add-case" type="button">+ Adicionar caso</button>
+          </div>
+          <div id="lesson-author-cases" class="lesson-author-list"></div>
+        </section>
+      </div>
+      <p id="lesson-author-error" class="home-link-error" role="alert" hidden></p>
+      <p id="lesson-author-status" role="status" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button id="lesson-author-validate" type="button">Validar</button>
+        <button id="lesson-author-open" type="button">Testar na IDE</button>
+        <button id="lesson-author-save" type="button" class="primary">Salvar .licao</button>
         <form method="dialog"><button>Fechar</button></form>
       </div>
     </dialog>

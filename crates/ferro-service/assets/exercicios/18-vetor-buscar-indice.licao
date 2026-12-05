@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ferro-18-vetor-buscar-indice",
+  "title": "Fila com adicionar e obter",
+  "statement": "Leia N inteiros para montar um vetor dinâmico com adicionar e depois leia um índice K. Use obter(lista, K) para escrever o valor encontrado ou \"fora\" se o índice não existir.",
+  "starter_code": "funcao inicio() {\n    seja mutavel n: inteiro = leia();\n    seja mutavel lista: vetor<inteiro> = [];\n    escreva(\"fora\");\n}\n",
+  "hints": [
+    "Leia n vezes um valor v: inteiro = leia() e chame adicionar(lista, v);.",
+    "Depois leia k: inteiro = leia() e use escolha obter(lista, k) com os casos Opcao::Algum(valor) e Opcao::Nenhum."
+  ],
+  "cases": [
+    { "name": "índice válido", "input": "3\n10\n20\n30\n1\n", "expected_output": "20" },
+    { "name": "primeiro elemento", "input": "2\n7\n9\n0\n", "expected_output": "7" },
+    { "name": "índice fora do limite", "input": "2\n7\n9\n5\n", "expected_output": "fora" }
+  ]
+}

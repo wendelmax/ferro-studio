@@ -98,6 +98,93 @@ dialog h2 {
   outline-offset: -2px;
 }
 
+/* Assistente visual de exercícios .licao */
+#lesson-author {
+  width: min(760px, calc(100% - 24px));
+}
+
+.lesson-author-form {
+  display: grid;
+  gap: var(--space-3);
+  max-height: min(62vh, 540px);
+  overflow: auto;
+  padding-right: var(--space-1);
+}
+
+.lesson-author-form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 500;
+}
+
+.lesson-author-form input[type="text"],
+.lesson-author-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px var(--space-2);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+#lesson-author-starter,
+.lesson-author-case-input,
+.lesson-author-case-output {
+  font-family: var(--font-mono, monospace);
+}
+
+.lesson-author-section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.lesson-author-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.lesson-author-section-header h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.lesson-author-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.lesson-author-hint-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.lesson-author-case-row {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.lesson-author-case-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.lesson-author-case-hidden-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .command-option kbd {
   color: var(--muted);
   white-space: nowrap;

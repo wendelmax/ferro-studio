@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ferro-17-contagem-enquanto",
+  "title": "Contagem regressiva com enquanto",
+  "statement": "Leia um inteiro positivo N e, usando um laço enquanto, escreva os números de N até 1 (um por linha), encerrando com \"Fogo!\".",
+  "starter_code": "funcao inicio() {\n    seja mutavel n: inteiro = leia();\n    escreval(\"Fogo!\");\n}\n",
+  "hints": [
+    "Use um laço enquanto (n >= 1) { ... } para repetir enquanto n for positivo.",
+    "Dentro do laço, escreva n com escreval(n); e decremente com n -= 1; antes de escrever \"Fogo!\" ao final."
+  ],
+  "cases": [
+    { "name": "n igual a 3", "input": "3\n", "expected_output": "3\n2\n1\nFogo!" },
+    { "name": "n igual a 1", "input": "1\n", "expected_output": "1\nFogo!" },
+    { "name": "n igual a 0", "input": "0\n", "expected_output": "Fogo!" }
+  ]
+}

@@ -56,6 +56,7 @@ import { mountLearningModeShell } from "./learning/mode-shell";
 import { createExerciseWorkbenchShell } from "./learning/exercise-workbench";
 import { browserLearningBackend, configureLearningStore, createLearningStore } from "./learning/progress-store";
 import { mountLessonBar, mountStartPage } from "./learning/start-page";
+import { mountLessonAuthor } from "./learning/lesson-author";
 import { notifyExerciseProgressChanged } from "./exercise-progress";
 import { cycleIdeTab } from "./commands/keyboard-dispatch";
 import { mountIdeCommandShell } from "./commands/ide-command-shell";
@@ -1106,6 +1107,25 @@ exerciseWorkbench = createExerciseWorkbenchShell({
   contextualHelpLevel: () => contextualGuidance.level(),
   exerciseBrowseUsed: () => contextualGuidance.isUsed("tests-exercises"),
   markExerciseBrowseUsed: () => contextualGuidance.markUsed("tests-exercises"),
+  onAuthorLesson: () => lessonAuthor.open(),
+});
+const lessonAuthor = mountLessonAuthor({
+  inspectExercise: api.inspectFerroExercise,
+  saveLessonFile: async (suggestedFileName, contents) => {
+    const path = await saveDialog({
+      defaultPath: suggestedFileName,
+      filters: [{ name: "Lição Ferro (.licao)", extensions: ["licao"] }],
+    });
+    if (typeof path !== "string") return null;
+    await api.writeFile(path, contents);
+    return path;
+  },
+  openExercise: (document) => {
+    leaveStartWindow();
+    returnToEditor();
+    exerciseWorkbench.openExercise(document);
+  },
+  setStatus,
 });
 async function openCatalogExample(fileName: string) {
   const examples = await api.listFerroExamples();
@@ -1125,11 +1145,14 @@ const startPage = mountStartPage({
   activateHome: () => tabsShell.openHome(),
   openLesson: openTrailLesson,
   openExample: openCatalogExample,
+  openProjectExample: (project) =>
+    workspaceExplorer.newDesktopProject({ id: project.id, name: project.name, kind: project.kind }),
   openConcepts: () => {
     leaveStartWindow();
     returnToEditor();
     showPanel("learning");
   },
+  openLessonAuthor: () => lessonAuthor.open(),
   setStatus,
 });
 learningStore.setErrorHandler((message) => setStatus(message, "error"));
@@ -1367,6 +1390,7 @@ mountIdeCommandShell({
     quickFix: () => runQuickFix(view, (message) => setStatus(message)),
     toggleScreenCode: () => designer?.toggleCode(),
     openExercises: () => $<HTMLButtonElement>("home-exercises").click(),
+    openLessonAuthor: () => lessonAuthor.open(),
     openThemeEditor: () => {
       if (settingsDialog.open) settingsDialog.close();
       themeEditor.open();
