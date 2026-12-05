@@ -86,10 +86,10 @@
         <nav id="tabs" data-testid="editor-tabs" class="tabs" aria-label="Abas"></nav>
         <section id="home" class="home" tabindex="-1" hidden>
           <header class="home-hero">
-            <div class="home-logo" role="img" aria-label="Ferro Studio">
+            <div class="home-logo">
               <span class="home-logo-mark" aria-hidden="true">Fe</span>
               <div class="home-logo-copy">
-                <span class="home-logo-name" aria-hidden="true">Ferro Studio</span>
+                <h1 class="home-logo-name">Ferro Studio</h1>
                 <p class="home-tagline">Programe em português. Crie apps e jogos com Ferro.</p>
               </div>
             </div>
@@ -353,7 +353,7 @@
             <pre id="console-output"></pre>
             <form id="console-form" class="console-input" hidden>
               <span id="console-hint"></span>
-              <input id="console-input" type="text" spellcheck="false" autocomplete="off" />
+              <input id="console-input" type="text" spellcheck="false" autocomplete="off" aria-label="Entrada do programa" />
             </form>
           </div>
           <section id="tests" data-testid="tests-panel" class="tests-panel" role="tabpanel" aria-labelledby="tab-tests" tabindex="0" hidden>
@@ -366,7 +366,7 @@
             <button id="tests-run" type="button" hidden>Executar casos</button>
             <ul id="tests-results" aria-label="Falhas dos casos de teste" hidden></ul>
           </section>
-          <section id="messages" data-testid="messages-panel" class="messages" role="tabpanel" aria-labelledby="tab-messages" aria-label="Mensagens do compilador" hidden>
+          <section id="messages" data-testid="messages-panel" class="messages" role="tabpanel" aria-labelledby="tab-messages" hidden>
             <p id="no-diagnostics">Nenhum problema encontrado.</p>
             <table id="diagnostic-table" hidden>
               <thead><tr><th scope="col" aria-label="Tipo"></th><th scope="col">Linha</th><th scope="col">Mensagem</th></tr></thead>

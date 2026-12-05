@@ -229,16 +229,22 @@ function closeCompletions() {
   completionState = null;
   completionsEl.replaceChildren();
   completionsEl.hidden = true;
+  editorEl.setAttribute("aria-expanded", "false");
+  editorEl.removeAttribute?.("aria-activedescendant");
 }
 
 function renderCompletions(entries, activeIndex, range) {
   completionState = { entries, activeIndex, range };
   const fragment = document.createDocumentFragment();
+  let activeId = "";
   entries.forEach((entry, index) => {
     const item = document.createElement("li");
+    const itemId = `pg-completion-${index}`;
+    item.id = itemId;
     item.className = "pg-completion-item";
     item.setAttribute("role", "option");
     item.setAttribute("aria-selected", String(index === activeIndex));
+    if (index === activeIndex) activeId = itemId;
     item.textContent = entry.label;
     item.addEventListener("mousedown", (event) => event.preventDefault());
     item.addEventListener("click", () => applyCompletion(index));
@@ -246,6 +252,8 @@ function renderCompletions(entries, activeIndex, range) {
   });
   completionsEl.replaceChildren(fragment);
   completionsEl.hidden = false;
+  editorEl.setAttribute("aria-expanded", "true");
+  if (activeId) editorEl.setAttribute("aria-activedescendant", activeId);
 }
 
 function applyCompletion(index) {

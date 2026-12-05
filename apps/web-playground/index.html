@@ -69,7 +69,7 @@
       </div>
     </header>
 
-      <div class="pg-workspace">
+      <main class="pg-workspace">
         <aside id="pg-sidebar" class="pg-sidebar" aria-label="Arquivos, exemplos e trilha">
           <section id="pg-section-file" class="pg-sidebar-section" data-collapsed="false">
             <h2>
@@ -125,6 +125,7 @@
               aria-label="Editor de código Ferro"
               aria-autocomplete="list"
               aria-controls="pg-completions"
+              aria-expanded="false"
             ></textarea>
             <ul id="pg-completions" class="pg-completions" role="listbox" aria-label="Sugestões de sintaxe Ferro" hidden></ul>
           </div>
@@ -132,9 +133,9 @@
           <div id="pg-bottom" class="pg-bottom">
             <div class="pg-panel-bar">
               <div id="pg-panel-tabs" class="pg-panel-tabs" role="tablist" aria-label="Painéis de saída">
-                <button type="button" data-panel="terminal" aria-selected="true"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="m4 6 2 2-2 2m4 0h3"/></svg>Terminal</button>
-                <button type="button" data-panel="tela" aria-selected="false"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M2 5h12M5.5 5v8"/></svg>Tela</button>
-                <button type="button" data-panel="syntax" aria-selected="false"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h7l3 3v10H3zM10 1.5v3h3M5.5 8h5m-5 2.5h5"/></svg>Referência</button>
+                <button id="pg-tab-terminal" type="button" role="tab" data-panel="terminal" aria-controls="pg-panel-terminal" aria-selected="true"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="m4 6 2 2-2 2m4 0h3"/></svg>Terminal</button>
+                <button id="pg-tab-tela" type="button" role="tab" data-panel="tela" aria-controls="pg-panel-tela" aria-selected="false"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M2 5h12M5.5 5v8"/></svg>Tela</button>
+                <button id="pg-tab-syntax" type="button" role="tab" data-panel="syntax" aria-controls="pg-panel-syntax" aria-selected="false"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h7l3 3v10H3zM10 1.5v3h3M5.5 8h5m-5 2.5h5"/></svg>Referência</button>
               </div>
               <div class="pg-panel-resize" aria-label="Altura do painel">
                 <button id="pg-panel-smaller" class="pg-panel-resize-button" type="button" aria-label="Diminuir painel inferior">−</button>
@@ -142,7 +143,7 @@
               </div>
             </div>
 
-            <section id="pg-panel-terminal" class="pg-panel" aria-label="Terminal">
+            <section id="pg-panel-terminal" class="pg-panel" role="tabpanel" aria-labelledby="pg-tab-terminal">
               <header class="pg-panel-header">
                 <h2>Terminal</h2>
                 <span id="pg-terminal-badge" class="pg-badge" data-tone="info">Terminal</span>
@@ -163,13 +164,13 @@
               </div>
             </section>
 
-            <section id="pg-panel-tela" class="pg-panel" aria-label="Tela em execução" hidden>
+            <section id="pg-panel-tela" class="pg-panel" role="tabpanel" aria-labelledby="pg-tab-tela" hidden>
               <div id="pg-screen-stage" class="pg-screen-stage">
                 <p class="pg-screen-empty">Abra um exemplo de Telas e execute para ver a tela aqui.</p>
               </div>
             </section>
 
-            <section id="pg-panel-syntax" class="pg-panel" aria-label="Referência de sintaxe" hidden>
+            <section id="pg-panel-syntax" class="pg-panel" role="tabpanel" aria-labelledby="pg-tab-syntax" hidden>
               <section id="pg-syntax-panel" class="pg-syntax-card" aria-labelledby="pg-syntax-heading">
                 <header class="pg-card-header">
                   <div>
@@ -188,9 +189,9 @@
             </section>
           </div>
         </section>
-      </div>
+      </main>
 
-      <div class="pg-statusbar">
+      <footer class="pg-statusbar">
         <div id="pg-status" class="pg-status" role="status" aria-live="polite" data-tone="info">
           <span class="pg-status-dot" aria-hidden="true"></span>
           <span id="pg-status-text">Carregando módulo WebAssembly…</span>
@@ -199,7 +200,7 @@
           <span class="pg-cursor" id="pg-cursor" aria-label="Posição do cursor">linha 1 · coluna 1</span>
           <span id="pg-lesson-progress" class="pg-sidebar-note">0 de 6 lições concluídas.</span>
         </div>
-      </div>
+      </footer>
   </div>
 
   <script type="module" src="./app.mjs"></script>

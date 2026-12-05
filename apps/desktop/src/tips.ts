@@ -153,6 +153,7 @@ export function mountTips(
   const helpButton = document.querySelector<HTMLButtonElement>("#tips-help")!;
   const tabs = document.querySelectorAll<HTMLButtonElement>("[data-tips-category]");
   let index = 0;
+  let previousFocus: HTMLElement | null = null;
 
   function readState(): TipsStateV1 {
     try {
@@ -223,6 +224,7 @@ export function mountTips(
     helpButton.hidden = !(tip.category === "syntax" && tip.helpTopic);
     helpButton.onclick = () => {
       if (tip.category !== "syntax" || !tip.helpTopic) return;
+      previousFocus = null;
       dialog.close();
       openHelp?.(tip.helpTopic);
     };
@@ -266,6 +268,7 @@ export function mountTips(
   }
 
   function open() {
+    previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const result = pickRandomTip(TIP_ITEMS, state);
     state = result.state;
     showPicked(result.tip);
@@ -280,8 +283,13 @@ export function mountTips(
     tab.onclick = () => selectCategory(tab.dataset.tipsCategory as TipCategory);
   }
   document.querySelector<HTMLButtonElement>("#tips-theme")!.onclick = toggleTheme;
+  dialog.addEventListener("close", () => {
+    previousFocus?.focus();
+    previousFocus = null;
+  });
   dialog.addEventListener("keydown", (event) => {
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      if ((event.target as Element | null)?.closest?.("[data-tips-category]")) return;
       event.preventDefault();
       showTip(event.key === "ArrowLeft" ? -1 : 1);
     }

@@ -137,12 +137,13 @@ export function renderToolbox(host: HTMLElement, schema: DesignSchema, activate:
     list.className = "design-toolbox-items";
     list.setAttribute("role", "list");
     const buttons = group.tools.map((tool) => {
+      const item = document.createElement("div");
+      item.setAttribute("role", "listitem");
       const button = document.createElement("button");
       button.type = "button";
       button.className = "design-tool";
       button.draggable = true;
       button.dataset.tag = tool.name;
-      button.setAttribute("role", "listitem");
       const label = document.createElement("span");
       label.textContent = tool.label;
       button.append(icon(TOOL_ICONS[tool.name] ?? "tool-generico"), label);
@@ -153,8 +154,9 @@ export function renderToolbox(host: HTMLElement, schema: DesignSchema, activate:
         if (event.dataTransfer) event.dataTransfer.effectAllowed = "copy";
       });
       button.addEventListener("click", () => activate(tool.name));
-      list.append(button);
-      return { tool, button };
+      item.append(button);
+      list.append(item);
+      return { tool, item, button };
     });
     section.append(title, list);
     return { group, section, buttons };
@@ -165,8 +167,9 @@ export function renderToolbox(host: HTMLElement, schema: DesignSchema, activate:
     let shown = 0;
     for (const { group, section, buttons } of sections) {
       let visible = 0;
-      for (const { tool, button } of buttons) {
+      for (const { tool, item, button } of buttons) {
         const match = toolMatches(tool, query);
+        item.hidden = !match;
         button.hidden = !match;
         if (match) visible += 1;
       }
