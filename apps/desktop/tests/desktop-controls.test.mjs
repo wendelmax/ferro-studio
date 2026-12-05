@@ -32,6 +32,6 @@ test("undo and redo are global workbench actions, not designer-only controls", (
 });
 
 test("update dialog uses a label that matches opening the GitHub releases page", () => {
-  assert.match(projectDialogs, /updateDownload\.textContent = "Ver versões no GitHub"/);
-  assert.doesNotMatch(projectDialogs, /updateDownload\.textContent = "Baixar atualização"/);
+  assert.match(projectDialogs, /(?:updateDownload|downloadButton)\.textContent = "Ver versões no GitHub"/);
+  assert.doesNotMatch(projectDialogs, /(?:updateDownload|downloadButton)\.textContent = "Baixar atualização"/);
 });

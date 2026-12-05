@@ -309,15 +309,24 @@ fn names_automatically(tag: &str) -> bool {
     })
 }
 
+/// Erro tipado nas edições do designer visual ou de cena.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum DesignerError {
+    #[error("Corrija o erro no texto antes de usar o designer: {message}")]
+    InvalidDesignSource { message: String },
+    #[error("{message}")]
+    InvalidSceneSource { message: String },
+    #[error("{0}")]
+    Edit(String),
+}
+
 /// Aplica as edições e devolve o novo texto do `.design`, já formatado. Se
 /// uma edição falhar, nenhuma vale e o erro explica o motivo.
-pub fn edit_design(source: &str, edits: Vec<DesignEdit>) -> Result<String, String> {
-    let mut document = ferro_tela::parse(source).map_err(|diagnostic| {
-        format!(
-            "Corrija o erro no texto antes de usar o designer: {}",
-            diagnostic.message
-        )
-    })?;
+pub fn edit_design(source: &str, edits: Vec<DesignEdit>) -> Result<String, DesignerError> {
+    let mut document =
+        ferro_tela::parse(source).map_err(|diagnostic| DesignerError::InvalidDesignSource {
+            message: diagnostic.message,
+        })?;
     for design_edit in edits {
         let edit = match design_edit {
             DesignEdit::SetAttribute { path, name, value } => {
@@ -360,13 +369,17 @@ pub fn edit_design(source: &str, edits: Vec<DesignEdit>) -> Result<String, Strin
                 index,
             },
         };
-        edit::apply(&mut document, &edit).map_err(|error| error.to_string())?;
+        edit::apply(&mut document, &edit)
+            .map_err(|error| DesignerError::Edit(error.to_string()))?;
     }
     Ok(ferro_tela::format(&document))
 }
 
-pub fn edit_scene(source: &str, edits: Vec<DesignEdit>) -> Result<String, String> {
-    let mut document = ferro_tela::parse(source).map_err(|diagnostic| diagnostic.message)?;
+pub fn edit_scene(source: &str, edits: Vec<DesignEdit>) -> Result<String, DesignerError> {
+    let mut document =
+        ferro_tela::parse(source).map_err(|diagnostic| DesignerError::InvalidSceneSource {
+            message: diagnostic.message,
+        })?;
     for design_edit in edits {
         let edit = match design_edit {
             DesignEdit::SetAttribute { path, name, value } => {
@@ -395,7 +408,8 @@ pub fn edit_scene(source: &str, edits: Vec<DesignEdit>) -> Result<String, String
                 index,
             },
         };
-        edit::apply(&mut document, &edit).map_err(|error| error.to_string())?;
+        edit::apply(&mut document, &edit)
+            .map_err(|error| DesignerError::Edit(error.to_string()))?;
     }
     Ok(ferro_tela::format(&document))
 }
@@ -613,12 +627,14 @@ mod tests {
     #[test]
     fn erro_de_edicao_vira_mensagem() {
         let edits = vec![DesignEdit::Remove { path: vec![] }];
-        assert!(edit_design(SOURCE, edits).unwrap_err().contains("Janela"));
-        assert!(
-            edit_design("<Janela", Vec::new())
-                .unwrap_err()
-                .starts_with("Corrija")
-        );
+        assert!(matches!(
+            edit_design(SOURCE, edits),
+            Err(DesignerError::Edit(ref message)) if message.contains("Janela")
+        ));
+        assert!(matches!(
+            edit_design("<Janela", Vec::new()),
+            Err(DesignerError::InvalidDesignSource { .. })
+        ));
     }
 
     #[test]

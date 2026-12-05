@@ -19,6 +19,8 @@ export function quickFixTitle(fix: QuickFix): string {
   switch (fix.kind) {
     case "add-permission":
       return `Adicionar a permissão ${fix.module} ao projeto`;
+    case "add-reference":
+      return `Adicionar referência ao projeto ${fix.project}`;
   }
 }
 

@@ -216,12 +216,15 @@ fn exemplo_do_contador_e_um_projeto_valido() {
         &format_source(&template.files[1].content).unwrap(),
         &template.files[1].content
     );
-    assert!(
-        project::example_template("nada", "X")
-            .unwrap_err()
-            .contains("contador")
+    assert!(matches!(
+        project::example_template("nada", "X"),
+        Err(project::ProjectError::UnknownExample { ref id, ref available })
+            if id == "nada" && available.contains("contador")
+    ));
+    assert_eq!(
+        project::example_template("contador", "   "),
+        Err(project::ProjectError::EmptyProjectName)
     );
-    assert!(project::example_template("contador", "   ").is_err());
 }
 
 #[test]
