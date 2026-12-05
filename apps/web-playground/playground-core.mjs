@@ -33,7 +33,7 @@ export const PLAYGROUND_EXAMPLES = [
     group: "Controle e Funções",
     mode: "console",
     input: "",
-    source: "funcao inicio() {\n    seja mutavel soma: inteiro = 0;\n    para (seja mutavel i: inteiro = 1; i <= 10; i += 1) {\n        se (i == 5) {\n            continue;\n        }\n        se (i == 8) {\n            pare;\n        }\n        soma += i;\n    }\n    seja mutavel contagem: inteiro = 3;\n    enquanto (contagem > 0) {\n        escreval(\"Contagem: {contagem}\");\n        contagem -= 1;\n    }\n    escreval(\"Soma={soma}\");\n}\n",
+    source: "funcao inicio() {\n    seja mutavel soma = 0;\n    para (seja mutavel i: inteiro = 1; i <= 10; i += 1) {\n        se (i == 5) {\n            continue;\n        }\n        se (i == 8) {\n            pare;\n        }\n        soma += i;\n    }\n    seja mutavel contagem: inteiro = 3;\n    enquanto (contagem > 0) {\n        escreval(\"Contagem: {contagem}\");\n        contagem -= 1;\n    }\n    escreval(\"Soma={soma}\");\n}\n",
   },
   {
     id: "funcoes",
