@@ -159,3 +159,44 @@ test("Ajuda Ferro não oferece comparação com Rust nem referencia o botão Rus
   );
   assert.doesNotMatch(languageIndex, /mostra uma tradução do seu programa para Rust/i);
 });
+
+test("telas-referencia.html cobre os 31 componentes do schema.rs e cenas.html documenta <Cena>, <Objeto> e <Propriedade>", () => {
+  const schemaSource = readFileSync(
+    new URL("../../../crates/ferro-tela/src/schema.rs", import.meta.url),
+    "utf8",
+  );
+  const componentNames = [...schemaSource.matchAll(/^\s*name:\s*"([^"]+)"/gm)].map((match) => match[1]);
+  assert.equal(componentNames.length, 31, "esperava 31 componentes em schema.rs");
+
+  const telasRefHtml = readFileSync(
+    new URL("../src/help-assets/topicos/programas/telas-referencia.html", import.meta.url),
+    "utf8",
+  );
+  for (const component of componentNames) {
+    assert.ok(
+      telasRefHtml.includes(`<code>${component}</code>`),
+      `esperava componente ${component} documentado em telas-referencia.html`,
+    );
+  }
+  for (const term of ["DadosExemplo", "Thickness", "Tracks", "Anchors", "Choice", "Names", "OneWay", "TwoWay"]) {
+    assert.ok(telasRefHtml.includes(term), `esperava ${term} em telas-referencia.html`);
+  }
+
+  const cenasHtml = readFileSync(
+    new URL("../src/help-assets/topicos/programas/cenas.html", import.meta.url),
+    "utf8",
+  );
+  for (const tag of ["&lt;Cena&gt;", "&lt;Objeto&gt;", "&lt;Propriedade&gt;"]) {
+    assert.ok(cenasHtml.includes(tag), `esperava ${tag} em cenas.html`);
+  }
+  for (const attr of ["Imagem", "Retangulo", "Elipse", "Texto", "Lista", "Camada", "Rotacao", "Opacidade", "Visivel"]) {
+    assert.ok(cenasHtml.includes(attr), `esperava ${attr} em cenas.html`);
+  }
+
+  const telasTopic = FERRO_HELP_TOPICS.find((item) => item.id === "ferro:telas");
+  assert.ok(telasTopic);
+  const telasText = telasTopic.paragraphs.join(" ");
+  for (const fn of ["Telas.abrir", "Telas.concluir", "Telas.fechar"]) {
+    assert.ok(telasText.includes(fn), `esperava referência cruzada a ${fn} em ferro:telas`);
+  }
+});

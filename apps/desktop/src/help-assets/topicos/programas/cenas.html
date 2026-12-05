@@ -1,0 +1,58 @@
+<title>Editor de Cenas (.cena)</title>
+<body>
+  <h1>Editor de Cenas (.cena)</h1>
+  <p>Arquivos <code>.cena</code> descrevem cenas 2D tipadas para projetos de jogos no Ferro Studio. O editor visual e o carregador de programas validam a estrutura sem precisar gerar código <code>.fer</code> em disco.</p>
+
+  <h2>1. Estrutura de &lt;Cena&gt;</h2>
+  <p>O elemento raiz deve ser <code>&lt;Cena&gt;</code>. Ele aceita apenas filhos <code>&lt;Objeto&gt;</code> (texto solto ou outras tags geram erro de validação):</p>
+  <ul>
+    <li><code>Nome</code> (obrigatório): identificador da cena.</li>
+    <li><code>Largura</code> (obrigatório): largura do palco em pixels (inteiro positivo).</li>
+    <li><code>Altura</code> (obrigatório): altura do palco em pixels (inteiro positivo).</li>
+    <li><code>Formato</code> (opcional): quando informado, deve ser <code>"1"</code>.</li>
+  </ul>
+
+  <h2>2. Elementos &lt;Objeto&gt;</h2>
+  <p>Cada <code>&lt;Objeto&gt;</code> representa uma entidade visual ou lógica na cena. O <code>Nome</code> deve ser único na cena, e o retângulo definido por <code>X</code>, <code>Y</code>, <code>Largura</code> e <code>Altura</code> deve permanecer dentro dos limites do palco (<code>0 &lt;= X</code>, <code>0 &lt;= Y</code>, <code>X + Largura &lt;= Largura_cena</code> e <code>Y + Altura &lt;= Altura_cena</code>).</p>
+  <table>
+    <thead>
+      <tr><th>Atributo</th><th>Obrigatório</th><th>Descrição e valores aceitos</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>Nome</code></td><td>Sim</td><td>Nome único do objeto na cena.</td></tr>
+      <tr><td><code>Tipo</code></td><td>Sim</td><td><code>Imagem</code>, <code>Retangulo</code>, <code>Elipse</code> ou <code>Texto</code>.</td></tr>
+      <tr><td><code>X</code>, <code>Y</code></td><td>Sim</td><td>Posição do objeto no palco (números finitos).</td></tr>
+      <tr><td><code>Largura</code>, <code>Altura</code></td><td>Sim</td><td>Dimensões do objeto no palco (números finitos).</td></tr>
+      <tr><td><code>Recurso</code></td><td>Condicional</td><td>Obrigatório quando <code>Tipo="Imagem"</code> e o projeto declara recursos; deve existir nos recursos declarados do projeto.</td></tr>
+      <tr><td><code>Texto</code></td><td>Não</td><td>Conteúdo exibido em objetos de texto.</td></tr>
+      <tr><td><code>Lista</code></td><td>Não</td><td>Agrupa objetos homogêneos numa mesma lista; todos os membros devem ter o mesmo <code>Tipo</code>, presença de <code>Recurso</code>/<code>Texto</code> e mesmo esquema de <code>&lt;Propriedade&gt;</code>.</td></tr>
+      <tr><td><code>Rotacao</code></td><td>Não</td><td>Ângulo em graus (número finito; padrão <code>0</code>).</td></tr>
+      <tr><td><code>Opacidade</code></td><td>Não</td><td>Transparência de <code>0</code> a <code>1</code> (padrão <code>1</code>).</td></tr>
+      <tr><td><code>Camada</code></td><td>Não</td><td>Ordem de desenho inteira (padrão <code>0</code>).</td></tr>
+      <tr><td><code>Visivel</code></td><td>Não</td><td><code>verdadeiro</code> ou <code>falso</code> (padrão <code>verdadeiro</code>).</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. Dados próprios com &lt;Propriedade&gt;</h2>
+  <p>Dentro de <code>&lt;Objeto&gt;</code>, você pode declarar elementos <code>&lt;Propriedade&gt;</code> para anexar dados tipados sem texto solto. Cada nome deve ser único no objeto:</p>
+  <ul>
+    <li><code>Nome</code> (obrigatório): nome da propriedade.</li>
+    <li><code>Tipo</code> (obrigatório): <code>inteiro</code>, <code>real</code>, <code>logico</code> (<code>verdadeiro</code>/<code>falso</code>) ou <code>cadeia</code>.</li>
+    <li><code>Valor</code> (obrigatório): valor compatível com o tipo declarado.</li>
+  </ul>
+
+  <h2>4. Validação de recursos e listas</h2>
+  <p>Quando o projeto declara recursos de imagem (consulte <a href="ferro:constante-recurso">Constantes de recursos</a>), todo objeto com <code>Tipo="Imagem"</code> precisa informar <code>Recurso</code> com um nome declarado válido. Objetos que compartilham o mesmo atributo <code>Lista</code> são validados em conjunto para garantir esquema uniforme.</p>
+
+  <code class="codigo-ferro" data-type="sintaxe" data-title="Exemplo de arquivo .cena">&lt;Cena Nome="Fase1" Largura="800" Altura="600" Formato="1"&gt;
+    &lt;Objeto Nome="fundo" Tipo="Retangulo" X="0" Y="0" Largura="800" Altura="600" Camada="0" Opacidade="1" Visivel="verdadeiro" /&gt;
+    &lt;Objeto Nome="jogador" Tipo="Imagem" Recurso="nave" X="368" Y="480" Largura="64" Altura="64" Rotacao="0" Camada="1"&gt;
+        &lt;Propriedade Nome="vidas" Tipo="inteiro" Valor="3" /&gt;
+        &lt;Propriedade Nome="velocidade" Tipo="real" Valor="240.5" /&gt;
+        &lt;Propriedade Nome="invencivel" Tipo="logico" Valor="falso" /&gt;
+    &lt;/Objeto&gt;
+    &lt;Objeto Nome="placar" Tipo="Texto" Texto="Pontos: 0" X="16" Y="16" Largura="200" Altura="32" Camada="2" /&gt;
+&lt;/Cena&gt;</code>
+
+  <code class="codigo-ferro" data-type='exemplo' data-title="Jogo simples em um único arquivo para experimentar na VM" data-file="../../recursos/exemplos-ferro/jogos/exemplo2.fer"></code>
+</body>
