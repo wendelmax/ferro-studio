@@ -20,6 +20,7 @@ ferro-tela = { path = "../../../crates/ferro-tela" }
 ferro-rust = { path = "../../../crates/ferro-rust" }
 ferro-formatos = { path = "../../../crates/ferro-formatos" }
 ferro-executor = { path = "../../../crates/ferro-executor" }
+ferro-empacotador = { path = "../../../crates/ferro-empacotador" }
 image = { workspace = true, features = ["png"] }
 hound = "3.5"
 zip = { version = "2", default-features = false, features = ["deflate"] }

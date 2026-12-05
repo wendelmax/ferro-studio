@@ -1,0 +1,14 @@
+[package]
+name = "ferro-empacotador"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Empacotamento e geração de instaladores (.msi e .ico) para programas Ferro"
+
+[dependencies]
+msi.workspace = true
+cab.workspace = true
+uuid = "1"
+
+[lints]
+workspace = true
