@@ -107,6 +107,10 @@ struct Frame {
 pub type HostNativeHandler<'a> =
     dyn FnMut(&str, &str, &[Value]) -> Option<Result<Value, String>> + 'a;
 
+/// Resolvedor opcional fornecido pelo host para constantes de bibliotecas.
+/// Retornar `None` delega para o tratamento padrão da VM.
+pub type HostConstHandler<'a> = dyn FnMut(&str, &str) -> Option<Value> + 'a;
+
 pub struct Vm<'a> {
     module: &'a Module,
     io: &'a mut dyn Io,
@@ -128,6 +132,7 @@ pub struct Vm<'a> {
     host: Box<dyn crate::host::Host>,
     ferro_runtime: crate::ferro_libs::FerroRuntime,
     native_handler: Option<&'a mut HostNativeHandler<'a>>,
+    const_handler: Option<&'a mut HostConstHandler<'a>>,
     interrupt: Arc<AtomicBool>,
     args: Vec<String>,
     debug: Option<DebugControl>,
@@ -417,6 +422,7 @@ impl<'a> Vm<'a> {
             host: Box::new(crate::host::NoHost),
             ferro_runtime: crate::ferro_libs::FerroRuntime::new(),
             native_handler: None,
+            const_handler: None,
             interrupt,
             args: Vec::new(),
             debug: None,
@@ -432,6 +438,25 @@ impl<'a> Vm<'a> {
     /// Registra um resolvedor nativo do host (compatível com `--no-default-features` e `wasm32`).
     pub fn with_native_handler(mut self, handler: &'a mut HostNativeHandler<'a>) -> Self {
         self.native_handler = Some(handler);
+        self
+    }
+
+    /// Registra um resolvedor de constantes do host (compatível com `--no-default-features` e `wasm32`).
+    pub fn with_const_handler(mut self, handler: &'a mut HostConstHandler<'a>) -> Self {
+        self.const_handler = Some(handler);
+        self
+    }
+
+    /// Lê o estado atual das variáveis globais da VM.
+    pub fn globals(&self) -> &[Value] {
+        &self.globals
+    }
+
+    /// Restaura o estado das variáveis globais da VM.
+    pub fn with_globals(mut self, globals: Vec<Value>) -> Self {
+        if globals.len() == self.globals.len() {
+            self.globals = globals;
+        }
         self
     }
 
@@ -1443,6 +1468,13 @@ impl<'a> Vm<'a> {
                 }
             }
             Op::LoadNativeConst(index) => {
+                if let Some(handler) = self.const_handler.as_deref_mut() {
+                    let constant = &module.native_consts[index as usize];
+                    if let Some(value) = handler(&constant.library, &constant.name) {
+                        self.push(value);
+                        return Ok(false);
+                    }
+                }
                 #[cfg(feature = "stdlib")]
                 {
                     let Some(value) = self.consts[index as usize].clone() else {

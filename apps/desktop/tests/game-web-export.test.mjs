@@ -19,7 +19,7 @@ test("exporta jogo para WebAssembly sem acessar geradores Rust/Cargo", async () 
   await f.action();
   assert.deepEqual(f.calls, [
     ["save", "workspace"], ["load", "workspace"], ["web", "workspace", "jogo.programa"],
-    ["status", 'Jogo "jogo" exportado para WebAssembly em /out. Execute construir-web.sh para gerar o site.', "ok"],
+    ["status", 'Jogo "jogo" exportado para WebAssembly em /out. Sirva a pasta dist/ por HTTP para jogar.', "ok"],
   ]);
 });
 

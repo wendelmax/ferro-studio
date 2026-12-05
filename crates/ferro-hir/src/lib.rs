@@ -11,6 +11,7 @@ pub use link::link;
 /// Identifica o arquivo de origem de um `Span`. `DEFAULT` representa a fonte
 /// única dos fluxos `.fer` tradicionais, que não informam um arquivo à parte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct SourceId(pub u32);
 
 impl SourceId {
@@ -18,6 +19,7 @@ impl SourceId {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Span {
     pub source: SourceId,
     pub start: u32,
@@ -108,6 +110,7 @@ pub enum Type {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ResourceKind {
     Image,
     Sound,
@@ -123,6 +126,7 @@ impl ResourceKind {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ResourceRef {
     pub path: String,
     pub kind: ResourceKind,

@@ -18,7 +18,7 @@ export function createGameWebExportAction(dependencies: {
       if (!programa || !programa.projects.some((project) => project.isInitial && project.kind === "game")) return;
       const result = await dependencies.exportWeb(id, programa.manifestPath);
       if (result.kind === "exportado") {
-        dependencies.setStatus(`Jogo "${result.packageName}" exportado para WebAssembly em ${result.projectDir}. Execute construir-web.sh para gerar o site.`, "ok");
+        dependencies.setStatus(`Jogo "${result.packageName}" exportado para WebAssembly em ${result.projectDir}. Sirva a pasta dist/ por HTTP para jogar.`, "ok");
       }
     } catch (error) {
       dependencies.setStatus(String(error), "error");

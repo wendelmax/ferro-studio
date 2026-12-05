@@ -2719,6 +2719,24 @@ fn write_game_project(
     Ok(project_dir)
 }
 
+fn write_web_game_bundle(
+    destination_parent: &Path,
+    exported: &ferro_service::ExportedWebGame,
+) -> Result<PathBuf, String> {
+    let parent = fs::canonicalize(destination_parent)
+        .map_err(|_| "A pasta de destino não está disponível.".to_string())?;
+    let project_dir = parent.join(&exported.package_name);
+    if project_dir.exists() {
+        return Err(format!(
+            "Já existe uma pasta \"{}\" no destino selecionado.",
+            exported.package_name
+        ));
+    }
+    ferro_service::write_web_game(exported, &project_dir)
+        .map_err(|error| format!("Não foi possível gravar o jogo Web: {error}"))?;
+    Ok(project_dir)
+}
+
 #[tauri::command]
 pub async fn export_game_cargo(
     app: AppHandle,
@@ -2804,13 +2822,13 @@ pub async fn export_game_web(
                 .collect::<Vec<_>>()
                 .join("\n")
         };
-        let project = ferro_service::programa_run::prepare_loaded_programa(programa, None)
+        let exported = ferro_service::programa_run::prepare_loaded_programa(programa, None)
             .map_err(summary)?
             .map(|prepared| ferro_service::programa_run::export_prepared_game_web(&prepared))
             .transpose()
             .map_err(summary)?
             .flatten();
-        let Some(project) = project else {
+        let Some(exported) = exported else {
             return Ok(GameExport::NaoJogo);
         };
         let Some(selected) = app
@@ -2824,9 +2842,9 @@ pub async fn export_game_web(
         let destination = selected
             .into_path()
             .map_err(|error| format!("Não foi possível acessar a pasta selecionada: {error}"))?;
-        let project_dir = write_game_project(&destination, &project)?;
+        let project_dir = write_web_game_bundle(&destination, &exported)?;
         Ok(GameExport::Exportado {
-            package_name: project.package_name.clone(),
+            package_name: exported.package_name.clone(),
             project_dir: project_dir.to_string_lossy().into_owned(),
         })
     })

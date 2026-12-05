@@ -18,7 +18,7 @@ os-runner = ["dep:libc", "dep:windows-sys"]
 ferro-rust = { path = "../ferro-rust" }
 ferro-frontend = { path = "../ferro-frontend" }
 ferro-hir = { path = "../ferro-hir" }
-ferro-bytecode = { path = "../ferro-bytecode" }
+ferro-bytecode = { path = "../ferro-bytecode", features = ["serde"] }
 ferro-vm = { path = "../ferro-vm", default-features = false }
 ferro-tela = { path = "../ferro-tela", features = ["frontend"] }
 ferro-projeto = { path = "../ferro-projeto" }

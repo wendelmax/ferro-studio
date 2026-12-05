@@ -23,6 +23,7 @@ use ferro_frontend::WhitespaceEdit;
 use ferro_hir::Diagnostic;
 use ferro_vm::{Io, RuntimeLimitReason, Status, Vm};
 
+pub mod jogo;
 pub mod telas;
 
 pub const DEFAULT_RUN_MAX_STEPS: usize = 1_000_000;
@@ -541,4 +542,40 @@ pub extern "C" fn ferro_screen_close(session: u32, accept: u32) -> usize {
 #[unsafe(no_mangle)]
 pub extern "C" fn ferro_screen_reset() {
     telas::reset();
+}
+
+/// Inicia um jogo Ferro a partir de `{ module, width, height, title, images, sounds }`.
+///
+/// # Safety
+/// `payload_ptr` deve apontar para `payload_len` bytes válidos UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferro_game_start(payload_ptr: *const u8, payload_len: usize) -> usize {
+    let json = match unsafe { read_utf8_arg(payload_ptr, payload_len) } {
+        Ok(payload) => jogo::start(payload),
+        Err(message) => simple_error_json(&message, Some("invalid_utf8"), None, None),
+    };
+    store_result(json)
+}
+
+/// Avança um quadro (`atualizar` + `desenhar`) do jogo `session`.
+///
+/// # Safety
+/// `input_ptr` deve apontar para `input_len` bytes válidos UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferro_game_step(
+    session: u32,
+    input_ptr: *const u8,
+    input_len: usize,
+) -> usize {
+    let json = match unsafe { read_utf8_arg(input_ptr, input_len) } {
+        Ok(input) => jogo::step(session, input),
+        Err(message) => simple_error_json(&message, Some("invalid_utf8"), None, None),
+    };
+    store_result(json)
+}
+
+/// Encerra a sessão de jogo `session`.
+#[unsafe(no_mangle)]
+pub extern "C" fn ferro_game_close(session: u32) -> usize {
+    store_result(jogo::close(session))
 }

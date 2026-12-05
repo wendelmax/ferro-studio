@@ -354,18 +354,18 @@ fn exports_a_game_programa_to_web_with_local_loader_and_build_script() {
         "{}",
         String::from_utf8_lossy(&exported.stderr)
     );
-    assert!(target.join("Cargo.toml").is_file());
-    assert!(target.join("Cargo.lock").is_file());
-    assert!(target.join(".cargo/config.toml").is_file());
-    assert!(target.join("index.html").is_file());
-    assert!(target.join("gl.js").is_file());
-    assert!(target.join("construir-web.sh").is_file());
-    let rust = fs::read_to_string(target.join("src/main.rs")).unwrap();
+    assert!(target.join("README.md").is_file());
+    assert!(target.join("dist/index.html").is_file());
+    assert!(target.join("dist/game-runner.js").is_file());
+    assert!(target.join("dist/ferro_wasm.wasm").is_file());
+    assert!(target.join("dist/game.json").is_file());
     assert!(
-        rust.contains("async fn pt_iniciar"),
-        "generated entry cycle should use async Rust"
+        target
+            .join("dist/Sprites/recursos/sprites/nave_azul.png")
+            .is_file()
     );
-    assert!(rust.contains("__ferro_jogo::executar"));
+    assert!(!target.join("Cargo.toml").exists());
+    assert!(!target.join("construir-web.sh").exists());
 }
 
 #[test]

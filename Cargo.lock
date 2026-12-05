@@ -1682,6 +1682,7 @@ version = "0.9.5"
 dependencies = [
  "ferro-frontend",
  "ferro-hir",
+ "serde",
 ]
 
 [[package]]
@@ -1780,6 +1781,9 @@ dependencies = [
 [[package]]
 name = "ferro-hir"
 version = "0.9.5"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "ferro-projeto"
@@ -1856,6 +1860,7 @@ dependencies = [
  "ferro-rust",
  "ferro-service",
  "ferro-vm",
+ "serde",
  "serde_json",
 ]
 

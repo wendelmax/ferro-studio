@@ -5,8 +5,12 @@ edition.workspace = true
 license.workspace = true
 description = "Conjunto de instruções e compilador HIR -> bytecode do Ferro"
 
+[features]
+serde = ["dep:serde", "ferro-hir/serde"]
+
 [dependencies]
 ferro-hir = { path = "../ferro-hir" }
+serde = { workspace = true, features = ["derive"], optional = true }
 
 [dev-dependencies]
 ferro-frontend = { path = "../ferro-frontend" }

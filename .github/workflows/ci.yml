@@ -112,16 +112,19 @@ jobs:
           target/debug/ferro novo --programa /tmp/ferro-web-modelo --jogo
           target/debug/ferro exportar-web /tmp/ferro-web-modelo/ferro-web-modelo.programa /tmp/ferro-web-modelo-exportado
           target/debug/ferro exportar-web crates/ferro-projeto/assets/exemplos/jogos/coletor/coletor-de-estrelas.programa /tmp/ferro-web-coletor
-      - name: Compilar os dois jogos para wasm32
+      - name: Verificar arquivos gerados para os dois jogos web
         run: |
-          cargo check --locked --target wasm32-unknown-unknown --manifest-path /tmp/ferro-web-modelo-exportado/Cargo.toml
-          cargo check --locked --target wasm32-unknown-unknown --manifest-path /tmp/ferro-web-coletor/Cargo.toml
+          set -eu
+          for game in /tmp/ferro-web-modelo-exportado /tmp/ferro-web-coletor; do
+            for f in index.html game-runner.js ferro_wasm.wasm game.json; do
+              test -s "$game/dist/$f"
+            done
+          done
       - name: Executar os jogos em Chromium headless
         timeout-minutes: 5
         run: |
           set -eu
           for game in /tmp/ferro-web-modelo-exportado /tmp/ferro-web-coletor; do
-            (cd "$game" && ./construir-web.sh)
             python3 -m http.server 8765 --directory "$game/dist" >/tmp/ferro-web-http.log 2>&1 &
             server=$!
             trap 'kill "$server" 2>/dev/null || true' EXIT

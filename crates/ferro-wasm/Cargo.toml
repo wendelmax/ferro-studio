@@ -10,12 +10,13 @@ description = "Fachada WebAssembly para validar, formatar, exportar Rust e execu
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-ferro-bytecode = { path = "../ferro-bytecode" }
+ferro-bytecode = { path = "../ferro-bytecode", features = ["serde"] }
 ferro-hir = { path = "../ferro-hir" }
 ferro-frontend = { path = "../ferro-frontend" }
 ferro-rust = { path = "../ferro-rust" }
 ferro-vm = { path = "../ferro-vm", default-features = false }
 ferro-service = { path = "../ferro-service", default-features = false }
+serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 
 [lints]

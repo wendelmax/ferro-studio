@@ -170,7 +170,7 @@ fn modelo_de_jogo_liga_regras_e_sprites_e_compila() {
 }
 
 #[test]
-fn modelo_jogo_2d_exporta_web_com_assets_e_loader_local() {
+fn modelo_jogo_2d_exporta_web_com_assets_e_runtime_sem_rust() {
     let root = TempDir::new().unwrap();
     write_template(
         root.path(),
@@ -179,18 +179,44 @@ fn modelo_jogo_2d_exporta_web_com_assets_e_loader_local() {
     let exported = export_programa_game_web(root.path())
         .unwrap()
         .expect("modelo Jogo 2D deve ser exportável para Web");
-    assert!(exported.main_rs.contains("__ferro_jogo::executar"));
-    assert!(exported.main_rs.contains("async fn pt_iniciar"));
-    assert!(exported.files.iter().any(|(path, _)| path == "index.html"));
-    assert!(exported.files.iter().any(|(path, _)| path == "gl.js"));
-    assert!(exported.files.iter().any(|(path, _)| path == "Cargo.lock"));
+    assert!(exported.files.iter().any(|(path, _)| path == "README.md"));
     assert!(
         exported
             .files
             .iter()
-            .any(|(path, _)| path == "Sprites/recursos/sprites/nave_azul.png")
+            .any(|(path, _)| path == "dist/index.html")
     );
-    assert!(exported.main_rs.contains("__ferro_resources::get"));
+    assert!(
+        exported
+            .files
+            .iter()
+            .any(|(path, _)| path == "dist/game-runner.js")
+    );
+    assert!(
+        exported
+            .files
+            .iter()
+            .any(|(path, _)| path == "dist/ferro_wasm.wasm")
+    );
+    assert!(
+        exported
+            .files
+            .iter()
+            .any(|(path, _)| path == "dist/game.json")
+    );
+    assert!(
+        exported
+            .files
+            .iter()
+            .any(|(path, _)| path == "dist/Sprites/recursos/sprites/nave_azul.png")
+    );
+    assert!(!exported.files.iter().any(|(path, _)| path == "Cargo.toml"));
+    assert!(
+        !exported
+            .files
+            .iter()
+            .any(|(path, _)| path == "construir-web.sh")
+    );
 }
 
 #[test]
@@ -294,7 +320,7 @@ fn coletor_de_estrelas_e_um_programa_com_jogo_regras_e_visual() {
 }
 
 #[test]
-fn coletor_de_estrelas_exporta_ciclo_web_com_sons_cooperativos() {
+fn coletor_de_estrelas_exporta_ciclo_web_estatico() {
     let root = TempDir::new().unwrap();
     write_template(
         root.path(),
@@ -303,16 +329,21 @@ fn coletor_de_estrelas_exporta_ciclo_web_com_sons_cooperativos() {
     let exported = export_programa_game_web(root.path())
         .unwrap()
         .expect("Coletor deve implementar o ciclo Web");
-    assert!(exported.main_rs.contains("async fn pt_iniciar"));
-    assert!(exported.main_rs.contains("async fn pt_atualizar"));
-    assert!(exported.main_rs.contains("async fn pt_desenhar"));
-    assert!(exported.main_rs.contains("__ferro_jogo::tocar_tom("));
-    assert!(
-        exported
-            .main_rs
-            .contains("__ferro_web::aguarde(100_i32).await")
-    );
-    assert!(!exported.main_rs.contains("std::thread::spawn"));
+    let (_, game_json_bytes) = exported
+        .files
+        .iter()
+        .find(|(path, _)| path == "dist/game.json")
+        .expect("dist/game.json gerado");
+    let game_json: serde_json::Value = serde_json::from_slice(game_json_bytes).unwrap();
+    let fn_names: Vec<&str> = game_json["module"]["functions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|f| f["name"].as_str())
+        .collect();
+    assert!(fn_names.contains(&"iniciar"), "{fn_names:?}");
+    assert!(fn_names.contains(&"atualizar"), "{fn_names:?}");
+    assert!(fn_names.contains(&"desenhar"), "{fn_names:?}");
 }
 
 const PROGRAMA: &str = r#"<Programa Nome="A" Formato="1" ProjetoInicial="Jogo"><Projeto Nome="Jogo" Caminho="Jogo/jogo.projeto" /><Projeto Nome="Regras" Caminho="Regras/regras.projeto" /><Projeto Nome="Visual" Caminho="Visual/visual.projeto" /></Programa>"#;
