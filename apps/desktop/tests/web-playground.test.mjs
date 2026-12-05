@@ -4,8 +4,8 @@ import { test } from "node:test";
 import { PLAYGROUND_EXAMPLES, createPlaygroundRuntime } from "../../web-playground/playground-core.mjs";
 import { LESSON_SOLUTIONS } from "../../web-playground/lessons.mjs";
 
-test("web playground ships eleven organized .fer examples without innerHTML", () => {
-  assert.equal(PLAYGROUND_EXAMPLES.length, 11);
+test("web playground ships ten curated .fer examples without innerHTML", () => {
+  assert.equal(PLAYGROUND_EXAMPLES.length, 10);
   for (const example of PLAYGROUND_EXAMPLES) {
     for (const field of ["id", "title", "file", "group", "mode", "input", "source"]) {
       assert.equal(typeof example[field], "string", `${example.id}: campo ${field} ausente`);
@@ -16,8 +16,22 @@ test("web playground ships eleven organized .fer examples without innerHTML", ()
   }
   assert.deepEqual(
     [...new Set(PLAYGROUND_EXAMPLES.map((example) => example.group))],
-    ["Básico", "Controle", "Dados", "Valores", "Exercício"],
+    ["Fundamentos", "Controle e Funções", "Coleções e Tipos", "Erros e Bibliotecas"],
   );
+  assert.equal(PLAYGROUND_EXAMPLES.some((example) => example.id === "exercicio"), false);
+  const byId = Object.fromEntries(PLAYGROUND_EXAMPLES.map((example) => [example.id, example]));
+  assert.equal(byId.ola.file, "ola.fer");
+  assert.match(byId.ola.source, /escreval\(".*\{nome\}.*"\)/);
+  assert.match(byId.vetores.source, /adicionar\(/);
+  assert.match(byId.vetores.source, /obter\(/);
+  assert.match(byId.vetores.source, /tamanho\(/);
+  assert.match(byId.valores.source, /Opcao</);
+  assert.match(byId.valores.source, /Resultado</);
+  assert.match(byId.valores.source, /\?;/);
+  assert.match(byId.bibliotecas.source, /Calendario\./);
+  assert.match(byId.bibliotecas.source, /Texto\./);
+  assert.match(byId.bibliotecas.source, /Matematica\./);
+  assert.match(byId.bibliotecas.source, /\?;/);
 
   for (const file of [
     "index.html", "app.mjs", "playground-core.mjs", "ferro-language.mjs",
@@ -44,7 +58,7 @@ test("web playground is organized as an editor shell with sidebar, tabs and bott
   for (const id of [
     "pg-sidebar", "pg-file-list", "pg-example-list", "pg-lesson-list",
     "pg-tabs", "pg-active-file", "pg-panel-tabs", "pg-panel-terminal",
-    "pg-panel-syntax", "pg-new-file",
+    "pg-reference-drawer", "pg-reference-toggle", "pg-reference-close", "pg-new-file",
     "pg-open-file", "pg-save-file", "pg-lesson-check", "pg-lesson-progress",
     "pg-lesson-title", "pg-lesson-prompt", "pg-lesson-hint", "pg-lesson-bar",
     "pg-run", "pg-terminal-history", "pg-stdin",
@@ -69,7 +83,8 @@ test("web playground is organized as an editor shell with sidebar, tabs and bott
   assert.match(app, /action: "run"/);
   assert.doesNotMatch(html, /id="pg-action"/);
   assert.doesNotMatch(html, /data-panel="ui"/, "UI.* saiu do playground");
-  for (const panel of ["terminal", "syntax"]) {
+  assert.doesNotMatch(html, /data-panel="syntax"/, "Referência fica no painel lateral direito");
+  for (const panel of ["terminal", "tela"]) {
     assert.match(html, new RegExp(`data-panel="${panel}"`));
   }
   assert.doesNotMatch(html, /pg-panel-rust|pg-rust-code|pg-copy-rust|Rust gerado|Copiar Rust/);
@@ -99,10 +114,11 @@ test("web playground shell is a viewport-height workbench", () => {
   assert.match(html, /class="pg-statusbar"[\s\S]*id="pg-status"/);
   assert.match(html, /<button id="pg-tab-terminal"[^>]*role="tab"[^>]*aria-controls="pg-panel-terminal"/);
   assert.match(html, /<button id="pg-tab-tela"[^>]*role="tab"[^>]*aria-controls="pg-panel-tela"/);
-  assert.match(html, /<button id="pg-tab-syntax"[^>]*role="tab"[^>]*aria-controls="pg-panel-syntax"/);
+  assert.match(html, /<aside id="pg-reference-drawer"[^>]*class="pg-reference-pane"[^>]*aria-label="Referência de sintaxe"/);
+  assert.match(html, /<button id="pg-reference-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="pg-reference-drawer"/);
   assert.match(html, /<section id="pg-panel-terminal"[^>]*role="tabpanel"[^>]*aria-labelledby="pg-tab-terminal"/);
   assert.match(html, /<section id="pg-panel-tela"[^>]*role="tabpanel"[^>]*aria-labelledby="pg-tab-tela"/);
-  assert.match(html, /<section id="pg-panel-syntax"[^>]*role="tabpanel"[^>]*aria-labelledby="pg-tab-syntax"/);
+  assert.match(css, /@media \(max-width: 1024px\)[\s\S]*\.pg-reference-pane/);
 
   assert.match(css, /\.pg-app\s*\{[^}]*grid-template-rows:/);
   assert.match(css, /100dvh/);
@@ -789,10 +805,13 @@ test("web playground syntax panel filters entries and inserts the selected snipp
     if (!elements.has(id)) elements.set(id, new SyntaxFakeElement("div"));
     return elements.get(id);
   };
-  const findItem = (node) => {
-    if ((node.className === "pg-syntax-item" || node.getAttribute?.("class") === "pg-syntax-item") && node.textContent.includes("escreval")) return node;
+  const findInsertButton = (node) => {
+    if (node.className === "pg-syntax-card" && node.textContent.includes("escreval")) {
+      return (node.children ?? []).flatMap((child) => [child, ...(child.children ?? [])])
+        .find((child) => child.className === "pg-syntax-insert") ?? null;
+    }
     for (const child of node.children ?? []) {
-      const found = findItem(child);
+      const found = findInsertButton(child);
       if (found) return found;
     }
     return null;
@@ -831,6 +850,10 @@ test("web playground syntax panel filters entries and inserts the selected snipp
     const search = getElement("pg-syntax-search");
     const editor = getElement("pg-editor");
     assert.ok(list.children.length > 0);
+    assert.equal(list.children[0].tag, "details");
+    assert.equal(list.children[0].className, "pg-syntax-group");
+    assert.equal(list.children[0].open, false);
+    assert.match(list.children[0].children[0].textContent, /\(\d+\)$/);
 
     search.value = "inexistente";
     search.fire("input");
@@ -839,10 +862,17 @@ test("web playground syntax panel filters entries and inserts the selected snipp
 
     search.value = "escreval";
     search.fire("input");
-    const item = findItem(list);
-    assert.ok(item, "item escreval deve estar na lista filtrada");
-    item.fire("click");
+    assert.equal(list.children[0].open, true);
+    const card = list.children[0].children.find((child) => child.className === "pg-syntax-card");
+    assert.equal(card.open, true);
+    const insertBtn = findInsertButton(list);
+    assert.ok(insertBtn, "botão Inserir para escreval deve estar na lista filtrada");
+    insertBtn.fire("click");
     assert.ok(editor.value.includes("escreval"));
+
+    search.value = "";
+    search.fire("input");
+    assert.equal(list.children[0].open, false);
   } finally {
     for (const [key, descriptor] of Object.entries(previous)) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
@@ -1333,7 +1363,7 @@ test("playground opens examples as tabs and preserves edited buffers", async () 
     await h.load();
     const editor = h.get("pg-editor");
     const tabs = h.get("pg-tabs");
-    assert.equal(h.get("pg-active-file").textContent, "boas-vindas.fer");
+    assert.equal(h.get("pg-active-file").textContent, "ola.fer");
     assert.equal(tabs.children.length, 1);
 
     h.findByDataset(h.get("pg-example-list"), "exampleId", "vetores").fire("click");
@@ -1341,7 +1371,7 @@ test("playground opens examples as tabs and preserves edited buffers", async () 
     assert.equal(tabs.children.length, 2);
 
     setEditorSource(editor, "funcao inicio() { escreval(42); }");
-    h.findByDataset(tabs, "tabId", "boas-vindas.fer").fire("click");
+    h.findByDataset(tabs, "tabId", "ola.fer").fire("click");
     assert.notEqual(editor.value, "funcao inicio() { escreval(42); }");
     assert.equal(h.get("pg-stdin").value, "");
 
@@ -1357,16 +1387,16 @@ test("playground activates an open file and closes tabs", async () => {
   try {
     await h.load();
     h.findByDataset(h.get("pg-example-list"), "exampleId", "vetores").fire("click");
-    h.findByDataset(h.get("pg-file-list"), "fileTabId", "boas-vindas.fer").fire("click");
-    assert.equal(h.get("pg-active-file").textContent, "boas-vindas.fer");
+    h.findByDataset(h.get("pg-file-list"), "fileTabId", "ola.fer").fire("click");
+    assert.equal(h.get("pg-active-file").textContent, "ola.fer");
     assert.equal(
-      h.findByDataset(h.get("pg-file-list"), "fileTabId", "boas-vindas.fer").attributes.get("aria-selected"),
+      h.findByDataset(h.get("pg-file-list"), "fileTabId", "ola.fer").attributes.get("aria-selected"),
       "true",
     );
 
     h.findByDataset(h.get("pg-tabs"), "closeTabId", "vetores.fer").fire("click");
     const ids = h.findAll(h.get("pg-tabs"), (node) => node.dataset.tabId).map((node) => node.dataset.tabId);
-    assert.deepEqual(ids, ["boas-vindas.fer"]);
+    assert.deepEqual(ids, ["ola.fer"]);
   } finally {
     h.restore();
   }
@@ -1390,7 +1420,7 @@ test("playground lesson locks stdin and records progress after a check", async (
       true,
     );
 
-    h.findByDataset(h.get("pg-tabs"), "tabId", "boas-vindas.fer").fire("click");
+    h.findByDataset(h.get("pg-tabs"), "tabId", "ola.fer").fire("click");
     assert.equal(h.get("pg-stdin").disabled, false);
     assert.equal(h.get("pg-lesson-bar").hidden, true);
   } finally {
@@ -1398,20 +1428,37 @@ test("playground lesson locks stdin and records progress after a check", async (
   }
 });
 
-test("playground panel tabs switch between terminal and reference", async () => {
-  const h = createEditorHarness("panels-contract");
+test("playground panel tabs switch between terminal and tela while reference drawer persists independently", async () => {
+  const h = createEditorHarness("panels-contract", { wasm: true });
   try {
     await h.load();
     assert.equal(h.get("pg-panel-terminal").hidden, false);
-    assert.equal(h.get("pg-panel-syntax").hidden, true);
+    assert.equal(h.get("pg-panel-tela").hidden, true);
+    assert.equal(h.get("pg-reference-drawer").hidden, true);
+    assert.equal(h.get("pg-reference-toggle").getAttribute("aria-expanded"), "false");
 
-    h.findByDataset(h.get("pg-panel-tabs"), "panel", "syntax").fire("click");
-    assert.equal(h.get("pg-panel-syntax").hidden, false);
+    h.findByDataset(h.get("pg-panel-tabs"), "panel", "tela").fire("click");
+    assert.equal(h.get("pg-panel-tela").hidden, false);
     assert.equal(h.get("pg-panel-terminal").hidden, true);
     assert.equal(
-      h.findByDataset(h.get("pg-panel-tabs"), "panel", "syntax").attributes.get("aria-selected"),
+      h.findByDataset(h.get("pg-panel-tabs"), "panel", "tela").attributes.get("aria-selected"),
       "true",
     );
+
+    h.get("pg-reference-toggle").fire("click");
+    assert.equal(h.get("pg-reference-drawer").hidden, false);
+    assert.equal(h.get("pg-reference-toggle").getAttribute("aria-expanded"), "true");
+    assert.equal(h.storage.get("pg-reference-open"), "true");
+
+    // Executar código ativa o terminal, mas não fecha o painel lateral de Referência.
+    h.get("pg-run").fire("click");
+    assert.equal(h.get("pg-panel-terminal").hidden, false);
+    assert.equal(h.get("pg-reference-drawer").hidden, false);
+
+    h.get("pg-reference-close").fire("click");
+    assert.equal(h.get("pg-reference-drawer").hidden, true);
+    assert.equal(h.get("pg-reference-toggle").getAttribute("aria-expanded"), "false");
+    assert.equal(h.storage.get("pg-reference-open"), "false");
   } finally {
     h.restore();
   }
@@ -1423,7 +1470,7 @@ test("playground save button downloads the active buffer and clears the dirty ma
     await h.load();
     setEditorSource(h.get("pg-editor"), "funcao inicio() { escreval(7); }");
     assert.equal(
-      h.findByDataset(h.get("pg-tabs"), "tabId", "boas-vindas.fer").children.some((node) => node === "*"),
+      h.findByDataset(h.get("pg-tabs"), "tabId", "ola.fer").children.some((node) => node === "*"),
       true,
     );
 
@@ -1433,10 +1480,10 @@ test("playground save button downloads the active buffer and clears the dirty ma
 
     const anchors = h.created.filter((node) => node.tag === "a" && node.download);
     assert.equal(anchors.length, 1);
-    assert.equal(anchors[0].download, "boas-vindas.fer");
+    assert.equal(anchors[0].download, "ola.fer");
     assert.match(h.get("pg-status-text").textContent, /baixado|salvo/i);
     assert.doesNotMatch(
-      h.findByDataset(h.get("pg-tabs"), "tabId", "boas-vindas.fer").textContent,
+      h.findByDataset(h.get("pg-tabs"), "tabId", "ola.fer").textContent,
       /\*/,
     );
   } finally {
@@ -1490,11 +1537,11 @@ test("playground executes the accepted autocomplete suggestion and marks both li
     h.get("pg-run").fire("click");
     assert.equal(h.runCalls.at(-1).source, "escreval");
     assert.equal(
-      h.findByDataset(h.get("pg-tabs"), "tabId", "boas-vindas.fer").children.some((node) => node === "*"),
+      h.findByDataset(h.get("pg-tabs"), "tabId", "ola.fer").children.some((node) => node === "*"),
       true,
     );
     assert.equal(
-      h.findByDataset(h.get("pg-file-list"), "fileTabId", "boas-vindas.fer").children.some((node) => node === "*"),
+      h.findByDataset(h.get("pg-file-list"), "fileTabId", "ola.fer").children.some((node) => node === "*"),
       true,
     );
   } finally {
@@ -1517,19 +1564,19 @@ test("playground reports a failed lesson check instead of throwing", async () =>
 
 test("web playground ships screen examples with .design and code tabs and a Tela panel", async () => {
   const { PLAYGROUND_SCREEN_EXAMPLES } = await import("../../web-playground/playground-core.mjs");
-  assert.deepEqual(PLAYGROUND_SCREEN_EXAMPLES.map((example) => example.id), ["tela-contador", "tela-contas"]);
+  assert.deepEqual(PLAYGROUND_SCREEN_EXAMPLES.map((example) => example.id), ["tela-contador"]);
   for (const example of PLAYGROUND_SCREEN_EXAMPLES) {
-    assert.equal(example.group, "Telas");
+    assert.equal(example.group, "Telas (prévia da IDE)");
     const names = example.files.map((file) => file.file);
     assert.ok(names.includes(`${example.start}.design`), `${example.id}: falta ${example.start}.design`);
     for (const name of names) assert.match(name, /\.(design|fer)$/);
   }
-  const contas = PLAYGROUND_SCREEN_EXAMPLES[1].files.map((file) => file.source).join("\n");
-  assert.match(contas, /Telas\.abrir\("EditarConta"/);
-  assert.match(contas, /Telas\.concluir\(\)/);
   const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
   assert.match(html, /data-panel="tela"/);
   assert.match(html, /id="pg-screen-stage"/);
+  assert.match(html, /pg-screen-empty-cta/);
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.pg-screen-stage\s*\{[^}]*min-height:\s*240px/);
   const build = readFileSync(new URL("../../../scripts/build-web-playground.sh", import.meta.url), "utf8");
   assert.match(build, /strip-designer-modules\.mjs/);
 });

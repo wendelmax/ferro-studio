@@ -44,8 +44,10 @@ const panelLargerButton = byId("pg-panel-larger");
 const panelEls = {
   terminal: byId("pg-panel-terminal"),
   tela: byId("pg-panel-tela"),
-  syntax: byId("pg-panel-syntax"),
 };
+const referenceDrawerEl = byId("pg-reference-drawer");
+const referenceToggleButton = byId("pg-reference-toggle");
+const referenceCloseButton = byId("pg-reference-close");
 const syntaxSearchEl = byId("pg-syntax-search");
 const syntaxListEl = byId("pg-syntax-list");
 const syntaxEmptyEl = byId("pg-syntax-empty");
@@ -62,8 +64,9 @@ const tabs = [];
 
 const THEME_STORAGE_KEY = "pg-theme";
 const LESSONS_STORAGE_KEY = "pg-lessons";
+const REFERENCE_STORAGE_KEY = "pg-reference-open";
 
-const PANEL_NAMES = ["terminal", "tela", "syntax"];
+const PANEL_NAMES = ["terminal", "tela"];
 const screenStageEl = byId("pg-screen-stage");
 const TOKEN_NAMES = ["comment", "string", "interpolation", "number", "keyword", "type", "builtin"];
 const FERRO_TOKEN_RE =
@@ -311,7 +314,8 @@ function insertSyntaxEntry(entry) {
 
 function renderSyntaxPanel(filter = "") {
   const query = filter.trim().toLocaleLowerCase("pt-BR");
-  const matching = query
+  const hasQuery = query.length > 0;
+  const matching = hasQuery
     ? FERRO_SYNTAX_ENTRIES.filter((entry) =>
         `${entry.label} ${entry.group} ${entry.signature} ${entry.description}`
           .toLocaleLowerCase("pt-BR")
@@ -325,29 +329,47 @@ function renderSyntaxPanel(filter = "") {
   }
   syntaxListEl.replaceChildren();
   syntaxEmptyEl.hidden = matching.length > 0;
+  const expandCards = hasQuery && matching.length <= 5;
   for (const [name, entries] of groups) {
-    const group = document.createElement("section");
+    const group = document.createElement("details");
     group.className = "pg-syntax-group";
-    const heading = document.createElement("h3");
-    heading.textContent = name;
-    group.append(heading);
+    group.open = hasQuery;
+    const summary = document.createElement("summary");
+    summary.className = "pg-syntax-group-summary";
+    summary.textContent = `${name} (${entries.length})`;
+    group.append(summary);
     for (const entry of entries) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "pg-syntax-item";
-      for (const [className, text] of [
-        ["pg-syntax-label", entry.label],
-        ["pg-syntax-signature", entry.signature],
-        ["pg-syntax-description", entry.description],
-        ["pg-syntax-example", entry.example],
-      ]) {
-        const part = document.createElement("span");
-        part.className = className;
-        part.textContent = text;
-        button.append(part);
-      }
-      button.addEventListener("click", () => insertSyntaxEntry(entry));
-      group.append(button);
+      const card = document.createElement("details");
+      card.className = "pg-syntax-card";
+      card.open = expandCards;
+
+      const cardSummary = document.createElement("summary");
+      cardSummary.className = "pg-syntax-card-summary";
+      const label = document.createElement("span");
+      label.className = "pg-syntax-label";
+      label.textContent = entry.label;
+      const signature = document.createElement("span");
+      signature.className = "pg-syntax-signature";
+      signature.textContent = entry.signature;
+      cardSummary.append(label, signature);
+
+      const body = document.createElement("div");
+      body.className = "pg-syntax-card-body";
+      const description = document.createElement("p");
+      description.className = "pg-syntax-description";
+      description.textContent = entry.description;
+      const example = document.createElement("pre");
+      example.className = "pg-syntax-example";
+      example.textContent = entry.example;
+      const insertButton = document.createElement("button");
+      insertButton.type = "button";
+      insertButton.className = "pg-syntax-insert";
+      insertButton.textContent = "Inserir";
+      insertButton.addEventListener("click", () => insertSyntaxEntry(entry));
+
+      body.append(description, example, insertButton);
+      card.append(cardSummary, body);
+      group.append(card);
     }
     syntaxListEl.append(group);
   }
@@ -408,12 +430,11 @@ function renderPanelTabs() {
   for (const [name, label] of [
     ["terminal", "Terminal"],
     ["tela", "Tela"],
-    ["syntax", "Referência"],
   ]) {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.panel = name;
-    const panelIcon = { terminal: "terminal", tela: "screen", syntax: "reference" }[name];
+    const panelIcon = { terminal: "terminal", tela: "screen" }[name];
     button.append(icon(panelIcon), label);
     button.setAttribute("role", "tab");
     button.setAttribute("aria-selected", "false");
@@ -924,9 +945,17 @@ function renderScreens() {
   const focus = designer.captureFocus(screenStageEl);
   screenStageEl.replaceChildren();
   if (screenStack.length === 0) {
-    const empty = document.createElement("p");
+    const empty = document.createElement("div");
     empty.className = "pg-screen-empty";
-    empty.textContent = "A tela foi fechada. Execute de novo para abrir.";
+    const text = document.createElement("p");
+    text.textContent = "A tela foi fechada. Execute de novo para abrir.";
+    const cta = document.createElement("a");
+    cta.className = "pg-desktop-cta pg-screen-empty-cta";
+    cta.href = "https://github.com/wendelmax/ferro-studio/releases/latest";
+    cta.target = "_blank";
+    cta.rel = "noopener noreferrer";
+    cta.textContent = "Baixar IDE Desktop para Designer Visual completo";
+    empty.append(text, cta);
     screenStageEl.append(empty);
   }
   screenStack.forEach((entry, index) => {
@@ -959,7 +988,7 @@ function renderScreens() {
     entry.timers.sync(designer.timerSpecs(entry.tree, entry.snapshot));
   });
   // As janelas ficam por posição absoluta: o palco cresce para caber a maior.
-  const height = Math.max(0, ...screenStack.map((entry, index) => index * 24 + (Number(entry.snapshot?.janela?.altura) || 200) + 64));
+  const height = Math.max(240, ...screenStack.map((entry, index) => index * 24 + (Number(entry.snapshot?.janela?.altura) || 200) + 64));
   screenStageEl.style.minHeight = `${height}px`;
   designer.restoreFocus(screenStageEl, focus);
   renderTerminal("", screenOutput, screenErrors);
@@ -1047,6 +1076,39 @@ for (const key of ["file", "example", "lesson"]) {
 renderExampleList();
 renderLessonList();
 
+function isReferenceOpen() {
+  return Boolean(referenceDrawerEl && !referenceDrawerEl.hidden);
+}
+
+function setReferenceOpen(open, persist = true) {
+  const next = Boolean(open);
+  if (referenceDrawerEl) referenceDrawerEl.hidden = !next;
+  if (referenceToggleButton) referenceToggleButton.setAttribute("aria-expanded", String(next));
+  document.documentElement.dataset.referenceOpen = String(next);
+  if (persist) {
+    try {
+      localStorage.setItem(REFERENCE_STORAGE_KEY, String(next));
+    } catch {
+      // Ambientes com armazenamento bloqueado mantêm o estado apenas na sessão.
+    }
+  }
+}
+
+function toggleReferenceDrawer() {
+  setReferenceOpen(!isReferenceOpen());
+}
+
+let initialReferenceOpen = false;
+try {
+  initialReferenceOpen = localStorage.getItem(REFERENCE_STORAGE_KEY) === "true";
+} catch {
+  initialReferenceOpen = false;
+}
+setReferenceOpen(initialReferenceOpen, false);
+
+referenceToggleButton?.addEventListener("click", toggleReferenceDrawer);
+referenceCloseButton?.addEventListener("click", () => setReferenceOpen(false));
+
 applyTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light", false);
 function toggleTheme() {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -1074,10 +1136,10 @@ const ACTIONS = {
   "lesson-check": checkCurrentLesson,
   "panel:terminal": () => activatePanel("terminal"),
   "panel:tela": () => activatePanel("tela"),
-  "panel:syntax": () => activatePanel("syntax"),
+  "panel:syntax": () => toggleReferenceDrawer(),
   theme: toggleTheme,
   "focus-syntax": () => {
-    activatePanel("syntax");
+    setReferenceOpen(true);
     syntaxSearchEl.focus?.();
   },
   "help-github": () => {},

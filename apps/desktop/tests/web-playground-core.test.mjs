@@ -182,6 +182,7 @@ function createAppHarness(query, { initialHash = "", wasm = false } = {}) {
 
   return {
     get: getElement,
+    storage,
     location: locationFake,
     copied,
     runCalls,
@@ -418,6 +419,19 @@ test("CTA da IDE Desktop está presente na barra superior, na barra de ações e
     for (const feature of ["Depurador", "Designer Visual", "Jogos 2D", "Gerar Executável"]) {
       assert.match(celebrationText, new RegExp(feature));
     }
+  } finally {
+    h.restore();
+  }
+});
+
+test("painel de Referência restaura estado aberto persistido em localStorage", async () => {
+  const h = createAppHarness("reference-persisted-open");
+  try {
+    h.storage.set("pg-reference-open", "true");
+    await h.load();
+    assert.equal(h.get("pg-reference-drawer").hidden, false);
+    assert.equal(h.get("pg-reference-toggle").getAttribute("aria-expanded"), "true");
+    assert.equal(globalThis.document.documentElement.dataset.referenceOpen, "true");
   } finally {
     h.restore();
   }
