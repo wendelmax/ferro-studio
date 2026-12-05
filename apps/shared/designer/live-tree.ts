@@ -3,8 +3,7 @@
  * do retrato (`texto_vazio`) volta a ser o atributo (`TextoVazio`), e o
  * desenho da tela passa a mostrar os valores que o código mudou. Sem DOM.
  */
-import type { DesignNode } from "../api.ts";
-import { attributeOf } from "./canvas-model.ts";
+import { attributeOf, type DesignNode } from "./canvas-model.ts";
 
 /** Retrato devolvido pela execução: `{ janela, controles, dados }`. */
 export type ScreenSnapshot = {

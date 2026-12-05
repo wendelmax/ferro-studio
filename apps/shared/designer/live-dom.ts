@@ -4,7 +4,16 @@
  * avisam os eventos para a VM. Só `createElement` e `textContent`.
  */
 import { tableCells, type CanvasBox, type CanvasModel, type MenuEntry, type TextRun } from "./canvas-model.ts";
-import { scrollSpace } from "./canvas-dom.ts";
+
+/** Espaço invisível do tamanho do conteúdo da `Rolagem`, para as barras aparecerem. */
+export function scrollSpace([width, height]: [number | null, number | null]): HTMLElement {
+  const space = document.createElement("div");
+  space.className = "scroll-space";
+  space.setAttribute("aria-hidden", "true");
+  space.style.width = `${width ?? 1}px`;
+  space.style.height = `${height ?? 1}px`;
+  return space;
+}
 
 /** Evento de um controle, no formato da sessão de execução. */
 export type LiveEvent = { control: string; event: string; value?: string | boolean | number };

@@ -6,6 +6,7 @@
  * controle em vez de acioná-lo.
  */
 import { tableCells, type CanvasBox, type CanvasModel, type TextRun } from "../../../shared/designer/canvas-model.ts";
+import { scrollSpace } from "../../../shared/designer/live-dom.ts";
 
 const LABELS: Record<string, string> = {
   Temporizador: "Temporizador",
@@ -32,16 +33,6 @@ function runs(parent: HTMLElement, text: readonly TextRun[]): void {
     wrapper.append(span);
   }
   parent.append(wrapper);
-}
-
-/** Espaço invisível do tamanho do conteúdo da `Rolagem`, para as barras aparecerem. */
-export function scrollSpace([width, height]: [number | null, number | null]): HTMLElement {
-  const space = document.createElement("div");
-  space.className = "scroll-space";
-  space.setAttribute("aria-hidden", "true");
-  space.style.width = `${width ?? 1}px`;
-  space.style.height = `${height ?? 1}px`;
-  return space;
 }
 
 /** Posição do valor entre o mínimo e o máximo, de 0 a 100. */
