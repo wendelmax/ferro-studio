@@ -111,40 +111,72 @@ o *Preparar release* de novo, porque ele calcularia a versão seguinte.
   `v<número>-dev`.
 
 Nenhum secret é obrigatório. Sem certificados, os instaladores são gerados e
-publicados sem assinatura; configure os secrets abaixo para assinar.
+publicados sem assinatura, exatamente como antes; configure os secrets abaixo
+para assinar.
+
+## Como a assinatura liga e desliga
+
+Cada job de instaladores calcula uma variável a partir dos secrets
+(`ASSINAR_WINDOWS` e `ASSINAR_MACOS` no
+[`release.yml`](../.github/workflows/release.yml)). Ela fica vazia quando os
+secrets obrigatórios não existem e, nesse caso:
+
+- nenhum passo de assinatura roda;
+- nenhuma variável `APPLE_*`, `AZURE_*` ou `signCommand` chega ao Tauri;
+- a etapa de verificação também é pulada.
+
+Basta cadastrar os secrets para que o próximo release saia assinado; para
+desligar, apague-os. Os secrets ficam em *Settings → Secrets and variables →
+Actions → New repository secret* (ou `gh secret set NOME` no terminal, que lê
+o valor da entrada padrão). Secrets de repositório não chegam a execuções
+disparadas por forks.
+
+| Plataforma | Liga quando existem | Verificação no workflow |
+|---|---|---|
+| Windows | `WINDOWS_CERTIFICATE`, **ou** os seis `AZURE_*` | `Get-AuthenticodeSignature` em cada `.exe`/`.msi`: falha se não for `Valid` ou não tiver carimbo de tempo |
+| macOS | `APPLE_CERTIFICATE` e `APPLE_CERTIFICATE_PASSWORD` | `codesign --verify --deep --strict` no `.app`; com notarização, também `xcrun stapler validate` e `spctl --assess` |
 
 ## Assinatura no Windows
 
 Sem assinatura, o Windows SmartScreen mostra "O Windows protegeu o seu
 computador" ao abrir o instalador. O workflow assina o `.exe` e o `.msi`
-automaticamente quando encontra **uma** das duas configurações abaixo nos
-*secrets* do repositório (*Settings → Secrets and variables → Actions*). Depois
-de gerar, ele confere com `Get-AuthenticodeSignature` e falha se a assinatura
-não for válida.
+automaticamente quando encontra **uma** das duas configurações abaixo. Se as
+duas existirem, vale o certificado `.pfx`.
 
 Nenhum certificado pode ser criado pelo próprio projeto: ele precisa ser
 emitido no nome de quem distribui o programa.
 
 ### Opção A — Azure Trusted Signing (recomendada)
 
-Serviço da Microsoft de assinatura na nuvem; não há arquivo de certificado
-para guardar e o custo é mensal e baixo. Exige validação de identidade da
-organização ou pessoa.
+Serviço da Microsoft de assinatura na nuvem (no portal aparece hoje como
+**Artifact Signing**); não há arquivo de certificado para guardar e o custo é
+mensal e baixo. Exige validação de identidade da organização ou pessoa.
 
-1. No portal do Azure, crie uma conta **Trusted Signing**, um **perfil de
-   certificado** (Public Trust) e conclua a validação de identidade.
-2. Crie um *App registration* (service principal) e dê a ele o papel
-   **Trusted Signing Certificate Profile Signer** na conta.
-3. Cadastre os secrets:
+1. No portal do Azure, crie uma conta **Trusted Signing**, conclua a
+   **validação de identidade** e crie um **perfil de certificado** do tipo
+   *Public Trust*. Anote a região da conta: ela define o endpoint (ex.:
+   `https://eus.codesigning.azure.net` no East US,
+   `https://wus2.codesigning.azure.net` no West US 2).
+2. Em *Microsoft Entra ID → App registrations*, crie um aplicativo, gere um
+   *client secret* e dê ao aplicativo o papel **Trusted Signing Certificate
+   Profile Signer** na conta (em *Access control (IAM)*).
+3. Cadastre os seis secrets (todos são necessários; com algum faltando a
+   assinatura fica desligada):
 
 | Secret | Valor |
 |---|---|
-| `AZURE_CLIENT_ID` | id do aplicativo (service principal) |
-| `AZURE_CLIENT_SECRET` | segredo do aplicativo |
-| `AZURE_TENANT_ID` | id do tenant |
-| `AZURE_SIGNING_ENDPOINT` | ex.: `https://eus.codesigning.azure.net` |
+| `AZURE_CLIENT_ID` | *Application (client) ID* do aplicativo |
+| `AZURE_CLIENT_SECRET` | valor do *client secret* |
+| `AZURE_TENANT_ID` | *Directory (tenant) ID* |
+| `AZURE_SIGNING_ENDPOINT` | endpoint da região, ex.: `https://eus.codesigning.azure.net` |
 | `AZURE_SIGNING_ACCOUNT` | nome da conta Trusted Signing |
 | `AZURE_CERTIFICATE_PROFILE` | nome do perfil de certificado |
+
+O workflow instala o
+[`artifact-signing-cli`](https://github.com/Levminer/artifact-signing-cli)
+(o mesmo indicado no guia de assinatura do Tauri v2) e o passa ao Tauri como
+`bundle.windows.signCommand`, num arquivo de configuração extra gerado na hora.
+O Tauri chama o comando para o executável do app e para cada instalador.
 
 ### Opção B — certificado de assinatura de código (.pfx)
 
@@ -153,16 +185,25 @@ etc.). Desde 2023 as autoridades só entregam certificados novos em token de
 hardware ou HSM na nuvem; se o seu fornecedor permitir exportar `.pfx`:
 
 ```bash
-base64 -w0 certificado.pfx   # no Windows: certutil -encode certificado.pfx saida.txt
+base64 -w0 certificado.pfx | gh secret set WINDOWS_CERTIFICATE
+gh secret set WINDOWS_CERTIFICATE_PASSWORD   # digita a senha
 ```
+
+No Windows, `certutil -encode certificado.pfx saida.txt` gera o base64 (tire
+as linhas `BEGIN`/`END`).
 
 | Secret | Valor |
 |---|---|
 | `WINDOWS_CERTIFICATE` | conteúdo do `.pfx` em base64 |
 | `WINDOWS_CERTIFICATE_PASSWORD` | senha do `.pfx` |
 
+O workflow importa o `.pfx` no repositório de certificados do runner e passa a
+impressão digital ao Tauri (`certificateThumbprint`); o `digestAlgorithm`
+(`sha256`) e o `timestampUrl` já estão no
+[`tauri.conf.json`](../apps/desktop/src-tauri/tauri.conf.json).
+
 Se o certificado estiver só num HSM na nuvem do fornecedor, use o utilitário
-dele no lugar do `trusted-signing-cli`, ajustando o `signCommand` no passo
+dele no lugar do `artifact-signing-cli`, ajustando o `signCommand` no passo
 "Assinatura Windows com Azure Trusted Signing" do workflow.
 
 ### Sobre o SmartScreen
@@ -172,27 +213,100 @@ não foi alterado. O SmartScreen também considera a **reputação** do
 certificado: nas primeiras semanas de um certificado novo ainda pode aparecer
 o aviso para alguns usuários, até acumular downloads.
 
+O instalador ARM64 é gerado no runner `windows-11-arm`. Se a ferramenta de
+assinatura da opção A não funcionar nele, o job ARM64 falha no passo de
+assinatura ou de verificação e o x64 segue normalmente; nesse caso, abra uma
+issue com o log.
+
 ## Assinatura e notarização no macOS
 
 Sem assinatura e notarização (o padrão, quando não há secrets), o macOS bloqueia
 o app na primeira abertura: use o botão direito → **Abrir**. Para distribuir sem
-esse aviso é preciso uma conta no Apple Developer Program.
+esse aviso é preciso uma conta no Apple Developer Program (anual).
 
-1. Crie um certificado **Developer ID Application** e exporte como `.p12`.
-2. Gere uma *app-specific password* em appleid.apple.com.
+1. Em [developer.apple.com](https://developer.apple.com/account/resources/certificates/list),
+   crie um certificado **Developer ID Application** (é o tipo para distribuir
+   fora da App Store; *Apple Development* não serve). Instale-o no Acesso às
+   Chaves de um Mac e exporte certificado + chave privada como `.p12`, com
+   senha.
+2. Escolha **uma** forma de notarização:
+   - **chave de API do App Store Connect** (recomendada, não depende de uma
+     pessoa): em *Users and Access → Integrations → App Store Connect API*,
+     crie uma chave com papel *Developer* e baixe o `AuthKey_XXXX.p8` (só pode
+     ser baixado uma vez);
+   - **Apple ID**: gere uma *app-specific password* em
+     [account.apple.com](https://account.apple.com).
 3. Cadastre os secrets:
 
-| Secret | Valor |
-|---|---|
-| `APPLE_CERTIFICATE` | `.p12` em base64 |
-| `APPLE_CERTIFICATE_PASSWORD` | senha do `.p12` |
-| `APPLE_SIGNING_IDENTITY` | ex.: `Developer ID Application: Nome (TEAMID)` |
-| `APPLE_ID` | e-mail da conta Apple |
-| `APPLE_PASSWORD` | a app-specific password |
-| `APPLE_TEAM_ID` | id do time |
+```bash
+base64 -i certificado.p12 | gh secret set APPLE_CERTIFICATE
+gh secret set APPLE_CERTIFICATE_PASSWORD
+gh secret set APPLE_API_PRIVATE_KEY < AuthKey_XXXX.p8
+```
 
-O `tauri-action` assina e envia para notarização automaticamente quando esses
-secrets existem.
+| Secret | Obrigatório | Valor |
+|---|---|---|
+| `APPLE_CERTIFICATE` | sim | `.p12` em base64 |
+| `APPLE_CERTIFICATE_PASSWORD` | sim | senha do `.p12` |
+| `APPLE_SIGNING_IDENTITY` | não | ex.: `Developer ID Application: Nome (TEAMID)`; se faltar, o workflow usa a primeira identidade *Developer ID Application* do `.p12` |
+| `APPLE_API_ISSUER` | notarização por chave de API | *Issuer ID* da página de chaves |
+| `APPLE_API_KEY` | notarização por chave de API | *Key ID* (o `XXXX` do arquivo) |
+| `APPLE_API_PRIVATE_KEY` | notarização por chave de API | conteúdo do `AuthKey_XXXX.p8` |
+| `APPLE_ID` | notarização por Apple ID | e-mail da conta Apple |
+| `APPLE_PASSWORD` | notarização por Apple ID | a app-specific password |
+| `APPLE_TEAM_ID` | notarização por Apple ID | id do time (10 caracteres) |
+
+Com os secrets, o passo "Assinatura macOS" importa o `.p12` num keychain
+temporário do runner, assina com runtime endurecido a CLI `ferro` e os
+executores macOS que vão como recurso dentro do `.app` (a notarização recusa
+binários sem assinatura) e exporta para o Tauri `APPLE_SIGNING_IDENTITY` e as
+credenciais de notarização (`APPLE_API_*` ou `APPLE_ID`/`APPLE_PASSWORD`/
+`APPLE_TEAM_ID`). O Tauri assina o `.app`, envia para notarização, grampeia o
+ticket e gera o `.dmg`. Só com o certificado e sem credenciais de notarização,
+o app sai assinado mas não notarizado (o workflow avisa) e o Gatekeeper ainda
+mostra o alerta.
+
+## Renovação e expiração
+
+Assinaturas feitas com **carimbo de tempo** continuam válidas depois que o
+certificado expira: só os releases novos precisam do certificado renovado.
+
+| Item | Validade | O que fazer |
+|---|---|---|
+| Azure Trusted Signing | o serviço renova os certificados sozinho (vida curta, de dias) | manter a assinatura do Azure ativa e a validação de identidade em dia |
+| `AZURE_CLIENT_SECRET` | escolhida ao criar (máx. 24 meses) | criar um novo *client secret* antes do vencimento e atualizar o secret |
+| Certificado `.pfx` OV/EV | 1 ano (máximo atual das autoridades) | renovar com a autoridade e atualizar `WINDOWS_CERTIFICATE` e a senha |
+| Developer ID Application | 5 anos | criar outro, exportar o `.p12` e atualizar `APPLE_CERTIFICATE`, a senha e, se usado, `APPLE_SIGNING_IDENTITY` |
+| Apple Developer Program | 1 ano | manter a assinatura paga; vencida, a notarização falha |
+| Chave de API / app-specific password | não expiram; revogáveis | se revogar, gerar outra e atualizar o secret |
+
+Anote os vencimentos num lembrete do projeto. Quando um certificado vence ou é
+revogado, o passo de assinatura ou de verificação falha no release seguinte,
+em vez de publicar instaladores sem assinatura.
+
+## Como verificar a assinatura localmente
+
+**Windows** (PowerShell):
+
+```powershell
+Get-AuthenticodeSignature .\Ferro.Studio_X.Y.Z_x64-setup.exe | Format-List
+# ou, com o Windows SDK:
+signtool verify /pa /v .\Ferro.Studio_X.Y.Z_x64_pt-BR.msi
+```
+
+O status deve ser `Valid` e o editor deve ser o nome do titular do
+certificado. Em *Propriedades → Assinaturas Digitais* aparece o mesmo.
+
+**macOS**:
+
+```bash
+hdiutil attach Ferro.Studio_X.Y.Z_aarch64.dmg
+codesign --verify --deep --strict --verbose=2 "/Volumes/Ferro Studio/Ferro Studio.app"
+spctl --assess --type execute --verbose=4 "/Volumes/Ferro Studio/Ferro Studio.app"
+xcrun stapler validate "/Volumes/Ferro Studio/Ferro Studio.app"
+```
+
+O `spctl` deve responder `accepted` com `source=Notarized Developer ID`.
 
 ## Linux
 
