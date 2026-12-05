@@ -202,6 +202,7 @@
   color-scheme: dark;
 }
 
+/* biome-ignore-start lint/complexity/noImportantStyles: o alto contraste do sistema precisa vencer as cores do tema, que o JS grava inline */
 @media (forced-colors: active) {
   :root,
   :root[data-theme],
@@ -258,6 +259,7 @@
     color-scheme: light dark;
   }
 }
+/* biome-ignore-end lint/complexity/noImportantStyles: fim do bloco */
 
 /* Designer de telas (ADR 0018): a janela desenhada imita uma janela comum do
    sistema, com cores próprias que não mudam com o tema da IDE — é o

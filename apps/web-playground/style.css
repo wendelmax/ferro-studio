@@ -74,9 +74,11 @@
 }
 
 /* Painéis com `display` próprio vencem a regra da UA para o atributo hidden. */
+/* biome-ignore-start lint/complexity/noImportantStyles: o atributo hidden precisa vencer qualquer display dos componentes */
 [hidden] {
   display: none !important;
 }
+/* biome-ignore-end lint/complexity/noImportantStyles: fim do bloco */
 
 html {
   min-height: 100%;

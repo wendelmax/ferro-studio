@@ -732,8 +732,8 @@ body:has(#code[hidden]) .titlebar-actions {
   margin: 0;
 }
 
-.workspace-tree-guidance-tip {
-  margin-top: var(--space-2) !important;
+.workspace-tree-guidance .workspace-tree-guidance-tip {
+  margin-top: var(--space-2);
   color: var(--muted);
   font-size: var(--font-size-xs);
 }

@@ -1,8 +1,10 @@
 /* Reset, tipografia de base, controles nativos e ícones do sistema */
 
+/* biome-ignore-start lint/complexity/noImportantStyles: o atributo hidden precisa vencer qualquer display dos componentes */
 [hidden] {
   display: none !important;
 }
+/* biome-ignore-end lint/complexity/noImportantStyles: fim do bloco */
 
 * {
   box-sizing: border-box;
@@ -88,6 +90,7 @@ select {
   display: block;
 }
 
+/* biome-ignore-start lint/complexity/noImportantStyles: o pedido de menos movimento precisa vencer qualquer animação dos componentes */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -99,3 +102,4 @@ select {
     transition-delay: 0ms !important;
   }
 }
+/* biome-ignore-end lint/complexity/noImportantStyles: fim do bloco */
