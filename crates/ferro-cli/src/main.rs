@@ -908,8 +908,10 @@ fn print_usage() {
          \n\
          {}",
         env!("CARGO_PKG_VERSION"),
-        ferro_rust::programa::rust_run_unavailable_message(ferro_projeto::project::ProjectKind::Game)
-            .expect("jogos ainda não têm exportação Rust")
+        ferro_rust::programa::rust_run_unavailable_message(
+            ferro_projeto::project::ProjectKind::Game
+        )
+        .expect("jogos ainda não têm exportação Rust")
     );
 }
 

@@ -1,8 +1,8 @@
 //! Estado da IDE sobre o grafo do ferro-service. Fechar ou escolher o
 //! projeto de partida não modifica o grafo no disco.
 use super::*;
-use ferro_service::programa::{Programa, Project, diagnose_programa, load_programa};
 use ferro_projeto::project::{ProjectKind, Purpose};
+use ferro_service::programa::{Programa, Project, diagnose_programa, load_programa};
 
 #[derive(Default)]
 pub(super) struct ProgramaSession {

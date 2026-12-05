@@ -111,7 +111,7 @@ jobs:
           cargo build --locked -p ferro-cli
           target/debug/ferro novo --programa /tmp/ferro-web-modelo --jogo
           target/debug/ferro exportar-web /tmp/ferro-web-modelo/ferro-web-modelo.programa /tmp/ferro-web-modelo-exportado
-          target/debug/ferro exportar-web crates/ferro-tela/assets/exemplos/jogos/coletor/coletor-de-estrelas.programa /tmp/ferro-web-coletor
+          target/debug/ferro exportar-web crates/ferro-projeto/assets/exemplos/jogos/coletor/coletor-de-estrelas.programa /tmp/ferro-web-coletor
       - name: Compilar os dois jogos para wasm32
         run: |
           cargo check --locked --target wasm32-unknown-unknown --manifest-path /tmp/ferro-web-modelo-exportado/Cargo.toml

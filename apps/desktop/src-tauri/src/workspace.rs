@@ -1971,7 +1971,8 @@ fn program_template(name: &str) -> ferro_projeto::project::Template {
 /// Nome do projeto que também serve de nome da pasta.
 fn desktop_project_folder_name(name: &str) -> Result<String, String> {
     let trimmed = name.trim();
-    ferro_projeto::project::validate_project_name(trimmed).map_err(|message| format!("{message}."))?;
+    ferro_projeto::project::validate_project_name(trimmed)
+        .map_err(|message| format!("{message}."))?;
     if trimmed.starts_with('.') || trimmed.ends_with('.') {
         return Err("O nome do projeto não pode começar nem terminar com ponto.".into());
     }

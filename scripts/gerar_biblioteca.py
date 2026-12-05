@@ -6,7 +6,7 @@ os sons são sintetizados aqui mesmo (ondas, ruído e envelopes), sem nenhum
 material de terceiros.
 
 Uso: python3 scripts/gerar_biblioteca.py
-Grava em crates/ferro-tela/assets/biblioteca/{sprites,sons}/ e o índice
+Grava em crates/ferro-projeto/assets/biblioteca/{sprites,sons}/ e o índice
 biblioteca.json com nome e descrição de cada item.
 """
 
@@ -18,7 +18,7 @@ import struct
 import subprocess
 import wave
 
-RAIZ = pathlib.Path(__file__).resolve().parent.parent / "crates/ferro-tela/assets/biblioteca"
+RAIZ = pathlib.Path(__file__).resolve().parent.parent / "crates/ferro-projeto/assets/biblioteca"
 TAXA = 22050
 
 

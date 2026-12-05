@@ -4,8 +4,8 @@
 use std::fs;
 use std::path::Path;
 
-use ferro_service::{export_programa_game_web, prepare_programa, programa_root_of};
 use ferro_projeto::project::Template;
+use ferro_service::{export_programa_game_web, prepare_programa, programa_root_of};
 use tempfile::TempDir;
 
 #[cfg(feature = "stdlib")]

@@ -645,7 +645,10 @@ fn game(
 }
 
 /// O `.fer` de `Entrada` (jogo ou console), relativo à pasta do projeto.
-fn entry(root: &ferro_tela::ast::Element, diagnostics: &mut Vec<Diagnostic>) -> Option<(String, Span)> {
+fn entry(
+    root: &ferro_tela::ast::Element,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Option<(String, Span)> {
     let entry = required(
         root.attribute("Entrada"),
         "Entrada",
@@ -1741,8 +1744,8 @@ pub fn add_resources(
     } else {
         return Err("Não foi possível editar o manifesto da biblioteca.".into());
     };
-    let formatted =
-        ferro_tela::format_source(&source).map_err(|d| format!("manifesto inválido: {}", d.message))?;
+    let formatted = ferro_tela::format_source(&source)
+        .map_err(|d| format!("manifesto inválido: {}", d.message))?;
     Ok((formatted, names))
 }
 
@@ -1801,8 +1804,8 @@ pub fn screen_template(name: &str, title: &str) -> Result<Vec<TemplateFile>, Str
          </Janela>\n",
         escape(title, true)
     );
-    let design =
-        ferro_tela::format_source(&design).map_err(|d| format!("modelo inválido: {}", d.message))?;
+    let design = ferro_tela::format_source(&design)
+        .map_err(|d| format!("modelo inválido: {}", d.message))?;
     let folder = screen_folder(name);
     Ok(vec![
         TemplateFile {

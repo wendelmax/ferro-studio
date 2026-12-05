@@ -4,10 +4,10 @@ use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
 use ferro_hir::{Diagnostic, Severity};
+use ferro_projeto::project::{ProjectKind, find_screen, list_screens};
 use ferro_service::programa::{
     Programa, analyze_programa_screen, analyze_programa_sources, load_programa,
 };
-use ferro_projeto::project::{ProjectKind, find_screen, list_screens};
 
 pub(crate) fn validation_files(files: Vec<(PathBuf, bool)>) -> Vec<PathBuf> {
     let mut roots = BTreeSet::new();

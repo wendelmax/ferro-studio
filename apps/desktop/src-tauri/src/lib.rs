@@ -675,7 +675,8 @@ fn debug_ferro_rs(
             .map_err(diagnostic)?;
         if !matches!(
             programa.initial_project().manifest.kind,
-            ferro_projeto::project::ProjectKind::Game | ferro_projeto::project::ProjectKind::Console
+            ferro_projeto::project::ProjectKind::Game
+                | ferro_projeto::project::ProjectKind::Console
         ) {
             return Err(diagnostic(
                 "O projeto de partida não é um jogo nem um aplicativo de console.".into(),

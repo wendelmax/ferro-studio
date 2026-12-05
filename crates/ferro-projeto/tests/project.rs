@@ -768,7 +768,9 @@ fn biblioteca_tem_um_arquivo_para_cada_item_do_indice() {
 
 #[test]
 fn biblioteca_de_recursos_ganha_um_recurso_por_arquivo_novo() {
-    use ferro_projeto::project::{NewResource, ResourceKind, add_resources, resource_constant_name};
+    use ferro_projeto::project::{
+        NewResource, ResourceKind, add_resources, resource_constant_name,
+    };
     assert_eq!(resource_constant_name("sprites/nave_azul.png"), "nave_azul");
     assert_eq!(resource_constant_name("Nave Azul.png"), "nave_azul");
     assert_eq!(resource_constant_name("fim_de_jogo.wav"), "fim_de_jogo");

@@ -1,12 +1,12 @@
 use std::fs;
 
 use ferro_hir::SourceId;
+use ferro_projeto::project::ProjectKind;
 use ferro_service::QuickFix;
 use ferro_service::programa::{
     analyze_programa_sources, diagnose_programa, export_description, inspect_programa_sources,
     load_programa,
 };
-use ferro_projeto::project::ProjectKind;
 use ferro_vm::{BufferIo, run};
 use tempfile::TempDir;
 
