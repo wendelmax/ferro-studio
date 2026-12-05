@@ -35,12 +35,12 @@ function fixture({ rustResult = true, cargoResult = true, rustfmtResult = true, 
   return { calls, controller, setTab: (value) => { tab = value; } };
 }
 
-test("checks rustc for Ferro generated-code execution and refreshes shell state", async () => {
+test("reports optional rustc status without claiming it is required to run Ferro programs", async () => {
   const f = fixture();
   await f.controller.initialize();
   assert.deepEqual(f.calls, [
     ["rustc", true],
-    ["rustHelp", "Toolchain Rust (rustc) instalada: disponível para executar programas Ferro gerados."],
+    ["rustHelp", "Toolchain Rust (rustc) instalada (opcional): programas Ferro executam normalmente na VM nativa."],
     ["learningMode"], ["sync", { id: 1, language: "rust", workspacePreferenceKey: "course" }], ["forceLint"],
     ["cargo", true], ["sync", { id: 1, language: "rust", workspacePreferenceKey: "course" }],
     ["rustfmt", true], ["sync", { id: 1, language: "rust", workspacePreferenceKey: "course" }],
@@ -52,7 +52,7 @@ test("disables Rust and skips lint refresh for a non-Rust active tab", async () 
   f.setTab({ id: 2, language: "ferro" });
   await f.controller.initialize();
   assert.ok(f.calls.some(([name, value]) => name === "rustc" && value === false));
-  assert.ok(f.calls.some(([name, text]) => name === "rustHelp" && text.startsWith("Toolchain Rust (rustc) não encontrada")));
+  assert.ok(f.calls.some(([name, text]) => name === "rustHelp" && text.includes("opcional") && text.includes("VM nativa")));
   assert.equal(f.calls.some(([name]) => name === "forceLint"), false);
 });
 
@@ -60,7 +60,7 @@ test("reports a failed Rust check and keeps the editor state usable", async () =
   const f = fixture({ rustError: new Error("not installed") });
   await f.controller.initialize();
   assert.ok(f.calls.some(([name, value]) => name === "rustc" && value === false));
-  assert.ok(f.calls.some(([name, text]) => name === "rustHelp" && text.startsWith("Não foi possível verificar o rustc")));
+  assert.ok(f.calls.some(([name, text]) => name === "rustHelp" && text.startsWith("Não foi possível verificar a toolchain Rust") && text.includes("VM nativa")));
   assert.ok(f.calls.some(([name]) => name === "learningMode"));
   assert.ok(f.calls.some(([name]) => name === "forceLint"));
 });

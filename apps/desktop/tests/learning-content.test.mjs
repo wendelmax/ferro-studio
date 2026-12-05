@@ -150,3 +150,9 @@ test("todas as abas resolvem para o ID real de seu painel", async () => {
     ["console", "messages", "debug", "learning-panel"],
   );
 });
+
+test("botão de exercício no painel Aprender funciona mesmo sem aba de código aberta", () => {
+  const panel = readFileSync(new URL("../src/learning/panel.ts", import.meta.url), "utf8");
+  assert.match(panel, /practiceButton\.disabled = learningPracticeBusy;/);
+  assert.doesNotMatch(panel, /if \(!exerciseId \|\| !host\.activeTab\(\)\) return;/);
+});

@@ -67,7 +67,7 @@ export function statusBarState(
     language: languages[tab.language],
     mode: modes[learningMode],
     engines: tab.language === "ferro-rust" && rustcAvailable === true
-      ? "VM e Rust nativo"
+      ? "VM Ferro"
       : null,
     indentation: `${Math.max(1, Math.floor(tabSize))} espaços`,
     encoding: "UTF-8 ao salvar",

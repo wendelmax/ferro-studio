@@ -53,7 +53,7 @@ export function mountLearningPanel(host: LearningPanelHost) {
     pinButton.textContent = topicPinned ? "Desafixar tópico" : "Fixar tópico";
     const practiceButton = $<HTMLButtonElement>("learning-practice-open");
     practiceButton.hidden = concept.practiceFerroExerciseId === undefined;
-    practiceButton.disabled = !tab || learningPracticeBusy;
+    practiceButton.disabled = learningPracticeBusy;
     practiceButton.dataset.exerciseId = concept.practiceFerroExerciseId ?? "";
     $("learning-mode-description").textContent = "Aprenda a linguagem Ferro, pratique com exercícios .fer e acompanhe os exemplos no editor.";
     $("learning-title").textContent = concept.title;
@@ -92,7 +92,7 @@ export function mountLearningPanel(host: LearningPanelHost) {
     if (learningPracticeBusy) return;
     const button = event.currentTarget as HTMLButtonElement;
     const exerciseId = button.dataset.exerciseId;
-    if (!exerciseId || !host.activeTab()) return;
+    if (!exerciseId) return;
 
     learningPracticeBusy = true;
     button.disabled = true;
