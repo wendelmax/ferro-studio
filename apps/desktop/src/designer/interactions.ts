@@ -5,7 +5,7 @@
  * e passa por `edit_design` no núcleo, que reescreve o `.design`.
  */
 import type { DesignEdit, DesignNode } from "../api.ts";
-import { attributeOf, isComponentTag, layoutOf, nodeAt, pathFromKey, pathKey } from "./canvas-model.ts";
+import { attributeOf, isComponentTag, layoutOf, nodeAt, pathFromKey, pathKey } from "../../../shared/designer/canvas-model.ts";
 import { dockInsertIndex, elementCount, planInsert, planInsertComponent, planMove, type DropPlan, type DropTarget } from "./drop-edits.ts";
 import { dockSide, freePosition, gridCell, parseTracks, resizeRect, snap, stackIndex, type Handle, type Point, type Rect } from "./placement.ts";
 

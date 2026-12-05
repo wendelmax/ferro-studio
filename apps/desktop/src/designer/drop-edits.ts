@@ -4,7 +4,7 @@
  * já calculado ({@link DropTarget}) e a árvore do `.design`.
  */
 import type { DesignEdit, DesignNode } from "../api.ts";
-import { attributeOf, isVisualTag, nodeAt } from "./canvas-model.ts";
+import { attributeOf, isVisualTag, nodeAt } from "../../../shared/designer/canvas-model.ts";
 import { isWithin, pathAfterMove, type DockSide } from "./placement.ts";
 
 export type DropTarget =

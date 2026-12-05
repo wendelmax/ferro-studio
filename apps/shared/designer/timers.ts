@@ -4,8 +4,7 @@
  * `ativo` for verdadeiro, no `intervalo` atual (o código pode mudar os dois).
  * Sem DOM: o relógio é injetado, para testar sem esperar.
  */
-import type { DesignNode } from "../api.ts";
-import { attributeOf } from "./canvas-model.ts";
+import { attributeOf, type DesignNode } from "./canvas-model.ts";
 import type { ScreenSnapshot } from "./live-tree.ts";
 
 /** Menor intervalo aceito pelo esquema, em milissegundos. */

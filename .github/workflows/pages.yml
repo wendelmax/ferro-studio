@@ -14,7 +14,7 @@ on:
       - 'crates/ferro-service/**'
       - 'crates/ferro-tela/**'
       - 'crates/ferro-formatos/**'
-      - 'apps/desktop/src/designer/**'
+      - 'apps/shared/designer/**'
       - 'scripts/build-web-playground.sh'
       - 'scripts/strip-designer-modules.mjs'
       - '.github/workflows/pages.yml'

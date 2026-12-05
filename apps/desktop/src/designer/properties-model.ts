@@ -4,7 +4,7 @@
  * esquema (`design_schema`) e da árvore do `.design`.
  */
 import type { DataField, DesignAttributeInfo, DesignEdit, DesignElementInfo, DesignNode, DesignSchema } from "../api.ts";
-import { attributeOf, isComponentTag, layoutOf, nodeAt, pathKey, type ContainerLayout } from "./canvas-model.ts";
+import { attributeOf, isComponentTag, layoutOf, nodeAt, pathKey, type ContainerLayout } from "../../../shared/designer/canvas-model.ts";
 
 export type TreeRow = { path: string; depth: number; tag: string; label: string };
 

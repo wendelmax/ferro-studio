@@ -5,7 +5,7 @@
  */
 import type { DataField, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
 import { showContextMenu, type ContextMenuEntry } from "../shell/context-menu.ts";
-import { nodeAt, pathFromKey, type DefaultSizes } from "./canvas-model.ts";
+import { nodeAt, pathFromKey, type DefaultSizes } from "../../../shared/designer/canvas-model.ts";
 import {
   WRAPPERS,
   anchorsValue,
