@@ -4,10 +4,10 @@ import type {
   ExerciseTestPanelState,
   ExerciseTestRequest,
   ExerciseTestRun,
-} from "../exercise-test-panel";
-import type { ExerciseDocument, ExerciseGrade } from "../exercises";
+} from "../learning/exercise-test-panel";
+import type { ExerciseDocument, ExerciseGrade } from "../learning/exercises";
 import type { Tab } from "../state/tab";
-import type { ContextualHelpLevel } from "../contextual-guidance";
+import type { ContextualHelpLevel } from "../help/contextual-guidance";
 
 export interface TestsPanelView {
   clearResults: () => void;

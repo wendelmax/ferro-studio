@@ -3,7 +3,7 @@
 import { $ } from "../dom";
 import { setStatus } from "./status";
 
-type Help = ReturnType<typeof import("../help").mountHelp>;
+type Help = ReturnType<typeof import("../help/help").mountHelp>;
 
 export function createHelpLoader(options: {
   /** Abre um exemplo da ajuda numa nova aba. */
@@ -18,7 +18,7 @@ export function createHelpLoader(options: {
 
   async function ensureLoaded() {
     if (!help) {
-      helpLoading ??= import("../help").then(({ mountHelp }) => {
+      helpLoading ??= import("../help/help").then(({ mountHelp }) => {
         help = mountHelp({
           openExample: options.openExample,
           runExample: options.runExample,

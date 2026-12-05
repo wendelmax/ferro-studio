@@ -1,8 +1,8 @@
 // Lógica pura de navegação da Ajuda: histórico Voltar/Avançar, árvore hierárquica,
 // ajuda contextual sob o cursor (F1), formatação de código inline e realce sintático FERRO.
 
-import { FERRO_STDLIB_CATALOG, FERRO_STDLIB_MODULES } from "./ferro-stdlib-catalog.ts";
-import type { ProgramaNamespace } from "./workspace-explorer.ts";
+import { FERRO_STDLIB_CATALOG, FERRO_STDLIB_MODULES } from "../language/ferro-stdlib-catalog.ts";
+import type { ProgramaNamespace } from "../workspace/workspace-explorer.ts";
 
 export interface HelpHistory {
   current: () => string;

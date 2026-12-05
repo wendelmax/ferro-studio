@@ -15,7 +15,7 @@ import {
   desktopProjectLibraryChoices,
   workspaceProjectForFolder,
   workspaceCreateFileOptions,
-} from "../src/workspace-explorer.ts";
+} from "../src/workspace/workspace-explorer.ts";
 
 test("cenas referenciadas expõem namespaces para o completador do projeto", () => {
   const programa = { projects: [
@@ -324,7 +324,7 @@ test("workspace refresh, subfolder creation, and Cargo scaffold export expose ac
 });
 
 test("classifies desktop project markup and gives each file a marker", async () => {
-  const { workspaceFileMarker } = await import("../src/workspace-explorer.ts");
+  const { workspaceFileMarker } = await import("../src/workspace/workspace-explorer.ts");
   assert.equal(workspaceFileKind("App/JanelaPrincipal.DESIGN"), "markup");
   assert.equal(workspaceFileKind("App/meu-app.projeto"), "markup");
   assert.equal(workspaceFileKind("App/meu-app.programa"), "markup");
@@ -337,7 +337,7 @@ test("classifies desktop project markup and gives each file a marker", async () 
 });
 
 test("groups each .design with .fer of the same name into a screen node", async () => {
-  const { groupScreens, screensContaining, SCREEN_PATH_SUFFIX } = await import("../src/workspace-explorer.ts");
+  const { groupScreens, screensContaining, SCREEN_PATH_SUFFIX } = await import("../src/workspace/workspace-explorer.ts");
   const file = (path) => ({ kind: "file", name: path.split("/").pop(), path });
   const entries = [
     { kind: "folder", name: "App", path: "App", entries: [
@@ -384,7 +384,7 @@ test("groups each .design with .fer of the same name into a screen node", async 
 });
 
 test("a pasta Nome.tela com o .design e o .fer vira um nó de tela (Emenda 6)", async () => {
-  const { groupScreens, screensContaining, screenOfFolder, SCREEN_PATH_SUFFIX } = await import("../src/workspace-explorer.ts");
+  const { groupScreens, screensContaining, screenOfFolder, SCREEN_PATH_SUFFIX } = await import("../src/workspace/workspace-explorer.ts");
   const file = (path) => ({ kind: "file", name: path.split("/").pop(), path });
   const folder = (path, entries) => ({ kind: "folder", name: path.split("/").pop(), path, entries });
   const entries = [
@@ -410,7 +410,7 @@ test("a pasta Nome.tela com o .design e o .fer vira um nó de tela (Emenda 6)", 
 });
 
 test("a pasta com .projeto vira um nó de projeto com tudo dentro, como no Visual Studio", async () => {
-  const { explorerTree, PROJECT_ROOT_PATH } = await import("../src/workspace-explorer.ts");
+  const { explorerTree, PROJECT_ROOT_PATH } = await import("../src/workspace/workspace-explorer.ts");
   const file = (path) => ({ kind: "file", name: path.split("/").pop(), path });
   const folder = (path, entries) => ({ kind: "folder", name: path.split("/").pop(), path, entries });
   const tela = folder("JanelaPrincipal.tela", [file("JanelaPrincipal.tela/JanelaPrincipal.design"), file("JanelaPrincipal.tela/JanelaPrincipal.fer")]);
@@ -428,7 +428,7 @@ test("a pasta com .projeto vira um nó de projeto com tudo dentro, como no Visua
 });
 
 test("abrir projeto abre a primeira tela, senão o programa principal", async () => {
-  const { projectStartFile } = await import("../src/workspace-explorer.ts");
+  const { projectStartFile } = await import("../src/workspace/workspace-explorer.ts");
   const file = (path) => ({ kind: "file", name: path.split("/").pop(), path });
   const folder = (path, entries) => ({ kind: "folder", name: path.split("/").pop(), path, entries });
   assert.equal(projectStartFile([
@@ -441,7 +441,7 @@ test("abrir projeto abre a primeira tela, senão o programa principal", async ()
 });
 
 test("o Explorador alterna entre a visão de programa e a de pastas", async () => {
-  const { explorerFolderTree, parseExplorerView } = await import("../src/workspace-explorer.ts");
+  const { explorerFolderTree, parseExplorerView } = await import("../src/workspace/workspace-explorer.ts");
   assert.equal(parseExplorerView(null), "programa");
   assert.equal(parseExplorerView("pastas"), "pastas");
   assert.equal(parseExplorerView("qualquer"), "programa");
@@ -461,7 +461,7 @@ test("o Explorador alterna entre a visão de programa e a de pastas", async () =
 });
 
 test("cada nó do Explorador tem ícone e cor da sua família", async () => {
-  const { explorerIconName, explorerIconTone } = await import("../src/workspace-explorer.ts");
+  const { explorerIconName, explorerIconTone } = await import("../src/workspace/workspace-explorer.ts");
   const { ICON_NAMES } = await import("../src/icons.ts");
   const info = (kind, purpose = null) => ({ key: "K", displayName: "K", kind, purpose, references: [], isInitial: false, closed: false, folder: "K", manifestPath: "K/k.projeto", startPath: null });
   const project = (kind, purpose) => ({ kind: "project", name: "K", path: "#programa/K", entries: [], project: { kind: "file", name: "k.projeto", path: "K/k.projeto" }, info: info(kind, purpose) });

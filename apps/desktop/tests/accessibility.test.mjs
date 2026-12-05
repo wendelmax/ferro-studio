@@ -59,7 +59,7 @@ test("o campo editável do CodeMirror tem um nome acessível", () => {
 test("estado de execução e diagnósticos continua disponível como texto acessível", () => {
   const html = read("../index.html");
   const status = read("../src/shell/status.ts");
-  const diagnostics = read("../src/diagnostics.ts");
+  const diagnostics = read("../src/language/diagnostics.ts");
   assert.match(html, /<span id="status" role="status" aria-live="polite">Pronto<\/span>/);
   assert.match(html, /<p id="no-diagnostics">Nenhum problema encontrado\.<\/p>/);
   assert.match(status, /status\.textContent = text;/);

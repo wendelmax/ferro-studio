@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createPaletteContext, filterCommands, isDebugCommandAvailable, isPaletteCommandAvailable, nextCommandIndex } from "../src/command-palette.ts";
+import { createPaletteContext, filterCommands, isDebugCommandAvailable, isPaletteCommandAvailable, nextCommandIndex } from "../src/commands/command-palette.ts";
 
 const commands = [
   { command: "Abrir arquivo", label: "Ctrl+O" },
@@ -158,7 +158,7 @@ test("a screen offers run in the palette but no debugging or Rust export", () =>
 });
 
 test("Rust export commands are absent from the command palette", async () => {
-  const { TAB_COMMANDS } = await import("../src/command-palette.ts");
+  const { TAB_COMMANDS } = await import("../src/commands/command-palette.ts");
   assert.equal(TAB_COMMANDS.has("Exportar para Rust (Cargo)"), false);
   assert.equal(TAB_COMMANDS.has("Exportar jogo para Rust (Macroquad)"), false);
 });

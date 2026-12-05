@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { workspaceCloseScope, workspaceTabsToClose, explorerTree, programaProjectForPath } from "../src/workspace-explorer.ts";
-import * as workspace from "../src/workspace-explorer.ts";
+import { workspaceCloseScope, workspaceTabsToClose, explorerTree, programaProjectForPath } from "../src/workspace/workspace-explorer.ts";
+import * as workspace from "../src/workspace/workspace-explorer.ts";
 
 test("salvar uma nova Entrada durante Fechar projeto não fecha a aba compartilhada suja", async () => {
   const projects = [

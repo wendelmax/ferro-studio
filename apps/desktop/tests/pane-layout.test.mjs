@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { calculateSidePaneMinimums, DEFAULT_PANE_LAYOUT, loadPaneLayout, resetPaneLayout, resizePaneForKey, savePaneLayout } from "../src/pane-layout.ts";
+import { calculateSidePaneMinimums, DEFAULT_PANE_LAYOUT, loadPaneLayout, resetPaneLayout, resizePaneForKey, savePaneLayout } from "../src/layout/pane-layout.ts";
 
 function storage(initial = null) {
   let value = initial;
@@ -128,7 +128,7 @@ test("pane separators expose accessible keyboard-resizable controls", () => {
 });
 
 test("panel placement defaults to a visible bottom panel and survives bad storage", async () => {
-  const { loadPanelPlacement, savePanelPlacement, DEFAULT_PANEL_PLACEMENT } = await import("../src/pane-layout.ts");
+  const { loadPanelPlacement, savePanelPlacement, DEFAULT_PANEL_PLACEMENT } = await import("../src/layout/pane-layout.ts");
   assert.deepEqual(loadPanelPlacement({ getItem: () => null }), DEFAULT_PANEL_PLACEMENT);
   assert.deepEqual(loadPanelPlacement({ getItem: () => "{bad" }), DEFAULT_PANEL_PLACEMENT);
   assert.deepEqual(loadPanelPlacement({ getItem: () => '{"visible":false,"position":"right"}' }), { visible: false, position: "right" });

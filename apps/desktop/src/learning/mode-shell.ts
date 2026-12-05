@@ -1,5 +1,5 @@
-import type { LearningMode } from "../learning-mode";
-import { learningModeFor } from "../learning-mode";
+import type { LearningMode } from "./learning-mode";
+import { learningModeFor } from "./learning-mode";
 import { createLearningModeController } from "./mode-controller";
 
 export interface LearningModeShellDependencies {

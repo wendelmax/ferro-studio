@@ -1,4 +1,4 @@
-import type { LearningMode } from "../learning-mode";
+import type { LearningMode } from "../learning/learning-mode";
 import type { Tab } from "../state/tab";
 import type { ToolchainAvailability } from "./toolchain-state";
 import { statusBarState, type StatusBarTab } from "./status-bar-state";

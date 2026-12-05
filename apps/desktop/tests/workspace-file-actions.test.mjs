@@ -4,7 +4,7 @@ import {
   applyWorkspaceRenameToTabs,
   deleteWorkspaceFileFlow,
   prepareWorkspaceRename,
-} from "../src/workspace-file-actions.ts";
+} from "../src/workspace/workspace-file-actions.ts";
 
 test("canceling the dirty-buffer confirmation never saves or renames", async () => {
   let saves = 0;

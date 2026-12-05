@@ -7,7 +7,7 @@ import {
   exerciseTestPanelState,
   exerciseTestStatus,
   isCurrentExerciseTestRequest,
-} from "../src/exercise-test-panel.ts";
+} from "../src/learning/exercise-test-panel.ts";
 
 function fixture(overrides = {}) {
   const document = { text: "funcao inicio() {}" };

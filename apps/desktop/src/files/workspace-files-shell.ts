@@ -1,4 +1,4 @@
-import type { ExerciseDocument } from "../exercises";
+import type { ExerciseDocument } from "../learning/exercises";
 import type { WorkspaceExerciseRef } from "../state/exercise-tab";
 import { mountWorkspaceExplorer, type WorkspaceExplorerHost } from "../workspace/explorer";
 import { createFileIO, type FileIODependencies } from "./io";

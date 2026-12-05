@@ -1,5 +1,5 @@
 import type { ContextMenuEntry } from "../shell/context-menu.ts";
-import type { ExplorerEntry } from "../workspace-explorer.ts";
+import type { ExplorerEntry } from "./workspace-explorer.ts";
 
 export type WorkspaceContextActions = {
   open?: () => unknown;

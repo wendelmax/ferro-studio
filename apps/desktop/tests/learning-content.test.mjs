@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ideSource } from "./support/ide-source.mjs";
 
-const moduleUrl = new URL("../src/learning-content.ts", import.meta.url);
+const moduleUrl = new URL("../src/learning/learning-content.ts", import.meta.url);
 
 test("Beginner, Ferro, Bridge e Rust mantêm o catálogo didático em Ferro", async () => {
   const { conceptsForMode } = await import(moduleUrl.href);
@@ -59,7 +59,7 @@ test("cada prompt de prática combina com o enunciado real do exercício .fer as
     assert.ok(term?.test(definition.statement), `${concept.id}: o exercício .fer real trata do mesmo conceito`);
   }
 
-  const exercisesTs = readFileSync(new URL("../src/exercises.ts", import.meta.url), "utf8");
+  const exercisesTs = readFileSync(new URL("../src/learning/exercises.ts", import.meta.url), "utf8");
   assert.ok(!exercisesTs.includes("pseudocódigo clássico (.por)"), "diálogo de exercícios não deve listar grupo legado .por");
 });
 
@@ -144,7 +144,7 @@ test("inspetor oferece pin acessível por aba sem confundir escolha manual com c
 });
 
 test("todas as abas resolvem para o ID real de seu painel", async () => {
-  const { panelContentId } = await import(new URL("../src/panel-tabs.ts", import.meta.url).href);
+  const { panelContentId } = await import(new URL("../src/layout/panel-tabs.ts", import.meta.url).href);
   assert.deepEqual(
     ["console", "messages", "debug", "learning"].map(panelContentId),
     ["console", "messages", "debug", "learning-panel"],

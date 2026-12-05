@@ -1,4 +1,4 @@
-import type { SourceLanguage } from "../document-language";
+import type { SourceLanguage } from "../files/document-language";
 
 export interface RunControlsDependencies {
   activeLanguage: () => SourceLanguage | undefined;

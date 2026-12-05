@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import { CompletionContext } from "@codemirror/autocomplete";
-import { ferroRust } from "../src/ferro-language.ts";
+import { ferroRust } from "../src/language/ferro-language.ts";
 
 test("FERRO highlighting recognizes the implemented while and counted loops", () => {
   const source = "enquanto para pare continue";

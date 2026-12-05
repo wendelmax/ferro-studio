@@ -1,13 +1,13 @@
 import type { Tab } from "../state/tab";
-import type { ExerciseDocument } from "../exercises";
+import type { ExerciseDocument } from "./exercises";
 import type { WorkspaceExerciseRef } from "../state/exercise-tab";
-import { mountExercises } from "../exercises";
+import { mountExercises } from "./exercises";
 import { createExerciseTabOpener } from "../state/exercise-tab";
-import { cargoTestPanelState, cargoTestStatus, exerciseTestPanelState, exerciseTestStatus, isCurrentExerciseTestRequest } from "../exercise-test-panel";
+import { cargoTestPanelState, cargoTestStatus, exerciseTestPanelState, exerciseTestStatus, isCurrentExerciseTestRequest } from "./exercise-test-panel";
 import { createTestsPanelController } from "../run/tests-panel";
-import type { SourceLanguage } from "../document-language";
+import type { SourceLanguage } from "../files/document-language";
 import { $ } from "../dom";
-import type { ContextualHelpLevel } from "../contextual-guidance";
+import type { ContextualHelpLevel } from "../help/contextual-guidance";
 
 export interface ExerciseWorkbenchDependencies {
   tabs: () => Tab[];

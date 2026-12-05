@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const moduleUrl = new URL("../src/exercise-progress.ts", import.meta.url);
+const moduleUrl = new URL("../src/learning/exercise-progress.ts", import.meta.url);
 
 function memoryStorage(initial = null) {
   let value = initial;

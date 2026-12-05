@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import * as helpCatalog from "../src/ferro-help.ts";
+import * as helpCatalog from "../src/help/ferro-help.ts";
 import {
   buildSyntaxTopicTree,
   createHelpHistory,
   parseInlineCodeRuns,
   resolveHelpTopicForEditor,
   tokenizeFerroCode,
-} from "../src/help-navigation.ts";
+} from "../src/help/help-navigation.ts";
 
 test("help history supports back, forward, deduplication, and truncating forward stack on new visit", () => {
   const history = createHelpHistory("ferro:visao-geral");

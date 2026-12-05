@@ -1,9 +1,9 @@
 // Renderização e navegação por teclado da árvore do Explorador de workspace.
 
 import type * as api from "../api";
-import type { ContextualHelpLevel } from "../contextual-guidance";
+import type { ContextualHelpLevel } from "../help/contextual-guidance";
 import { $ } from "../dom";
-import { ALL_FILE_KINDS, describeExtensions } from "../file-formats.ts";
+import { ALL_FILE_KINDS, describeExtensions } from "../files/file-formats.ts";
 import { icon } from "../icons.ts";
 import {
   explorerFolderTree,
@@ -22,7 +22,7 @@ import {
   type ProgramaInfo,
   type ScreenEntry,
   type WorkspaceEntry,
-} from "../workspace-explorer";
+} from "./workspace-explorer";
 
 type WorkspaceFile = Extract<WorkspaceEntry, { kind: "file" }>;
 

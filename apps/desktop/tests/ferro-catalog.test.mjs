@@ -10,7 +10,7 @@ import {
   formatFerroExerciseOutcome,
   parseFerroExerciseOptionValue,
   FERRO_EXAMPLE_PREFIX,
-} from "../src/ferro-catalog.ts";
+} from "../src/language/ferro-catalog.ts";
 
 test("constrói árvore aninhada para categorias com separador e mantém a tela inicial somente em FERRO", () => {
   const tree = buildFerroExampleCatalog([
@@ -43,7 +43,7 @@ test("constrói árvore aninhada para categorias com separador e mantém a tela 
   assert.equal(tree[0].entries[0].entries[0].name, "Matematica");
   assert.equal(tree[0].entries[0].entries[0].entries.length, 2);
 
-  const examplesTs = readFileSync(new URL("../src/examples.ts", import.meta.url), "utf8");
+  const examplesTs = readFileSync(new URL("../src/learning/examples.ts", import.meta.url), "utf8");
   assert.match(examplesTs, /api\.listFerroExamples\(\)/);
   assert.doesNotMatch(examplesTs, /api\.exampleCatalog\(/);
   assert.doesNotMatch(examplesTs, /api\.openExample\(/);
@@ -157,7 +157,7 @@ test("converte resultados de avaliação .fer em falhas e dicas legíveis", () =
 });
 
 test("projetos desktop de exemplo viram a pasta Projetos desktop", async () => {
-  const { buildDesktopExampleFolder, DESKTOP_EXAMPLE_PREFIX } = await import("../src/ferro-catalog.ts");
+  const { buildDesktopExampleFolder, DESKTOP_EXAMPLE_PREFIX } = await import("../src/language/ferro-catalog.ts");
   assert.deepEqual(buildDesktopExampleFolder([]), []);
   const folders = buildDesktopExampleFolder([{ id: "contador", name: "Contador", description: "Soma 1.", difficulty: "Iniciante" }]);
   assert.equal(folders[0].name, "Iniciante");
@@ -183,6 +183,6 @@ test("separa os projetos de exemplo em Jogos e Projetos desktop", () => {
 });
 
 test("ferro-stdlib-catalog não usa -> vazio em assinaturas", () => {
-  const catalog = readFileSync(new URL("../src/ferro-stdlib-catalog.ts", import.meta.url), "utf8");
+  const catalog = readFileSync(new URL("../src/language/ferro-stdlib-catalog.ts", import.meta.url), "utf8");
   assert.doesNotMatch(catalog, /->\s*vazio\b/);
 });

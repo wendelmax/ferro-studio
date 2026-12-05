@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import { CompletionContext } from "@codemirror/autocomplete";
-import { ferroRust, ferroHoverInfo } from "../src/ferro-language.ts";
+import { ferroRust, ferroHoverInfo } from "../src/language/ferro-language.ts";
 
 function completeAt(doc, pos = doc.length) {
   const state = EditorState.create({ doc, extensions: [ferroRust()] });

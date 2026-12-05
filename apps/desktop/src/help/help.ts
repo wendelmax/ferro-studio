@@ -6,7 +6,7 @@ import {
   filterFerroHelp,
   type FerroHelpLibrary,
 } from "./ferro-help";
-import { parseFerroSignature } from "./ferro-stdlib-catalog";
+import { parseFerroSignature } from "../language/ferro-stdlib-catalog";
 import {
   buildSyntaxTopicTree,
   createHelpHistory,
@@ -15,13 +15,13 @@ import {
   type HelpTreeNode,
 } from "./help-navigation";
 
-const html = import.meta.glob<string>("./help-assets/topicos/**/*.html", {
+const html = import.meta.glob<string>("../help-assets/topicos/**/*.html", {
   eager: true, query: "?raw", import: "default",
 });
-const examples = import.meta.glob<string>("./help-assets/recursos/exemplos-ferro/**/*.fer", {
+const examples = import.meta.glob<string>("../help-assets/recursos/exemplos-ferro/**/*.fer", {
   eager: true, query: "?raw", import: "default",
 });
-const images = import.meta.glob<string>("./help-assets/recursos/imagens/**/*.png", {
+const images = import.meta.glob<string>("../help-assets/recursos/imagens/**/*.png", {
   eager: true, query: "?url", import: "default",
 });
 
@@ -94,7 +94,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     Object.entries(FERRO_HELP_PROGRAM_ASSETS).map(([id, path]) => [path, id]),
   );
   const topics = Object.entries(html).map(([file, text]) => {
-    const path = file.slice("./help-assets/".length);
+    const path = file.slice("../help-assets/".length);
     const doc = parser.parseFromString(text, "text/html");
     return { id: programIdsByPath.get(path) ?? path, path, title: doc.title, body: doc.body };
   });
@@ -249,7 +249,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     const dataType = node.getAttribute("data-type");
     if (node.classList.contains("codigo-ferro") && (example || dataType === "sintaxe")) {
       const path = example ? asset(example) : undefined;
-      const source = path ? examples["./help-assets/" + path] : node.textContent.trim();
+      const source = path ? examples["../help-assets/" + path] : node.textContent.trim();
       if (source === undefined) return null;
       return buildCodeBlock(
         node.getAttribute("data-title") || "Exemplo",
@@ -273,7 +273,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     } else if (node.localName === "img") {
       const src = node.getAttribute("src");
       if (!src) return null;
-      const prefix = "./help-assets/";
+      const prefix = "../help-assets/";
       const image = element as HTMLImageElement;
       const dark = src.includes("${tema}");
       const darkPath = prefix + asset(src.replace("${tema}", "Dark"));

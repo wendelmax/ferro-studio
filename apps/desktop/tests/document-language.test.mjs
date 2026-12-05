@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detectSourceLanguage, ensureSourceExtension } from "../src/document-language.ts";
+import { detectSourceLanguage, ensureSourceExtension } from "../src/files/document-language.ts";
 
 test("detects Ferro from case-insensitive .fer paths and rejects removed .fer", () => {
   assert.equal(detectSourceLanguage("/tmp/Aula álgebra.FER"), "ferro-rust");

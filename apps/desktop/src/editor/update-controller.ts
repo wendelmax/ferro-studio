@@ -1,4 +1,4 @@
-import type { LearningMode } from "../learning-mode";
+import type { LearningMode } from "../learning/learning-mode";
 import type { Tab } from "../state/tab";
 
 export interface EditorUpdateEvent {

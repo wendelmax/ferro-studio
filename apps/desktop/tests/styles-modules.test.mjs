@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { THEME_COLOR_FIELDS } from "../src/theme-presets.ts";
+import { THEME_COLOR_FIELDS } from "../src/themes/theme-presets.ts";
 
 const EXPECTED_MODULES = [
   "styles/tokens.css",

@@ -5,7 +5,7 @@
 //! canônicas; `.fer` e `.fer` não são reconhecidas.
 //!
 //! A IDE recebe a mesma tabela no arquivo gerado
-//! `apps/desktop/src/file-formats.generated.ts`. O teste `ts_table_is_current`
+//! `apps/desktop/src/files/file-formats.generated.ts`. O teste `ts_table_is_current`
 //! falha se ele ficar desatualizado; para regenerar, rode
 //! `UPDATE_FILE_FORMATS=1 cargo test -p ferro-formatos`.
 //!
@@ -282,7 +282,7 @@ pub fn all_kinds() -> Vec<Kind> {
     FORMATS.iter().map(|format| format.kind).collect()
 }
 
-/// Conteúdo de `apps/desktop/src/file-formats.generated.ts`.
+/// Conteúdo de `apps/desktop/src/files/file-formats.generated.ts`.
 pub fn typescript_table() -> String {
     fn string(value: &str) -> String {
         let mut out = String::from("\"");
@@ -419,7 +419,7 @@ mod tests {
     fn ts_table_is_current() {
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../apps/desktop/src/file-formats.generated.ts"
+            "/../../apps/desktop/src/files/file-formats.generated.ts"
         );
         let expected = typescript_table();
         if std::env::var_os("UPDATE_FILE_FORMATS").is_some() {

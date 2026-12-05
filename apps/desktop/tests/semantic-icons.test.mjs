@@ -35,10 +35,10 @@ test("desktop chrome uses semantic icons for glyph-only actions", async () => {
 test("dynamic tabs and content trees use action and category icons", async () => {
   const files = await Promise.all([
     "apps/desktop/src/state/tabs-view.ts",
-    "apps/desktop/src/outline.ts",
+    "apps/desktop/src/language/outline.ts",
     "apps/desktop/src/workspace/explorer.ts",
     "apps/desktop/src/learning/start-page.ts",
-    "apps/desktop/src/examples.ts",
+    "apps/desktop/src/learning/examples.ts",
   ].map((path) => readFile(new URL(path, root), "utf8")));
   const [tabs, outline, explorer, learning, examples] = files;
 

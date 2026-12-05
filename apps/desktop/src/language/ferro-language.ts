@@ -17,10 +17,10 @@ import {
 import { hoverTooltip, type Tooltip } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { FERRO_STDLIB_CATALOG, FERRO_STDLIB_MODULES } from "./ferro-stdlib-catalog.ts";
-import { resolveHelpTopicForEditor } from "./help-navigation.ts";
-import type { ProgramaNamespace } from "./workspace-explorer.ts";
-import type { DesignNode, DesignSchema } from "./api.ts";
-import { screenDeclarationsField } from "./designer/codebehind-declarations.ts";
+import { resolveHelpTopicForEditor } from "../help/help-navigation.ts";
+import type { ProgramaNamespace } from "../workspace/workspace-explorer.ts";
+import type { DesignNode, DesignSchema } from "../api.ts";
+import { screenDeclarationsField } from "../designer/codebehind-declarations.ts";
 
 export interface FerroDocEntry {
   readonly label: string;

@@ -1,6 +1,6 @@
 import type { Extension, EditorState } from "@codemirror/state";
-import type { SourceLanguage } from "../document-language.ts";
-import type { ExerciseDocument } from "../exercises.ts";
+import type { SourceLanguage } from "../files/document-language.ts";
+import type { ExerciseDocument } from "../learning/exercises.ts";
 import { createTabFactory, isTabDirty, FERRO_TEMPLATE, tabName } from "./tabs.ts";
 import { createTabCollection } from "./tab-collection.ts";
 import { createTabCloser } from "./tab-closer.ts";

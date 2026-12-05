@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { completeFerro, screenComponentCompletions, screenPropertyCompletions } from "../src/ferro-language.ts";
+import { completeFerro, screenComponentCompletions, screenPropertyCompletions } from "../src/language/ferro-language.ts";
 
 function contextAt(source, needle) {
   const pos = source.lastIndexOf(needle) + needle.length;

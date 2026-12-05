@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { semanticSymbolLanguage } from "../src/semantic-symbol-actions.ts";
+import { semanticSymbolLanguage } from "../src/language/semantic-symbol-actions.ts";
 
 test("semantic symbol commands are available for Ferro", () => {
   assert.equal(semanticSymbolLanguage("ferro-rust"), "ferro-rust");

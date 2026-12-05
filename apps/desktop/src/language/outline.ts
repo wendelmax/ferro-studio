@@ -1,5 +1,5 @@
-import type { SymbolInfo, SymbolKind } from "./api";
-import { icon } from "./icons.ts";
+import type { SymbolInfo, SymbolKind } from "../api";
+import { icon } from "../icons.ts";
 
 export const symbolKindLabels: Record<SymbolKind, string> = {
   library: "Biblioteca",

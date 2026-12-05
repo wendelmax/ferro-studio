@@ -40,7 +40,7 @@ test("dicas da IDE são proprietárias de Ferro sem imagens legadas nem fluxos R
     const text = `${tip.title} ${tip.shortcut} ${tip.description}`;
     assert.doesNotMatch(text, /Botão Rust|\.rs\b|projetos Cargo|rode Cargo/i, `${tip.id}: referência obsoleta`);
   }
-  const tipsSource = readFileSync(new URL("../src/tips.ts", import.meta.url), "utf8");
+  const tipsSource = readFileSync(new URL("../src/help/tips.ts", import.meta.url), "utf8");
   assert.doesNotMatch(tipsSource, /rust-bridge|Rust gerado|Cargo\.toml|src\/main\.rs|Cargo & Rust nativo/);
   assert.match(html, /id="tips-visual"/);
   assert.doesNotMatch(html, /id="tips-image"/);

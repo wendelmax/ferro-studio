@@ -1,6 +1,6 @@
-import * as api from "./api";
-import { icon } from "./icons";
-import { buildDesktopExampleFolder, buildFerroExampleCatalog, buildGameExampleFolder, DESKTOP_EXAMPLE_PREFIX, EXAMPLE_DIFFICULTIES, FERRO_EXAMPLE_PREFIX, mergeExampleCatalogs } from "./ferro-catalog";
+import * as api from "../api";
+import { icon } from "../icons";
+import { buildDesktopExampleFolder, buildFerroExampleCatalog, buildGameExampleFolder, DESKTOP_EXAMPLE_PREFIX, EXAMPLE_DIFFICULTIES, FERRO_EXAMPLE_PREFIX, mergeExampleCatalogs } from "../language/ferro-catalog";
 
 const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
 

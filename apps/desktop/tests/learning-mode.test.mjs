@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ideSource } from "./support/ide-source.mjs";
 
-const moduleUrl = new URL("../src/learning-mode.ts", import.meta.url);
+const moduleUrl = new URL("../src/learning/learning-mode.ts", import.meta.url);
 
 test("a visão vem do tipo de arquivo e não oferece comparação Rust", async () => {
   const { learningModeFor } = await import(moduleUrl.href);

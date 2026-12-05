@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasRustExecutionConsent, rememberRustExecutionConsent, RUST_EXECUTION_CONSENT_KEY } from "../src/rust-execution-consent.ts";
-import { hasCargoExecutionConsent, rememberCargoExecutionConsent, CARGO_EXECUTION_CONSENT_KEY } from "../src/rust-execution-consent.ts";
+import { hasRustExecutionConsent, rememberRustExecutionConsent, RUST_EXECUTION_CONSENT_KEY } from "../src/run/rust-execution-consent.ts";
+import { hasCargoExecutionConsent, rememberCargoExecutionConsent, CARGO_EXECUTION_CONSENT_KEY } from "../src/run/rust-execution-consent.ts";
 
 function memoryStorage() {
   const values = new Map();

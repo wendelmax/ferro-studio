@@ -4,7 +4,7 @@
 // continuar de onde parou. Fora do app (navegador, testes) o mesmo conteúdo
 // fica no localStorage.
 
-import type { StorageLike } from "../exercise-progress.ts";
+import type { StorageLike } from "./exercise-progress.ts";
 
 /** Chave antiga do progresso no localStorage, migrada para o arquivo. */
 export const EXERCISE_PROGRESS_KEY = "ferro.exercise-progress.v1";

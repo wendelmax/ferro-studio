@@ -1,5 +1,5 @@
 import type { ContextualHelpLevel } from "./contextual-guidance";
-import type { DiagnosticInfo } from "./api";
+import type { DiagnosticInfo } from "../api";
 
 export interface DiagnosticGuidance {
   summary?: string;

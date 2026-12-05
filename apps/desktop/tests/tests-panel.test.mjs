@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { panelContentId, panelNameForKey } from "../src/panel-tabs.ts";
+import { panelContentId, panelNameForKey } from "../src/layout/panel-tabs.ts";
 import { ideSource } from "./support/ide-source.mjs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const main = ideSource();
 const toolbar = readFileSync(new URL("../src/run/toolbar.ts", import.meta.url), "utf8");
 const runShell = readFileSync(new URL("../src/run/run-shell.ts", import.meta.url), "utf8");
-const exercises = readFileSync(new URL("../src/exercises.ts", import.meta.url), "utf8");
+const exercises = readFileSync(new URL("../src/learning/exercises.ts", import.meta.url), "utf8");
 
 test("Tests tab keeps an honest empty state and exposes real cases only for exercises", () => {
   assert.equal(panelContentId("tests"), "tests");

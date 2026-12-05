@@ -6,7 +6,7 @@ import {
 	pickRandomTip,
 	saveTipsState,
 	setTipsCategory,
-} from "../src/tips-selection.ts";
+} from "../src/help/tips-selection.ts";
 
 const IDS = {
 	syntax: ["a", "b", "c"],

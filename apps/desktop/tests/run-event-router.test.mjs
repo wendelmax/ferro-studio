@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { replayRunEvents, routeRunEvent } from "../src/run-event-router.ts";
+import { replayRunEvents, routeRunEvent } from "../src/run/run-event-router.ts";
 import { ideSource } from "./support/ide-source.mjs";
 
 const main = ideSource();

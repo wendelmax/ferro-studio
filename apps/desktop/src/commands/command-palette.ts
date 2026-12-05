@@ -1,5 +1,5 @@
-import type { SourceLanguage } from "./document-language";
-import { canDebugSource } from "./runtime-capabilities.ts";
+import type { SourceLanguage } from "../files/document-language";
+import { canDebugSource } from "../run/runtime-capabilities.ts";
 
 export interface CommandSearchItem {
   command: string;

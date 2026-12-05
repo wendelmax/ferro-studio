@@ -9,7 +9,7 @@ const desktopRoot = path.resolve(__dirname, "..");
 const helpAssetsDir = path.join(desktopRoot, "src", "help-assets");
 const topicosDir = path.join(helpAssetsDir, "topicos");
 const exemplosFerroDir = path.join(helpAssetsDir, "recursos", "exemplos-ferro");
-const helpTsPath = path.join(desktopRoot, "src", "help.ts");
+const helpTsPath = path.join(desktopRoot, "src", "help", "help.ts");
 
 function walk(dir, ext) {
   const results = [];

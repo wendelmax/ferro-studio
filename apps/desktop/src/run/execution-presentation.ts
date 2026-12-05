@@ -1,7 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import { $ } from "../dom";
 import * as api from "../api";
-import { canDebugSource, canRunSource } from "../runtime-capabilities";
+import { canDebugSource, canRunSource } from "./runtime-capabilities";
 import type { Tab } from "../state/tab";
 import type { ExecutionState } from "./execution-state";
 import { createRunControls } from "./controls";

@@ -1,8 +1,8 @@
 import { EditorState, type Extension } from "@codemirror/state";
 import type { Tab } from "./tab";
-import type { SourceLanguage } from "../document-language";
-import { detectSourceLanguage } from "../document-language.ts";
-import type { ExerciseDocument } from "../exercises";
+import type { SourceLanguage } from "../files/document-language";
+import { detectSourceLanguage } from "../files/document-language.ts";
+import type { ExerciseDocument } from "../learning/exercises";
 
 export const FERRO_TEMPLATE = "funcao inicio() {\n    seja mutavel idade = 16;\n    idade += 1;\n    escreva(idade);\n}\n";
 

@@ -1,5 +1,5 @@
-import { describeExtensions, fileKind, isProgramKind, isRetiredFile } from "../file-formats.ts";
-import type { ExerciseDocument } from "../exercises";
+import { describeExtensions, fileKind, isProgramKind, isRetiredFile } from "./file-formats.ts";
+import type { ExerciseDocument } from "../learning/exercises";
 
 export interface IncomingFileDependencies {
   readExercise: (path: string) => Promise<ExerciseDocument>;

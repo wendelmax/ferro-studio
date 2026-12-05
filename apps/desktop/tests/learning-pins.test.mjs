@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { learningPinForMode, setLearningPin, toggleLearningPin } from "../src/learning-pins.ts";
+import { learningPinForMode, setLearningPin, toggleLearningPin } from "../src/learning/learning-pins.ts";
 
 test("pinning a topic records the selected concept only for the requested learning mode", () => {
   const pins = { beginner: "variables" };

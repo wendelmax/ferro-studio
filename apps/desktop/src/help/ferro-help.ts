@@ -4,7 +4,7 @@ import {
   type FerroStdlibGroup,
   type FerroStdlibMember,
   type FerroStdlibModule,
-} from "./ferro-stdlib-catalog.ts";
+} from "../language/ferro-stdlib-catalog.ts";
 
 export type FerroHelpExample = FerroStdlibExample;
 

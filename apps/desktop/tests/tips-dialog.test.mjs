@@ -98,7 +98,7 @@ test("index.html tem abas de categoria, sorteio e ajuda", () => {
 });
 
 test("tips.ts usa o catálogo, o estado persistido e o sorteio", () => {
-	const tips = read("src/tips.ts");
+	const tips = read("src/help/tips.ts");
 	for (const token of [
 		"pickRandomTip",
 		"TIP_ITEMS",
@@ -111,7 +111,7 @@ test("tips.ts usa o catálogo, o estado persistido e o sorteio", () => {
 });
 
 test("tips.ts sorteia dentro de open() antes de mostrar o diálogo", () => {
-	const tips = read("src/tips.ts");
+	const tips = read("src/help/tips.ts");
 	const body = functionBody(tips, "function open()");
 	const draw = body.indexOf("pickRandomTip");
 	const show = body.indexOf("showModal");
@@ -121,7 +121,7 @@ test("tips.ts sorteia dentro de open() antes de mostrar o diálogo", () => {
 });
 
 test("tips.ts renderiza o código com tokenizeFerroCode, sem innerHTML", () => {
-	const tips = read("src/tips.ts");
+	const tips = read("src/help/tips.ts");
 	assert.ok(tips.includes("tokenizeFerroCode"), "tips.ts não usa tokenizeFerroCode");
 	assert.doesNotMatch(tips, /innerHTML/, "tips.ts não pode usar innerHTML");
 });
@@ -140,7 +140,7 @@ test("dialogs.css estiliza as abas e o bloco de código da dica", () => {
 });
 
 test("syntax-tips.ts monta TIP_ITEMS e TIP_IDS_BY_CATEGORY com import.meta.glob", () => {
-	const adapter = read("src/syntax-tips.ts");
+	const adapter = read("src/help/syntax-tips.ts");
 	assert.match(adapter, /export const TIP_ITEMS/);
 	assert.match(adapter, /export const TIP_IDS_BY_CATEGORY/);
 	assert.match(adapter, /import\.meta\.glob/);
@@ -148,7 +148,7 @@ test("syntax-tips.ts monta TIP_ITEMS e TIP_IDS_BY_CATEGORY com import.meta.glob"
 });
 
 test("tips.ts restaura o foco ao fechar e não intercepta setas nas abas de categoria", () => {
-	const tips = read("src/tips.ts");
+	const tips = read("src/help/tips.ts");
 	assert.match(tips, /previousFocus\s*=\s*document\.activeElement instanceof HTMLElement \? document\.activeElement : null/);
 	assert.match(tips, /dialog\.addEventListener\("close",\s*\(\)\s*=>\s*\{[\s\S]*previousFocus\?\.focus\(\)/);
 	assert.match(tips, /closest\?\.\("\[data-tips-category\]"\)/);

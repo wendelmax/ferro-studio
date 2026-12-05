@@ -6,7 +6,7 @@ import type {
   ExerciseCheckResult,
   FerroExampleInfo,
   FerroExerciseEvaluation,
-} from "./api";
+} from "../api";
 
 export const FERRO_EXAMPLE_PREFIX = "ferro-example:";
 export const FERRO_EXERCISE_OPTION_PREFIX = "ferro:";

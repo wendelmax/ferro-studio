@@ -1,6 +1,6 @@
 import type { DiagnosticInfo, FerroRustCompileDiagnostic, FerroRustRunResult, ProgramaVmContext } from "../api";
 import type { Tab } from "../state/tab";
-import type { PendingRunEvent } from "../run-event-router";
+import type { PendingRunEvent } from "./run-event-router";
 
 export interface FerroRustExecutionDependencies {
   rustcAvailable: () => boolean | null;

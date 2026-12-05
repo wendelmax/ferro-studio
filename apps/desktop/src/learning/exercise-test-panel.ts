@@ -1,4 +1,4 @@
-import type { Exercise } from "./api";
+import type { Exercise } from "../api";
 
 export interface ExerciseTestResult {
   total: number;

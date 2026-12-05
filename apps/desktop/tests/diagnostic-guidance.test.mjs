@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { diagnosticGuidance } from "../src/diagnostic-guidance.ts";
+import { diagnosticGuidance } from "../src/help/diagnostic-guidance.ts";
 
 test("orientação usa o tópico enviado pelo diagnóstico de programa ou de ligação", () => {
   for (const [code, help_topic] of [
