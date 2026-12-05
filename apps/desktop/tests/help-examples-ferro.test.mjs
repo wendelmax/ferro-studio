@@ -39,7 +39,7 @@ test("help-assets ships all 79 ported .fer examples without classic .por boilerp
 
 test("HTML help topics and help.ts reference .fer examples with zero broken links", () => {
   const htmlFiles = walk(topicosDir, ".html");
-  assert.equal(htmlFiles.length, 61, `esperava 61 arquivos HTML de topicos, encontrou ${htmlFiles.length}`);
+  assert.equal(htmlFiles.length, 63, `esperava 63 arquivos HTML de topicos, encontrou ${htmlFiles.length}`);
 
   const resolvedFiles = new Set();
   let exemploCount = 0;
@@ -90,8 +90,8 @@ test("HTML help topics and help.ts reference .fer examples with zero broken link
   }
 
   assert.equal(resolvedFiles.size, 79, `esperava 79 referencias unicas, encontrou ${resolvedFiles.size}`);
-  assert.equal(exemploCount, 46);
-  assert.equal(sintaxeCount, 48);
+  assert.equal(exemploCount, 48);
+  assert.equal(sintaxeCount, 50);
 
   const helpTs = fs.readFileSync(helpTsPath, "utf8");
   assert.ok(helpTs.includes("./help-assets/recursos/exemplos-ferro/**/*.fer"));
