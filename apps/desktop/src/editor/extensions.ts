@@ -1,5 +1,5 @@
 import { runQuickFix } from "./quick-fix.ts";
-import { Compartment, EditorState, type Extension } from "@codemirror/state";
+import { type Compartment, EditorState, type Extension } from "@codemirror/state";
 import {
   EditorView,
   highlightActiveLine,

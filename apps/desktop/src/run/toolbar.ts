@@ -73,7 +73,7 @@ export function mountRunToolbar(dependencies: RunToolbarDependencies) {
     const id = dependencies.runId();
     if (id === null) return;
     const line = dependencies.input.value;
-    dependencies.appendConsole(line + "\n", "echo");
+    dependencies.appendConsole(`${line}\n`, "echo");
     dependencies.form.hidden = true;
     void dependencies.sendInput(id, line);
   });

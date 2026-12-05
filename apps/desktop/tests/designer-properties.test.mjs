@@ -319,9 +319,9 @@ test("envolver em Painel deixa o controle no canto; atributos de posição passa
 test("designer structure exposes selectable controls without claiming an unsupported tree pattern", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../src/designer/side-panel.ts", import.meta.url), "utf8");
-  assert.match(source, /list\.setAttribute\(\"aria-label\", \"Elementos da tela\"\)/);
-  assert.match(source, /item\.setAttribute\(\"aria-pressed\", String\(row\.path === selected\)\)/);
-  assert.doesNotMatch(source, /setAttribute\(\"role\", \"treeitem\"\)/);
+  assert.match(source, /list\.setAttribute\("aria-label", "Elementos da tela"\)/);
+  assert.match(source, /item\.setAttribute\("aria-pressed", String\(row\.path === selected\)\)/);
+  assert.doesNotMatch(source, /setAttribute\("role", "treeitem"\)/);
 });
 
 test("painel oferece quatro campos acessíveis e restaura o padrão de espessura", async () => {

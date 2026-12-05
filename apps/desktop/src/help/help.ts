@@ -274,12 +274,12 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.textContent ?? "");
     if (!(node instanceof Element) || !allowedTags.has(node.localName)) return null;
 
-    const asset = (path: string) => decodeURI(new URL(path, "https://ajuda.invalid/" + topic).pathname.slice(1));
+    const asset = (path: string) => decodeURI(new URL(path, `https://ajuda.invalid/${topic}`).pathname.slice(1));
     const example = node.getAttribute("data-file");
     const dataType = node.getAttribute("data-type");
     if (node.classList.contains("codigo-ferro") && (example || dataType === "sintaxe")) {
       const path = example ? asset(example) : undefined;
-      const source = path ? examples["../help-assets/" + path] : node.textContent.trim();
+      const source = path ? examples[`../help-assets/${path}`] : node.textContent.trim();
       if (source === undefined) return null;
       return buildCodeBlock(
         node.getAttribute("data-title") || "Exemplo",
@@ -293,7 +293,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     if (node.localName === "a") {
       const href = node.getAttribute("href");
       if (href && (topicById.has(href) || FERRO_HELP_TOPICS.some(({ id }) => id === href))) {
-        element.setAttribute("href", "#" + href);
+        element.setAttribute("href", `#${href}`);
         element.onclick = (event) => {
           event.preventDefault();
           choose(href);
@@ -646,7 +646,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
 
     const programs = document.createDocumentFragment();
     for (const { id, title, body } of programTopics) {
-      if (query && !normalize(title + " " + body.textContent).includes(query)) continue;
+      if (query && !normalize(`${title} ${body.textContent}`).includes(query)) continue;
       programs.append(topicButton(id, title));
       totalMatches += 1;
     }
@@ -668,7 +668,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     const language = document.createDocumentFragment();
     if (query) {
       for (const { id, title, body } of syntaxTopics) {
-        if (!normalize(title + " " + body.textContent).includes(query)) continue;
+        if (!normalize(`${title} ${body.textContent}`).includes(query)) continue;
         language.append(topicButton(id, title, 0));
         totalMatches += 1;
       }

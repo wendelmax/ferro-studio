@@ -33,10 +33,10 @@ export function mountOutline(jump: (offset: number) => void, rename: (offset: nu
   for (const [key, label] of Object.entries(symbolKindLabels)) kind.add(new Option(label, key));
 
   function entry(symbol: SymbolInfo, query: string, parent = ""): HTMLLIElement | null {
-    const key = parent + ":" + symbol.name + ":" + symbol.kind;
+    const key = `${parent}:${symbol.name}:${symbol.kind}`;
     const children = symbol.children.flatMap((child) => entry(child, query, key) ?? []);
     const matchesText =
-      !query || normalize(symbol.name + " " + symbolKindLabels[symbol.kind] + " " + symbol.ty).includes(query);
+      !query || normalize(`${symbol.name} ${symbolKindLabels[symbol.kind]} ${symbol.ty}`).includes(query);
     const matches =
       matchesText && (!type.value || type.value === symbol.ty) && (!kind.value || kind.value === symbol.kind);
     if (!matches && !children.length) return null;

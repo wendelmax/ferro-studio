@@ -5,7 +5,7 @@ import { ideSource } from "./support/ide-source.mjs";
 const source = ideSource();
 
 test("project opening failures after creation preserve the new project and report the stage", () => {
-  const submit = source.match(/async function submitDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  const submit = source.match(/async function submitDesktopProjectDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
   assert.match(submit, /api\.createDesktopProject\([\s\S]*?catch[\s\S]*showDesktopProjectError/);
   assert.match(
     submit,
@@ -14,7 +14,7 @@ test("project opening failures after creation preserve the new project and repor
 });
 
 test("screen opening failures after creation preserve the screen and report the stage", () => {
-  const submit = source.match(/async function submitScreenCreateDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  const submit = source.match(/async function submitScreenCreateDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
   assert.match(submit, /api\.createWorkspaceScreen\([\s\S]*?catch[\s\S]*showScreenCreateError/);
   assert.match(
     submit,
@@ -23,8 +23,8 @@ test("screen opening failures after creation preserve the screen and report the 
 });
 
 test("resource additions retain a visible refresh failure instead of reporting success", () => {
-  const refresh = source.match(/async function refreshWorkspace\([\s\S]*?\n  }/)?.[0] ?? "";
-  const submit = source.match(/async function submitLibraryDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  const refresh = source.match(/async function refreshWorkspace\([\s\S]*?\n {2}}/)?.[0] ?? "";
+  const submit = source.match(/async function submitLibraryDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
   assert.match(refresh, /return true/);
   assert.match(refresh, /catch[\s\S]*return false/);
   assert.match(submit, /await refreshWorkspace\(\)[\s\S]*if \(!refreshed\)[\s\S]*setStatus/);

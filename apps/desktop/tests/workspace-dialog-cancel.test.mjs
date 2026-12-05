@@ -23,7 +23,7 @@ test("library preview audio stops on every close path, including Escape", () => 
 });
 
 test("resource picker cancellation leaves the library dialog and workspace unchanged", () => {
-  const importer = source.match(/async function importLocalLibraryFiles\([\s\S]*?\n  }/)?.[0] ?? "";
+  const importer = source.match(/async function importLocalLibraryFiles\([\s\S]*?\n {2}}/)?.[0] ?? "";
   assert.match(
     importer,
     /const selected = await openDialog\([\s\S]*?if \(!selected\) return;[\s\S]*importLocalResources/,

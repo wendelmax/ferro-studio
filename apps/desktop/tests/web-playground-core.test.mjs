@@ -43,7 +43,7 @@ function createFakeElement(tag) {
     },
     append(...nodes) {
       for (const node of nodes) {
-        if (node && node.isFragment) el.children.push(...node.children);
+        if (node?.isFragment) el.children.push(...node.children);
         else el.children.push(node);
       }
     },
@@ -257,7 +257,7 @@ test("createPlaygroundRuntime valida exports obrigatórios e sanitiza orçamento
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   let nextPtr = 1024;
-  let resultPtr = 2048;
+  const resultPtr = 2048;
   let resultLen = 0;
   let lastBudget = null;
 

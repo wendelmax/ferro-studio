@@ -541,7 +541,7 @@ class FakeElement {
   replaceChildren(...nodes) {
     this.children = [];
     for (const node of nodes) {
-      if (node && node.isFragment) {
+      if (node?.isFragment) {
         this.children.push(...node.children);
       } else {
         this.children.push(node);

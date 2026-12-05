@@ -56,7 +56,7 @@ export function mountExamples(
     emptyPreview.hidden = Boolean(example) || !showEmptyPreview;
     title.hidden = !example;
     difficulty.hidden = !example || !level;
-    description.hidden = !example || !example.description;
+    description.hidden = !example?.description;
     open.disabled = !example;
     if (back) back.hidden = !example;
     root.classList.toggle("has-preview", Boolean(example));
@@ -80,7 +80,7 @@ export function mountExamples(
     level = "",
   ): HTMLElement[] {
     return entries.flatMap<HTMLElement>((entry) => {
-      const key = path + "/" + entry.name;
+      const key = `${path}/${entry.name}`;
       const matches = parentMatches || normalize(entry.name).includes(query);
       if (entry.kind === "folder") {
         const currentLevel = path === "" && isExampleDifficulty(entry.name) ? entry.name : level;
@@ -98,7 +98,7 @@ export function mountExamples(
         };
         return [group];
       }
-      if (!matches && !normalize(entry.file + " " + entry.description).includes(query)) return [];
+      if (!matches && !normalize(`${entry.file} ${entry.description}`).includes(query)) return [];
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.example = entry.file;

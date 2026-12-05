@@ -64,7 +64,7 @@ test("HTML help topics and help.ts reference .fer examples with zero broken link
       }
       assert.ok(fileMatch, `bloco codigo-ferro sem data-file em ${relHtml}`);
 
-      const resolved = decodeURI(new URL(fileMatch[1], "https://ajuda.invalid/" + relHtml).pathname.slice(1));
+      const resolved = decodeURI(new URL(fileMatch[1], `https://ajuda.invalid/${relHtml}`).pathname.slice(1));
       assert.ok(resolved.startsWith("recursos/exemplos-ferro/"), `${relHtml}: caminho inesperado ${resolved}`);
       assert.ok(resolved.endsWith(".fer"), `${relHtml}: extensao inesperada ${resolved}`);
 

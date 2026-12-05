@@ -45,7 +45,7 @@ function fixture() {
     { id: 2, path: null, exampleName: "exemplo.fer", dirty: false },
   ];
   let activeId = 1;
-  let helpOpen = true;
+  const helpOpen = true;
   const view = createTabsView({
     container,
     document: doc,

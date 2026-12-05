@@ -35,7 +35,7 @@ test("o diálogo oferece programa de console, aplicativo com janelas ou jogo 2D"
   assert.doesNotMatch(dialog, /value="programa-com-projetos"/);
   assert.match(dialog, /id="desktop-project-name"[\s\S]*id="desktop-programa-name"/);
   assert.match(dialog, /id="desktop-programa-logic"[\s\S]*id="desktop-programa-resources"/);
-  const open = ideSource().match(/function openDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  const open = ideSource().match(/function openDesktopProjectDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
   assert.match(open, /\$\("desktop-project-kind"\)\.hidden = Boolean\(example\);/);
   // `$` só acha por id: o seletor do tipo precisa de querySelector (o exemplo dava "null").
   assert.doesNotMatch(open, /\$<HTMLInputElement>\('input\[/);
@@ -69,16 +69,16 @@ test("validates project and program folder names before opening the folder picke
   assert.match(validateDesktopProjectName("../fora"), /pasta/i);
   assert.match(validateDesktopProjectName("nome."), /ponto/i);
   assert.match(validateDesktopProjectName("a".repeat(65)), /64 caracteres/i);
-  const submit = ideSource().match(/async function submitDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  const submit = ideSource().match(/async function submitDesktopProjectDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
   assert.match(submit, /validateDesktopProjectName\(programName\)/);
   assert.ok(submit.indexOf("validateDesktopProjectName(name)") < submit.indexOf("api.createDesktopProject"));
 });
 
 test("creation dialogs block duplicate submits and cancellation while work is pending", () => {
   const source = ideSource();
-  const projectSubmit = source.match(/async function submitDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
-  const screenSubmit = source.match(/async function submitScreenCreateDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
-  const fileSubmit = source.match(/async function submitWorkspaceCreateDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  const projectSubmit = source.match(/async function submitDesktopProjectDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
+  const screenSubmit = source.match(/async function submitScreenCreateDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
+  const fileSubmit = source.match(/async function submitWorkspaceCreateDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
   assert.match(projectSubmit, /desktopProjectCreationPending\) return/);
   assert.match(screenSubmit, /screenCreationPending\) return/);
   assert.match(fileSubmit, /workspaceFileCreationPending\) return/);
@@ -88,7 +88,7 @@ test("creation dialogs block duplicate submits and cancellation while work is pe
 });
 
 test("a created project opens as workspace with its first screen", () => {
-  const submit = ideSource().match(/async function submitDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  const submit = ideSource().match(/async function submitDesktopProjectDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
   assert.match(submit, /api\.createDesktopProject\(name, desktopProjectExample, kind, options\)/);
   assert.match(
     submit,
@@ -152,7 +152,7 @@ test("renomear tela: botão em cada nó de tela, salva antes e recarrega as abas
   assert.match(tauri, /workspace::workspace_rename_screen,/);
   const source = ideSource();
   assert.match(source, /rename\.dataset\.action = "workspace-rename-screen";/);
-  const submit = source.match(/async function submitScreenRenameDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  const submit = source.match(/async function submitScreenRenameDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
   assert.match(submit, /await saveOpenFiles\(\s*workspace\.id,\s*affected,/);
   assert.match(submit, /applyWorkspaceRenameToTabs\(tabs, move\.from, move\.to\)/);
   assert.match(submit, /(?:host|deps)\.reloadTab\(tab, file\.source\);/);

@@ -213,7 +213,7 @@ async function activeScreenComponentCompletions(
   return options;
 }
 async function syncCodeBehindDeclarations(tab: Tab | undefined): Promise<void> {
-  if (!tab || tab.language !== "ferro-rust") {
+  if (tab?.language !== "ferro-rust") {
     setScreenDeclarationsInEditor(view, "", []);
     return;
   }

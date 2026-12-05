@@ -15,7 +15,7 @@ export function createGameWebExportAction(dependencies: {
     try {
       if (!(await dependencies.save(id))) return;
       const programa = await dependencies.load(id);
-      if (!programa || !programa.projects.some((project) => project.isInitial && project.kind === "game")) return;
+      if (!programa?.projects.some((project) => project.isInitial && project.kind === "game")) return;
       const result = await dependencies.exportWeb(id, programa.manifestPath);
       if (result.kind === "exportado") {
         dependencies.setStatus(

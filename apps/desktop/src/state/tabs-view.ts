@@ -35,13 +35,13 @@ export function createTabsView(dependencies: TabsViewDependencies) {
     const { container, document } = dependencies;
     const activeId = dependencies.activeId();
     const home = document.createElement("button");
-    home.className = "tab home-tab" + (activeId === dependencies.homeId ? " active" : "");
+    home.className = `tab home-tab${activeId === dependencies.homeId ? " active" : ""}`;
     home.append(dependencies.icon("home"), "Início");
     home.title = "Guia Início (Alt+Home)";
     home.setAttribute("aria-current", String(activeId === dependencies.homeId));
     home.onclick = () => dependencies.activate(dependencies.homeId);
     const homeTab = document.createElement("div");
-    homeTab.className = "file-tab tab home-tab" + (activeId === dependencies.homeId ? " active" : "");
+    homeTab.className = `file-tab tab home-tab${activeId === dependencies.homeId ? " active" : ""}`;
     homeTab.append(home);
     if (dependencies.homeOpen?.() !== false) {
       const closeHome = document.createElement("button");
@@ -60,7 +60,7 @@ export function createTabsView(dependencies: TabsViewDependencies) {
     add.onclick = dependencies.newTab;
 
     const helpTab = document.createElement("div");
-    helpTab.className = "file-tab tab" + (activeId === dependencies.helpId ? " active" : "");
+    helpTab.className = `file-tab tab${activeId === dependencies.helpId ? " active" : ""}`;
     const helpButton = document.createElement("button");
     helpButton.textContent = "Ajuda";
     helpButton.setAttribute("aria-current", String(activeId === dependencies.helpId));

@@ -164,7 +164,7 @@ test("catalog helper labels completion as historical", async () => {
 test("a superseded asynchronous evaluation cannot replace the latest attempt", async () => {
   const { createExerciseProgress, createValidatedExerciseGrader } = await import(moduleUrl.href);
   const progress = createExerciseProgress(memoryStorage());
-  let current = false;
+  const current = false;
   const grader = createValidatedExerciseGrader(
     async () => ({ total: 1, passed: 1, failures: [], hints: [] }),
     progress,

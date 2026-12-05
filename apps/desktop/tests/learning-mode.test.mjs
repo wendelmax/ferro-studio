@@ -28,7 +28,7 @@ test("a visão vem do tipo de arquivo sem reescrever a fonte", () => {
   const main = ideSource();
   const modeController = readFileSync(new URL("../src/learning/mode-controller.ts", import.meta.url), "utf8");
   assert.match(main, /checkRust: api\.rustToolchainAvailable/);
-  const applyMode = modeController.match(/return \(mode: LearningMode,[\s\S]*?\n  \};/)?.[0];
+  const applyMode = modeController.match(/return \(mode: LearningMode,[\s\S]*?\n {2}\};/)?.[0];
   assert.ok(applyMode, "a atualização da visão precisa ter implementação identificável");
   assert.doesNotMatch(applyMode, /view\.dispatch|newTab\(/, "mudar a visão não edita nem troca de documento");
 });
