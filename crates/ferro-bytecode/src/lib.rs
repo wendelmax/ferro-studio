@@ -3,6 +3,8 @@
 
 pub mod ferro;
 pub mod op;
+#[cfg(test)]
+mod tests;
 
 pub use ferro::{FerroCompileError, compile_ferro};
 pub use op::{

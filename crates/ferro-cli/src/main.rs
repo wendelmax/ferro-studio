@@ -107,6 +107,7 @@ fn main() -> ExitCode {
         }
         Some("executar") => return execute_command(&args[1..]),
         Some("depurar") => return debug::main(&args[1..]),
+        Some("testar") => return test_command(&args[1..]),
         Some("formatar") => return format_command(&args[1..]),
         Some("novo") => return new_command(&args[1..]),
         Some("exportar-rust") => return export_rust_command(&args[1..]),
@@ -166,6 +167,76 @@ fn execute_command(args: &[String]) -> ExitCode {
             eprintln!("{error}");
             ExitCode::FAILURE
         }
+    }
+}
+
+fn test_command(args: &[String]) -> ExitCode {
+    if args.is_empty() || args.len() > 2 {
+        eprintln!("uso: ferro testar <arquivo.licao> [<arquivo.fer>]");
+        return ExitCode::FAILURE;
+    }
+
+    let lesson_path = Path::new(&args[0]);
+    if ferro_formatos::kind_of(lesson_path, &[Kind::Lesson]).is_none() {
+        eprintln!("{}: esperado um arquivo .licao", lesson_path.display());
+        return ExitCode::FAILURE;
+    }
+
+    let raw = match read_source(lesson_path) {
+        Ok(raw) => raw,
+        Err(error) => {
+            eprintln!("{}: não foi possível ler: {error}", lesson_path.display());
+            return ExitCode::FAILURE;
+        }
+    };
+
+    let definition = match ferro_service::parse_ferro_exercise_json(&raw) {
+        Ok(def) => def,
+        Err(error) => {
+            eprintln!("{}: {error}", lesson_path.display());
+            return ExitCode::FAILURE;
+        }
+    };
+
+    let source = if args.len() == 2 {
+        let source_path = Path::new(&args[1]);
+        if !is_ferro_file(source_path) {
+            return report_unsupported_extension(source_path);
+        }
+        match read_source(source_path) {
+            Ok(text) => text,
+            Err(error) => {
+                eprintln!("{}: não foi possível ler: {error}", source_path.display());
+                return ExitCode::FAILURE;
+            }
+        }
+    } else {
+        definition.starter_code.clone()
+    };
+
+    let eval = ferro_service::evaluate_ferro_exercise(&definition, &source);
+    println!("Lição: {} ({})", definition.title, eval.exercise_id);
+    for diag in &eval.diagnostics {
+        eprintln!("{diag}");
+    }
+    for case in &eval.cases {
+        if case.passed {
+            println!("  [OK] {}", case.name);
+        } else if let Some(err) = &case.error {
+            println!("  [FALHOU] {} — {}", case.name, err);
+        } else {
+            println!(
+                "  [FALHOU] {} — esperado {:?}, obtido {:?}",
+                case.name, case.expected_output, case.actual_output
+            );
+        }
+    }
+    println!("Resultado: {}/{} casos passaram", eval.passed, eval.total);
+
+    if eval.status == ferro_service::FerroExerciseStatus::Passed {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
     }
 }
 
@@ -404,6 +475,7 @@ fn help_command(args: &[String]) -> ExitCode {
             "uso: ferro executar [--bytecode] <arquivo.fer>\n     ferro executar <arquivo.programa | pasta do programa> [--projeto <chave>]\n     ferro executar <arquivo.projeto>"
         }
         "depurar" => "uso: ferro depurar [--ponto <linha>]... <arquivo.fer>",
+        "testar" => "uso: ferro testar <arquivo.licao> [<arquivo.fer>]",
         "novo" => {
             "uso: ferro novo <arquivo.fer> | --desktop <pasta> [--nome <nome>] | --jogo <pasta> [--nome <nome>]\n     ferro novo --programa <pasta> [--jogo | --console]\n     ferro novo --biblioteca <pasta> [--finalidade logica|recursos|jogo]"
         }
@@ -897,6 +969,7 @@ fn print_usage() {
            ferro executar <arquivo.programa | pasta> [--projeto <chave>]\n\
            ferro executar <arquivo.projeto>                   executa um projeto na VM\n\
            ferro depurar [--ponto <linha>]... <arquivo.fer>   depura um programa interativamente\n\
+           ferro testar <arquivo.licao> [<arquivo.fer>]        avalia uma lição .licao\n\
            ferro sintaxe                                     mostra uma referência da linguagem Ferro\n\
            ferro ajuda [comando | tópico]                    tópicos: arquivo-ferro-avulso, programa, projeto,\n\
                                                              referencia, bibliotecas, constante-recurso, jogos-e-cli\n\

@@ -1012,3 +1012,58 @@ fn creates_runs_and_exports_a_console_programa() {
             .contains("path = \"../Regras\"")
     );
 }
+
+#[test]
+fn testar_evaluates_licao_files_and_documents_usage() {
+    let help = cli().arg("--help").output().unwrap();
+    assert!(help.status.success());
+    let help_stdout = String::from_utf8(help.stdout).unwrap();
+    assert!(help_stdout.contains("ferro testar"), "{help_stdout}");
+
+    let ajuda = cli().args(["ajuda", "testar"]).output().unwrap();
+    assert!(ajuda.status.success());
+    let ajuda_stdout = String::from_utf8(ajuda.stdout).unwrap();
+    assert!(ajuda_stdout.contains("ferro testar"), "{ajuda_stdout}");
+
+    let dir = TempDir::new();
+    let passing_lesson = dir.0.join("dobro.licao");
+    fs::write(
+        &passing_lesson,
+        r#"{
+  "schema_version": 1,
+  "id": "teste-dobro",
+  "title": "Dobro",
+  "statement": "Leia n e imprima 2*n.",
+  "starter_code": "funcao inicio() { seja n: inteiro = leia(); escreva(n * 2); }",
+  "cases": [
+    { "name": "positivo", "input": "5\n", "expected_output": "10" },
+    { "name": "zero", "input": "0\n", "expected_output": "0" }
+  ]
+}"#,
+    )
+    .unwrap();
+
+    let ok = cli().arg("testar").arg(&passing_lesson).output().unwrap();
+    assert!(ok.status.success(), "{ok:?}");
+    let ok_stdout = String::from_utf8(ok.stdout).unwrap();
+    assert!(ok_stdout.contains("[OK] positivo"), "{ok_stdout}");
+    assert!(ok_stdout.contains("[OK] zero"), "{ok_stdout}");
+    assert!(ok_stdout.contains("2/2 casos passaram"), "{ok_stdout}");
+
+    let wrong_fer = dir.0.join("errado.fer");
+    fs::write(
+        &wrong_fer,
+        "funcao inicio() { seja n: inteiro = leia(); escreva(n); }",
+    )
+    .unwrap();
+    let fail = cli()
+        .arg("testar")
+        .arg(&passing_lesson)
+        .arg(&wrong_fer)
+        .output()
+        .unwrap();
+    assert!(!fail.status.success(), "{fail:?}");
+    let fail_stdout = String::from_utf8(fail.stdout).unwrap();
+    assert!(fail_stdout.contains("[FALHOU] positivo"), "{fail_stdout}");
+    assert!(fail_stdout.contains("1/2 casos passaram"), "{fail_stdout}");
+}
