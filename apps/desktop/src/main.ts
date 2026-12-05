@@ -248,7 +248,6 @@ const {
     renderMessages,
     renderExerciseTests,
     renderTabs,
-    learningMode: () => learningMode,
     learningPanelVisible: () => !$<HTMLElement>("learning-panel").hidden,
     renderLearningPanel: () => learningPanel.render(),
     renderCursor,
