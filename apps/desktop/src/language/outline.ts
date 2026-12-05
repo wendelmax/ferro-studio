@@ -1,5 +1,6 @@
 import type { SymbolInfo, SymbolKind } from "../api";
 import { icon } from "../icons.ts";
+import { $ } from "../dom.ts";
 
 export const symbolKindLabels: Record<SymbolKind, string> = {
   library: "Biblioteca",
@@ -20,12 +21,12 @@ const normalize = (text: string) =>
     .toLowerCase();
 
 export function mountOutline(jump: (offset: number) => void, rename: (offset: number) => void) {
-  const filter = document.querySelector<HTMLInputElement>("#outline-search")!;
-  const type = document.querySelector<HTMLSelectElement>("#outline-type")!;
-  const kind = document.querySelector<HTMLSelectElement>("#outline-kind")!;
-  const options = document.querySelector<HTMLDetailsElement>("#outline-options")!;
-  const tree = document.querySelector<HTMLUListElement>("#outline-tree")!;
-  const empty = document.querySelector<HTMLElement>("#outline-empty")!;
+  const filter = $<HTMLInputElement>("outline-search");
+  const type = $<HTMLSelectElement>("outline-type");
+  const kind = $<HTMLSelectElement>("outline-kind");
+  const options = $<HTMLDetailsElement>("outline-options");
+  const tree = $<HTMLUListElement>("outline-tree");
+  const empty = $<HTMLElement>("outline-empty");
   let symbols: SymbolInfo[] = [];
   let collapsed = new Set<string>();
 

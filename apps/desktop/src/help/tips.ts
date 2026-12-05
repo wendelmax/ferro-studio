@@ -3,6 +3,7 @@ import { TIP_IDS_BY_CATEGORY, TIP_ITEMS, TIP_SNIPPETS } from "./syntax-tips.ts";
 import type { TipCategory, TipItem } from "./tips-catalog.ts";
 import type { TipsStateV1 } from "./tips-selection.ts";
 import { loadTipsState, pickRandomTip, saveTipsState, setTipsCategory } from "./tips-selection.ts";
+import { $ } from "../dom.ts";
 
 const startupKey = "ferro.tips.showOnStartup";
 const stateKey = "ferro.tips.state.v1";
@@ -134,15 +135,15 @@ function renderTipVisual(kind: string): SVGSVGElement {
 }
 
 export function mountTips(toggleTheme: () => void, openHelp?: (topicId?: string) => void): { open: () => void } {
-  const dialog = document.querySelector<HTMLDialogElement>("#tips")!;
-  const title = document.querySelector<HTMLElement>("#tips-title")!;
-  const description = document.querySelector<HTMLElement>("#tips-description")!;
-  const visual = document.querySelector<HTMLElement>("#tips-visual")!;
-  const badge = document.querySelector<HTMLElement>("#tips-badge")!;
-  const shortcut = document.querySelector<HTMLElement>("#tips-shortcut")!;
-  const startup = document.querySelector<HTMLInputElement>("#tips-startup")!;
-  const randomButton = document.querySelector<HTMLButtonElement>("#tips-random")!;
-  const helpButton = document.querySelector<HTMLButtonElement>("#tips-help")!;
+  const dialog = $<HTMLDialogElement>("tips");
+  const title = $<HTMLElement>("tips-title");
+  const description = $<HTMLElement>("tips-description");
+  const visual = $<HTMLElement>("tips-visual");
+  const badge = $<HTMLElement>("tips-badge");
+  const shortcut = $<HTMLElement>("tips-shortcut");
+  const startup = $<HTMLInputElement>("tips-startup");
+  const randomButton = $<HTMLButtonElement>("tips-random");
+  const helpButton = $<HTMLButtonElement>("tips-help");
   const tabs = document.querySelectorAll<HTMLButtonElement>("[data-tips-category]");
   let index = 0;
   let previousFocus: HTMLElement | null = null;
@@ -266,13 +267,13 @@ export function mountTips(toggleTheme: () => void, openHelp?: (topicId?: string)
     dialog.showModal();
   }
 
-  document.querySelector<HTMLButtonElement>("#tips-previous")!.onclick = () => showTip(-1);
-  document.querySelector<HTMLButtonElement>("#tips-next")!.onclick = () => showTip(1);
+  $<HTMLButtonElement>("tips-previous").onclick = () => showTip(-1);
+  $<HTMLButtonElement>("tips-next").onclick = () => showTip(1);
   randomButton.onclick = drawRandom;
   for (const tab of tabs) {
     tab.onclick = () => selectCategory(tab.dataset.tipsCategory as TipCategory);
   }
-  document.querySelector<HTMLButtonElement>("#tips-theme")!.onclick = toggleTheme;
+  $<HTMLButtonElement>("tips-theme").onclick = toggleTheme;
   dialog.addEventListener("close", () => {
     previousFocus?.focus();
     previousFocus = null;

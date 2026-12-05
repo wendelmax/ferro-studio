@@ -2,6 +2,7 @@ import type { LearningMode } from "../learning/learning-mode";
 import type { Tab } from "../state/tab";
 import type { ToolchainAvailability } from "./toolchain-state";
 import { statusBarState, type StatusBarTab } from "./status-bar-state";
+import { $ } from "../dom.ts";
 
 export interface StatusBarDependencies {
   activeTab: () => (Tab & StatusBarTab) | undefined;
@@ -14,12 +15,12 @@ export interface StatusBarDependencies {
 
 /** Apresenta o contexto do arquivo sem substituir as mensagens de ação da IDE. */
 export function mountStatusBar(dependencies: StatusBarDependencies) {
-  const context = document.querySelector<HTMLElement>("#statusbar-context")!;
-  const language = document.querySelector<HTMLElement>("#statusbar-language")!;
-  const mode = document.querySelector<HTMLElement>("#statusbar-mode")!;
-  const engines = document.querySelector<HTMLElement>("#statusbar-engines")!;
-  const format = document.querySelector<HTMLElement>("#statusbar-format")!;
-  const diagnostics = document.querySelector<HTMLButtonElement>("#statusbar-diagnostics")!;
+  const context = $<HTMLElement>("statusbar-context");
+  const language = $<HTMLElement>("statusbar-language");
+  const mode = $<HTMLElement>("statusbar-mode");
+  const engines = $<HTMLElement>("statusbar-engines");
+  const format = $<HTMLElement>("statusbar-format");
+  const diagnostics = $<HTMLButtonElement>("statusbar-diagnostics");
 
   diagnostics.addEventListener("click", dependencies.openMessages);
 

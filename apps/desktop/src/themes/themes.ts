@@ -1,4 +1,5 @@
 import { BUILTIN_THEMES, THEME_COLOR_FIELDS, type Base, type Colors, type Theme } from "./theme-presets";
+import { $ } from "../dom.ts";
 
 const fields = {
   "--frame": "Moldura e tela inicial",
@@ -78,15 +79,15 @@ export function applyThemeColors(element: HTMLElement, colors: Colors = {}) {
 }
 
 export function mountThemeEditor(select: HTMLSelectElement, apply: (choice: string) => void) {
-  const dialog = document.querySelector<HTMLDialogElement>("#theme-editor")!;
-  const form = document.querySelector<HTMLFormElement>("#theme-form")!;
-  const list = document.querySelector<HTMLSelectElement>("#theme-profiles")!;
-  const name = document.querySelector<HTMLInputElement>("#theme-name")!;
-  const base = document.querySelector<HTMLSelectElement>("#theme-base")!;
-  const patch = document.querySelector<HTMLElement>("#theme-colors")!;
-  const preview = document.querySelector<HTMLElement>("#theme-preview")!;
-  const error = document.querySelector<HTMLElement>("#theme-error")!;
-  const remove = document.querySelector<HTMLButtonElement>("#theme-remove")!;
+  const dialog = $<HTMLDialogElement>("theme-editor");
+  const form = $<HTMLFormElement>("theme-form");
+  const list = $<HTMLSelectElement>("theme-profiles");
+  const name = $<HTMLInputElement>("theme-name");
+  const base = $<HTMLSelectElement>("theme-base");
+  const patch = $<HTMLElement>("theme-colors");
+  const preview = $<HTMLElement>("theme-preview");
+  const error = $<HTMLElement>("theme-error");
+  const remove = $<HTMLButtonElement>("theme-remove");
   let colors: Colors = {};
 
   function syncChoices() {
@@ -153,16 +154,16 @@ export function mountThemeEditor(select: HTMLSelectElement, apply: (choice: stri
 
   list.onchange = () => load(themes.get(list.value));
   base.onchange = render;
-  document.querySelector<HTMLButtonElement>("#theme-reset")!.onclick = () => {
+  $<HTMLButtonElement>("theme-reset").onclick = () => {
     colors = {};
     render();
   };
-  document.querySelector<HTMLButtonElement>("#theme-apply-base")!.onclick = () => {
+  $<HTMLButtonElement>("theme-apply-base").onclick = () => {
     select.value = base.value;
     apply(base.value);
     dialog.close();
   };
-  document.querySelector<HTMLButtonElement>("#theme-cancel")!.onclick = () => dialog.close();
+  $<HTMLButtonElement>("theme-cancel").onclick = () => dialog.close();
   remove.onclick = () => {
     const previous = select.value;
     const theme = themes.get(list.value);

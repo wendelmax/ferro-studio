@@ -11,26 +11,27 @@ import {
   setSearchQuery,
 } from "@codemirror/search";
 import type { Command } from "@codemirror/view";
+import { $, requiredElement } from "../dom.ts";
 
 export const editorSearchKeys = searchKeymap.filter(({ key }) => key !== "F3");
 
 export const findDialog = search({
   createPanel(view) {
-    const template = document.querySelector<HTMLTemplateElement>("#find-template")!;
+    const template = $<HTMLTemplateElement>("find-template");
     const dom = document.createElement("div");
     dom.append(template.content.cloneNode(true));
-    const dialog = dom.querySelector("dialog")!;
-    const form = dom.querySelector("form")!;
-    const input = dom.querySelector<HTMLInputElement>("[main-field]")!;
-    const replacement = dom.querySelector<HTMLInputElement>("[name=replace]")!;
-    const caseSensitive = dom.querySelector<HTMLInputElement>("[name=case]")!;
-    const wholeWord = dom.querySelector<HTMLInputElement>("[name=whole]")!;
-    const regexp = dom.querySelector<HTMLInputElement>("[name=regex]")!;
-    const markAll = dom.querySelector<HTMLInputElement>("[name=mark]")!;
-    const backwards = dom.querySelector<HTMLInputElement>("[name=direction][value=back]")!;
-    const status = dom.querySelector("[role=status]")!;
-    const replace = dom.querySelector<HTMLButtonElement>("[name=replace-one]")!;
-    const all = dom.querySelector<HTMLButtonElement>("[name=replace-all]")!;
+    const dialog = requiredElement(dom, "dialog");
+    const form = requiredElement(dom, "form");
+    const input = requiredElement<HTMLInputElement>(dom, "[main-field]");
+    const replacement = requiredElement<HTMLInputElement>(dom, "[name=replace]");
+    const caseSensitive = requiredElement<HTMLInputElement>(dom, "[name=case]");
+    const wholeWord = requiredElement<HTMLInputElement>(dom, "[name=whole]");
+    const regexp = requiredElement<HTMLInputElement>(dom, "[name=regex]");
+    const markAll = requiredElement<HTMLInputElement>(dom, "[name=mark]");
+    const backwards = requiredElement<HTMLInputElement>(dom, "[name=direction][value=back]");
+    const status = requiredElement(dom, "[role=status]");
+    const replace = requiredElement<HTMLButtonElement>(dom, "[name=replace-one]");
+    const all = requiredElement<HTMLButtonElement>(dom, "[name=replace-all]");
     let query = getSearchQuery(view.state);
 
     function fill() {
@@ -91,7 +92,7 @@ export const findDialog = search({
     const close = () => {
       closeSearchPanel(view);
     };
-    dom.querySelector<HTMLButtonElement>("[name=cancel]")!.onclick = close;
+    requiredElement<HTMLButtonElement>(dom, "[name=cancel]").onclick = close;
     dialog.oncancel = (event) => {
       event.preventDefault();
       close();

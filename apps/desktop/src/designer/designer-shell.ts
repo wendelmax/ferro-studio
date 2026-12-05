@@ -253,12 +253,13 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     imageSources = new Map();
     canvas.paint(next, sizes, selected, imageSources);
     interactions?.refresh();
-    if (!isSceneTab(tab) && dependencies.loadImage) {
+    const loadImage = dependencies.loadImage;
+    if (!isSceneTab(tab) && loadImage) {
       const paths = imagePaths(next);
       const loaded = await Promise.all(
         paths.map(async (path) => {
           try {
-            const source = await dependencies.loadImage!(tab, path);
+            const source = await loadImage(tab, path);
             return source ? ([path, source] as const) : null;
           } catch {
             return null;

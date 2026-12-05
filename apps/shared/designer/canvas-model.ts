@@ -435,10 +435,11 @@ function element(node: DesignNode, parent: ParentLayout, ctx: BuildContext): Can
         path: pathKey(page.path),
       }));
       // No designer, abre a aba que tem o elemento selecionado; senão, a AbaAtual.
+      const selected = ctx.selected;
       const holding =
-        ctx.selected === null
+        selected === null
           ? -1
-          : result.pages.findIndex((page) => ctx.selected === page.path || ctx.selected!.startsWith(`${page.path}.`));
+          : result.pages.findIndex((page) => selected === page.path || selected.startsWith(`${page.path}.`));
       const current = integer(sampled(attrs.get("AbaAtual"), ctx.sample)) ?? 0;
       result.selected = holding >= 0 ? holding : Math.min(Math.max(current, 0), Math.max(pages.length - 1, 0));
       style.display = "flex";

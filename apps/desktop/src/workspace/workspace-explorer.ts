@@ -33,8 +33,7 @@ export function programaNamespaces(
   const namespaces: ProgramaNamespace[] = [];
   const visited = new Set<string>();
   const pending = [projectKey];
-  while (pending.length) {
-    const key = pending.pop()!;
+  for (let key = pending.pop(); key !== undefined; key = pending.pop()) {
     if (visited.has(key)) continue;
     visited.add(key);
     const project = projects.get(key);
@@ -231,7 +230,7 @@ export function explorerTree(
   programa?: ProgramaInfo | null,
 ): ExplorerEntry[] {
   if (programa) {
-    const file = (path: string): WorkspaceFileEntry => ({ kind: "file", path, name: path.split("/").pop()! });
+    const file = (path: string): WorkspaceFileEntry => ({ kind: "file", path, name: path.split("/").pop() ?? path });
     const folders = new Map<string, readonly WorkspaceEntry[]>([["", entries]]);
     const index = (children: readonly WorkspaceEntry[]) => {
       for (const child of children) {

@@ -8,16 +8,25 @@ export interface SourceMapLink {
   quality: "exact" | "approximate";
 }
 
+type MappedSource = SourceMapInfo & {
+  sourceStart: NonNullable<SourceMapInfo["sourceStart"]>;
+  sourceEnd: NonNullable<SourceMapInfo["sourceEnd"]>;
+};
+
+function hasSource(mapping: SourceMapInfo): mapping is MappedSource {
+  return Boolean(mapping.sourceStart && mapping.sourceEnd) && mapping.quality !== "generated_only";
+}
+
 export function sourceMapLinks(mappings: SourceMapInfo[]): SourceMapLink[] {
   const byLines = new Map<string, SourceMapLink>();
   const candidates = mappings
-    .filter((mapping) => mapping.sourceStart && mapping.sourceEnd && mapping.quality !== "generated_only")
+    .filter(hasSource)
     .map((mapping) => ({ mapping, from: mapping.generatedStart.offset, to: mapping.generatedEnd.offset }))
     .filter(
       ({ mapping, from, to }) =>
-        mapping.sourceStart!.line > 0 &&
+        mapping.sourceStart.line > 0 &&
         mapping.generatedStart.line > 0 &&
-        mapping.sourceStart!.offset >= 0 &&
+        mapping.sourceStart.offset >= 0 &&
         from >= 0 &&
         to > from,
     )
@@ -70,13 +79,13 @@ export function sourceDiagnostic(diagnostic: FerroRustCompileDiagnostic): Diagno
 
 export function mappedPreviewSegments(code: string, mappings: SourceMapInfo[]) {
   const candidates = mappings
-    .filter((mapping) => mapping.sourceStart && mapping.sourceEnd && mapping.quality !== "generated_only")
+    .filter(hasSource)
     .map((mapping) => ({
       from: Math.min(code.length, mapping.generatedStart.offset),
       to: Math.min(code.length, mapping.generatedEnd.offset),
-      sourceOffset: mapping.sourceStart!.offset,
-      sourceEnd: mapping.sourceEnd!.offset,
-      sourceLine: mapping.sourceStart!.line,
+      sourceOffset: mapping.sourceStart.offset,
+      sourceEnd: mapping.sourceEnd.offset,
+      sourceLine: mapping.sourceStart.line,
       generatedLine: mapping.generatedStart.line,
       quality: mapping.quality,
     }))

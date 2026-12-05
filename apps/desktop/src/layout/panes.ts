@@ -19,6 +19,7 @@ import {
   savePaneLayout,
   type PaneLayout,
 } from "./pane-layout";
+import { requiredElement } from "../dom.ts";
 
 type Orientation = "horizontal" | "vertical";
 type Bounds = { minimum: number; maximum: number; available: number };
@@ -98,7 +99,7 @@ function installKeyboardResize(
 }
 
 export function mountPaneLayout(options: PaneLayoutOptions) {
-  const panel = document.querySelector<HTMLElement>(".panel")!;
+  const panel = requiredElement<HTMLElement>(document, ".panel");
   const bottomSplitter = $("splitter");
   const explorer = $("workspace-explorer");
   const explorerSplitter = $("workspace-explorer-splitter");

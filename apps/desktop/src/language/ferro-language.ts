@@ -814,16 +814,19 @@ export function screenPropertyCompletions(
 ): Completion[] {
   const rootName = tree.attributes.find((attribute) => attribute.name === "Nome")?.value ?? "Janela";
   if (rootName !== windowType || componentPath.length !== 1) return [];
-  let component: DesignNode | null = null;
-  const find = (node: DesignNode) => {
-    if (node.tag === "Item" || node.tag === "DadosExemplo") return;
+  const find = (node: DesignNode): DesignNode | null => {
+    if (node.tag === "Item" || node.tag === "DadosExemplo") return null;
     if (node.attributes.some((attribute) => attribute.name === "Nome" && attribute.value === componentPath[0]))
-      component = node;
-    if (!component) node.children.forEach(find);
+      return node;
+    for (const child of node.children) {
+      const found = find(child);
+      if (found) return found;
+    }
+    return null;
   };
-  find(tree);
+  const component = find(tree);
   if (!component || component === tree) return [];
-  const element = schema.elements.find(({ name }) => name === component!.tag);
+  const element = schema.elements.find(({ name }) => name === component.tag);
   if (!element) return [];
   const options = element.attributes
     .filter(
@@ -868,7 +871,7 @@ export function completeFerro(
   if (member) {
     const parts = member.text.split(".");
     const trailingDot = member.text.endsWith(".");
-    const query = trailingDot ? "" : parts.pop()!;
+    const query = trailingDot ? "" : (parts.pop() ?? "");
     const scopes = trailingDot ? parts.slice(0, -1) : parts;
     const [scope, ...path] = scopes;
     const entries = path.length === 0 ? FERRO_MODULE_MEMBERS.get(scope) : undefined;

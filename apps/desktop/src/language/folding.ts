@@ -18,7 +18,7 @@ function foldRanges(doc: Text): Map<number, Fold> {
   const tokens = /\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*|"(?:\\[^\n]|[^"\\\n])*"?|'(?:\\[^\n]|[^'\\\n])*'?|[{}]/g;
   for (const match of source.matchAll(tokens)) {
     const [token] = match;
-    const position = match.index!;
+    const position = match.index ?? 0;
     if (token === "{") {
       braces.push(position);
       continue;

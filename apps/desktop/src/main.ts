@@ -111,6 +111,7 @@ import {
 } from "./editor/preferences";
 import { createUtilityInsertions } from "./editor/utility-insertions";
 import { breakpoints, debugLine, runtimeError, setDebugLine } from "./editor/decorations";
+import { requiredElement } from "./dom.ts";
 
 // === Fase 1: Estado compartilhado, editor e abas ===
 
@@ -440,7 +441,7 @@ tabsShell = createTabsShell({
   afterRender: () => splitEditor?.refresh(),
 });
 splitEditor = createSplitEditor({
-  area: document.querySelector<HTMLElement>(".editor-area")!,
+  area: requiredElement<HTMLElement>(document, ".editor-area"),
   tabs: () => tabsShell.tabCollection.tabs(),
   activeId: () => tabsShell.tabCollection.activeId(),
   activate,
@@ -619,7 +620,7 @@ $("settings-guidance-reset").addEventListener("click", () => {
 });
 
 designer = mountDesignerShell({
-  area: document.querySelector<HTMLElement>(".editor-area")!,
+  area: requiredElement<HTMLElement>(document, ".editor-area"),
   toolbar: $("design-toolbar"),
   surface: $("design-surface"),
   viewport: $("design-viewport"),
@@ -1361,7 +1362,7 @@ function returnToEditor() {
   activate(target.id);
 }
 const ideExamplesView = $("ide-examples-view");
-const editorArea = document.querySelector<HTMLElement>(".editor-area")!;
+const editorArea = requiredElement<HTMLElement>(document, ".editor-area");
 function openExamplesView() {
   if (tabCollection.activeId() === homeId) {
     startPage.show("examples");

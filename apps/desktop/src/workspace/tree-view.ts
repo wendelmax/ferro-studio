@@ -401,7 +401,7 @@ export function bindWorkspaceTreeKeyboard(
     else if (event.key === "Home") focus(items[0]);
     else if (event.key === "End") focus(items[items.length - 1]);
     else if (event.key === "ArrowRight" && current.classList.contains("is-folder")) {
-      const path = current.dataset.path!;
+      const path = current.dataset.path ?? "";
       if (current.getAttribute("aria-expanded") === "false") {
         event.preventDefault();
         if (path === PROJECT_ROOT_PATH || path === PROGRAMA_ROOT_PATH) onSetRootCollapsed(false);
@@ -412,7 +412,7 @@ export function bindWorkspaceTreeKeyboard(
         focus(items[index + 1]);
       }
     } else if (event.key === "ArrowLeft") {
-      const path = current.dataset.path!;
+      const path = current.dataset.path ?? "";
       if (current.getAttribute("aria-expanded") === "true") {
         event.preventDefault();
         if (path === PROJECT_ROOT_PATH || path === PROGRAMA_ROOT_PATH) onSetRootCollapsed(true);

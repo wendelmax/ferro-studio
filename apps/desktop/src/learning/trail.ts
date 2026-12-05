@@ -167,8 +167,8 @@ export function learningTrailProgress(
       : status === "completed"
         ? "Trilha concluída! Você resolveu todos os exercícios."
         : status === "not-started"
-          ? `Comece pela etapa “${stageProgress[0].stage.title}”: resolva ${suggestedExercise!.title}.`
-          : `Resolver: ${suggestedExercise!.title}`;
+          ? `Comece pela etapa “${stageProgress[0].stage.title}”: resolva ${suggestedExercise?.title ?? ""}.`
+          : `Resolver: ${suggestedExercise?.title ?? ""}`;
 
   return {
     status,

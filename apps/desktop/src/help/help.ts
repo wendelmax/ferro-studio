@@ -14,6 +14,7 @@ import {
   tokenizeFerroCode,
   type HelpTreeNode,
 } from "./help-navigation";
+import { $ } from "../dom.ts";
 
 const html = import.meta.glob<string>("../help-assets/topicos/**/*.html", {
   eager: true,
@@ -104,12 +105,12 @@ export interface MountHelpOptions {
 export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, file: string) => void)) {
   const options: MountHelpOptions =
     typeof optionsOrOpen === "function" ? { openExample: optionsOrOpen } : optionsOrOpen;
-  const search = document.querySelector<HTMLInputElement>("#help-search")!;
+  const search = $<HTMLInputElement>("help-search");
   const searchClear = document.querySelector<HTMLButtonElement>("#help-search-clear");
   const searchCount = document.querySelector<HTMLElement>("#help-search-count");
-  const navigation = document.querySelector<HTMLElement>("#help-topics")!;
-  const article = document.querySelector<HTMLElement>("#help-article")!;
-  const empty = document.querySelector<HTMLElement>("#help-empty")!;
+  const navigation = $<HTMLElement>("help-topics");
+  const article = $<HTMLElement>("help-article");
+  const empty = $<HTMLElement>("help-empty");
   const backButton = document.querySelector<HTMLButtonElement>("#help-history-back");
   const forwardButton = document.querySelector<HTMLButtonElement>("#help-history-forward");
   const homeTopicButton = document.querySelector<HTMLButtonElement>("#help-home-topic");
@@ -240,8 +241,8 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
         const parent = topicById.get(dirIndex);
         if (parent && parent.id !== current) crumbs.push({ label: parent.title, id: parent.id });
       }
-      const leaf = topicById.get(current)!;
-      if (leaf.id !== "topicos/linguagem_ferro/index.html") {
+      const leaf = topicById.get(current);
+      if (leaf && leaf.id !== "topicos/linguagem_ferro/index.html") {
         crumbs.push({ label: leaf.title });
       }
     }
@@ -254,12 +255,13 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
         sep.textContent = "›";
         breadcrumbs.append(sep);
       }
-      if (crumb.id && idx < crumbs.length - 1) {
+      const { id } = crumb;
+      if (id && idx < crumbs.length - 1) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "help-crumb-btn";
         btn.textContent = crumb.label;
-        btn.onclick = () => choose(crumb.id!);
+        btn.onclick = () => choose(id);
         breadcrumbs.append(btn);
       } else {
         const span = document.createElement("span");

@@ -1,6 +1,7 @@
 import { ferroExerciseDocument } from "./exercise-opening.ts";
 import type { ExerciseDocument } from "./exercises.ts";
 import type { FerroExerciseSummary } from "../api.ts";
+import { requiredElement } from "../dom.ts";
 
 export interface LessonAuthorCaseDraft {
   name: string;
@@ -116,19 +117,19 @@ export function mountLessonAuthor(dependencies: LessonAuthorDependencies) {
     return { open: () => {} };
   }
 
-  const titleInput = dialog.querySelector<HTMLInputElement>("#lesson-author-title-input")!;
-  const idInput = dialog.querySelector<HTMLInputElement>("#lesson-author-id-input")!;
-  const statementInput = dialog.querySelector<HTMLTextAreaElement>("#lesson-author-statement")!;
-  const starterInput = dialog.querySelector<HTMLTextAreaElement>("#lesson-author-starter")!;
-  const hintsContainer = dialog.querySelector<HTMLElement>("#lesson-author-hints")!;
-  const addHintButton = dialog.querySelector<HTMLButtonElement>("#lesson-author-add-hint")!;
-  const casesContainer = dialog.querySelector<HTMLElement>("#lesson-author-cases")!;
-  const addCaseButton = dialog.querySelector<HTMLButtonElement>("#lesson-author-add-case")!;
-  const errorBox = dialog.querySelector<HTMLElement>("#lesson-author-error")!;
-  const statusBox = dialog.querySelector<HTMLElement>("#lesson-author-status")!;
-  const validateButton = dialog.querySelector<HTMLButtonElement>("#lesson-author-validate")!;
-  const saveButton = dialog.querySelector<HTMLButtonElement>("#lesson-author-save")!;
-  const openButton = dialog.querySelector<HTMLButtonElement>("#lesson-author-open")!;
+  const titleInput = requiredElement<HTMLInputElement>(dialog, "#lesson-author-title-input");
+  const idInput = requiredElement<HTMLInputElement>(dialog, "#lesson-author-id-input");
+  const statementInput = requiredElement<HTMLTextAreaElement>(dialog, "#lesson-author-statement");
+  const starterInput = requiredElement<HTMLTextAreaElement>(dialog, "#lesson-author-starter");
+  const hintsContainer = requiredElement<HTMLElement>(dialog, "#lesson-author-hints");
+  const addHintButton = requiredElement<HTMLButtonElement>(dialog, "#lesson-author-add-hint");
+  const casesContainer = requiredElement<HTMLElement>(dialog, "#lesson-author-cases");
+  const addCaseButton = requiredElement<HTMLButtonElement>(dialog, "#lesson-author-add-case");
+  const errorBox = requiredElement<HTMLElement>(dialog, "#lesson-author-error");
+  const statusBox = requiredElement<HTMLElement>(dialog, "#lesson-author-status");
+  const validateButton = requiredElement<HTMLButtonElement>(dialog, "#lesson-author-validate");
+  const saveButton = requiredElement<HTMLButtonElement>(dialog, "#lesson-author-save");
+  const openButton = requiredElement<HTMLButtonElement>(dialog, "#lesson-author-open");
 
   function showError(message: string) {
     errorBox.textContent = message;

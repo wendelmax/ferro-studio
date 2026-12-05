@@ -23,6 +23,7 @@ import {
   formatFerroExerciseOutcome,
   parseFerroExerciseOptionValue,
 } from "../language/ferro-catalog";
+import { $, requiredElement } from "../dom.ts";
 
 export interface ExerciseDocument {
   exercise: Exercise;
@@ -48,19 +49,19 @@ export async function readExercise(path: string): Promise<ExerciseDocument> {
 }
 
 export function mountExercises(openSource: (document: ExerciseDocument) => void, onAuthorLesson?: () => void) {
-  const chooser = document.querySelector<HTMLDialogElement>("#exercises")!;
-  const list = document.querySelector<HTMLSelectElement>("#exercise-list")!;
-  const statement = document.querySelector<HTMLElement>("#exercise-statement")!;
-  const solve = document.querySelector<HTMLButtonElement>("#exercise-solve")!;
-  const open = document.querySelector<HTMLButtonElement>("#exercise-import")!;
+  const chooser = $<HTMLDialogElement>("exercises");
+  const list = $<HTMLSelectElement>("exercise-list");
+  const statement = $<HTMLElement>("exercise-statement");
+  const solve = $<HTMLButtonElement>("exercise-solve");
+  const open = $<HTMLButtonElement>("exercise-import");
   const author = document.querySelector<HTMLButtonElement>("#exercise-author");
-  const loadError = document.querySelector<HTMLElement>("#exercise-error")!;
-  const results = document.querySelector<HTMLDialogElement>("#exercise-results")!;
-  const summary = document.querySelector<HTMLElement>("#exercise-summary")!;
-  const revisionStatus = document.querySelector<HTMLElement>("#exercise-revision")!;
-  const failures = document.querySelector<HTMLUListElement>("#exercise-failures")!;
-  const hints = document.querySelector<HTMLElement>("#exercise-hints")!;
-  const hintItems = hints.querySelector("ul")!;
+  const loadError = $<HTMLElement>("exercise-error");
+  const results = $<HTMLDialogElement>("exercise-results");
+  const summary = $<HTMLElement>("exercise-summary");
+  const revisionStatus = $<HTMLElement>("exercise-revision");
+  const failures = $<HTMLUListElement>("exercise-failures");
+  const hints = $<HTMLElement>("exercise-hints");
+  const hintItems = requiredElement(hints, "ul");
   let pending: Promise<FerroExerciseSummary[]> | null = null;
   let ferroCatalog: FerroExerciseSummary[] = [];
   let catalogLoaded = false;

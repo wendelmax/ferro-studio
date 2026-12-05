@@ -2,6 +2,7 @@ import type { DiagnosticInfo } from "../api";
 import { icon } from "../icons.ts";
 import type { ContextualHelpLevel } from "../help/contextual-guidance";
 import { diagnosticGuidance } from "../help/diagnostic-guidance.ts";
+import { $ } from "../dom.ts";
 
 type DiagnosticJump = (file: string | undefined, offset: number) => void;
 
@@ -28,8 +29,8 @@ function diagnosticTable(
   helpLevel: ContextualHelpLevel,
   openHelp?: (topic: string) => void,
 ) {
-  const table = document.querySelector<HTMLTableElement>("#diagnostic-table")!;
-  document.querySelector<HTMLElement>("#no-diagnostics")!.hidden = diagnostics.length > 0;
+  const table = $<HTMLTableElement>("diagnostic-table");
+  $<HTMLElement>("no-diagnostics").hidden = diagnostics.length > 0;
   table.hidden = diagnostics.length === 0;
   table.tBodies[0].replaceChildren(
     ...diagnostics.map((diagnostic, index) => {
@@ -94,7 +95,7 @@ function diagnosticTable(
 }
 
 function errorStrip(diagnostics: DiagnosticInfo[], lines: number, jump: DiagnosticJump) {
-  const strip = document.querySelector("#error-strip")!;
+  const strip = $("error-strip");
   const groups = new Map<string, DiagnosticInfo[]>();
   for (const diagnostic of diagnostics) {
     const key = `${diagnostic.file ?? ""}:${diagnostic.start.line}`;
@@ -125,7 +126,7 @@ export function renderDiagnostics(
   openHelp?: (topic: string) => void,
 ) {
   const errors = diagnostics.filter(({ severity }) => severity === "error").length;
-  document.querySelector("#message-count")!.textContent = errors ? String(errors) : "";
+  $("message-count").textContent = errors ? String(errors) : "";
   diagnosticTable(diagnostics, jump, helpLevel, openHelp);
   errorStrip(diagnostics, lines, jump);
 }

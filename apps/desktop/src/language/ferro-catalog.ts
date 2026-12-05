@@ -61,7 +61,7 @@ export function buildFerroExampleCatalog(examples: readonly FerroExampleInfo[]):
       .map((segment) => segment.trim())
       .filter(Boolean);
     const difficulty = EXAMPLE_DIFFICULTIES.includes(segments[0] as (typeof EXAMPLE_DIFFICULTIES)[number])
-      ? segments.shift()!
+      ? (segments.shift() ?? "Intermediário")
       : "Intermediário";
     let target = rootEntries;
     target = findOrCreateFolder(target, difficulty).entries;

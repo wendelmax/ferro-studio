@@ -1,6 +1,6 @@
 // Pilha de chamadas e variáveis exibidas quando o depurador pausa.
 
-import { $ } from "../dom.ts";
+import { $, requiredElement } from "../dom.ts";
 import type { DebugInfo, SourceMapInfo } from "../api";
 import { sourceMapLinks, type SourceMapLink } from "../language/source-map-ui.ts";
 
@@ -29,7 +29,7 @@ export function renderDebugInfo(
   sourceMap: SourceMapInfo[] = [],
 ) {
   const mappingText = debugMappingText(info, sourceMapLinks(sourceMap));
-  const mappingElement = document.querySelector<HTMLElement>("#debug-mapping")!;
+  const mappingElement = $<HTMLElement>("debug-mapping");
   if (mappingText === null) {
     mappingElement.hidden = true;
     mappingElement.replaceChildren();
@@ -50,7 +50,7 @@ export function renderDebugInfo(
       return li;
     }),
   );
-  const body = document.querySelector<HTMLTableSectionElement>("#debug-vars tbody")!;
+  const body = requiredElement<HTMLTableSectionElement>(document, "#debug-vars tbody");
   body.replaceChildren(
     ...info.variables.map((variable) => {
       const row = document.createElement("tr");
