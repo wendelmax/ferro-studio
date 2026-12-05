@@ -734,9 +734,9 @@ fn export_web_command(args: &[String]) -> ExitCode {
         }
     };
     let target_dir = Path::new(&args[1]);
-    if target_dir.join("Cargo.toml").exists() {
+    if target_dir.join("dist/index.html").exists() {
         eprintln!(
-            "{}: já existe um Cargo.toml na pasta de destino",
+            "{}: já existe um jogo Web exportado na pasta de destino",
             target_dir.display()
         );
         return ExitCode::FAILURE;
@@ -753,8 +753,8 @@ fn export_web_command(args: &[String]) -> ExitCode {
         }
         ExitCode::FAILURE
     };
-    let project = match ferro_service::export_programa_game_web(root) {
-        Ok(Some(project)) => project,
+    let exported = match ferro_service::export_programa_game_web(root) {
+        Ok(Some(exported)) => exported,
         Ok(None) => {
             eprintln!(
                 "{}: a exportação Web requer um programa com projeto de partida do tipo Jogo",
@@ -764,19 +764,23 @@ fn export_web_command(args: &[String]) -> ExitCode {
         }
         Err(diagnostics) => return report(diagnostics),
     };
-    match ferro_rust::write_cargo_project(&project, target_dir) {
+    match ferro_service::write_web_game(&exported, target_dir) {
         Ok(()) => {
             println!(
-                "{}: jogo WebAssembly \"{}\" gerado",
+                "{}: jogo WebAssembly \"{}\" gerado em {}",
                 target_dir.display(),
-                project.package_name
+                exported.package_name,
+                target_dir.join("dist").display()
             );
-            println!("  cd {} && ./construir-web.sh", target_dir.display());
+            println!(
+                "  python3 -m http.server 8000 --directory {}",
+                target_dir.join("dist").display()
+            );
             ExitCode::SUCCESS
         }
         Err(error) => {
             eprintln!(
-                "{}: não foi possível gravar o projeto: {error}",
+                "{}: não foi possível gravar o jogo Web: {error}",
                 target_dir.display()
             );
             ExitCode::FAILURE

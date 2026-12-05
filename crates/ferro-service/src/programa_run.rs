@@ -236,10 +236,30 @@ pub fn export_programa_game(
     export_prepared_game(&prepared)
 }
 
-/// O jogo de um `.programa` exportado para WebAssembly com Macroquad.
+/// Pacote estático WebAssembly pronto para ser servido por HTTP em `dist/`
+/// sem exigir Rust/Cargo na máquina do usuário.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExportedWebGame {
+    pub package_name: String,
+    pub files: Vec<(String, Vec<u8>)>,
+}
+
+/// Grava os arquivos do jogo WebAssembly exportado em `target_dir`.
+pub fn write_web_game(exported: &ExportedWebGame, target_dir: &Path) -> std::io::Result<()> {
+    for (relative, bytes) in &exported.files {
+        let path = target_dir.join(relative);
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(path, bytes)?;
+    }
+    Ok(())
+}
+
+/// O jogo de um `.programa` exportado para WebAssembly estático (sem Rust/Cargo).
 pub fn export_programa_game_web(
     root: &Path,
-) -> Result<Option<ferro_rust::ExportedCargoProject>, Vec<DiagnosticInfo>> {
+) -> Result<Option<ExportedWebGame>, Vec<DiagnosticInfo>> {
     let Some(prepared) = prepare_programa(root, None)? else {
         return Ok(None);
     };
@@ -249,22 +269,143 @@ pub fn export_programa_game_web(
 pub fn export_prepared_game(
     prepared: &PreparedPrograma,
 ) -> Result<Option<ferro_rust::ExportedCargoProject>, Vec<DiagnosticInfo>> {
-    export_prepared_game_for_target(prepared, false)
+    let Some((title, width, height)) = prepared.game_window() else {
+        return Ok(None);
+    };
+    let resources = collect_game_resources(prepared)?;
+    let window = ferro_rust::GameWindow {
+        title,
+        width,
+        height,
+    };
+    let exported = ferro_rust::export_game_cargo_project(
+        &prepared.analyzed.program,
+        &window,
+        &prepared.programa.name,
+        resources,
+    );
+    exported.map(Some).map_err(|diagnostics| {
+        map_ferro_diagnostics(prepared, &diagnostics)
+    })
 }
 
 pub fn export_prepared_game_web(
     prepared: &PreparedPrograma,
-) -> Result<Option<ferro_rust::ExportedCargoProject>, Vec<DiagnosticInfo>> {
-    export_prepared_game_for_target(prepared, true)
-}
-
-fn export_prepared_game_for_target(
-    prepared: &PreparedPrograma,
-    web: bool,
-) -> Result<Option<ferro_rust::ExportedCargoProject>, Vec<DiagnosticInfo>> {
+) -> Result<Option<ExportedWebGame>, Vec<DiagnosticInfo>> {
     let Some((title, width, height)) = prepared.game_window() else {
         return Ok(None);
     };
+    if let Err(diagnostics) = ferro_rust::validate_web_game_cycle(&prepared.analyzed.program) {
+        return Err(map_ferro_diagnostics(prepared, &diagnostics));
+    }
+    let module = ferro_bytecode::compile_ferro(&prepared.analyzed.program).map_err(|error| {
+        let diagnostic = ferro_hir::Diagnostic::error(
+            "programa.web-compile",
+            error.message,
+            error.span,
+        );
+        map_ferro_diagnostics(prepared, &[diagnostic])
+    })?;
+    let resources = collect_game_resources(prepared)?;
+    let resource_paths: Vec<&str> = resources.iter().map(|(p, _)| p.as_str()).collect();
+    let game_json = serde_json::to_vec(&serde_json::json!({
+        "title": title,
+        "width": width,
+        "height": height,
+        "resources": resource_paths,
+        "module": module,
+    }))
+    .map_err(|error| {
+        vec![describe_with(
+            &LineIndex::new(""),
+            &ferro_hir::Diagnostic::error(
+                "programa.web-serialize",
+                format!("Não foi possível serializar o bytecode do jogo: {error}"),
+                ferro_hir::Span::default(),
+            ),
+            None,
+        )]
+    })?;
+
+    let package_name = sanitize_package_name(&prepared.programa.name);
+    let index_html = web_game_index_html(&title);
+    let readme = format!(
+        "# {package_name}\n\nJogo Ferro exportado para WebAssembly.\n\n## Executar\n\nA pasta `dist/` já contém o jogo pronto para rodar no navegador, sem necessidade de instalar Rust ou Cargo.\nSirva `dist/` por HTTP, por exemplo:\n\n```bash\npython3 -m http.server 8000 --directory dist\n```\n\nAbra `http://localhost:8000`. O navegador precisa receber a página por HTTP; abrir `index.html` como `file://` não funciona.\n"
+    );
+
+    let mut files = vec![
+        ("README.md".to_owned(), readme.into_bytes()),
+        ("dist/index.html".to_owned(), index_html.into_bytes()),
+        (
+            "dist/game-runner.js".to_owned(),
+            include_bytes!("../assets/game-runner.js").to_vec(),
+        ),
+        (
+            "dist/ferro_wasm.wasm".to_owned(),
+            include_bytes!("../assets/ferro_wasm.wasm").to_vec(),
+        ),
+        ("dist/game.json".to_owned(), game_json),
+    ];
+    for (path, bytes) in resources {
+        files.push((format!("dist/{path}"), bytes));
+    }
+    Ok(Some(ExportedWebGame {
+        package_name,
+        files,
+    }))
+}
+
+fn sanitize_package_name(name: &str) -> String {
+    let mut out = String::new();
+    for ch in name.chars() {
+        if ch.is_ascii_alphanumeric() {
+            out.push(ch.to_ascii_lowercase());
+        } else if (ch == '-' || ch == '_' || ch == ' ') && !out.ends_with('_') && !out.is_empty() {
+            out.push('_');
+        }
+    }
+    while out.ends_with('_') {
+        out.pop();
+    }
+    if out.is_empty() || out.starts_with(|c: char| c.is_ascii_digit()) {
+        format!("ferro_{out}")
+    } else {
+        out
+    }
+}
+
+fn web_game_index_html(title: &str) -> String {
+    let escaped_title = title
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;");
+    format!(
+        "<!doctype html>\n<html lang=\"pt-BR\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>{escaped_title}</title>\n  <style>html,body{{margin:0;width:100%;height:100%;overflow:hidden;background:#111;color:white;font:16px sans-serif;display:grid;place-items:center}}#game{{max-width:100%;max-height:100%;display:block;background:#000}}#start{{position:fixed;inset:0;display:grid;place-items:center;background:#111;color:white;border:0;font:inherit;cursor:pointer}}</style>\n</head>\n<body>\n  <canvas id=\"game\" tabindex=\"1\"></canvas>\n  <button id=\"start\" type=\"button\">Iniciar jogo</button>\n  <script src=\"./game-runner.js\"></script>\n  <script>const start = () => {{ document.querySelector('#start')?.remove(); document.body.dataset.ferroStarted = 'true'; const canvas = document.querySelector('#game'); canvas.focus(); window.FerroWebGame.run(canvas).catch((err) => console.error(err)); }}; document.querySelector('#start').addEventListener('click', start); if (new URLSearchParams(location.search).has('ferro-smoke')) start();</script>\n</body>\n</html>\n"
+    )
+}
+
+fn map_ferro_diagnostics(
+    prepared: &PreparedPrograma,
+    diagnostics: &[ferro_hir::Diagnostic],
+) -> Vec<DiagnosticInfo> {
+    diagnostics
+        .iter()
+        .map(|diagnostic| {
+            let (file, text) = prepared
+                .analyzed
+                .sources
+                .get(&diagnostic.span.source)
+                .map(|(file, text)| (Some(file.as_str()), text.as_str()))
+                .unwrap_or((None, ""));
+            describe_with(&LineIndex::new(text), diagnostic, file)
+        })
+        .collect()
+}
+
+fn collect_game_resources(
+    prepared: &PreparedPrograma,
+) -> Result<Vec<(String, Vec<u8>)>, Vec<DiagnosticInfo>> {
     let mut resources = Vec::new();
     for project in prepared.programa.projects.values() {
         for resource in &project.manifest.resources {
@@ -303,38 +444,5 @@ fn export_prepared_game_for_target(
             }
         }
     }
-    let window = ferro_rust::GameWindow {
-        title,
-        width,
-        height,
-    };
-    let exported = if web {
-        ferro_rust::export_web_game_cargo_project(
-            &prepared.analyzed.program,
-            &window,
-            &prepared.programa.name,
-            resources,
-        )
-    } else {
-        ferro_rust::export_game_cargo_project(
-            &prepared.analyzed.program,
-            &window,
-            &prepared.programa.name,
-            resources,
-        )
-    };
-    exported.map(Some).map_err(|diagnostics| {
-        diagnostics
-            .iter()
-            .map(|diagnostic| {
-                let (file, text) = prepared
-                    .analyzed
-                    .sources
-                    .get(&diagnostic.span.source)
-                    .map(|(file, text)| (Some(file.as_str()), text.as_str()))
-                    .unwrap_or((None, ""));
-                describe_with(&LineIndex::new(text), diagnostic, file)
-            })
-            .collect()
-    })
+    Ok(resources)
 }

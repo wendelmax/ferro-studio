@@ -9,6 +9,7 @@ use ferro_hir::{ResourceRef, Span};
 
 /// Tipo primitivo, usado em conversões, valores padrão e `leia`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ValueType {
     Inteiro,
     Real,
@@ -34,6 +35,7 @@ impl ValueType {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Op {
     // --- constantes --------------------------------------------------------
     PushInt(i32),
@@ -186,6 +188,7 @@ pub enum Op {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct LocalInfo {
     /// Vazio para temporários criados pelo compilador.
     pub name: String,
@@ -197,6 +200,7 @@ pub struct LocalInfo {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct FerroDebugType {
     pub name: String,
     pub is_vector: bool,
@@ -204,12 +208,14 @@ pub struct FerroDebugType {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum FerroDebugShape {
     Record { fields: Vec<FerroDebugField> },
     Enum { variants: Vec<FerroDebugVariant> },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct FerroDebugField {
     pub name: String,
     pub ty: String,
@@ -217,6 +223,7 @@ pub struct FerroDebugField {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct FerroDebugVariant {
     pub name: String,
     pub payload: Vec<FerroDebugField>,
@@ -231,6 +238,7 @@ pub struct InstructionMapping {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Function {
     pub name: String,
     pub arity: u32,
@@ -241,17 +249,20 @@ pub struct Function {
     /// Mapa de fonte: `spans[i]` é o trecho que gerou `code[i]`.
     pub spans: Vec<Span>,
     /// Rótulo HIR paralelo a `code[i]`; `None` para instruções sintéticas.
+    #[cfg_attr(feature = "serde", serde(skip))]
     pub nodes: Vec<Option<InstructionMapping>>,
     pub span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct NativeRef {
     pub library: String,
     pub name: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct GlobalInfo {
     pub name: String,
     pub ty: ValueType,
@@ -259,6 +270,7 @@ pub struct GlobalInfo {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Module {
     pub functions: Vec<Function>,
     /// Função sintética que inicializa as globais, executa comandos soltos
