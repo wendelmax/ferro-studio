@@ -14,7 +14,9 @@ test("Tauri exposes the program workspace export without invoking Cargo", () => 
 
 test("Cargo commands use a manifest path and do not run through a shell", () => {
   const runner = read("../../../crates/ferro-service/src/cargo_project.rs");
-  const cargoInvocations = runner.split(/Command::new\("cargo"\)/).slice(1)
+  const cargoInvocations = runner
+    .split(/Command::new\("cargo"\)/)
+    .slice(1)
     .filter((invocation) => !/^\s*\.arg\("--version"\)/.test(invocation));
   assert.ok(cargoInvocations.length > 0);
   for (const invocation of cargoInvocations) {

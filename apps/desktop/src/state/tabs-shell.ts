@@ -92,7 +92,8 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     dependencies.setHomeVisible?.(false);
     renderTabs();
     const tabs = tabCollection.tabs();
-    if (tabCollection.activeId() === dependencies.homeId && tabs.length) dependencies.activate(tabs[tabs.length - 1].id);
+    if (tabCollection.activeId() === dependencies.homeId && tabs.length)
+      dependencies.activate(tabs[tabs.length - 1].id);
   }
 
   function openHome() {
@@ -146,23 +147,42 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     return [
       { label: "Fechar", shortcut: "Ctrl+Q", action: () => closeTab(tab.id) },
       { label: "Fechar outras", disabled: !closable("others"), action: () => closeScope(tab.id, "others") },
-      { label: "Fechar à direita", disabled: index < 0 || !closable("right"), action: () => closeScope(tab.id, "right") },
+      {
+        label: "Fechar à direita",
+        disabled: index < 0 || !closable("right"),
+        action: () => closeScope(tab.id, "right"),
+      },
       { label: "Fechar salvas", disabled: !closable("saved"), action: () => closeScope(tab.id, "saved") },
       { label: "Fechar todas", disabled: !closable("all"), action: () => closeScope(tab.id, "all") },
       "separator",
       { label: tab.pinned ? "Desafixar" : "Fixar", action: () => togglePin(tab.id) },
       ...(dependencies.openToSide
-        ? [{ label: "Abrir ao lado", shortcut: "Ctrl+\\", disabled: tabs.length < 2, action: () => dependencies.openToSide?.(tab) }]
+        ? [
+            {
+              label: "Abrir ao lado",
+              shortcut: "Ctrl+\\",
+              disabled: tabs.length < 2,
+              action: () => dependencies.openToSide?.(tab),
+            },
+          ]
         : []),
       ...(tab.preview ? [{ label: "Manter aberta", action: () => keepTab(tab.id) }] : []),
       "separator",
-      { label: "Copiar caminho", disabled: !tab.path || !dependencies.copyText, action: () => copy(tab.path ?? "", "Caminho") },
+      {
+        label: "Copiar caminho",
+        disabled: !tab.path || !dependencies.copyText,
+        action: () => copy(tab.path ?? "", "Caminho"),
+      },
       {
         label: "Copiar caminho relativo",
         disabled: !tab.workspacePath || !dependencies.copyText,
         action: () => copy(tab.workspacePath ?? "", "Caminho relativo"),
       },
-      { label: "Revelar no Explorador", disabled: !tab.workspacePath || !dependencies.reveal, action: () => dependencies.reveal?.(tab) },
+      {
+        label: "Revelar no Explorador",
+        disabled: !tab.workspacePath || !dependencies.reveal,
+        action: () => dependencies.reveal?.(tab),
+      },
     ];
   }
 
@@ -181,14 +201,14 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     isDirty,
     icon: dependencies.icon,
     activate: dependencies.activate,
-    newTab: () => { newTab(); },
+    newTab: () => {
+      newTab();
+    },
     closeTab,
     moveTab,
     togglePin,
     keepTab,
-    tabMenu: dependencies.showMenu
-      ? (tab, x, y) => dependencies.showMenu?.(menuFor(tab), x, y)
-      : undefined,
+    tabMenu: dependencies.showMenu ? (tab, x, y) => dependencies.showMenu?.(menuFor(tab), x, y) : undefined,
   });
 
   function renderCursor() {
@@ -199,5 +219,19 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     dependencies.setCursorText(`Linha ${line.number}, coluna ${head - line.from + 1}`);
   }
 
-  return { tabCollection, activeTab, isDirty, newTab, closeTab, openHome, closeHome, homeOpen: () => homeOpen, renderTabs, renderCursor, menuFor, togglePin, moveTab };
+  return {
+    tabCollection,
+    activeTab,
+    isDirty,
+    newTab,
+    closeTab,
+    openHome,
+    closeHome,
+    homeOpen: () => homeOpen,
+    renderTabs,
+    renderCursor,
+    menuFor,
+    togglePin,
+    moveTab,
+  };
 }

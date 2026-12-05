@@ -1,12 +1,7 @@
 // Adaptadores puros para integrar exemplos e exercícios Ferro (.fer)
 // à tela inicial e ao avaliador da IDE desktop.
 
-import type {
-  CatalogEntry,
-  ExerciseCheckResult,
-  FerroExampleInfo,
-  FerroExerciseEvaluation,
-} from "../api";
+import type { CatalogEntry, ExerciseCheckResult, FerroExampleInfo, FerroExerciseEvaluation } from "../api";
 
 export const FERRO_EXAMPLE_PREFIX = "ferro-example:";
 export const FERRO_EXERCISE_OPTION_PREFIX = "ferro:";
@@ -29,8 +24,10 @@ export function mergeExampleCatalogs(...catalogs: readonly (readonly CatalogEntr
     }
   }
   return merged.sort((left, right) => {
-    const leftRank = left.kind === "folder" ? EXAMPLE_DIFFICULTIES.indexOf(left.name as typeof EXAMPLE_DIFFICULTIES[number]) : -1;
-    const rightRank = right.kind === "folder" ? EXAMPLE_DIFFICULTIES.indexOf(right.name as typeof EXAMPLE_DIFFICULTIES[number]) : -1;
+    const leftRank =
+      left.kind === "folder" ? EXAMPLE_DIFFICULTIES.indexOf(left.name as (typeof EXAMPLE_DIFFICULTIES)[number]) : -1;
+    const rightRank =
+      right.kind === "folder" ? EXAMPLE_DIFFICULTIES.indexOf(right.name as (typeof EXAMPLE_DIFFICULTIES)[number]) : -1;
     if (leftRank < 0 && rightRank < 0) return 0;
     if (leftRank < 0) return 1;
     if (rightRank < 0) return -1;
@@ -39,9 +36,7 @@ export function mergeExampleCatalogs(...catalogs: readonly (readonly CatalogEntr
 }
 
 /** Constrói a árvore de catálogo Ferro agrupando categorias aninhadas por ` / `. */
-export function buildFerroExampleCatalog(
-  examples: readonly FerroExampleInfo[],
-): CatalogEntry[] {
+export function buildFerroExampleCatalog(examples: readonly FerroExampleInfo[]): CatalogEntry[] {
   if (examples.length === 0) return [];
 
   const rootEntries: CatalogEntry[] = [];
@@ -65,7 +60,7 @@ export function buildFerroExampleCatalog(
       .split(" / ")
       .map((segment) => segment.trim())
       .filter(Boolean);
-    const difficulty = EXAMPLE_DIFFICULTIES.includes(segments[0] as typeof EXAMPLE_DIFFICULTIES[number])
+    const difficulty = EXAMPLE_DIFFICULTIES.includes(segments[0] as (typeof EXAMPLE_DIFFICULTIES)[number])
       ? segments.shift()!
       : "Intermediário";
     let target = rootEntries;
@@ -86,9 +81,7 @@ export function buildFerroExampleCatalog(
 }
 
 /** Constrói a pasta de catálogo `Ferro (.fer)` agrupada por categoria. */
-export function buildFerroExampleCatalogFolder(
-  examples: readonly FerroExampleInfo[],
-): CatalogEntry | null {
+export function buildFerroExampleCatalogFolder(examples: readonly FerroExampleInfo[]): CatalogEntry | null {
   const folders = buildFerroExampleCatalog(examples);
   if (folders.length === 0) return null;
 
@@ -104,15 +97,11 @@ export function formatFerroExerciseOptionValue(id: string): string {
 }
 
 export function parseFerroExerciseOptionValue(value: string): string | null {
-  return value.startsWith(FERRO_EXERCISE_OPTION_PREFIX)
-    ? value.slice(FERRO_EXERCISE_OPTION_PREFIX.length)
-    : null;
+  return value.startsWith(FERRO_EXERCISE_OPTION_PREFIX) ? value.slice(FERRO_EXERCISE_OPTION_PREFIX.length) : null;
 }
 
 /** Converte o resultado detalhado do avaliador `.fer` para o contrato do painel de exercícios. */
-export function formatFerroExerciseOutcome(
-  evaluation: FerroExerciseEvaluation,
-): ExerciseCheckResult {
+export function formatFerroExerciseOutcome(evaluation: FerroExerciseEvaluation): ExerciseCheckResult {
   const failures: string[] = [];
 
   if (evaluation.status === "compile_error") {
@@ -127,9 +116,7 @@ export function formatFerroExerciseOutcome(
       if (item.error) {
         failures.push(`Caso "${item.name}": ${item.error}`);
       } else {
-        failures.push(
-          `Caso "${item.name}": esperado "${item.expected_output}", obtido "${item.actual_output}".`,
-        );
+        failures.push(`Caso "${item.name}": esperado "${item.expected_output}", obtido "${item.actual_output}".`);
       }
     }
   }
@@ -146,15 +133,29 @@ export function formatFerroExerciseOutcome(
 export const DESKTOP_EXAMPLE_PREFIX = "desktop:";
 
 /** Pasta "Projetos desktop": cada exemplo cria um projeto com tela e código. */
-export function buildDesktopExampleFolder(examples: readonly { id: string; name: string; description: string; difficulty?: string; kind?: string }[]): CatalogEntry[] {
+export function buildDesktopExampleFolder(
+  examples: readonly { id: string; name: string; description: string; difficulty?: string; kind?: string }[],
+): CatalogEntry[] {
   const apps = examples.filter((example) => (example.kind ?? "janelas") !== "jogo");
-  return buildProjectExampleFolders(apps, "Projetos desktop", (example) => `${example.description} Ao abrir, cria o projeto com a tela e o código prontos para explorar.`, "Iniciante");
+  return buildProjectExampleFolders(
+    apps,
+    "Projetos desktop",
+    (example) => `${example.description} Ao abrir, cria o projeto com a tela e o código prontos para explorar.`,
+    "Iniciante",
+  );
 }
 
 /** Pasta "Jogos": cada exemplo cria um projeto de jogo 2D (manifesto, código e recursos). */
-export function buildGameExampleFolder(examples: readonly { id: string; name: string; description: string; difficulty?: string; kind?: string }[]): CatalogEntry[] {
+export function buildGameExampleFolder(
+  examples: readonly { id: string; name: string; description: string; difficulty?: string; kind?: string }[],
+): CatalogEntry[] {
   const games = examples.filter((example) => example.kind === "jogo");
-  return buildProjectExampleFolders(games, "Jogos", (example) => `${example.description} Ao abrir, cria um projeto de jogo 2D para executar e modificar.`, "Intermediário");
+  return buildProjectExampleFolders(
+    games,
+    "Jogos",
+    (example) => `${example.description} Ao abrir, cria um projeto de jogo 2D para executar e modificar.`,
+    "Intermediário",
+  );
 }
 
 function buildProjectExampleFolders<T extends { id: string; name: string; description: string; difficulty?: string }>(
@@ -173,6 +174,14 @@ function buildProjectExampleFolders<T extends { id: string; name: string; descri
         description: describe(example),
         preview: null,
       }));
-    return files.length ? [{ kind: "folder" as const, name: difficulty, entries: [{ kind: "folder" as const, name: category, entries: files }] }] : [];
+    return files.length
+      ? [
+          {
+            kind: "folder" as const,
+            name: difficulty,
+            entries: [{ kind: "folder" as const, name: category, entries: files }],
+          },
+        ]
+      : [];
   });
 }

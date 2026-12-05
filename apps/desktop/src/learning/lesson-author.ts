@@ -223,15 +223,15 @@ export function mountLessonAuthor(dependencies: LessonAuthorDependencies) {
   }
 
   function readDraft(): LessonAuthorDraft {
-    const hints = Array.from(hintsContainer.querySelectorAll<HTMLInputElement>(".lesson-author-hint-input"))
-      .map((input) => input.value);
-    const cases = Array.from(casesContainer.querySelectorAll<HTMLElement>(".lesson-author-case-row"))
-      .map((row) => ({
-        name: row.querySelector<HTMLInputElement>(".lesson-author-case-name")?.value ?? "",
-        input: row.querySelector<HTMLTextAreaElement>(".lesson-author-case-input")?.value ?? "",
-        expectedOutput: row.querySelector<HTMLTextAreaElement>(".lesson-author-case-output")?.value ?? "",
-        hidden: row.querySelector<HTMLInputElement>(".lesson-author-case-hidden")?.checked ?? false,
-      }));
+    const hints = Array.from(hintsContainer.querySelectorAll<HTMLInputElement>(".lesson-author-hint-input")).map(
+      (input) => input.value,
+    );
+    const cases = Array.from(casesContainer.querySelectorAll<HTMLElement>(".lesson-author-case-row")).map((row) => ({
+      name: row.querySelector<HTMLInputElement>(".lesson-author-case-name")?.value ?? "",
+      input: row.querySelector<HTMLTextAreaElement>(".lesson-author-case-input")?.value ?? "",
+      expectedOutput: row.querySelector<HTMLTextAreaElement>(".lesson-author-case-output")?.value ?? "",
+      hidden: row.querySelector<HTMLInputElement>(".lesson-author-case-hidden")?.checked ?? false,
+    }));
     return {
       id: idInput.value,
       title: titleInput.value,
@@ -315,9 +315,7 @@ export function mountLessonAuthor(dependencies: LessonAuthorDependencies) {
       const validated = await validateAndSerialize();
       if (!validated) return;
       dialog.close();
-      dependencies.openExercise(
-        ferroExerciseDocument(validated.summary, validated.summary.title, validated.json),
-      );
+      dependencies.openExercise(ferroExerciseDocument(validated.summary, validated.summary.title, validated.json));
     } finally {
       openButton.disabled = false;
     }

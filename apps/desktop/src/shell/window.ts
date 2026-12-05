@@ -18,7 +18,10 @@ export function mountWindowControls(unsavedNames: () => string[]) {
     const names = unsavedNames();
     if (names.length === 0) return;
     const quit = await ask(`Há alterações não salvas em: ${names.join(", ")}. Sair mesmo assim?`, {
-      title: "Sair", kind: "warning", okLabel: "Sair sem salvar", cancelLabel: "Cancelar",
+      title: "Sair",
+      kind: "warning",
+      okLabel: "Sair sem salvar",
+      cancelLabel: "Cancelar",
     });
     if (!quit) event.preventDefault();
   });

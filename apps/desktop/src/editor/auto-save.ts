@@ -15,10 +15,13 @@ export function createAutoSave(dependencies: AutoSaveDependencies) {
     revisions.set(tabId, (revisions.get(tabId) ?? 0) + 1);
     const previous = timers.get(tabId);
     if (previous) clearTimeout(previous);
-    timers.set(tabId, setTimeout(() => {
-      timers.delete(tabId);
-      void save(tabId);
-    }, dependencies.delayMs));
+    timers.set(
+      tabId,
+      setTimeout(() => {
+        timers.delete(tabId);
+        void save(tabId);
+      }, dependencies.delayMs),
+    );
   }
 
   async function save(tabId: number): Promise<boolean> {

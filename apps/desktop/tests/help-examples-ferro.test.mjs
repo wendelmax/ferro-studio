@@ -49,11 +49,7 @@ test("HTML help topics and help.ts reference .fer examples with zero broken link
     const content = fs.readFileSync(htmlFile, "utf8");
     const relHtml = path.relative(helpAssetsDir, htmlFile).replaceAll("\\", "/");
 
-    assert.equal(
-      /data-file="[^"]*\.por"/.test(content),
-      false,
-      `${relHtml} ainda contem referencia .por em data-file`,
-    );
+    assert.equal(/data-file="[^"]*\.por"/.test(content), false, `${relHtml} ainda contem referencia .por em data-file`);
 
     const blocks = content.matchAll(/<(?:div|code)\b[^>]*class="[^"]*codigo-ferro[^"]*"[^>]*>/gs);
     const types = new Set();

@@ -17,8 +17,9 @@ test("novo projeto na tela inicial, no editor, no Explorador e em Ctrl+Shift+N",
   assert.match(explorer, /\$\("btn-new-project"\)\.onclick = \(\) => openDesktopProjectDialog\(\);/);
   assert.match(explorer, /\$\("workspace-new-project"\)\.onclick = \(\) => openDesktopProjectDialog\(\);/);
   const calls = [];
-  const shortcut = createIdeShortcuts(new Proxy({}, { get: (_, name) => () => calls.push(name) }))
-    .find((item) => item.command === "Novo projeto");
+  const shortcut = createIdeShortcuts(new Proxy({}, { get: (_, name) => () => calls.push(name) })).find(
+    (item) => item.command === "Novo projeto",
+  );
   assert.equal(shortcut?.label, "Ctrl+Shift+N");
   assert.ok(shortcut.matches({ ctrlKey: true, shiftKey: true, altKey: false, metaKey: false, key: "N" }));
   shortcut.action();
@@ -40,13 +41,22 @@ test("o diálogo oferece programa de console, aplicativo com janelas ou jogo 2D"
   assert.doesNotMatch(open, /\$<HTMLInputElement>\('input\[/);
   // O exemplo marca o próprio tipo (aplicativo ou jogo).
   assert.match(open, /const kind = example\.kind \?\? "janelas";/);
-  assert.match(open, /document\.querySelector<HTMLInputElement>\(`input\[name="project-kind"\]\[value="\$\{kind\}"\]`\)/);
+  assert.match(
+    open,
+    /document\.querySelector<HTMLInputElement>\(`input\[name="project-kind"\]\[value="\$\{kind\}"\]`\)/,
+  );
 });
 
 test("the dialog asks for the name before the system folder picker", () => {
-  assert.match(html, /<dialog id="desktop-project-dialog"[\s\S]*id="desktop-project-name"[\s\S]*Escolher local e criar[\s\S]*<\/dialog>/);
+  assert.match(
+    html,
+    /<dialog id="desktop-project-dialog"[\s\S]*id="desktop-project-name"[\s\S]*Escolher local e criar[\s\S]*<\/dialog>/,
+  );
   assert.match(html, /id="desktop-project-name" type="text" required maxlength="64"/);
-  assert.match(api, /invoke<DesktopProjectCreated \| null>\("workspace_create_desktop_project", \{ name, example, kind, programa \}\)/);
+  assert.match(
+    api,
+    /invoke<DesktopProjectCreated \| null>\("workspace_create_desktop_project", \{ name, example, kind, programa \}\)/,
+  );
   assert.match(tauri, /workspace::workspace_create_desktop_project,/);
 });
 
@@ -80,9 +90,15 @@ test("creation dialogs block duplicate submits and cancellation while work is pe
 test("a created project opens as workspace with its first screen", () => {
   const submit = ideSource().match(/async function submitDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
   assert.match(submit, /api\.createDesktopProject\(name, desktopProjectExample, kind, options\)/);
-  assert.match(submit, /if \((?:request !== workspaceRequest|!deps\.isCurrentRequest\(request\)) \|\| !created\) \{[\s\S]*?return;/);
+  assert.match(
+    submit,
+    /if \((?:request !== workspaceRequest|!deps\.isCurrentRequest\(request\)) \|\| !created\) \{[\s\S]*?return;/,
+  );
   assert.match(submit, /(?:workspaceState = created\.listing;|deps\.setWorkspaceState\(created\.listing\);)/);
-  assert.match(submit, /(?:selectedWorkspacePath = created\.openPath;|deps\.setSelectedWorkspacePath\(created\.openPath\);)/);
+  assert.match(
+    submit,
+    /(?:selectedWorkspacePath = created\.openPath;|deps\.setSelectedWorkspacePath\(created\.openPath\);)/,
+  );
   assert.match(submit, /await openWorkspaceFile\(/);
   assert.match(submit, /showDesktopProjectError\(/);
   assert.match(submit, /validateDesktopProjectName\(/);
@@ -91,9 +107,15 @@ test("a created project opens as workspace with its first screen", () => {
 
 test("projetos de exemplo abrem o mesmo diálogo, com o nome já preenchido", () => {
   const source = ideSource();
-  assert.match(source, /function openDesktopProjectDialog\(example: \{ id: string; name: string; kind\?: api\.ProjectKind \} \| null = null\)/);
+  assert.match(
+    source,
+    /function openDesktopProjectDialog\(example: \{ id: string; name: string; kind\?: api\.ProjectKind \} \| null = null\)/,
+  );
   assert.match(source, /desktopProjectExample = example\?\.id \?\? null;/);
-  assert.match(source, /const openDesktopExample = \(id: string, name: string, kind: api\.ProjectKind\) =>\s+workspaceExplorer\.newDesktopProject\(\{ id, name, kind \}\);/);
+  assert.match(
+    source,
+    /const openDesktopExample = \(id: string, name: string, kind: api\.ProjectKind\) =>\s+workspaceExplorer\.newDesktopProject\(\{ id, name, kind \}\);/,
+  );
   assert.match(source, /mountExamples\(\$\("home-examples-browser"\), openExample, openDesktopExample\)/);
   assert.match(tauri, /desktop_example_projects,/);
 });
@@ -107,8 +129,9 @@ test("nova tela: diálogo, botão no Explorador, paleta e comando do Tauri", () 
   assert.match(tauri, /workspace::workspace_create_screen,/);
   assert.match(tauri, /workspace::workspace_convert_screen,/);
   const calls = [];
-  const shortcut = createIdeShortcuts(new Proxy({}, { get: (_, name) => () => calls.push(name) }))
-    .find((item) => item.command === "Nova tela");
+  const shortcut = createIdeShortcuts(new Proxy({}, { get: (_, name) => () => calls.push(name) })).find(
+    (item) => item.command === "Nova tela",
+  );
   shortcut.action();
   assert.deepEqual(calls, ["newScreen"]);
   const source = ideSource();
@@ -122,7 +145,10 @@ test("nova tela: diálogo, botão no Explorador, paleta e comando do Tauri", () 
 
 test("renomear tela: botão em cada nó de tela, salva antes e recarrega as abas", () => {
   assert.match(html, /<dialog id="screen-rename-dialog"[\s\S]*id="screen-rename-name"[\s\S]*<\/dialog>/);
-  assert.match(api, /invoke<WorkspaceScreenResult & \{ changed: string\[\] \}>\("workspace_rename_screen", \{ workspaceId, designPath, newName \}\)/);
+  assert.match(
+    api,
+    /invoke<WorkspaceScreenResult & \{ changed: string\[\] \}>\("workspace_rename_screen", \{ workspaceId, designPath, newName \}\)/,
+  );
   assert.match(tauri, /workspace::workspace_rename_screen,/);
   const source = ideSource();
   assert.match(source, /rename\.dataset\.action = "workspace-rename-screen";/);
@@ -158,7 +184,10 @@ test("o Explorador tem o alternador Programa | Pastas, lembrado neste computador
 
 test("num programa, a Biblioteca cadastra os itens na biblioteca de recursos", () => {
   assert.match(html, /<dialog id="library-dialog"[\s\S]*id="library-target-label" hidden[\s\S]*id="library-target"/);
-  assert.match(api, /invoke<LibraryProgramaAdded>\("library_add_to_programa", \{ workspaceId, libraryKey, paths, usedBy \}\)/);
+  assert.match(
+    api,
+    /invoke<LibraryProgramaAdded>\("library_add_to_programa", \{ workspaceId, libraryKey, paths, usedBy \}\)/,
+  );
   assert.match(tauri, /workspace::programa::library_add_to_programa,/);
   const source = ideSource();
   assert.match(source, /project\.kind === "library" && project\.purpose === "resources"/);

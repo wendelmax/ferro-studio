@@ -8,7 +8,10 @@ const startPage = readFileSync(new URL("../src/learning/start-page.ts", import.m
 
 test("home examples tab controls its own accessible panel", () => {
   assert.match(html, /id="home-view-start"[^>]*aria-selected="true"/);
-  assert.match(html, /id="home-view-examples"[^>]*role="tab"[^>]*aria-controls="home-examples"[^>]*data-home-view="examples"/);
+  assert.match(
+    html,
+    /id="home-view-examples"[^>]*role="tab"[^>]*aria-controls="home-examples"[^>]*data-home-view="examples"/,
+  );
   assert.match(html, /id="home-examples"[^>]*role="tabpanel"[^>]*aria-labelledby="home-view-examples"/);
   assert.match(html, /data-example-search/);
   assert.match(html, /data-example-open/);

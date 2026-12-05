@@ -25,7 +25,5 @@ export function persistSecondaryEditorUpdate<T extends Pick<Tab, "state">>(
 
 /** Bloqueia alterações no painel secundário enquanto a aba estiver protegida. */
 export function protectSecondaryTab(isLocked: () => boolean): Extension {
-  return EditorState.transactionFilter.of((transaction) =>
-    transaction.docChanged && isLocked() ? [] : transaction,
-  );
+  return EditorState.transactionFilter.of((transaction) => (transaction.docChanged && isLocked() ? [] : transaction));
 }

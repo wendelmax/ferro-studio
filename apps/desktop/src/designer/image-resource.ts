@@ -28,7 +28,10 @@ export function workspaceRelativeImagePath(root: string, selected: string): stri
 }
 
 /** Aplicar escolha só quando o diálogo devolve um caminho (cancelar é um no-op). */
-export async function chooseImageResource(pick: () => Promise<string | null>, apply: (path: string) => void): Promise<string | null> {
+export async function chooseImageResource(
+  pick: () => Promise<string | null>,
+  apply: (path: string) => void,
+): Promise<string | null> {
   const selected = await pick();
   if (selected !== null) apply(selected);
   return selected;

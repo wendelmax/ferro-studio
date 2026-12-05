@@ -14,7 +14,9 @@ test("diagnóstico abre seu arquivo antes de aplicar o offset", async () => {
   await jumpToDiagnostic("missing.fer", 21, open, goTo);
   await jumpToDiagnostic(undefined, 10, open, goTo);
   assert.deepEqual(actions, [
-    ["open", "Regras/regra.fer"], ["offset", 17],
-    ["open", "missing.fer"], ["offset", 10],
+    ["open", "Regras/regra.fer"],
+    ["offset", 17],
+    ["open", "missing.fer"],
+    ["offset", 10],
   ]);
 });

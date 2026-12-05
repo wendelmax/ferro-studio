@@ -11,7 +11,9 @@ test("a correção da permissão vira um botão no aviso e chama a IDE", () => {
   assert.equal(quickFixTitle(fix), "Adicionar a permissão Dialogo ao projeto");
   assert.equal(quickFixActions(undefined), undefined);
   const applied = [];
-  setQuickFixHandler((received) => { applied.push(received); });
+  setQuickFixHandler((received) => {
+    applied.push(received);
+  });
   const [action] = quickFixActions(fix);
   action.apply();
   assert.deepEqual(applied, [fix]);
@@ -19,13 +21,20 @@ test("a correção da permissão vira um botão no aviso e chama a IDE", () => {
 });
 
 test("Ctrl+. acha a correção sob o cursor ou na linha do cursor", () => {
-  const doc = "funcao f() {\n    Dialogo.mensagem(\"oi\");\n}\n";
+  const doc = 'funcao f() {\n    Dialogo.mensagem("oi");\n}\n';
   const from = doc.indexOf("Dialogo");
   const view = { state: EditorState.create({ doc, selection: { anchor: from + 2 } }) };
-  const state = view.state.update(setDiagnostics(view.state, [{
-    from, to: from + 7, severity: "warning", message: "falta",
-    actions: quickFixActions({ kind: "add-permission", module: "Dialogo" }),
-  }])).state;
+  const state = view.state.update(
+    setDiagnostics(view.state, [
+      {
+        from,
+        to: from + 7,
+        severity: "warning",
+        message: "falta",
+        actions: quickFixActions({ kind: "add-permission", module: "Dialogo" }),
+      },
+    ]),
+  ).state;
   assert.equal(actionsAt({ state }).length, 1);
   const endOfLine = state.update({ selection: { anchor: doc.indexOf(";") } }).state;
   assert.equal(actionsAt({ state: endOfLine }).length, 1, "na mesma linha");

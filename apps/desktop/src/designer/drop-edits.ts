@@ -19,9 +19,15 @@ export type DropPlan = { edits: DesignEdit[]; select: number[] };
 function placementAttributes(target: DropTarget): [string, string][] {
   switch (target.kind) {
     case "free":
-      return [["X", String(target.x)], ["Y", String(target.y)]];
+      return [
+        ["X", String(target.x)],
+        ["Y", String(target.y)],
+      ];
     case "grid":
-      return [["Linha", String(target.row)], ["Coluna", String(target.column)]];
+      return [
+        ["Linha", String(target.row)],
+        ["Coluna", String(target.column)],
+      ];
     case "dock":
       return [["Encaixar", target.side]];
     case "stack":
@@ -37,29 +43,60 @@ type Starter = { tag: string; attributes: [string, string][]; children?: Starter
 function now(): { date: [string, string][]; time: [string, string][] } {
   const today = new Date();
   return {
-    date: [["Dia", String(today.getDate())], ["Mes", String(today.getMonth() + 1)], ["Ano", String(today.getFullYear())]],
-    time: [["Hora", String(today.getHours())], ["Minuto", String(today.getMinutes())]],
+    date: [
+      ["Dia", String(today.getDate())],
+      ["Mes", String(today.getMonth() + 1)],
+      ["Ano", String(today.getFullYear())],
+    ],
+    time: [
+      ["Hora", String(today.getHours())],
+      ["Minuto", String(today.getMinutes())],
+    ],
   };
 }
 
-const STARTERS: Record<string, { attributes?: [string, string][] | (() => [string, string][]); children?: Starter[] }> = {
-  Menu: { children: [
-    { tag: "ItemMenu", attributes: [["Texto", "_Arquivo"]], children: [
-      { tag: "ItemMenu", attributes: [["Nome", "mnuSair"], ["Texto", "_Sair"]] },
-    ] },
-  ] },
-  MenuContexto: { attributes: [["Alvo", ""]], children: [
-    { tag: "ItemMenu", attributes: [["Nome", "mnuOpcao1"], ["Texto", "Opção 1"]] },
-  ] },
-  SeletorData: { attributes: () => now().date },
-  SeletorHora: { attributes: () => now().time },
-  Abas: { children: [
-    { tag: "Aba", attributes: [["Titulo", "Aba 1"]] },
-    { tag: "Aba", attributes: [["Titulo", "Aba 2"]] },
-  ] },
-  Tabela: { attributes: [["Colunas", "Nome,Valor"]] },
-  Aba: { attributes: [["Titulo", "Nova aba"]] },
-};
+const STARTERS: Record<string, { attributes?: [string, string][] | (() => [string, string][]); children?: Starter[] }> =
+  {
+    Menu: {
+      children: [
+        {
+          tag: "ItemMenu",
+          attributes: [["Texto", "_Arquivo"]],
+          children: [
+            {
+              tag: "ItemMenu",
+              attributes: [
+                ["Nome", "mnuSair"],
+                ["Texto", "_Sair"],
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    MenuContexto: {
+      attributes: [["Alvo", ""]],
+      children: [
+        {
+          tag: "ItemMenu",
+          attributes: [
+            ["Nome", "mnuOpcao1"],
+            ["Texto", "Opção 1"],
+          ],
+        },
+      ],
+    },
+    SeletorData: { attributes: () => now().date },
+    SeletorHora: { attributes: () => now().time },
+    Abas: {
+      children: [
+        { tag: "Aba", attributes: [["Titulo", "Aba 1"]] },
+        { tag: "Aba", attributes: [["Titulo", "Aba 2"]] },
+      ],
+    },
+    Tabela: { attributes: [["Colunas", "Nome,Valor"]] },
+    Aba: { attributes: [["Titulo", "Nova aba"]] },
+  };
 
 function starterAttributes(tag: string): [string, string][] {
   const attributes = STARTERS[tag]?.attributes;
@@ -78,10 +115,15 @@ export function planInsert(tag: string, target: DropTarget): DropPlan {
   const path = [...target.parent, target.index];
   // Na Aba, a posição livre não vale: ela ocupa a página das Abas.
   const placement = tag === "Aba" ? [] : placementAttributes(target);
-  const edits: DesignEdit[] = [{
-    kind: "insert", parent: target.parent, index: target.index, tag,
-    attributes: [...placement, ...starterAttributes(tag)],
-  }];
+  const edits: DesignEdit[] = [
+    {
+      kind: "insert",
+      parent: target.parent,
+      index: target.index,
+      tag,
+      attributes: [...placement, ...starterAttributes(tag)],
+    },
+  ];
   starterChildren(STARTERS[tag]?.children, path, edits);
   return { edits, select: path };
 }
@@ -90,7 +132,9 @@ export function planInsert(tag: string, target: DropTarget): DropPlan {
 export function planInsertComponent(tag: string, root: DesignNode): DropPlan {
   const index = root.children.length;
   const attributes = starterAttributes(tag);
-  const edits: DesignEdit[] = [{ kind: "insert", parent: [], index, tag, ...(attributes.length ? { attributes } : {}) }];
+  const edits: DesignEdit[] = [
+    { kind: "insert", parent: [], index, tag, ...(attributes.length ? { attributes } : {}) },
+  ];
   starterChildren(STARTERS[tag]?.children, [index], edits);
   return { edits, select: [index] };
 }
@@ -112,7 +156,12 @@ export function planMove(path: readonly number[], target: DropTarget): DropPlan 
       return { edits: [{ kind: "move", path: [...path], parent: target.parent, index: target.index }], select };
     }
     return {
-      edits: placementAttributes(target).map(([name, value]) => ({ kind: "setAttribute", path: [...path], name, value })),
+      edits: placementAttributes(target).map(([name, value]) => ({
+        kind: "setAttribute",
+        path: [...path],
+        name,
+        value,
+      })),
       select: [...path],
     };
   }
@@ -120,7 +169,9 @@ export function planMove(path: readonly number[], target: DropTarget): DropPlan 
   return {
     edits: [
       { kind: "move", path: [...path], parent: target.parent, index: target.index },
-      ...placementAttributes(target).map(([name, value]): DesignEdit => ({ kind: "setAttribute", path: moved, name, value })),
+      ...placementAttributes(target).map(
+        ([name, value]): DesignEdit => ({ kind: "setAttribute", path: moved, name, value }),
+      ),
     ],
     select: moved,
   };

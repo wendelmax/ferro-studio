@@ -34,7 +34,9 @@ function parseDismissed(value: string | null): Set<string> {
   if (!value) return new Set();
   try {
     const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? new Set(parsed.filter((item): item is string => typeof item === "string")) : new Set();
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((item): item is string => typeof item === "string"))
+      : new Set();
   } catch {
     return new Set();
   }

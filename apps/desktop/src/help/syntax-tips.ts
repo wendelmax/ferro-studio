@@ -38,8 +38,6 @@ if (import.meta.env.DEV) {
     .filter((tip): tip is SyntaxTip => tip.category === "syntax")
     .filter((tip) => !snippetSources.has(tip.snippet));
   if (missing.length > 0) {
-    throw new Error(
-      `Snippets ausentes para as dicas: ${missing.map((tip) => tip.snippet).join(", ")}`,
-    );
+    throw new Error(`Snippets ausentes para as dicas: ${missing.map((tip) => tip.snippet).join(", ")}`);
   }
 }

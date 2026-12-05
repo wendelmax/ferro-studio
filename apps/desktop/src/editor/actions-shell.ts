@@ -32,11 +32,12 @@ export function createEditorActionsShell(dependencies: EditorActionsShellDepende
     renameTargetFerroRust: api.renameTargetFerroRust,
     renameSymbolFerroRust: api.renameSymbolFerroRust,
     resolveFerroRust: api.resolveSymbolFerroRust,
-    applyChanges: (changes) => dependencies.view.dispatch({
-      changes,
-      annotations: isolateHistory.of("full"),
-      userEvent: "input.rename",
-    }),
+    applyChanges: (changes) =>
+      dependencies.view.dispatch({
+        changes,
+        annotations: isolateHistory.of("full"),
+        userEvent: "input.rename",
+      }),
     focusEditor: () => dependencies.view.focus(),
     setStatus,
     ui: {

@@ -34,8 +34,13 @@ export function createRunDispatcher(dependencies: RunDispatcherDependencies) {
     if (!tab) return;
     if (dependencies.programaExecution?.handles(tab)) {
       if (!asRust && dependencies.programaExecution.editorVm?.(tab, pauseOnStart)) {
-        await dependencies.ferroRustExecution.run(tab, dependencies.currentDocument(),
-          dependencies.breakpointLines(dependencies.editorState()), pauseOnStart, false);
+        await dependencies.ferroRustExecution.run(
+          tab,
+          dependencies.currentDocument(),
+          dependencies.breakpointLines(dependencies.editorState()),
+          pauseOnStart,
+          false,
+        );
         return;
       }
       await dependencies.programaExecution.run(tab, asRust, pauseOnStart);
@@ -59,8 +64,8 @@ export function createRunDispatcher(dependencies: RunDispatcherDependencies) {
 
   return {
     runProgram,
-    runOrContinue: () => dependencies.isPaused() ? dependencies.debugContinue() : runProgram(),
-    stepDebugOrStart: () => dependencies.isPaused() ? dependencies.debugStepOver() : runProgram(true),
+    runOrContinue: () => (dependencies.isPaused() ? dependencies.debugContinue() : runProgram()),
+    stepDebugOrStart: () => (dependencies.isPaused() ? dependencies.debugStepOver() : runProgram(true)),
     stopProgram: () => dependencies.stop(),
   };
 }

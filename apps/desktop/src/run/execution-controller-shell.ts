@@ -50,17 +50,29 @@ export function createExecutionControllerShell(dependencies: ExecutionController
     rustcAvailable: dependencies.rustcAvailable,
     isCurrent,
     runId: () => runState.runId,
-    setRunId: (id) => { runState.runId = id; },
-    setPending: (pending) => { runState.ferroRunPending = pending; },
-    setRunTabId: (id) => { runState.runTabId = id; },
-    setPendingEvents: (events) => { runState.pendingEvents = events; },
+    setRunId: (id) => {
+      runState.runId = id;
+    },
+    setPending: (pending) => {
+      runState.ferroRunPending = pending;
+    },
+    setRunTabId: (id) => {
+      runState.runTabId = id;
+    },
+    setPendingEvents: (events) => {
+      runState.pendingEvents = events;
+    },
     setRunning: runPresentation.setRunning,
     clearRuntimeError: () => dependencies.view.dispatch({ effects: setRuntimeError.of(null) }),
     clearDebugLine: () => dependencies.view.dispatch({ effects: setDebugLine.of(null) }),
-    clearPaused: () => { runState.paused = null; },
+    clearPaused: () => {
+      runState.paused = null;
+    },
     showConsole: () => dependencies.showPanel("console"),
     clearConsole: dependencies.clearConsole,
-    hideInput: () => { $<HTMLFormElement>("console-form").hidden = true; },
+    hideInput: () => {
+      $<HTMLFormElement>("console-form").hidden = true;
+    },
     runListeners: dependencies.runListeners,
     startVm: api.startFerroRustVm,
     editorProgramaVm: dependencies.programaExecution?.editorVm,
@@ -72,7 +84,12 @@ export function createExecutionControllerShell(dependencies: ExecutionController
     renderMessages: dependencies.renderMessages,
     setDiagnostics: (tab, diagnostics) => {
       tab.runtimeCompileDiagnostics = diagnostics;
-      dependencies.view.dispatch(applyDiagnostics(dependencies.view.state, diagnostics.map((item) => toCodeMirror(item, dependencies.view.state.doc.length))));
+      dependencies.view.dispatch(
+        applyDiagnostics(
+          dependencies.view.state,
+          diagnostics.map((item) => toCodeMirror(item, dependencies.view.state.doc.length)),
+        ),
+      );
     },
     setVmDiagnostics: (tab, diagnostics) => {
       const items = diagnostics as api.DiagnosticInfo[];

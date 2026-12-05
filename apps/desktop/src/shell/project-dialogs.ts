@@ -107,7 +107,8 @@ export function mountProjectDialogs(info: { version: string; license: string }) 
     try {
       await api.openProjectPage("contribute");
     } catch {
-      error.textContent = "Não foi possível abrir o navegador. Consulte github.com/wendelmax/ferro-studio/blob/main/CONTRIBUTING.md para contribuir.";
+      error.textContent =
+        "Não foi possível abrir o navegador. Consulte github.com/wendelmax/ferro-studio/blob/main/CONTRIBUTING.md para contribuir.";
       error.hidden = false;
     } finally {
       button.disabled = false;

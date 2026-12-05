@@ -9,7 +9,9 @@ function fakeButton(title = "") {
     disabled: false,
     dataset: {},
     attributes: {},
-    setAttribute(name, value) { this.attributes[name] = value; },
+    setAttribute(name, value) {
+      this.attributes[name] = value;
+    },
   };
 }
 
@@ -71,7 +73,10 @@ test("refreshes controls when the active tab becomes Rust with missing tools", (
   assert.equal(f.format.disabled, true);
   assert.equal(f.libraries.get("Matematica").disabled, true);
   assert.equal(f.buttons.get("editor-definition").disabled, true);
-  assert.equal(f.buttons.get("editor-rename").attributes["aria-description"], "Arquivos .rs não são suportados pelo editor.");
+  assert.equal(
+    f.buttons.get("editor-rename").attributes["aria-description"],
+    "Arquivos .rs não são suportados pelo editor.",
+  );
 });
 
 test("a screen keeps project build controls and runs without debugging", () => {

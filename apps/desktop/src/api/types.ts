@@ -172,7 +172,19 @@ export type DesignEdit =
 export type DesignAttributeInfo = {
   name: string;
   description: string;
-  type: "integer" | "text" | "bool" | "event" | "type" | "name" | "choice" | "anchors" | "thickness" | "tracks" | "path" | "names";
+  type:
+    | "integer"
+    | "text"
+    | "bool"
+    | "event"
+    | "type"
+    | "name"
+    | "choice"
+    | "anchors"
+    | "thickness"
+    | "tracks"
+    | "path"
+    | "names";
   min: number | null;
   max: number | null;
   choices: string[];
@@ -342,7 +354,13 @@ export interface DesktopProjectCreated {
 export type ProjectKind = "programa" | "console" | "janelas" | "jogo" | "biblioteca";
 
 /** Programa do aplicativo ou do jogo: as bibliotecas e o nome (vazio usa o do projeto). */
-export type ProgramaTemplateOptions = { game: boolean; console?: boolean; logic: boolean; resources: boolean; programaName?: string };
+export type ProgramaTemplateOptions = {
+  game: boolean;
+  console?: boolean;
+  logic: boolean;
+  resources: boolean;
+  programaName?: string;
+};
 
 export type ExampleDifficulty = "Iniciante" | "Intermediário" | "Avançado";
 
@@ -392,12 +410,7 @@ export interface FerroExerciseSummary {
   cases: number;
 }
 
-export type FerroExerciseStatus =
-  | "passed"
-  | "failed"
-  | "compile_error"
-  | "runtime_error"
-  | "limit_exceeded";
+export type FerroExerciseStatus = "passed" | "failed" | "compile_error" | "runtime_error" | "limit_exceeded";
 
 export interface FerroExerciseCaseOutcome {
   name: string;

@@ -12,7 +12,8 @@ function completeAt(doc, pos = doc.length) {
 }
 
 test("FERRO highlighting recognizes records, enums, Opcao, Resultado, modules and tamanho", () => {
-  const source = "registro Ponto { x: inteiro } enum Cor { Azul } funcao inicio() { seja v: Opcao<inteiro> = Opcao::Algum(Matematica.maior_inteiro(1, tamanho(x))); escolha v { caso Opcao::Algum(n) => { escreva(n); } caso Opcao::Nenhum => {} } }";
+  const source =
+    "registro Ponto { x: inteiro } enum Cor { Azul } funcao inicio() { seja v: Opcao<inteiro> = Opcao::Algum(Matematica.maior_inteiro(1, tamanho(x))); escolha v { caso Opcao::Algum(n) => { escreva(n); } caso Opcao::Nenhum => {} } }";
   const state = EditorState.create({ doc: source, extensions: [ferroRust()] });
   const keywords = [];
   const types = [];
@@ -50,7 +51,9 @@ test("FERRO completes members of Matematica, Texto and Tipos after dot, and not 
 
   const texto = await completeAt("Texto.");
   assert.ok(texto.options.some((o) => o.label === "obter_caracter" && o.detail.includes("Opcao<caracter>")));
-  assert.ok(texto.options.some((o) => o.label === "extrair_subtexto" && o.detail.includes("Resultado<cadeia, cadeia>")));
+  assert.ok(
+    texto.options.some((o) => o.label === "extrair_subtexto" && o.detail.includes("Resultado<cadeia, cadeia>")),
+  );
 
   const tipos = await completeAt("Tipos.");
   assert.ok(tipos.options.some((o) => o.label === "para_inteiro" && o.detail.includes("Resultado<inteiro, cadeia>")));
@@ -105,24 +108,64 @@ test("FERRO completes Opcao, Resultado and user-declared enum variants after ::"
 
   const doc = "enum Estado { Parado, Rodando(inteiro) }\nfuncao inicio() { seja e: Estado = Estado::";
   const user = await completeAt(doc);
-  assert.deepEqual(user.options.map((o) => o.label), ["Parado", "Rodando"]);
+  assert.deepEqual(
+    user.options.map((o) => o.label),
+    ["Parado", "Rodando"],
+  );
 });
 
 test("FERRO top-level completions include snippets and locals without leaking classic Ferro", async () => {
-  const doc = "registro Aluno { nome: cadeia }\nfuncao dobrar(x: inteiro) -> inteiro { retorne x * 2; }\nfuncao inicio() { seja nota: inteiro = 10; ";
+  const doc =
+    "registro Aluno { nome: cadeia }\nfuncao dobrar(x: inteiro) -> inteiro { retorne x * 2; }\nfuncao inicio() { seja nota: inteiro = 10; ";
   const result = await completeAt(doc);
   const labels = result.options.map((o) => o.label);
 
-  for (const expected of ["seja", "seja mutavel", "registro", "enum", "escolha", "Opcao", "Resultado", "Matematica", "Texto", "Tipos", "Util", "Calendario", "Arquivos", "Json", "Internet", "Graficos", "Teclado", "Mouse", "Sons", "adicionar", "remover", "obter", "Aluno", "dobrar", "nota"]) {
+  for (const expected of [
+    "seja",
+    "seja mutavel",
+    "registro",
+    "enum",
+    "escolha",
+    "Opcao",
+    "Resultado",
+    "Matematica",
+    "Texto",
+    "Tipos",
+    "Util",
+    "Calendario",
+    "Arquivos",
+    "Json",
+    "Internet",
+    "Graficos",
+    "Teclado",
+    "Mouse",
+    "Sons",
+    "adicionar",
+    "remover",
+    "obter",
+    "Aluno",
+    "dobrar",
+    "nota",
+  ]) {
     assert.ok(labels.includes(expected), `esperava sugestão FERRO '${expected}'`);
   }
-  for (const forbidden of ["programa", "inclua", "biblioteca", "contrario", "limpa", "sorteia", "ServicosWeb", "Objetos"]) {
+  for (const forbidden of [
+    "programa",
+    "inclua",
+    "biblioteca",
+    "contrario",
+    "limpa",
+    "sorteia",
+    "ServicosWeb",
+    "Objetos",
+  ]) {
     assert.ok(!labels.includes(forbidden), `não deve vazar símbolo clássico '${forbidden}' em .fer`);
   }
 });
 
 test("ferroHoverInfo resolves signatures and docs for stdlib, enums and keywords", () => {
-  const doc = "seja x: Opcao<inteiro> = Texto.obter_caracter(\"oi\", 0); seja p: real = Matematica.PI; seja r: Resultado<inteiro, cadeia> = Tipos.para_inteiro(\"42\"); seja e: Opcao<inteiro> = Opcao::Algum(1);";
+  const doc =
+    'seja x: Opcao<inteiro> = Texto.obter_caracter("oi", 0); seja p: real = Matematica.PI; seja r: Resultado<inteiro, cadeia> = Tipos.para_inteiro("42"); seja e: Opcao<inteiro> = Opcao::Algum(1);';
 
   const textoCall = ferroHoverInfo(doc, doc.indexOf("obter_caracter") + 3);
   assert.equal(textoCall?.title, "Texto.obter_caracter");
@@ -164,8 +207,20 @@ test("FERRO documents escreval and leia() as builtins", async () => {
 
 test("FERRO completes and documents contract declarations", async () => {
   const completions = await completeAt("");
-  assert.ok(completions.options.some((option) => option.label === "contrato" && option.detail === "declaração de contrato" && typeof option.apply === "function"));
-  assert.ok(completions.options.some((option) => option.label === "implemente" && option.detail === "implementação de contrato para um registro" && typeof option.apply === "function"));
+  assert.ok(
+    completions.options.some(
+      (option) =>
+        option.label === "contrato" && option.detail === "declaração de contrato" && typeof option.apply === "function",
+    ),
+  );
+  assert.ok(
+    completions.options.some(
+      (option) =>
+        option.label === "implemente" &&
+        option.detail === "implementação de contrato para um registro" &&
+        typeof option.apply === "function",
+    ),
+  );
 
   const contractHover = ferroHoverInfo("contrato Medivel {}", 2);
   assert.equal(contractHover?.title, "contrato");

@@ -22,9 +22,19 @@ const TREE = node("Janela", [], { Nome: "J", Titulo: "Conta de {dados.nome}", Da
 ]);
 
 test("o designer mostra os exemplos no lugar dos vínculos diretos de dados", () => {
-  assert.deepEqual([...sampleData(TREE)], [["resultado", "42"], ["nome", "Ana"], ["pode", "falso"]]);
+  assert.deepEqual(
+    [...sampleData(TREE)],
+    [
+      ["resultado", "42"],
+      ["nome", "Ana"],
+      ["pode", "falso"],
+    ],
+  );
   const model = buildCanvasModel(TREE);
-  assert.deepEqual(model.title, [{ text: "Conta de ", kind: "plain" }, { text: "Ana", kind: "sample" }]);
+  assert.deepEqual(model.title, [
+    { text: "Conta de ", kind: "plain" },
+    { text: "Ana", kind: "sample" },
+  ]);
   const [rotulo, botao] = model.window.children;
   assert.deepEqual(rotulo.text, [
     { text: "Resultado: ", kind: "plain" },
@@ -57,7 +67,9 @@ test("linhas do painel com o valor de exemplo de cada campo", () => {
 });
 
 test("editar exemplos cria, muda, tira e apaga o DadosExemplo", () => {
-  assert.deepEqual(sampleEdit(TREE, "resultado", " 7 "), [{ kind: "setAttribute", path: [2], name: "resultado", value: "7" }]);
+  assert.deepEqual(sampleEdit(TREE, "resultado", " 7 "), [
+    { kind: "setAttribute", path: [2], name: "resultado", value: "7" },
+  ]);
   assert.equal(sampleEdit(TREE, "resultado", "42"), null, "valor igual não muda nada");
   assert.deepEqual(sampleEdit(TREE, "nome", ""), [{ kind: "removeAttribute", path: [2], name: "nome" }]);
   const only = node("Janela", [], {}, [node("Botao", [0]), node("DadosExemplo", [1], { nome: "Ana" })]);

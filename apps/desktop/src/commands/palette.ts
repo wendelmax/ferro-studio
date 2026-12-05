@@ -19,7 +19,8 @@ export function mountCommandPalette<T extends PaletteCommand>(availableCommands:
 
   function renderCommandPalette() {
     paletteCommands = filterCommands(availableCommands(), commandSearch.value);
-    selectedCommandIndex = paletteCommands.length > 0 ? Math.min(Math.max(selectedCommandIndex, 0), paletteCommands.length - 1) : -1;
+    selectedCommandIndex =
+      paletteCommands.length > 0 ? Math.min(Math.max(selectedCommandIndex, 0), paletteCommands.length - 1) : -1;
     commandResults.replaceChildren();
     commandEmpty.hidden = paletteCommands.length > 0;
     commandSearch.setAttribute("aria-expanded", String(paletteCommands.length > 0));

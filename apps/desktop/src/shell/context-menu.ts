@@ -33,7 +33,12 @@ export function closeContextMenu(): void {
   restore?.focus();
 }
 
-export function showContextMenu(entries: readonly ContextMenuEntry[], x: number, y: number, label = "Menu de contexto"): void {
+export function showContextMenu(
+  entries: readonly ContextMenuEntry[],
+  x: number,
+  y: number,
+  label = "Menu de contexto",
+): void {
   closeContextMenu();
   const restore = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const menu = document.createElement("div");

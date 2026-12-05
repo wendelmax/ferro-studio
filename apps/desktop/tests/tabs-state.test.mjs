@@ -27,14 +27,20 @@ test("tab factory assigns unique ids, detects Ferro language, and activates each
 test("tab factory rejects standalone Rust files", () => {
   const factory = createTabFactory({ extensions: () => [], addTab() {}, activate() {} });
   assert.throws(() => factory.create({ text: "fn main() {}", path: "main.rs" }), /Arquivos \.rs não são suportados/);
-  assert.throws(() => factory.create({ text: "fn main() {}", path: null, explicitLanguage: "rust" }), /Arquivos \.rs não são suportados/);
+  assert.throws(
+    () => factory.create({ text: "fn main() {}", path: null, explicitLanguage: "rust" }),
+    /Arquivos \.rs não são suportados/,
+  );
 });
 
 test("tab factory keeps workspace and exercise metadata for Ferro documents", () => {
   const factory = createTabFactory({ extensions: () => [], addTab() {}, activate() {} });
   const exercise = { id: "EX-1" };
   const tab = factory.create({
-    text: "funcao principal() {}", path: null, exampleName: "Exemplo FER", exercise,
+    text: "funcao principal() {}",
+    path: null,
+    exampleName: "Exemplo FER",
+    exercise,
     workspaceFile: { id: "workspace", path: "src/main.fer", preferenceKey: "ws" },
   });
 

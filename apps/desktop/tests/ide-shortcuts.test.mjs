@@ -5,9 +5,12 @@ import { visibleDialogShortcuts } from "../src/commands/shortcuts.ts";
 
 function fixture() {
   const events = [];
-  const actions = new Proxy({}, {
-    get: (_target, name) => () => events.push(name),
-  });
+  const actions = new Proxy(
+    {},
+    {
+      get: (_target, name) => () => events.push(name),
+    },
+  );
   return { shortcuts: createIdeShortcuts(actions), events };
 }
 
@@ -38,7 +41,17 @@ test("registers all file, symbol-filter, and contextual actions in the catalog",
   const { shortcuts } = fixture();
   const commands = new Set(shortcuts.map(({ command }) => command));
 
-  for (const command of ["Abrir arquivo", "Abrir exemplos", "Abrir painel Aprender", "Salvar", "Salvar como", "Fechar todas as abas", "Filtrar tipo inteiro", "Filtrar variável", "Formatar código-fonte"]) {
+  for (const command of [
+    "Abrir arquivo",
+    "Abrir exemplos",
+    "Abrir painel Aprender",
+    "Salvar",
+    "Salvar como",
+    "Fechar todas as abas",
+    "Filtrar tipo inteiro",
+    "Filtrar variável",
+    "Formatar código-fonte",
+  ]) {
     assert.ok(commands.has(command), `${command} should be available to the command palette`);
   }
 });
@@ -60,8 +73,14 @@ test("F11 shortcut dialog omits palette-only commands and residual Cargo/Rust co
   const { shortcuts } = fixture();
   const visible = visibleDialogShortcuts(shortcuts);
   assert.ok(visible.length > 0);
-  assert.equal(visible.some(({ label }) => label === "via paleta de comandos"), false);
+  assert.equal(
+    visible.some(({ label }) => label === "via paleta de comandos"),
+    false,
+  );
   for (const command of ["Executar como Rust", "Analisar projeto Cargo", "Testar projeto Cargo"]) {
-    assert.equal(visible.some((item) => item.command === command), false);
+    assert.equal(
+      visible.some((item) => item.command === command),
+      false,
+    );
   }
 });

@@ -3,30 +3,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { FERRO_STDLIB_CATALOG } from "../src/language/ferro-stdlib-catalog.ts";
 
-const ferroLanguageTs = readFileSync(
-  new URL("../src/language/ferro-language.ts", import.meta.url),
-  "utf8",
-);
-const playgroundAppMjs = readFileSync(
-  new URL("../../web-playground/app.mjs", import.meta.url),
-  "utf8",
-);
+const ferroLanguageTs = readFileSync(new URL("../src/language/ferro-language.ts", import.meta.url), "utf8");
+const playgroundAppMjs = readFileSync(new URL("../../web-playground/app.mjs", import.meta.url), "utf8");
 const constantsRs = readFileSync(
   new URL("../../../crates/ferro-frontend/src/parser/constants.rs", import.meta.url),
   "utf8",
 );
-const itemsRs = readFileSync(
-  new URL("../../../crates/ferro-frontend/src/parser/items.rs", import.meta.url),
-  "utf8",
-);
-const stmtRs = readFileSync(
-  new URL("../../../crates/ferro-frontend/src/parser/stmt.rs", import.meta.url),
-  "utf8",
-);
-const schemaRs = readFileSync(
-  new URL("../../../crates/ferro-tela/src/schema.rs", import.meta.url),
-  "utf8",
-);
+const itemsRs = readFileSync(new URL("../../../crates/ferro-frontend/src/parser/items.rs", import.meta.url), "utf8");
+const stmtRs = readFileSync(new URL("../../../crates/ferro-frontend/src/parser/stmt.rs", import.meta.url), "utf8");
+const schemaRs = readFileSync(new URL("../../../crates/ferro-tela/src/schema.rs", import.meta.url), "utf8");
 const telasRefHtml = readFileSync(
   new URL("../src/help-assets/topicos/programas/telas-referencia.html", import.meta.url),
   "utf8",
@@ -95,27 +80,18 @@ test("FERRO_KEYWORDS e FERRO_TOKEN_RE batem com as keywords suportadas pelo pars
       parserKeywords.has(kw),
       `Keyword '${kw}' em FERRO_KEYWORDS não é suportada pelo parser (constants.rs/items.rs/stmt.rs)`,
     );
-    assert.ok(
-      playgroundKeywords.includes(kw),
-      `Keyword '${kw}' em FERRO_KEYWORDS falta em FERRO_TOKEN_RE (app.mjs)`,
-    );
+    assert.ok(playgroundKeywords.includes(kw), `Keyword '${kw}' em FERRO_KEYWORDS falta em FERRO_TOKEN_RE (app.mjs)`);
   }
 
   for (const kw of playgroundKeywords) {
-    assert.ok(
-      parserKeywords.has(kw),
-      `Keyword '${kw}' em FERRO_TOKEN_RE (app.mjs) não é suportada pelo parser`,
-    );
+    assert.ok(parserKeywords.has(kw), `Keyword '${kw}' em FERRO_TOKEN_RE (app.mjs) não é suportada pelo parser`);
     assert.ok(
       ferroKeywords.includes(kw) || kw === "verdadeiro" || kw === "falso",
       `Keyword '${kw}' em FERRO_TOKEN_RE (app.mjs) não está em FERRO_KEYWORDS`,
     );
   }
 
-  const allPlaygroundTokens = new Set(
-    [...tokenReSource.matchAll(/\(\?:([^)]+)\)/g)]
-      .flatMap((m) => m[1].split("|")),
-  );
+  const allPlaygroundTokens = new Set([...tokenReSource.matchAll(/\(\?:([^)]+)\)/g)].flatMap((m) => m[1].split("|")));
   for (const legacy of ["senao_se", "faca_enquanto", "nulo", "e", "ou", "nao"]) {
     assert.equal(
       allPlaygroundTokens.has(legacy),
@@ -150,11 +126,11 @@ test("todos os 31 componentes de schema.rs aparecem em telas-referencia.html", (
 });
 
 test("os 5 tipos escalares e palavras-chave de controle têm entrada em FERRO_TOP_LEVEL_DOCS", () => {
-  const docsMatch = ferroLanguageTs.match(/const\s+FERRO_TOP_LEVEL_DOCS:\s*Record<string,\s*FerroDocEntry>\s*=\s*\{([\s\S]*?)\n\};/);
-  assert.ok(docsMatch, "FERRO_TOP_LEVEL_DOCS não encontrado em ferro-language.ts");
-  const docKeys = new Set(
-    [...docsMatch[1].matchAll(/^\s{2}([A-Za-z0-9_]+):\s*\{/gm)].map((m) => m[1]),
+  const docsMatch = ferroLanguageTs.match(
+    /const\s+FERRO_TOP_LEVEL_DOCS:\s*Record<string,\s*FerroDocEntry>\s*=\s*\{([\s\S]*?)\n\};/,
   );
+  assert.ok(docsMatch, "FERRO_TOP_LEVEL_DOCS não encontrado em ferro-language.ts");
+  const docKeys = new Set([...docsMatch[1].matchAll(/^\s{2}([A-Za-z0-9_]+):\s*\{/gm)].map((m) => m[1]));
 
   const scalarTypes = ["inteiro", "real", "logico", "cadeia", "caracter"];
   const controlKeywords = [

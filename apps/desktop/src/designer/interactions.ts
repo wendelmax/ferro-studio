@@ -5,9 +5,35 @@
  * e passa por `edit_design` no núcleo, que reescreve o `.design`.
  */
 import type { DesignEdit, DesignNode } from "../api.ts";
-import { attributeOf, isComponentTag, layoutOf, nodeAt, pathFromKey, pathKey } from "../../../shared/designer/canvas-model.ts";
-import { dockInsertIndex, elementCount, planInsert, planInsertComponent, planMove, type DropPlan, type DropTarget } from "./drop-edits.ts";
-import { dockSide, freePosition, gridCell, parseTracks, resizeRect, snap, stackIndex, type Handle, type Point, type Rect } from "./placement.ts";
+import {
+  attributeOf,
+  isComponentTag,
+  layoutOf,
+  nodeAt,
+  pathFromKey,
+  pathKey,
+} from "../../../shared/designer/canvas-model.ts";
+import {
+  dockInsertIndex,
+  elementCount,
+  planInsert,
+  planInsertComponent,
+  planMove,
+  type DropPlan,
+  type DropTarget,
+} from "./drop-edits.ts";
+import {
+  dockSide,
+  freePosition,
+  gridCell,
+  parseTracks,
+  resizeRect,
+  snap,
+  stackIndex,
+  type Handle,
+  type Point,
+  type Rect,
+} from "./placement.ts";
 
 /** Tipo MIME do arrastar e soltar a partir da caixa de ferramentas. */
 export const TOOL_MIME = "application/x-ferro-design-tool";
@@ -52,21 +78,46 @@ function containerAt(client: Point, excluded: number[] | null): HTMLElement | nu
   return null;
 }
 
-function sceneDropTarget(host: CanvasInteractionHost, x: number, y: number, grab: Point, excluded: number[]): DropPlan | null {
+function sceneDropTarget(
+  host: CanvasInteractionHost,
+  x: number,
+  y: number,
+  grab: Point,
+  excluded: number[],
+): DropPlan | null {
   const scene = host.viewport.querySelector<HTMLElement>(".design-scene");
   const tree = host.tree();
   if (!scene || !tree) return null;
   const rect = scene.getBoundingClientRect();
   const node = nodeAt(tree, excluded);
   if (!node || excluded.length === 0) return null;
-  return { edits: [
-    { kind: "setAttribute", path: excluded, name: "X", value: String(Math.max(0, Math.round(x - rect.left - grab.x))) },
-    { kind: "setAttribute", path: excluded, name: "Y", value: String(Math.max(0, Math.round(y - rect.top - grab.y))) },
-  ], select: excluded };
+  return {
+    edits: [
+      {
+        kind: "setAttribute",
+        path: excluded,
+        name: "X",
+        value: String(Math.max(0, Math.round(x - rect.left - grab.x))),
+      },
+      {
+        kind: "setAttribute",
+        path: excluded,
+        name: "Y",
+        value: String(Math.max(0, Math.round(y - rect.top - grab.y))),
+      },
+    ],
+    select: excluded,
+  };
 }
 
 /** Destino de um soltar no ponto `client`. `grab` é onde o controle foi pego. */
-export function dropTargetAt(tree: DesignNode, client: Point, grab: Point, snapping: boolean, excluded: number[] | null): DropTarget | null {
+export function dropTargetAt(
+  tree: DesignNode,
+  client: Point,
+  grab: Point,
+  snapping: boolean,
+  excluded: number[] | null,
+): DropTarget | null {
   const container = containerAt(client, excluded);
   if (!container) return null;
   const parent = pathFromKey(container.dataset.path ?? "");
@@ -102,7 +153,12 @@ export function dropTargetAt(tree: DesignNode, client: Point, grab: Point, snapp
       return { kind: "grid", parent, index: count, ...cell };
     }
     case "dock":
-      return { kind: "dock", parent, index: dockInsertIndex(node), side: dockSide(client, toRect(container.getBoundingClientRect())) };
+      return {
+        kind: "dock",
+        parent,
+        index: dockInsertIndex(node),
+        side: dockSide(client, toRect(container.getBoundingClientRect())),
+      };
     default:
       return null;
   }
@@ -216,12 +272,26 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
       const rect = scene.getBoundingClientRect();
       const index = tree.children.length;
       const resource = tag.slice("Imagem|".length);
-      void host.apply({ edits: [{ kind: "insert", parent: [], index, tag: "Objeto", attributes: [
-        ["Nome", `imagem${index + 1}`], ["Tipo", "Imagem"], ["Recurso", resource],
-        ["X", String(Math.max(0, Math.round(event.clientX - rect.left)))],
-        ["Y", String(Math.max(0, Math.round(event.clientY - rect.top)))],
-        ["Largura", "48"], ["Altura", "48"],
-      ] }], select: [index] });
+      void host.apply({
+        edits: [
+          {
+            kind: "insert",
+            parent: [],
+            index,
+            tag: "Objeto",
+            attributes: [
+              ["Nome", `imagem${index + 1}`],
+              ["Tipo", "Imagem"],
+              ["Recurso", resource],
+              ["X", String(Math.max(0, Math.round(event.clientX - rect.left)))],
+              ["Y", String(Math.max(0, Math.round(event.clientY - rect.top)))],
+              ["Largura", "48"],
+              ["Altura", "48"],
+            ],
+          },
+        ],
+        select: [index],
+      });
       return;
     }
     const target = dropTargetAt(tree, { x: event.clientX, y: event.clientY }, { x: 0, y: 0 }, !event.altKey, null);
@@ -269,7 +339,9 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
       if (tree?.tag === "Cena") {
         plan = sceneDropTarget(host, upEvent.clientX, upEvent.clientY, grab, path);
       } else {
-        const drop = tree ? dropTargetAt(tree, { x: upEvent.clientX, y: upEvent.clientY }, grab, !upEvent.altKey, path) : null;
+        const drop = tree
+          ? dropTargetAt(tree, { x: upEvent.clientX, y: upEvent.clientY }, grab, !upEvent.altKey, path)
+          : null;
         plan = drop ? planMove(path, drop) : null;
       }
       element.style.transform = "";
@@ -302,7 +374,12 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
     const start = { x: event.clientX, y: event.clientY };
     let current = startRect;
     const move = (moveEvent: PointerEvent) => {
-      current = resizeRect(startRect, handle, { x: moveEvent.clientX - start.x, y: moveEvent.clientY - start.y }, !moveEvent.altKey);
+      current = resizeRect(
+        startRect,
+        handle,
+        { x: moveEvent.clientX - start.x, y: moveEvent.clientY - start.y },
+        !moveEvent.altKey,
+      );
       element.style.width = `${current.width}px`;
       element.style.height = `${current.height}px`;
       if (free) {
@@ -333,11 +410,15 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
   }
 
   // O clique que encerra um arrasto não deve mudar a seleção.
-  viewport.addEventListener("click", (event) => {
-    if (!suppressClick) return;
-    suppressClick = false;
-    event.stopPropagation();
-  }, true);
+  viewport.addEventListener(
+    "click",
+    (event) => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      event.stopPropagation();
+    },
+    true,
+  );
 
   // Teclado: setas movem (Shift: um passo da grade), Delete apaga, Esc sobe para o contêiner.
   viewport.addEventListener("keydown", (event) => {
@@ -355,7 +436,12 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
       void host.apply({ edits: [{ kind: "remove", path }], select: path.length > 1 ? path.slice(0, -1) : null });
       return;
     }
-    const arrows: Record<string, Point> = { ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } };
+    const arrows: Record<string, Point> = {
+      ArrowLeft: { x: -1, y: 0 },
+      ArrowRight: { x: 1, y: 0 },
+      ArrowUp: { x: 0, y: -1 },
+      ArrowDown: { x: 0, y: 1 },
+    };
     const arrow = arrows[event.key];
     if (!arrow || (tree.tag !== "Cena" && parentLayout(path) !== "free")) return;
     event.preventDefault();
@@ -365,8 +451,10 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
     const x = Number(attributeOf(node, "X") ?? 0) + arrow.x * step;
     const y = Number(attributeOf(node, "Y") ?? 0) + arrow.y * step;
     const edits: DesignEdit[] = [];
-    if (arrow.x) edits.push({ kind: "setAttribute", path, name: "X", value: String(Math.max(0, event.shiftKey ? snap(x) : x)) });
-    if (arrow.y) edits.push({ kind: "setAttribute", path, name: "Y", value: String(Math.max(0, event.shiftKey ? snap(y) : y)) });
+    if (arrow.x)
+      edits.push({ kind: "setAttribute", path, name: "X", value: String(Math.max(0, event.shiftKey ? snap(x) : x)) });
+    if (arrow.y)
+      edits.push({ kind: "setAttribute", path, name: "Y", value: String(Math.max(0, event.shiftKey ? snap(y) : y)) });
     void host.apply({ edits, select: path });
   });
 

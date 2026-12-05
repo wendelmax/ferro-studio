@@ -52,11 +52,21 @@ export function createExecutionPresentationShell(dependencies: ExecutionPresenta
     rustcAvailable: dependencies.rustcAvailable,
     runId: () => runState.runId,
     paused: () => runState.paused,
-    setButtonDisabled: (id, disabled) => { $<HTMLButtonElement>(id).disabled = disabled; },
-    setInputHidden: (hidden) => { inputForm.hidden = hidden; },
-    setDebugVarsHidden: (hidden) => { $("debug-vars").hidden = hidden; },
-    setInspectorEmptyHidden: (hidden) => { $("inspector-empty").hidden = hidden; },
-    setInspectorText: (text) => { $("inspector-empty").textContent = text; },
+    setButtonDisabled: (id, disabled) => {
+      $<HTMLButtonElement>(id).disabled = disabled;
+    },
+    setInputHidden: (hidden) => {
+      inputForm.hidden = hidden;
+    },
+    setDebugVarsHidden: (hidden) => {
+      $("debug-vars").hidden = hidden;
+    },
+    setInspectorEmptyHidden: (hidden) => {
+      $("inspector-empty").hidden = hidden;
+    },
+    setInspectorText: (text) => {
+      $("inspector-empty").textContent = text;
+    },
   });
   const setRunning = (running: boolean) => {
     runControls.setRunning(running);
@@ -71,7 +81,9 @@ export function createExecutionPresentationShell(dependencies: ExecutionPresenta
     setBreakpoints: api.debugSetBreakpoints,
     setDebugLine: (line) => dependencies.view.dispatch({ effects: setDebugLine.of(line) }),
     paused: () => runState.paused,
-    setPaused: (info) => { runState.paused = info; },
+    setPaused: (info) => {
+      runState.paused = info;
+    },
     setRunning,
     runLanguage: () => runTab()?.language ?? dependencies.activeTab()?.language,
     setStatus: dependencies.setStatus,

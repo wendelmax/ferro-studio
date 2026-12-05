@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 import { createTimers, timerSpecs } from "../../shared/designer/timers.ts";
 
 function node(tag, path, attributes = {}, children = []) {
-  return { tag, path, attributes: Object.entries(attributes).map(([name, value]) => ({ name, value })), text: null, from: 0, to: 0, children };
+  return {
+    tag,
+    path,
+    attributes: Object.entries(attributes).map(([name, value]) => ({ name, value })),
+    text: null,
+    from: 0,
+    to: 0,
+    children,
+  };
 }
 
 const TREE = node("Janela", [], { Nome: "J" }, [
@@ -13,7 +21,11 @@ const TREE = node("Janela", [], { Nome: "J" }, [
 ]);
 
 test("só temporizadores nomeados e ligados a AoDisparar, com o estado vivo", () => {
-  const snapshot = { janela: {}, dados: null, controles: { relogio: { intervalo: 250, ativo: true }, rapido: { intervalo: 1, ativo: false } } };
+  const snapshot = {
+    janela: {},
+    dados: null,
+    controles: { relogio: { intervalo: 250, ativo: true }, rapido: { intervalo: 1, ativo: false } },
+  };
   assert.deepEqual(timerSpecs(TREE, snapshot), [
     { name: "relogio", interval: 250, active: true },
     { name: "rapido", interval: 10, active: false },
@@ -25,7 +37,11 @@ function clock() {
   let next = 1;
   return {
     timers,
-    setInterval: (callback, ms) => { const id = next++; timers.set(id, { callback, ms }); return id; },
+    setInterval: (callback, ms) => {
+      const id = next++;
+      timers.set(id, { callback, ms });
+      return id;
+    },
     clearInterval: (id) => timers.delete(id),
     tickAll: () => [...timers.values()].forEach((timer) => timer.callback()),
   };
@@ -52,7 +68,9 @@ test("um disparo só começa quando o anterior terminou", async () => {
   let release;
   const timers = createTimers(c, (name) => {
     fired.push(name);
-    return new Promise((resolve) => { release = resolve; });
+    return new Promise((resolve) => {
+      release = resolve;
+    });
   });
   timers.sync([{ name: "relogio", interval: 100, active: true }]);
   c.tickAll();

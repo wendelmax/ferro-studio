@@ -4,7 +4,9 @@ import { createExerciseEvaluationRunner, createExerciseProgress } from "../src/l
 
 function deferred() {
   let resolve;
-  const promise = new Promise((done) => { resolve = done; });
+  const promise = new Promise((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 }
 

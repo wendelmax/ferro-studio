@@ -113,12 +113,17 @@ export function exerciseRevisionStatus(progress: Pick<ExerciseProgressOutcome, "
 function isAttempt(value: unknown): value is ExerciseAttempt {
   if (typeof value !== "object" || value === null) return false;
   const attempt = value as Partial<ExerciseAttempt>;
-  return typeof attempt.revision === "string"
-    && /^[a-f0-9]{64}$/.test(attempt.revision)
-    && (attempt.status === "passed" || attempt.status === "failed")
-    && Number.isInteger(attempt.total) && Number(attempt.total) > 0
-    && Number.isInteger(attempt.passed) && Number(attempt.passed) >= 0 && Number(attempt.passed) <= Number(attempt.total)
-    && typeof attempt.gradedAt === "string";
+  return (
+    typeof attempt.revision === "string" &&
+    /^[a-f0-9]{64}$/.test(attempt.revision) &&
+    (attempt.status === "passed" || attempt.status === "failed") &&
+    Number.isInteger(attempt.total) &&
+    Number(attempt.total) > 0 &&
+    Number.isInteger(attempt.passed) &&
+    Number(attempt.passed) >= 0 &&
+    Number(attempt.passed) <= Number(attempt.total) &&
+    typeof attempt.gradedAt === "string"
+  );
 }
 
 function decodeState(raw: string | null): ExerciseProgressState {
@@ -182,12 +187,22 @@ export function createExerciseProgress(
     result: ExerciseEvaluation,
     isCurrent: () => boolean = () => true,
   ) {
-    const completed = Number.isInteger(result.total) && result.total > 0
-      && Number.isInteger(result.passed) && result.passed === result.total
-      && Array.isArray(result.failures) && result.failures.length === 0;
-    if (!identity || !Number.isInteger(result.total) || result.total <= 0
-      || !Number.isInteger(result.passed) || result.passed < 0 || result.passed > result.total
-      || !Array.isArray(result.failures)) {
+    const completed =
+      Number.isInteger(result.total) &&
+      result.total > 0 &&
+      Number.isInteger(result.passed) &&
+      result.passed === result.total &&
+      Array.isArray(result.failures) &&
+      result.failures.length === 0;
+    if (
+      !identity ||
+      !Number.isInteger(result.total) ||
+      result.total <= 0 ||
+      !Number.isInteger(result.passed) ||
+      result.passed < 0 ||
+      result.passed > result.total ||
+      !Array.isArray(result.failures)
+    ) {
       return { recorded: false, completed, revision: null };
     }
     const revision = await sourceRevision(source, cryptoApi);
@@ -206,7 +221,9 @@ export function createExerciseProgress(
       latest: attempt,
       ...(completed
         ? { completedRevision: revision }
-        : previous?.completedRevision ? { completedRevision: previous.completedRevision } : {}),
+        : previous?.completedRevision
+          ? { completedRevision: previous.completedRevision }
+          : {}),
     };
     try {
       const target = storageFor();
@@ -235,10 +252,11 @@ export function createValidatedExerciseGrader<T extends ExerciseEvaluation & { h
 ) {
   return async (source: string): Promise<{ evaluation: T; result: ExerciseProgressOutcome }> => {
     const evaluation = await check(source);
-    if (!isCurrent()) return {
-      evaluation,
-      result: { recorded: false, completed: false, revision: null },
-    };
+    if (!isCurrent())
+      return {
+        evaluation,
+        result: { recorded: false, completed: false, revision: null },
+      };
     const result = await progress.record(identity, source, evaluation, isCurrent);
     return { evaluation, result };
   };

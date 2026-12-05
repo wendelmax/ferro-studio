@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import { createRunControls } from "../src/run/controls.ts";
 
 function fixture(overrides = {}) {
-  const state = { disabled: {}, inputHidden: false, debugVarsHidden: false, inspectorEmptyHidden: true, inspectorText: "" };
+  const state = {
+    disabled: {},
+    inputHidden: false,
+    debugVarsHidden: false,
+    inspectorEmptyHidden: true,
+    inspectorText: "",
+  };
   const dependencies = {
     activeLanguage: () => "ferro-rust",
     canRun: () => true,
@@ -11,11 +17,21 @@ function fixture(overrides = {}) {
     rustcAvailable: () => true,
     runId: () => 7,
     paused: () => null,
-    setButtonDisabled: (id, disabled) => { state.disabled[id] = disabled; },
-    setInputHidden: (hidden) => { state.inputHidden = hidden; },
-    setDebugVarsHidden: (hidden) => { state.debugVarsHidden = hidden; },
-    setInspectorEmptyHidden: (hidden) => { state.inspectorEmptyHidden = hidden; },
-    setInspectorText: (text) => { state.inspectorText = text; },
+    setButtonDisabled: (id, disabled) => {
+      state.disabled[id] = disabled;
+    },
+    setInputHidden: (hidden) => {
+      state.inputHidden = hidden;
+    },
+    setDebugVarsHidden: (hidden) => {
+      state.debugVarsHidden = hidden;
+    },
+    setInspectorEmptyHidden: (hidden) => {
+      state.inspectorEmptyHidden = hidden;
+    },
+    setInspectorText: (text) => {
+      state.inspectorText = text;
+    },
     ...overrides,
   };
   return { controls: createRunControls(dependencies), state };

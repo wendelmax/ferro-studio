@@ -58,11 +58,14 @@ export function createRunShell(dependencies: RunShellDependencies) {
     cargoAvailable: dependencies.cargoAvailable,
     view: dependencies.view,
     rustSourceMap: dependencies.rustSourceMap,
-    screenExecution: { handles: (tab) => Boolean(
-      dependencies.programaExecution?.handles(tab)
-        ? !dependencies.programaExecution.editorVm?.(tab)
-        : dependencies.screenExecution?.handles(tab),
-    ) },
+    screenExecution: {
+      handles: (tab) =>
+        Boolean(
+          dependencies.programaExecution?.handles(tab)
+            ? !dependencies.programaExecution.editorVm?.(tab)
+            : dependencies.screenExecution?.handles(tab),
+        ),
+    },
     activate: dependencies.activate,
     goTo: dependencies.goTo,
     setStatus: dependencies.setStatus,

@@ -26,8 +26,18 @@ export interface EditorShellDependencies {
   learningPanel: Omit<LearningPanelHost, "activeTab" | "learningMode">;
   update: Omit<EditorUpdateDependencies, "activeTab" | "currentEditorState" | "learningMode" | "centerActive">;
   navigation: Omit<EditorNavigationBindingsDependencies, "activeLanguage" | "selectionHead">;
-  extensions: Omit<EditorExtensionDependencies,
-    "sourceLanguage" | "ferroTools" | "theme" | "preferences" | "editorColors" | "editorTheme" | "onEditorClick" | "onGoToDeclaration" | "onUpdate">;
+  extensions: Omit<
+    EditorExtensionDependencies,
+    | "sourceLanguage"
+    | "ferroTools"
+    | "theme"
+    | "preferences"
+    | "editorColors"
+    | "editorTheme"
+    | "onEditorClick"
+    | "onGoToDeclaration"
+    | "onUpdate"
+  >;
   theme: Pick<EditorThemeControllerDependencies, "applyPageTheme" | "onSystemThemeChange">;
 }
 

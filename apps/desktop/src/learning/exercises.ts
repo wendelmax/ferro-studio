@@ -47,10 +47,7 @@ export async function readExercise(path: string): Promise<ExerciseDocument> {
   return ferroExerciseDocument(summary, summary.title || fileName, contents);
 }
 
-export function mountExercises(
-  openSource: (document: ExerciseDocument) => void,
-  onAuthorLesson?: () => void,
-) {
+export function mountExercises(openSource: (document: ExerciseDocument) => void, onAuthorLesson?: () => void) {
   const chooser = document.querySelector<HTMLDialogElement>("#exercises")!;
   const list = document.querySelector<HTMLSelectElement>("#exercise-list")!;
   const statement = document.querySelector<HTMLElement>("#exercise-statement")!;
@@ -92,9 +89,7 @@ export function mountExercises(
   function showExercise() {
     const ferroId = parseFerroExerciseOptionValue(list.value);
     const ferroExercise = ferroId !== null ? ferroCatalog.find(({ id }) => id === ferroId) : undefined;
-    statement.textContent = ferroExercise
-      ? `${ferroExercise.statement}\n\nCasos de teste: ${ferroExercise.cases}`
-      : "";
+    statement.textContent = ferroExercise ? `${ferroExercise.statement}\n\nCasos de teste: ${ferroExercise.cases}` : "";
     solve.disabled = !ferroExercise;
   }
 
@@ -131,9 +126,7 @@ export function mountExercises(
     loadError.hidden = true;
     try {
       const path = await openDialog({
-        filters: [
-          { name: `${fileFormat("lesson").label} (${describeExtensions(["lesson"])})`, extensions: ["licao"] },
-        ],
+        filters: [{ name: `${fileFormat("lesson").label} (${describeExtensions(["lesson"])})`, extensions: ["licao"] }],
       });
       if (typeof path !== "string" || !chooser.open) return;
       const document = await readExercise(path);
@@ -181,9 +174,7 @@ export function mountExercises(
       const isRunCurrent = () => latestFerroByExercise.get(scope) === request && isCurrent();
       const grader = createValidatedExerciseGrader(
         async (gradedSource) =>
-          formatFerroExerciseOutcome(
-            await checkFerroExercise(ferro.id, gradedSource, exerciseDocument.contents),
-          ),
+          formatFerroExerciseOutcome(await checkFerroExercise(ferro.id, gradedSource, exerciseDocument.contents)),
         progress,
         `ferro:${ferro.id}`,
         isRunCurrent,
@@ -205,11 +196,11 @@ export function mountExercises(
     hintItems.replaceChildren();
     results.showModal();
     try {
-      const { evaluation: result, progress: progressResult, current } = await evaluate(
-        exerciseDocument,
-        source,
-        () => id === modalAttempt && isCurrent(),
-      );
+      const {
+        evaluation: result,
+        progress: progressResult,
+        current,
+      } = await evaluate(exerciseDocument, source, () => id === modalAttempt && isCurrent());
       if (!current) return;
       summary.textContent = exerciseResultSummary(result, progressResult);
       revisionStatus.textContent = exerciseRevisionStatus(progressResult);

@@ -47,7 +47,10 @@ test("standalone Rust tabs are rejected by execution controls", () => {
 
   assert.equal(controls.buttons["btn-run"].disabled, true);
   assert.equal(controls.buttons["btn-run"].title, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
-  assert.equal(controls.buttons["btn-run"].description, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
+  assert.equal(
+    controls.buttons["btn-run"].description,
+    "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.",
+  );
   assert.equal(controls.buttons["btn-debug"].disabled, true);
   assert.equal(controls.arguments.disabled, true);
   assert.equal(controls.libraries.Matematica.title, "Arquivos .rs não são suportados pelo editor.");
@@ -60,7 +63,10 @@ test("standalone Rust reports unsupported execution, formatting and symbol actio
   });
 
   assert.equal(controls.buttons["btn-run"].title, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
-  assert.equal(controls.buttons["btn-debug"].title, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
+  assert.equal(
+    controls.buttons["btn-debug"].title,
+    "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.",
+  );
   assert.equal(controls.format.disabled, true);
   assert.equal(controls.format.title, "Arquivos .rs não são suportados pelo editor.");
   assert.deepEqual(controls.symbolActions, {

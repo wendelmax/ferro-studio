@@ -3,10 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { FERRO_STDLIB_CATALOG, parseFerroSignature } from "../src/language/ferro-stdlib-catalog.ts";
 
-const stdlibRs = readFileSync(
-  new URL("../../../crates/ferro-frontend/src/parser/stdlib.rs", import.meta.url),
-  "utf8",
-);
+const stdlibRs = readFileSync(new URL("../../../crates/ferro-frontend/src/parser/stdlib.rs", import.meta.url), "utf8");
 const constantsRs = readFileSync(
   new URL("../../../crates/ferro-frontend/src/parser/constants.rs", import.meta.url),
   "utf8",
@@ -33,7 +30,10 @@ test("ferro-stdlib-catalog covers 100% of stdlib functions defined in parser/std
 
   assert.ok(!modules.has("UI"), "UI.* saiu da linguagem e do catálogo");
 
-  assert.ok(compilerFunctions.size >= 180, `Esperava >= 180 funções no compilador, encontrou ${compilerFunctions.size}`);
+  assert.ok(
+    compilerFunctions.size >= 180,
+    `Esperava >= 180 funções no compilador, encontrou ${compilerFunctions.size}`,
+  );
 
   for (const mod of FERRO_STDLIB_CATALOG) {
     for (const item of mod.items) {

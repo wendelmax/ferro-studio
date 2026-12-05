@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { workspaceCloseScope, workspaceTabsToClose, explorerTree, programaProjectForPath } from "../src/workspace/workspace-explorer.ts";
+import {
+  workspaceCloseScope,
+  workspaceTabsToClose,
+  explorerTree,
+  programaProjectForPath,
+} from "../src/workspace/workspace-explorer.ts";
 import * as workspace from "../src/workspace/workspace-explorer.ts";
 
 test("salvar uma nova Entrada durante Fechar projeto não fecha a aba compartilhada suja", async () => {
@@ -21,7 +26,9 @@ test("salvar uma nova Entrada durante Fechar projeto não fecha a aba compartilh
   const saved = [];
   let savedEntry;
   const result = await workspace.closeWorkspaceTabs({
-    tabs: () => tabs, workspaceId: "arcade", projectKey: "A",
+    tabs: () => tabs,
+    workspaceId: "arcade",
+    projectKey: "A",
     isDirty: (tab) => tab.dirty,
     save: async (tab) => {
       saved.push(tab.id);
@@ -35,7 +42,10 @@ test("salvar uma nova Entrada durante Fechar projeto não fecha a aba compartilh
     },
   });
   assert.deepEqual(saved, [1, 2]);
-  assert.deepEqual(result.closing.map(({ id }) => id), [1, 2]);
+  assert.deepEqual(
+    result.closing.map(({ id }) => id),
+    [1, 2],
+  );
   assert.deepEqual(result.remaining, [tabs[2]]);
   assert.equal(tabs[2].projectKey, "A");
   assert.equal(tabs[2].dirty, true);
@@ -49,9 +59,17 @@ test("Fechar programa salva e fecha a raiz inteira, incluindo arquivos sem proje
   ];
   const saved = [];
   const result = await workspace.closeWorkspaceTabs({
-    tabs: () => tabs, workspaceId: "arcade", isDirty: (tab) => tab.dirty,
-    save: async (tab) => { saved.push(tab.id); tab.dirty = false; return true; },
-    commit: async () => { assert.deepEqual(saved, [1, 2]); },
+    tabs: () => tabs,
+    workspaceId: "arcade",
+    isDirty: (tab) => tab.dirty,
+    save: async (tab) => {
+      saved.push(tab.id);
+      tab.dirty = false;
+      return true;
+    },
+    commit: async () => {
+      assert.deepEqual(saved, [1, 2]);
+    },
   });
   assert.deepEqual(result.closing, tabs.slice(0, 2));
   assert.deepEqual(result.remaining, [tabs[2]]);
@@ -67,29 +85,59 @@ test("Fechar projeto fecha apenas as abas do projeto na raiz atual", () => {
     { id: 5 },
   ];
   assert.equal(workspaceCloseScope(true, "App"), "Fechar projeto");
-  assert.deepEqual(workspaceTabsToClose(tabs, "a", "App").map(({ id }) => id), [1]);
+  assert.deepEqual(
+    workspaceTabsToClose(tabs, "a", "App").map(({ id }) => id),
+    [1],
+  );
   assert.equal(workspaceCloseScope(true), "Fechar programa");
-  assert.deepEqual(workspaceTabsToClose(tabs, "a").map(({ id }) => id), [1, 2, 4]);
+  assert.deepEqual(
+    workspaceTabsToClose(tabs, "a").map(({ id }) => id),
+    [1, 2, 4],
+  );
 });
 
 test("dois jogos na mesma pasta mantêm entradas individuais e não fecham arquivos compartilhados", () => {
   const paths = ["a.projeto", "b.projeto", "a.fer", "b.fer", "comum.fer"];
   const file = (path) => ({ kind: "file", name: path.split("/").pop(), path });
-  const entries = [file("arcade.programa"), { kind: "folder", name: "Jogos", path: "Jogos",
-    entries: paths.map((path) => file(`Jogos/${path}`)) }];
+  const entries = [
+    file("arcade.programa"),
+    { kind: "folder", name: "Jogos", path: "Jogos", entries: paths.map((path) => file(`Jogos/${path}`)) },
+  ];
   const projects = ["a", "b"].map((key) => ({
-    key, displayName: key, kind: "game", folder: "Jogos", references: [],
-    manifestPath: `Jogos/${key}.projeto`, startPath: `Jogos/${key}.fer`,
+    key,
+    displayName: key,
+    kind: "game",
+    folder: "Jogos",
+    references: [],
+    manifestPath: `Jogos/${key}.projeto`,
+    startPath: `Jogos/${key}.fer`,
   }));
   const programa = { name: "Arcade", manifestPath: "arcade.programa", initial: "a", projects };
   const tabs = paths.map((name) => ({
-    name, workspaceId: "arcade", projectKey: programaProjectForPath(programa, `Jogos/${name}`)?.key,
+    name,
+    workspaceId: "arcade",
+    projectKey: programaProjectForPath(programa, `Jogos/${name}`)?.key,
   }));
-  assert.deepEqual(tabs.map(({ projectKey }) => projectKey), ["a", "b", "a", "b", undefined]);
-  assert.deepEqual(workspaceTabsToClose(tabs, "arcade", "a").map(({ name }) => name), ["a.projeto", "a.fer"]);
+  assert.deepEqual(
+    tabs.map(({ projectKey }) => projectKey),
+    ["a", "b", "a", "b", undefined],
+  );
+  assert.deepEqual(
+    workspaceTabsToClose(tabs, "arcade", "a").map(({ name }) => name),
+    ["a.projeto", "a.fer"],
+  );
   const tree = () => explorerTree("Arcade", entries, programa)[0].entries;
-  assert.deepEqual(tree().map((entry) => [entry.name, entry.entries.filter(({ kind }) => kind === "file").map(({ name }) => name)]),
-    [["a", ["a.fer"]], ["b", ["b.fer"]], ["Jogos", ["comum.fer"]]]);
+  assert.deepEqual(
+    tree().map((entry) => [entry.name, entry.entries.filter(({ kind }) => kind === "file").map(({ name }) => name)]),
+    [
+      ["a", ["a.fer"]],
+      ["b", ["b.fer"]],
+      ["Jogos", ["comum.fer"]],
+    ],
+  );
   projects[0].closed = true;
-  assert.deepEqual(tree().map(({ name }) => name), ["b", "Jogos"]);
+  assert.deepEqual(
+    tree().map(({ name }) => name),
+    ["b", "Jogos"],
+  );
 });

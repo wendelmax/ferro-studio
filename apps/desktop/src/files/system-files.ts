@@ -41,8 +41,8 @@ export function createIncomingFileOpener(dependencies: IncomingFileDependencies)
         sawRust
           ? UNSUPPORTED_RUST_MESSAGE
           : sawLegacy
-          ? `Arquivos legados .por e .pex não são suportados no Ferro Studio. Escolha um arquivo ${OPENABLE}.`
-          : `Escolha um arquivo ${OPENABLE}.`,
+            ? `Arquivos legados .por e .pex não são suportados no Ferro Studio. Escolha um arquivo ${OPENABLE}.`
+            : `Escolha um arquivo ${OPENABLE}.`,
         "error",
       );
     }

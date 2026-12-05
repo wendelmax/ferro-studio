@@ -8,7 +8,10 @@ import * as workspace from "../src/workspace/workspace-explorer.ts";
 
 test("nomes para completar vêm das bibliotecas alcançáveis pelo projeto da aba", () => {
   const library = (name, references = [], constants = []) => ({
-    key: name, kind: "library", references, namespace: { name, functions: [], constants },
+    key: name,
+    kind: "library",
+    references,
+    namespace: { name, functions: [], constants },
   });
   const projects = [
     { key: "Jogo", kind: "game", references: ["Componentes"] },
@@ -16,7 +19,10 @@ test("nomes para completar vêm das bibliotecas alcançáveis pelo projeto da ab
     library("Sprites", [], ["jogador"]),
     library("NaoReferenciada"),
   ];
-  assert.deepEqual(workspace.programaNamespaces({ projects }, "Jogo").map(({ name }) => name), ["Componentes", "Sprites"]);
+  assert.deepEqual(
+    workspace.programaNamespaces({ projects }, "Jogo").map(({ name }) => name),
+    ["Componentes", "Sprites"],
+  );
   assert.deepEqual(workspace.programaNamespaces({ projects }, "Nenhum"), []);
 });
 
@@ -32,7 +38,10 @@ test("CodeMirror completa membros das bibliotecas do programa aberto sem sobrepo
     const [source] = state.languageDataAt("autocomplete", doc.length);
     return source(new CompletionContext(state, doc.length, false));
   };
-  assert.deepEqual(complete("Sprites.")?.options.map(({ label, type }) => [label, type]), [["jogador", "constant"]]);
+  assert.deepEqual(
+    complete("Sprites.")?.options.map(({ label, type }) => [label, type]),
+    [["jogador", "constant"]],
+  );
   assert.equal(complete("Regras.ca").from, "Regras.".length);
   assert.equal(complete("Regras.ca").options[0].apply, "calcular(");
   assert.ok(complete("Texto.").options.some(({ label }) => label === "dividir"));
@@ -43,12 +52,14 @@ test("CodeMirror completa membros das bibliotecas do programa aberto sem sobrepo
 });
 
 test("CodeMirror completa os campos tipados dos objetos de uma cena", () => {
-  const language = ferroRust(() => [{
-    name: "Fase1",
-    functions: [],
-    constants: ["jogador"],
-    members: { jogador: ["x", "y", "largura", "imagem", "vida"] },
-  }]);
+  const language = ferroRust(() => [
+    {
+      name: "Fase1",
+      functions: [],
+      constants: ["jogador"],
+      members: { jogador: ["x", "y", "largura", "imagem", "vida"] },
+    },
+  ]);
   const doc = "Fase1.jogador.";
   const state = EditorState.create({ doc, extensions: [language] });
   const [source] = state.languageDataAt("autocomplete", doc.length);

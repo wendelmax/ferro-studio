@@ -158,21 +158,17 @@ export function learningTrailProgress(
   const allCompleted = totalExercises > 0 && exerciseStages.every(({ completed }) => completed);
   const suggestedExercise = stageProgress.find(({ nextExercise }) => nextExercise)?.nextExercise ?? null;
   const hasProgress = stageProgress.some(({ completedExercises }) => completedExercises > 0);
-  const status = totalExercises === 0
-    ? "empty"
-    : allCompleted
-      ? "completed"
-      : hasProgress
-        ? "in-progress"
-        : "not-started";
+  const status =
+    totalExercises === 0 ? "empty" : allCompleted ? "completed" : hasProgress ? "in-progress" : "not-started";
 
-  const message = status === "empty"
-    ? "A trilha ainda não tem exercícios disponíveis."
-    : status === "completed"
-      ? "Trilha concluída! Você resolveu todos os exercícios."
-      : status === "not-started"
-        ? `Comece pela etapa “${stageProgress[0].stage.title}”: resolva ${suggestedExercise!.title}.`
-        : `Resolver: ${suggestedExercise!.title}`;
+  const message =
+    status === "empty"
+      ? "A trilha ainda não tem exercícios disponíveis."
+      : status === "completed"
+        ? "Trilha concluída! Você resolveu todos os exercícios."
+        : status === "not-started"
+          ? `Comece pela etapa “${stageProgress[0].stage.title}”: resolva ${suggestedExercise!.title}.`
+          : `Resolver: ${suggestedExercise!.title}`;
 
   return {
     status,

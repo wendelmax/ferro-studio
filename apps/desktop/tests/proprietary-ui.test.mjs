@@ -13,11 +13,17 @@ test("interface proprietária não mantém ícones PNG nem capturas da IDE Java 
   const tipsUrl = new URL("../src/assets/tips", import.meta.url);
   const tipFiles = readdirSync(tipsUrl).sort();
   assert.deepEqual(tipFiles, ["index.json", "snippets", "syntax.json"]);
-  assert.ok(tipFiles.every((name) => !/\.(png|jpe?g|gif|bmp|webp)$/i.test(name)), "dicas não podem conter imagens");
+  assert.ok(
+    tipFiles.every((name) => !/\.(png|jpe?g|gif|bmp|webp)$/i.test(name)),
+    "dicas não podem conter imagens",
+  );
 
   const snippetFiles = readdirSync(new URL("snippets/", `${tipsUrl.href}/`), { recursive: true });
   assert.ok(snippetFiles.length >= 91, `esperava ao menos 91 snippets, encontrado ${snippetFiles.length}`);
-  assert.ok(snippetFiles.every((name) => name.endsWith(".fer")), "snippets devem conter apenas arquivos .fer");
+  assert.ok(
+    snippetFiles.every((name) => name.endsWith(".fer")),
+    "snippets devem conter apenas arquivos .fer",
+  );
 });
 
 test("todos os data-icon do HTML resolvem para ícones vetoriais SVG próprios", () => {

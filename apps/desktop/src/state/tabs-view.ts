@@ -77,13 +77,15 @@ export function createTabsView(dependencies: TabsViewDependencies) {
       ...(dependencies.helpOpen() ? [helpTab] : []),
       ...dependencies.tabs().map((tab) => {
         const element = document.createElement("div");
-        element.className = "file-tab tab"
-          + (tab.id === activeId ? " active" : "")
-          + (tab.pinned ? " pinned" : "")
-          + (tab.preview ? " preview" : "")
-          + (tab.id === dependencies.splitTabId?.() ? " in-split" : "");
-        element.title = (tab.path ?? "Arquivo ainda não salvo")
-          + (tab.preview ? " · visualização: dois cliques mantêm a aba aberta" : "");
+        element.className =
+          "file-tab tab" +
+          (tab.id === activeId ? " active" : "") +
+          (tab.pinned ? " pinned" : "") +
+          (tab.preview ? " preview" : "") +
+          (tab.id === dependencies.splitTabId?.() ? " in-split" : "");
+        element.title =
+          (tab.path ?? "Arquivo ainda não salvo") +
+          (tab.preview ? " · visualização: dois cliques mantêm a aba aberta" : "");
         const name = document.createElement("button");
         name.setAttribute("aria-current", String(tab.id === activeId));
         name.textContent = dependencies.tabName(tab);

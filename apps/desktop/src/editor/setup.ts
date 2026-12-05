@@ -39,30 +39,33 @@ export function createEditorSetup(dependencies: EditorSetupDependencies) {
     focusEditor: dependencies.focusEditor,
   });
 
-  const breakpointGutter = createBreakpointGutter(
-    dependencies.syncBreakpoints,
-    dependencies.bugIcon,
+  const breakpointGutter = createBreakpointGutter(dependencies.syncBreakpoints, dependencies.bugIcon);
+
+  const ferroLinter = linter(
+    createFerroLintSourceCheck({
+      activeTab: dependencies.activeTab,
+      inspectFerroRust: dependencies.inspectFerroRust,
+      renderMessages: dependencies.renderMessages,
+      showOutline: dependencies.showOutline,
+      updateLibraryButtons: dependencies.updateLibraryButtons,
+      toCodeMirror,
+    }),
+    { delay: 350 },
   );
 
-  const ferroLinter = linter(createFerroLintSourceCheck({
-    activeTab: dependencies.activeTab,
-    inspectFerroRust: dependencies.inspectFerroRust,
-    renderMessages: dependencies.renderMessages,
-    showOutline: dependencies.showOutline,
-    updateLibraryButtons: dependencies.updateLibraryButtons,
-    toCodeMirror,
-  }), { delay: 350 });
-
-  const markupLinter = linter(createFerroLintSourceCheck({
-    activeTab: dependencies.activeTab,
-    language: "markup",
-    inspectFerroRust: (source, tab) =>
-      dependencies.inspectMarkup(source, tab?.workspacePath ?? tab?.path ?? "tela.design", tab),
-    renderMessages: dependencies.renderMessages,
-    showOutline: dependencies.showOutline,
-    updateLibraryButtons: dependencies.updateLibraryButtons,
-    toCodeMirror,
-  }), { delay: 350 });
+  const markupLinter = linter(
+    createFerroLintSourceCheck({
+      activeTab: dependencies.activeTab,
+      language: "markup",
+      inspectFerroRust: (source, tab) =>
+        dependencies.inspectMarkup(source, tab?.workspacePath ?? tab?.path ?? "tela.design", tab),
+      renderMessages: dependencies.renderMessages,
+      showOutline: dependencies.showOutline,
+      updateLibraryButtons: dependencies.updateLibraryButtons,
+      toCodeMirror,
+    }),
+    { delay: 350 },
+  );
 
   return {
     theme,

@@ -17,24 +17,29 @@ export interface ActivityBarDependencies {
 }
 
 /** Binds the activity rail to the current IDE views and keeps its pressed state in sync. */
-export function mountActivityBar(
-  buttons: Iterable<ActivityBarButton>,
-  dependencies: ActivityBarDependencies,
-) {
+export function mountActivityBar(buttons: Iterable<ActivityBarButton>, dependencies: ActivityBarDependencies) {
   const activities = [...buttons];
   let pressed: string | null = null;
 
   function setPressed(activeActivity: string | null) {
     pressed = activeActivity;
     for (const activity of activities) {
-      activity.setAttribute("aria-pressed", String(activeActivity !== null && activity.dataset.activity === activeActivity));
+      activity.setAttribute(
+        "aria-pressed",
+        String(activeActivity !== null && activity.dataset.activity === activeActivity),
+      );
     }
   }
 
   for (const button of activities) {
     button.onclick = () => {
       // Como no VS Code: clicar no ícone ativo recolhe a vista dele.
-      if (button.dataset.activity === "debug" && pressed === "debug" && dependencies.isDebugActive?.() && dependencies.hidePanel) {
+      if (
+        button.dataset.activity === "debug" &&
+        pressed === "debug" &&
+        dependencies.isDebugActive?.() &&
+        dependencies.hidePanel
+      ) {
         setPressed(null);
         dependencies.hidePanel();
         return;

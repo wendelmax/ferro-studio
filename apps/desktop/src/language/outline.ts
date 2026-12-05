@@ -13,7 +13,11 @@ export const symbolKindLabels: Record<SymbolKind, string> = {
 
 const types = ["inteiro", "caracter", "real", "cadeia", "logico", "vazio"];
 const typeLabels: Record<string, string> = { logico: "Lógico" };
-const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const normalize = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
 
 export function mountOutline(jump: (offset: number) => void, rename: (offset: number) => void) {
   const filter = document.querySelector<HTMLInputElement>("#outline-search")!;
@@ -31,9 +35,10 @@ export function mountOutline(jump: (offset: number) => void, rename: (offset: nu
   function entry(symbol: SymbolInfo, query: string, parent = ""): HTMLLIElement | null {
     const key = parent + ":" + symbol.name + ":" + symbol.kind;
     const children = symbol.children.flatMap((child) => entry(child, query, key) ?? []);
-    const matchesText = !query || normalize(symbol.name + " " + symbolKindLabels[symbol.kind] + " " + symbol.ty).includes(query);
-    const matches = matchesText && (!type.value || type.value === symbol.ty) &&
-      (!kind.value || kind.value === symbol.kind);
+    const matchesText =
+      !query || normalize(symbol.name + " " + symbolKindLabels[symbol.kind] + " " + symbol.ty).includes(query);
+    const matches =
+      matchesText && (!type.value || type.value === symbol.ty) && (!kind.value || kind.value === symbol.kind);
     if (!matches && !children.length) return null;
 
     const item = document.createElement("li");

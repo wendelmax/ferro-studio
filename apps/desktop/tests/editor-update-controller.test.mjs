@@ -28,8 +28,13 @@ function fixture({ language = "ferro", learningMode = "bridge", panelVisible = t
     centerSelection: () => events.push(["center"]),
   };
   return {
-    handleUpdate: createEditorUpdateController(dependencies), dependencies, events, tab,
-    setState: (next) => { state = next; },
+    handleUpdate: createEditorUpdateController(dependencies),
+    dependencies,
+    events,
+    tab,
+    setState: (next) => {
+      state = next;
+    },
   };
 }
 
@@ -44,10 +49,10 @@ test("document changes clear transient state and refresh exercise, tabs, and sel
   assert.deepEqual(tab.runtimeCompileDiagnostics, []);
   assert.equal(tab.exerciseTestGeneration, 5);
   assert.equal(tab.exerciseTestRun, undefined);
-  assert.deepEqual(events.map(([name]) => name), [
-    "messages", "exerciseTests", "tabs",
-    "renderLearningPanel", "cursor", "center",
-  ]);
+  assert.deepEqual(
+    events.map(([name]) => name),
+    ["messages", "exerciseTests", "tabs", "renderLearningPanel", "cursor", "center"],
+  );
 });
 
 test("selection updates do not rerender learning content and defer guarded centering", async () => {
@@ -58,7 +63,10 @@ test("selection updates do not rerender learning content and defer guarded cente
   setState(updateState);
   await new Promise((resolve) => queueMicrotask(resolve));
 
-  assert.deepEqual(events.map(([name]) => name), ["cursor", "center"]);
+  assert.deepEqual(
+    events.map(([name]) => name),
+    ["cursor", "center"],
+  );
 });
 
 test("selection changes do not rerender learning content when a panel is visible", async () => {
@@ -68,5 +76,8 @@ test("selection changes do not rerender learning content when a panel is visible
   setState({});
   await new Promise((resolve) => queueMicrotask(resolve));
 
-  assert.deepEqual(events.map(([name]) => name), ["cursor"]);
+  assert.deepEqual(
+    events.map(([name]) => name),
+    ["cursor"],
+  );
 });

@@ -23,7 +23,9 @@ let cachedApi;
 export function ideSource() {
   if (cached === undefined) {
     const main = join(srcDir, "main.ts");
-    const others = collect(srcDir).filter((path) => path !== main).sort();
+    const others = collect(srcDir)
+      .filter((path) => path !== main)
+      .sort();
     cached = [main, ...others].map((path) => readFileSync(path, "utf8")).join("\n");
   }
   return cached;

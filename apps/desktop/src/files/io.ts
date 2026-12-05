@@ -1,6 +1,13 @@
 import type { SourceLanguage } from "./document-language";
 import type { Tab } from "../state/tab";
-import { acceptedExtensions, classifyFile, fileExtension, fileFormat, stripFileExtension, type FileKind } from "./file-formats.ts";
+import {
+  acceptedExtensions,
+  classifyFile,
+  fileExtension,
+  fileFormat,
+  stripFileExtension,
+  type FileKind,
+} from "./file-formats.ts";
 import { createFileEdits, sameFile } from "./file-edits.ts";
 
 export interface FileDialogFilter {
@@ -77,23 +84,27 @@ export function createFileIO(dependencies: FileIODependencies) {
   async function save(as = false): Promise<boolean> {
     const tab = dependencies.activeTab();
     if (!tab) return false;
-    return await fileEdits.run(tab, () => saveAvailableTab(tab, as)) ?? false;
+    return (await fileEdits.run(tab, () => saveAvailableTab(tab, as))) ?? false;
   }
 
   async function saveAvailableTab(tab: Tab, as: boolean): Promise<boolean> {
     let path = tab.path;
     let workspaceFile = Boolean(tab.workspaceId && tab.workspacePath);
     if (!path || as) {
-      const kind: FileKind = tab.language === "rust" ? "rust" : tab.language === "markup"
-        ? classifyFile(tab.path ?? "")?.kind ?? "design"
-        : "source";
+      const kind: FileKind =
+        tab.language === "rust"
+          ? "rust"
+          : tab.language === "markup"
+            ? (classifyFile(tab.path ?? "")?.kind ?? "design")
+            : "source";
       const extension = fileExtension(kind);
       const exerciseName = tab.exercise
         ? `${stripFileExtension(tab.exercise.name).replace(/\.json$/i, "")}.${extension}`
         : undefined;
-      const filters = kind === "source"
-        ? [{ name: fileFormat(kind).label, extensions: acceptedExtensions(kind) }, ...FILE_FILTERS]
-        : [{ name: fileFormat(kind).label, extensions: acceptedExtensions(kind) }];
+      const filters =
+        kind === "source"
+          ? [{ name: fileFormat(kind).label, extensions: acceptedExtensions(kind) }, ...FILE_FILTERS]
+          : [{ name: fileFormat(kind).label, extensions: acceptedExtensions(kind) }];
       path = await dependencies.saveDialog({
         filters,
         defaultPath: tab.path ?? exerciseName ?? tab.exampleName ?? `programa.${extension}`,
@@ -111,10 +122,12 @@ export function createFileIO(dependencies: FileIODependencies) {
         const destination = path;
         if (sameFile(tab, { path: destination })) {
           await dependencies.writeFile(destination, text);
-        } else if (!await fileEdits.run({ path: destination }, async () => {
-          await dependencies.writeFile(destination, text);
-          return true;
-        })) {
+        } else if (
+          !(await fileEdits.run({ path: destination }, async () => {
+            await dependencies.writeFile(destination, text);
+            return true;
+          }))
+        ) {
           return false;
         }
       }
@@ -145,16 +158,14 @@ export function createFileIO(dependencies: FileIODependencies) {
   async function saveTab(tabId: number): Promise<boolean> {
     const tab = dependencies.tabs().find((candidate) => candidate.id === tabId);
     if (!tab) return false;
-    return await fileEdits.run(tab, () => saveKnownTab(tab)) ?? false;
+    return (await fileEdits.run(tab, () => saveKnownTab(tab))) ?? false;
   }
 
   async function saveKnownTab(tab: Tab): Promise<boolean> {
     const workspaceFile = Boolean(tab.workspaceId && tab.workspacePath);
     if (!workspaceFile && !tab.path) return true;
 
-    const text = tab.id === dependencies.activeTab()?.id
-      ? dependencies.currentText()
-      : tab.state.doc.toString();
+    const text = tab.id === dependencies.activeTab()?.id ? dependencies.currentText() : tab.state.doc.toString();
     if (text === tab.saved) return true;
     try {
       if (workspaceFile && tab.workspaceId && tab.workspacePath) {

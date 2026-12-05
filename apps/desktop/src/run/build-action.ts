@@ -20,13 +20,26 @@ export interface ExecutableTarget {
 
 export interface BuildApi {
   executableTargets: () => Promise<ExecutableTarget[]>;
-  buildExecutable: (source: string, name: string, location: ProgramLocation) =>
-    Promise<{ path: string; folder: string; target: string } | null>;
-  releaseProgram: (source: string, name: string, version: string, targets: string[], location: ProgramLocation) =>
-    Promise<{ folder: string; archives: string[] } | null>;
+  buildExecutable: (
+    source: string,
+    name: string,
+    location: ProgramLocation,
+  ) => Promise<{ path: string; folder: string; target: string } | null>;
+  releaseProgram: (
+    source: string,
+    name: string,
+    version: string,
+    targets: string[],
+    location: ProgramLocation,
+  ) => Promise<{ folder: string; archives: string[] } | null>;
   executableProjectInfo: (workspaceId: string) => Promise<{ name: string; version: string } | null>;
-  createInstallers: (source: string, name: string, version: string, targets: string[], location: ProgramLocation) =>
-    Promise<{ folder: string; files: string[]; skipped: string[] } | null>;
+  createInstallers: (
+    source: string,
+    name: string,
+    version: string,
+    targets: string[],
+    location: ProgramLocation,
+  ) => Promise<{ folder: string; files: string[]; skipped: string[] } | null>;
   revealFolder: (path: string) => Promise<void>;
 }
 
@@ -98,12 +111,14 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     resultFolder = folder;
     dom.resultTitle.textContent = title;
     dom.resultDetail.textContent = detail;
-    dom.resultFiles.replaceChildren(...files.map((file) => {
-      const item = document.createElement("li");
-      item.textContent = file.split(/[\\/]/).pop() ?? file;
-      item.title = file;
-      return item;
-    }));
+    dom.resultFiles.replaceChildren(
+      ...files.map((file) => {
+        const item = document.createElement("li");
+        item.textContent = file.split(/[\\/]/).pop() ?? file;
+        item.title = file;
+        return item;
+      }),
+    );
     dom.resultFiles.hidden = files.length === 0;
     if (!dom.resultDialog.open) dom.resultDialog.showModal();
     dom.resultOpen.focus();
@@ -115,7 +130,10 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     const kind = dependencies.kind(tab);
     if (!tab || kind === "none") return;
     if (kind === "screen") {
-      dependencies.setStatus("Para virar app, a tela precisa estar num projeto: abra a pasta do projeto (Abrir Projeto).", "error");
+      dependencies.setStatus(
+        "Para virar app, a tela precisa estar num projeto: abra a pasta do projeto (Abrir Projeto).",
+        "error",
+      );
       return;
     }
     if (working || dependencies.busy()) return;
@@ -203,7 +221,8 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
       const suffix = installers && kind ? ` (${kind})` : "";
       text.textContent = `${target.label}${target.host ? " — este computador" : ""}${suffix}`;
       label.append(input, text);
-      if (!target.available) label.title = "Esta instalação da IDE não tem o executor deste sistema. Os instaladores oficiais trazem todos.";
+      if (!target.available)
+        label.title = "Esta instalação da IDE não tem o executor deste sistema. Os instaladores oficiais trazem todos.";
 
       label.classList.toggle("is-unavailable", !target.available);
       dom.releaseTargets.append(label);
@@ -211,7 +230,8 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     if (!targets.some((target) => target.available)) {
       const note = document.createElement("p");
       note.className = "release-note";
-      note.textContent = "Nenhum executor disponível nesta instalação. Em desenvolvimento, rode cargo build --profile executor -p ferro-executor.";
+      note.textContent =
+        "Nenhum executor disponível nesta instalação. Em desenvolvimento, rode cargo build --profile executor -p ferro-executor.";
       dom.releaseTargets.append(note);
     }
     dom.releaseSubmit.disabled = !dom.releaseTargets.querySelector("input:not(:disabled)");
@@ -223,7 +243,9 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     event.preventDefault();
     const tab = dependencies.activeTab();
     if (!tab || working) return;
-    const targets = [...dom.releaseTargets.querySelectorAll<HTMLInputElement>("input:checked")].map((input) => input.value);
+    const targets = [...dom.releaseTargets.querySelectorAll<HTMLInputElement>("input:checked")].map(
+      (input) => input.value,
+    );
     if (!targets.length) {
       dom.releaseError.textContent = "Escolha ao menos um sistema.";
       dom.releaseError.hidden = false;

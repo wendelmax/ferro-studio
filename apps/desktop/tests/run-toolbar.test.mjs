@@ -5,12 +5,30 @@ import { mountRunToolbar } from "../src/run/toolbar.ts";
 function fixture({ copyText } = {}) {
   const events = [];
   const ids = [
-    "btn-run", "btn-debug", "btn-stop", "btn-debug-pause", "btn-debug-continue",
-    "btn-debug-step-over", "btn-debug-step-into", "btn-debug-step-out", "btn-clear", "btn-copy",
-    "tab-console", "tab-tests", "tab-messages", "tab-debug",
+    "btn-run",
+    "btn-debug",
+    "btn-stop",
+    "btn-debug-pause",
+    "btn-debug-continue",
+    "btn-debug-step-over",
+    "btn-debug-step-into",
+    "btn-debug-step-out",
+    "btn-clear",
+    "btn-copy",
+    "tab-console",
+    "tab-tests",
+    "tab-messages",
+    "tab-debug",
   ];
   const buttons = new Map(ids.map((id) => [id, { onclick: null }]));
-  const form = { hidden: false, handler: null, addEventListener(name, handler) { assert.equal(name, "submit"); this.handler = handler; } };
+  const form = {
+    hidden: false,
+    handler: null,
+    addEventListener(name, handler) {
+      assert.equal(name, "submit");
+      this.handler = handler;
+    },
+  };
   const input = { value: "resposta" };
   let runId = 7;
   let language = "ferro-rust";
@@ -37,9 +55,16 @@ function fixture({ copyText } = {}) {
     sendInput: (id, value) => events.push(["input", id, value]),
   });
   return {
-    buttons, events, form, input,
-    setRunId: (value) => { runId = value; },
-    setLanguage: (value) => { language = value; },
+    buttons,
+    events,
+    form,
+    input,
+    setRunId: (value) => {
+      runId = value;
+    },
+    setLanguage: (value) => {
+      language = value;
+    },
   };
 }
 
@@ -57,9 +82,7 @@ test("run and debugger buttons dispatch their commands for FERRO, but not Rust",
   f.setLanguage("rust");
   f.buttons.get("btn-debug-pause").onclick();
 
-  assert.deepEqual(f.events, [
-    ["run"], ["debug"], ["stop"], ["pause", 7], ["continue"], ["over"], ["into"], ["out"],
-  ]);
+  assert.deepEqual(f.events, [["run"], ["debug"], ["stop"], ["pause", 7], ["continue"], ["over"], ["into"], ["out"]]);
 });
 
 test("console actions copy output, report clipboard errors, and select their panels", async () => {
@@ -70,11 +93,20 @@ test("console actions copy output, report clipboard errors, and select their pan
   for (const panel of ["console", "tests", "messages", "debug"]) f.buttons.get(`tab-${panel}`).onclick();
 
   assert.deepEqual(f.events, [
-    ["clear"], ["copy", "program output"], ["status", "Saída copiada.", "ok"],
-    ["panel", "console"], ["panel", "tests"], ["panel", "messages"], ["panel", "debug"],
+    ["clear"],
+    ["copy", "program output"],
+    ["status", "Saída copiada.", "ok"],
+    ["panel", "console"],
+    ["panel", "tests"],
+    ["panel", "messages"],
+    ["panel", "debug"],
   ]);
 
-  const failed = fixture({ copyText: async () => { throw new Error("clipboard blocked"); } });
+  const failed = fixture({
+    copyText: async () => {
+      throw new Error("clipboard blocked");
+    },
+  });
   await failed.buttons.get("btn-copy").onclick();
   assert.deepEqual(failed.events, [["status", "Error: clipboard blocked", "error"]]);
 });
@@ -82,10 +114,18 @@ test("console actions copy output, report clipboard errors, and select their pan
 test("runtime input submission echoes and sends only for an active run", () => {
   const f = fixture();
   let prevented = 0;
-  const submit = () => f.form.handler({ preventDefault: () => { prevented += 1; } });
+  const submit = () =>
+    f.form.handler({
+      preventDefault: () => {
+        prevented += 1;
+      },
+    });
 
   submit();
-  assert.deepEqual(f.events, [["append", "resposta\n", "echo"], ["input", 7, "resposta"]]);
+  assert.deepEqual(f.events, [
+    ["append", "resposta\n", "echo"],
+    ["input", 7, "resposta"],
+  ]);
   assert.equal(f.form.hidden, true);
 
   f.events.length = 0;

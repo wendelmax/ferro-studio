@@ -25,9 +25,7 @@ test("the Rust-only simulator, verifier, and fixtures are removed", () => {
     "main.ts",
     "help/ferro-help.ts",
   ];
-  const integration = integratedFiles
-    .map((file) => readFileSync(new URL(file, root), "utf8"))
-    .join("\n");
+  const integration = integratedFiles.map((file) => readFileSync(new URL(file, root), "utf8")).join("\n");
 
   assert.doesNotMatch(integration, /openOwnershipLab|mountOwnershipLab|Laboratório de Ownership/);
   assert.equal(existsSync(new URL("ownership-lab.ts", root)), false);

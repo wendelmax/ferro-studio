@@ -16,22 +16,48 @@ import {
 } from "./help-navigation";
 
 const html = import.meta.glob<string>("../help-assets/topicos/**/*.html", {
-  eager: true, query: "?raw", import: "default",
+  eager: true,
+  query: "?raw",
+  import: "default",
 });
 const examples = import.meta.glob<string>("../help-assets/recursos/exemplos-ferro/**/*.fer", {
-  eager: true, query: "?raw", import: "default",
+  eager: true,
+  query: "?raw",
+  import: "default",
 });
 const images = import.meta.glob<string>("../help-assets/recursos/imagens/**/*.png", {
-  eager: true, query: "?url", import: "default",
+  eager: true,
+  query: "?url",
+  import: "default",
 });
 
 const parser = new DOMParser();
 const allowedTags = new Set([
-  "a", "b", "code", "div", "h1", "h2", "hr", "img", "li", "p", "span", "table", "tbody", "td", "th", "thead", "tr", "ul",
+  "a",
+  "b",
+  "code",
+  "div",
+  "h1",
+  "h2",
+  "hr",
+  "img",
+  "li",
+  "p",
+  "span",
+  "table",
+  "tbody",
+  "td",
+  "th",
+  "thead",
+  "tr",
+  "ul",
 ]);
 
 function normalize(value: string) {
-  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("pt-BR");
 }
 
 function appendRichText(target: HTMLElement, text: string) {
@@ -76,9 +102,8 @@ export interface MountHelpOptions {
 }
 
 export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, file: string) => void)) {
-  const options: MountHelpOptions = typeof optionsOrOpen === "function"
-    ? { openExample: optionsOrOpen }
-    : optionsOrOpen;
+  const options: MountHelpOptions =
+    typeof optionsOrOpen === "function" ? { openExample: optionsOrOpen } : optionsOrOpen;
   const search = document.querySelector<HTMLInputElement>("#help-search")!;
   const searchClear = document.querySelector<HTMLButtonElement>("#help-search-clear");
   const searchCount = document.querySelector<HTMLElement>("#help-search-count");
@@ -130,10 +155,15 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     copyBtn.type = "button";
     copyBtn.textContent = "Copiar";
     copyBtn.onclick = () => {
-      void navigator.clipboard?.writeText(source).then(() => {
-        copyBtn.textContent = "Copiado!";
-        window.setTimeout(() => { copyBtn.textContent = "Copiar"; }, 1400);
-      }).catch(() => {});
+      void navigator.clipboard
+        ?.writeText(source)
+        .then(() => {
+          copyBtn.textContent = "Copiado!";
+          window.setTimeout(() => {
+            copyBtn.textContent = "Copiar";
+          }, 1400);
+        })
+        .catch(() => {});
     };
     actions.append(copyBtn);
 
@@ -381,8 +411,9 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
 
     const meta = document.createElement("p");
     meta.className = "help-lib-meta";
-    meta.textContent = `${lib.group === "standard" ? "Biblioteca padrão" : "Telas e multimídia"} · ${functions.length} função(ões)`
-      + (constants.length ? ` · ${constants.length} constante(s)` : "");
+    meta.textContent =
+      `${lib.group === "standard" ? "Biblioteca padrão" : "Telas e multimídia"} · ${functions.length} função(ões)` +
+      (constants.length ? ` · ${constants.length} constante(s)` : "");
     article.append(meta, paragraph(lib.description));
 
     if (lib.example) {
@@ -454,7 +485,9 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
         article.append(paragraph(text));
       }
       if (ferroTopic.example) {
-        article.append(buildCodeBlock(ferroTopic.example.title, ferroTopic.example.source, ferroTopic.example.fileName, true));
+        article.append(
+          buildCodeBlock(ferroTopic.example.title, ferroTopic.example.source, ferroTopic.example.fileName, true),
+        );
       }
       refreshTheme();
       article.scrollTop = 0;
@@ -542,16 +575,14 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     return details;
   }
 
-  function appendLibraryEntries(
-    target: DocumentFragment,
-    libs: readonly FerroHelpLibrary[],
-    query: string,
-  ): number {
+  function appendLibraryEntries(target: DocumentFragment, libs: readonly FerroHelpLibrary[], query: string): number {
     let matches = 0;
     for (const lib of libs) {
       const shortName = lib.name;
       const matchingItems = query
-        ? lib.items.filter((item) => normalize(`${shortName} ${item.name} ${item.signature} ${item.description}`).includes(query))
+        ? lib.items.filter((item) =>
+            normalize(`${shortName} ${item.name} ${item.signature} ${item.description}`).includes(query),
+          )
         : lib.items;
 
       const details = document.createElement("details");

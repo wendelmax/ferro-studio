@@ -19,9 +19,11 @@ export function createSymbolNavigator(dependencies: SymbolNavigationDependencies
     if (!tab) return;
     if (tab.language !== "ferro-rust") {
       if (!quiet) {
-        dependencies.setStatus(tab.language === "rust"
-          ? "Navegação de símbolos Rust ainda não está configurada."
-          : "Ir à declaração não se aplica a arquivos de marcação.");
+        dependencies.setStatus(
+          tab.language === "rust"
+            ? "Navegação de símbolos Rust ainda não está configurada."
+            : "Ir à declaração não se aplica a arquivos de marcação.",
+        );
       }
       return;
     }

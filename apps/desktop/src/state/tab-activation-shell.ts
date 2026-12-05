@@ -66,7 +66,9 @@ export function createTabActivationShell(dependencies: TabActivationShellDepende
     },
     renderTabs: dependencies.tabs.render,
     renderExerciseTests: dependencies.panels.renderExerciseTests,
-    clearCursor: () => { $("cursor").textContent = ""; },
+    clearCursor: () => {
+      $("cursor").textContent = "";
+    },
     openHelp: dependencies.help.open,
     focusHome: () => $("home").focus(),
     clearDocumentState: () => {

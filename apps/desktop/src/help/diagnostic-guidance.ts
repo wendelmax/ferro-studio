@@ -67,7 +67,8 @@ const guidanceByCode: Record<string, Required<Pick<DiagnosticGuidance, "summary"
 };
 
 export function diagnosticGuidance(
-  { code, help_topic }: Pick<DiagnosticInfo, "code" | "help_topic">, level: ContextualHelpLevel,
+  { code, help_topic }: Pick<DiagnosticInfo, "code" | "help_topic">,
+  level: ContextualHelpLevel,
 ): DiagnosticGuidance | null {
   if (level === "off") return null;
   const guidance = guidanceByCode[code];

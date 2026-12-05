@@ -46,15 +46,18 @@ function readThemes(): Map<string, Theme> {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(storeKey) ?? "[]");
     if (!Array.isArray(saved)) return new Map();
-    return new Map(saved.flatMap((item) => {
-      if (!item || typeof item.name !== "string" || !item.name.trim() || !["light", "dark"].includes(item.base)) return [];
-      const colors: Colors = {};
-      for (const field of colorKeys) {
-        const value: unknown = item.colors?.[field];
-        if (validColor(value)) colors[field] = value;
-      }
-      return [[key(item.name), { name: item.name, base: item.base, colors }]];
-    }));
+    return new Map(
+      saved.flatMap((item) => {
+        if (!item || typeof item.name !== "string" || !item.name.trim() || !["light", "dark"].includes(item.base))
+          return [];
+        const colors: Colors = {};
+        for (const field of colorKeys) {
+          const value: unknown = item.colors?.[field];
+          if (validColor(value)) colors[field] = value;
+        }
+        return [[key(item.name), { name: item.name, base: item.base, colors }]];
+      }),
+    );
   } catch {
     return new Map();
   }
@@ -87,7 +90,7 @@ export function mountThemeEditor(select: HTMLSelectElement, apply: (choice: stri
   let colors: Colors = {};
 
   function syncChoices() {
-    select.querySelector('[data-custom-themes]')?.remove();
+    select.querySelector("[data-custom-themes]")?.remove();
     if (!themes.size) return;
     const group = document.createElement("optgroup");
     group.label = "Personalizados";
@@ -98,9 +101,13 @@ export function mountThemeEditor(select: HTMLSelectElement, apply: (choice: stri
 
   function load(theme?: Theme) {
     name.value = theme?.name ?? "";
-    base.value = theme?.base ?? themeProfile(select.value)?.base ??
+    base.value =
+      theme?.base ??
+      themeProfile(select.value)?.base ??
       (document.documentElement.matches('[data-theme="dark"]') ||
-        (select.value === "system" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light");
+      (select.value === "system" && matchMedia("(prefers-color-scheme: dark)").matches)
+        ? "dark"
+        : "light");
     colors = { ...(theme?.colors ?? themeProfile(select.value)?.colors) };
     remove.disabled = !theme;
     error.hidden = true;

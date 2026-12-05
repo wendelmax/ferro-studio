@@ -18,7 +18,10 @@ export type WorkspaceContextActions = {
 };
 
 /** Opções contextuais válidas para cada tipo de nó do Explorador. */
-export function workspaceContextMenuEntries(entry: ExplorerEntry, actions: WorkspaceContextActions): ContextMenuEntry[] {
+export function workspaceContextMenuEntries(
+  entry: ExplorerEntry,
+  actions: WorkspaceContextActions,
+): ContextMenuEntry[] {
   const result: ContextMenuEntry[] = [];
   const add = (label: string, action?: () => unknown) => {
     if (action) result.push({ label, action });

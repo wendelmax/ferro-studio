@@ -19,7 +19,8 @@ export function timerSpecs(root: DesignNode, snapshot: ScreenSnapshot): TimerSpe
     const name = attributeOf(node, "Nome");
     if (node.tag === "Temporizador" && name && attributeOf(node, "AoDisparar")?.trim()) {
       const state = snapshot.controles[name] ?? {};
-      const interval = typeof state.intervalo === "number" ? state.intervalo : Number(attributeOf(node, "Intervalo") ?? 0);
+      const interval =
+        typeof state.intervalo === "number" ? state.intervalo : Number(attributeOf(node, "Intervalo") ?? 0);
       specs.push({ name, interval: Math.max(MIN_INTERVAL_MS, interval || 1000), active: state.ativo === true });
     }
     node.children.forEach(visit);

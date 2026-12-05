@@ -31,11 +31,7 @@ export interface TestsPanelDependencies {
   runId: () => number | null;
   runPending: () => boolean;
   tabName: (tab: Tab) => string;
-  evaluateExercise: (
-    exercise: ExerciseDocument,
-    source: string,
-    isCurrent: () => boolean,
-  ) => Promise<ExerciseGrade>;
+  evaluateExercise: (exercise: ExerciseDocument, source: string, isCurrent: () => boolean) => Promise<ExerciseGrade>;
   cargoTestPanelState: (currentDocument: object, run: CargoTestRun | undefined) => CargoTestPanelState;
   cargoTestStatus: (state: CargoTestPanelState) => string;
   exerciseTestPanelState: (
@@ -69,20 +65,26 @@ export function createTestsPanelController(dependencies: TestsPanelDependencies)
       view.setStatus(dependencies.cargoTestStatus(state));
       view.setRunHidden(false);
       view.setRunDisabled(
-        state.kind === "running"
-        || dependencies.cargoAvailable() !== true
-        || dependencies.runId() !== null
-        || dependencies.runPending(),
+        state.kind === "running" ||
+          dependencies.cargoAvailable() !== true ||
+          dependencies.runId() !== null ||
+          dependencies.runPending(),
       );
       view.setRunText(state.kind === "running" ? "Executando…" : "Executar testes");
       if (state.kind === "completed") {
         for (const failure of state.result.failures) view.appendResult(failure);
       }
-      view.setResultsHidden(state.kind !== "completed" || state.kind === "completed" && state.result.failures.length === 0);
+      view.setResultsHidden(
+        state.kind !== "completed" || (state.kind === "completed" && state.result.failures.length === 0),
+      );
       return;
     }
 
-    const state = dependencies.exerciseTestPanelState(tab?.exercise?.exercise, dependencies.currentDocument(), tab?.exerciseTestRun);
+    const state = dependencies.exerciseTestPanelState(
+      tab?.exercise?.exercise,
+      dependencies.currentDocument(),
+      tab?.exerciseTestRun,
+    );
     view.setEmptyGuidance?.(
       dependencies.contextualHelpLevel?.() ?? "complete",
       state.kind === "empty",
@@ -125,14 +127,17 @@ export function createTestsPanelController(dependencies: TestsPanelDependencies)
     tab.exerciseTestRun = { source: document, status: "running" };
     render();
     const isCurrent = () => {
-      const currentDocument = tab.id === dependencies.activeId()
-        ? dependencies.currentDocument()
-        : dependencies.documentForTab(tab);
-      return dependencies.isCurrentExerciseTestRequest(request, {
-        tabId: tab.id,
-        document: currentDocument,
-        generation: tab.exerciseTestGeneration ?? 0,
-      }, dependencies.tabs().includes(tab));
+      const currentDocument =
+        tab.id === dependencies.activeId() ? dependencies.currentDocument() : dependencies.documentForTab(tab);
+      return dependencies.isCurrentExerciseTestRequest(
+        request,
+        {
+          tabId: tab.id,
+          document: currentDocument,
+          generation: tab.exerciseTestGeneration ?? 0,
+        },
+        dependencies.tabs().includes(tab),
+      );
     };
     try {
       const grade = await dependencies.evaluateExercise(tab.exercise, document.toString(), isCurrent);

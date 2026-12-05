@@ -18,10 +18,21 @@ export interface FerroRustExecutionDependencies {
   clearConsole: () => void;
   hideInput: () => void;
   runListeners: () => Promise<unknown>;
-  startVm: (source: string, lines: number[], pauseOnStart: boolean, path: string | null, programa?: ProgramaVmContext) => Promise<number>;
+  startVm: (
+    source: string,
+    lines: number[],
+    pauseOnStart: boolean,
+    path: string | null,
+    programa?: ProgramaVmContext,
+  ) => Promise<number>;
   editorProgramaVm?: (tab: Tab) => ProgramaVmContext | undefined;
   registerRun: () => Promise<number>;
-  runGeneratedRust: (id: number, source: string, workspaceId?: string, relativeSource?: string) => Promise<FerroRustRunResult>;
+  runGeneratedRust: (
+    id: number,
+    source: string,
+    workspaceId?: string,
+    relativeSource?: string,
+  ) => Promise<FerroRustRunResult>;
   setStatus: (message: string, kind?: "error" | "ok") => void;
   appendProcessOutput: (result: FerroRustRunResult) => void;
   appendConsole: (text: string, kind?: "error") => void;
@@ -119,7 +130,10 @@ export function createFerroRustExecutionController(dependencies: FerroRustExecut
         );
       } else if (result.status === "compile_limit") {
         if (result.stderr) dependencies.appendConsole(result.stderr, "error");
-        const reason = result.reason === "time" ? "tempo máximo de compilação de 20 segundos" : "limite de saída de compilação de 1 MiB";
+        const reason =
+          result.reason === "time"
+            ? "tempo máximo de compilação de 20 segundos"
+            : "limite de saída de compilação de 1 MiB";
         dependencies.setStatus(`Compilação Ferro interrompida: ${reason}.`, "error");
       } else if (result.status === "runtime_limit") {
         dependencies.appendProcessOutput(result);
@@ -130,13 +144,18 @@ export function createFerroRustExecutionController(dependencies: FerroRustExecut
         } as const;
         dependencies.setStatus(`Execução Ferro interrompida: ${descriptions[result.reason]}.`, "error");
       } else {
-        const diagnostics = result.diagnostics.map(dependencies.sourceDiagnostic).filter((item): item is DiagnosticInfo => item !== null);
+        const diagnostics = result.diagnostics
+          .map(dependencies.sourceDiagnostic)
+          .filter((item): item is DiagnosticInfo => item !== null);
         dependencies.setDiagnostics(tab, diagnostics);
         if (result.stderr) dependencies.appendConsole(result.stderr, "error");
         if (diagnostics.length) {
           dependencies.renderMessages();
           dependencies.showMessages();
-          dependencies.setStatus("rustc encontrou erros no Rust gerado. Selecione um diagnóstico para voltar à origem.", "error");
+          dependencies.setStatus(
+            "rustc encontrou erros no Rust gerado. Selecione um diagnóstico para voltar à origem.",
+            "error",
+          );
         } else {
           dependencies.setStatus("rustc encontrou um erro no código gerado; veja o detalhe no console.", "error");
         }

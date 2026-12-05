@@ -7,24 +7,40 @@ import { createRecentFilesView } from "./recent-view";
 import { createRecentWorkspaces, type RecentWorkspaceEntry } from "./recent-workspaces";
 import { createRecentWorkspacesView, type RecentWorkspacesViewDependencies } from "./recent-workspaces-view";
 
-type FileStateDependencies = Pick<FileIODependencies,
-  "tabs" | "replaceTabs" | "activeTab" | "activate" | "isDirty"> & {
+type FileStateDependencies = Pick<FileIODependencies, "tabs" | "replaceTabs" | "activeTab" | "activate" | "isDirty"> & {
   newWorkspaceTab: () => void;
   newFileTab: FileIODependencies["newTab"];
 };
 
-type WorkspaceDependencies = Pick<WorkspaceExplorerHost,
-  "activeId" | "homeId" | "openWorkspaceSource" | "renderTabs" | "setExplorerVisible" | "cargoProjectDetected" | "screenOpened" | "reloadTab"
-  | "contextualGuidance" | "exportProgramaWeb" | "programaChanged" | "flushAutoSave" | "cancelAutoSave"
-  | "scheduleAutoSave" | "reloadManifestTab" | "showMenu"> & {
+type WorkspaceDependencies = Pick<
+  WorkspaceExplorerHost,
+  | "activeId"
+  | "homeId"
+  | "openWorkspaceSource"
+  | "renderTabs"
+  | "setExplorerVisible"
+  | "cargoProjectDetected"
+  | "screenOpened"
+  | "reloadTab"
+  | "contextualGuidance"
+  | "exportProgramaWeb"
+  | "programaChanged"
+  | "flushAutoSave"
+  | "cancelAutoSave"
+  | "scheduleAutoSave"
+  | "reloadManifestTab"
+  | "showMenu"
+> & {
   openExercise: (document: ExerciseDocument, workspaceExercise?: WorkspaceExerciseRef) => void;
 };
 
 export interface WorkspaceFilesShellDependencies {
   state: FileStateDependencies;
   workspace: WorkspaceDependencies;
-  files: Omit<FileIODependencies,
-    "tabs" | "replaceTabs" | "activeTab" | "activate" | "newTab" | "isDirty" | "rememberRecent">;
+  files: Omit<
+    FileIODependencies,
+    "tabs" | "replaceTabs" | "activeTab" | "activate" | "newTab" | "isDirty" | "rememberRecent"
+  >;
   recentView: Pick<RecentWorkspacesViewDependencies, "recent" | "empty" | "list" | "document" | "icon">;
 }
 

@@ -77,7 +77,10 @@ export function createSymbolRenamer(dependencies: SymbolRenamerDependencies) {
       input.select();
     } catch (message) {
       if (dependencies.isCurrent(tab, doc)) {
-        dependencies.setStatus(typeof message === "string" ? message : "Não foi possível localizar o símbolo.", "error");
+        dependencies.setStatus(
+          typeof message === "string" ? message : "Não foi possível localizar o símbolo.",
+          "error",
+        );
       }
     }
   }

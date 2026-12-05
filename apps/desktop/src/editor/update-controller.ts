@@ -47,7 +47,8 @@ export function createEditorUpdateController(dependencies: EditorUpdateDependenc
       dependencies.renderLearningPanel();
     }
     if (update.selectionSet || update.docChanged) dependencies.renderCursor();
-    if (update.selectionSet || update.docChanged) dependencies.designerChanged?.(update.docChanged, update.selectionSet);
+    if (update.selectionSet || update.docChanged)
+      dependencies.designerChanged?.(update.docChanged, update.selectionSet);
     if (dependencies.centerActive() && update.selectionSet) {
       queueMicrotask(() => {
         if (dependencies.centerActive() && dependencies.currentEditorState() === update.state) {

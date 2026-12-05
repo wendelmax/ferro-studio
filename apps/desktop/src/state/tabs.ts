@@ -4,7 +4,8 @@ import type { SourceLanguage } from "../files/document-language";
 import { detectSourceLanguage } from "../files/document-language.ts";
 import type { ExerciseDocument } from "../learning/exercises";
 
-export const FERRO_TEMPLATE = "funcao inicio() {\n    seja mutavel idade = 16;\n    idade += 1;\n    escreva(idade);\n}\n";
+export const FERRO_TEMPLATE =
+  "funcao inicio() {\n    seja mutavel idade = 16;\n    idade += 1;\n    escreva(idade);\n}\n";
 
 export interface NewTabOptions {
   text?: string;
@@ -33,7 +34,11 @@ export function createTabFactory(dependencies: {
       explicitLanguage,
       workspaceFile,
     } = options;
-    if (explicitLanguage === "rust" || path?.toLowerCase().endsWith(".rs") || exampleName?.toLowerCase().endsWith(".rs")) {
+    if (
+      explicitLanguage === "rust" ||
+      path?.toLowerCase().endsWith(".rs") ||
+      exampleName?.toLowerCase().endsWith(".rs")
+    ) {
       throw new Error("Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.");
     }
     const language = explicitLanguage ?? detectSourceLanguage(path ?? exampleName ?? "programa.fer");
@@ -66,11 +71,7 @@ export function tabName(tab: Pick<Tab, "path" | "exampleName">): string {
   return tab.path.split(/[\\/]/).pop() ?? tab.path;
 }
 
-export function isTabDirty(
-  tab: Pick<Tab, "id" | "saved" | "state">,
-  activeId: number,
-  activeText: string,
-): boolean {
+export function isTabDirty(tab: Pick<Tab, "id" | "saved" | "state">, activeId: number, activeText: string): boolean {
   const text = tab.id === activeId ? activeText : tab.state.doc.toString();
   return text !== tab.saved;
 }

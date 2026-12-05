@@ -31,18 +31,16 @@ export function createRunControls(dependencies: RunControlsDependencies) {
     dependencies.setButtonDisabled("btn-debug", !canDebug || isBusy);
     dependencies.setButtonDisabled("btn-stop", !running || dependencies.runId() === null);
     dependencies.setButtonDisabled("btn-debug-pause", !canDebug || !canPause || !running || paused !== null);
-    for (const id of [
-      "btn-debug-continue", "btn-debug-step-over", "btn-debug-step-into", "btn-debug-step-out",
-    ]) {
+    for (const id of ["btn-debug-continue", "btn-debug-step-over", "btn-debug-step-into", "btn-debug-step-out"]) {
       dependencies.setButtonDisabled(id, !canDebug || paused === null);
     }
     if (!running) dependencies.setInputHidden(true);
     const debugVarsHidden = paused === null || paused.variables.length === 0;
     dependencies.setDebugVarsHidden(debugVarsHidden);
     dependencies.setInspectorEmptyHidden(!debugVarsHidden);
-    dependencies.setInspectorText(paused
-      ? "Nenhuma variável neste ponto."
-      : "Pause a execução para inspecionar as variáveis.");
+    dependencies.setInspectorText(
+      paused ? "Nenhuma variável neste ponto." : "Pause a execução para inspecionar as variáveis.",
+    );
   }
 
   return { setRunning };

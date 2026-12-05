@@ -14,7 +14,10 @@ function fixture() {
     editorTheme: () => `extension-${++themeIndex}`,
     refreshHelpTheme: () => calls.push("help"),
     applyPageTheme: (choice) => calls.push(`page:${choice}`),
-    onSystemThemeChange: (listener) => { calls.push("subscribe"); systemThemeChange = listener; },
+    onSystemThemeChange: (listener) => {
+      calls.push("subscribe");
+      systemThemeChange = listener;
+    },
   });
   calls.length = 0;
   return { calls, controller, systemThemeChange };

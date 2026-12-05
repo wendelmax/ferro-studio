@@ -28,14 +28,30 @@ function fixture(overrides = {}) {
     runText: "",
     results: [],
     resultsHidden: true,
-    clearResults() { this.results = []; },
-    setTitle(value) { this.title = value; },
-    setStatus(value) { this.status = value; },
-    setRunHidden(value) { this.runHidden = value; },
-    setRunDisabled(value) { this.runDisabled = value; },
-    setRunText(value) { this.runText = value; },
-    appendResult(value) { this.results.push(value); },
-    setResultsHidden(value) { this.resultsHidden = value; },
+    clearResults() {
+      this.results = [];
+    },
+    setTitle(value) {
+      this.title = value;
+    },
+    setStatus(value) {
+      this.status = value;
+    },
+    setRunHidden(value) {
+      this.runHidden = value;
+    },
+    setRunDisabled(value) {
+      this.runDisabled = value;
+    },
+    setRunText(value) {
+      this.runText = value;
+    },
+    appendResult(value) {
+      this.results.push(value);
+    },
+    setResultsHidden(value) {
+      this.resultsHidden = value;
+    },
   };
   let active = tab;
   let currentDocument = document;
@@ -49,7 +65,7 @@ function fixture(overrides = {}) {
     progress: { completed: true },
   });
   const controller = createTestsPanelController({
-    tabs: () => active ? [active] : [],
+    tabs: () => (active ? [active] : []),
     activeTab: () => active,
     activeId: () => 1,
     currentDocument: () => currentDocument,
@@ -72,14 +88,29 @@ function fixture(overrides = {}) {
     controller,
     tab,
     view,
-    setActive: (value) => { active = value; },
-    setCurrentDocument: (value) => { currentDocument = value; },
-    setGeneration: (value) => { generation = value; tab.exerciseTestGeneration = value; },
+    setActive: (value) => {
+      active = value;
+    },
+    setCurrentDocument: (value) => {
+      currentDocument = value;
+    },
+    setGeneration: (value) => {
+      generation = value;
+      tab.exerciseTestGeneration = value;
+    },
     getGeneration: () => generation,
-    setCargoAvailable: (value) => { cargoAvailable = value; },
-    setRunId: (value) => { runId = value; },
-    setPending: (value) => { pending = value; },
-    setEvaluate: (value) => { evaluate = value; },
+    setCargoAvailable: (value) => {
+      cargoAvailable = value;
+    },
+    setRunId: (value) => {
+      runId = value;
+    },
+    setPending: (value) => {
+      pending = value;
+    },
+    setEvaluate: (value) => {
+      evaluate = value;
+    },
   };
 }
 
@@ -130,7 +161,14 @@ test("a result from a superseded document does not replace the current document'
 
 test("Cargo test button stays disabled without Cargo or while a run is active", () => {
   const { controller, view, setActive, setCargoAvailable, setRunId } = fixture();
-  setActive({ id: 1, path: "Cargo.toml", language: "rust", cargoProject: true, cargoTestRun: undefined, state: { doc: {} } });
+  setActive({
+    id: 1,
+    path: "Cargo.toml",
+    language: "rust",
+    cargoProject: true,
+    cargoTestRun: undefined,
+    state: { doc: {} },
+  });
   controller.render();
   assert.equal(view.runDisabled, true);
 

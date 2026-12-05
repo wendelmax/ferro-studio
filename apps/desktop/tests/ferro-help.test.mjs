@@ -58,7 +58,20 @@ test("a trilha explica dados, funções, resultados entre telas, estilo funciona
   const topic = FERRO_HELP_TOPICS.find((item) => item.id === "ferro:objetos-funcoes-estados");
   assert.ok(topic);
   const explanation = topic.paragraphs.join(" ");
-  for (const term of ["registro", "funcao", "enum", "Telas.abrir", "Telas.concluir", "Opcao::Algum", "Telas.fechar", "map", "closures", "Java", "Go", "implementa"]) {
+  for (const term of [
+    "registro",
+    "funcao",
+    "enum",
+    "Telas.abrir",
+    "Telas.concluir",
+    "Opcao::Algum",
+    "Telas.fechar",
+    "map",
+    "closures",
+    "Java",
+    "Go",
+    "implementa",
+  ]) {
     assert.ok(explanation.includes(term), `esperava que a trilha explicasse ${term}`);
   }
   assert.match(explanation, /não.*pureza|não garante.*pur[oa]|não impõe.*pureza/i);
@@ -143,11 +156,18 @@ test("filterFerroHelp matches accents, library functions and topics case-insensi
 });
 
 test("Ajuda Ferro não oferece comparação com Rust nem referencia o botão Rust removido", () => {
-  assert.equal(FERRO_HELP_TOPICS.some((topic) => topic.id === "ferro:ponte-rust"), false);
+  assert.equal(
+    FERRO_HELP_TOPICS.some((topic) => topic.id === "ferro:ponte-rust"),
+    false,
+  );
   for (const topic of FERRO_HELP_TOPICS) {
     assert.equal("comparisonRows" in topic, false, `${topic.id}: não deve conter comparisonRows`);
     const text = [topic.title, topic.summary, ...topic.paragraphs, topic.example?.title ?? ""].join(" ");
-    assert.doesNotMatch(text, /botão `Rust`|Rust gerado|\.rs\b|Option` e `Result` em Rust/i, `${topic.id}: referência obsoleta a Rust`);
+    assert.doesNotMatch(
+      text,
+      /botão `Rust`|Rust gerado|\.rs\b|Option` e `Result` em Rust/i,
+      `${topic.id}: referência obsoleta a Rust`,
+    );
   }
 
   const helpRenderer = readFileSync(new URL("../src/help/help.ts", import.meta.url), "utf8");
@@ -161,10 +181,7 @@ test("Ajuda Ferro não oferece comparação com Rust nem referencia o botão Rus
 });
 
 test("telas-referencia.html cobre os 31 componentes do schema.rs e cenas.html documenta <Cena>, <Objeto> e <Propriedade>", () => {
-  const schemaSource = readFileSync(
-    new URL("../../../crates/ferro-tela/src/schema.rs", import.meta.url),
-    "utf8",
-  );
+  const schemaSource = readFileSync(new URL("../../../crates/ferro-tela/src/schema.rs", import.meta.url), "utf8");
   const componentNames = [...schemaSource.matchAll(/^\s*name:\s*"([^"]+)"/gm)].map((match) => match[1]);
   assert.equal(componentNames.length, 31, "esperava 31 componentes em schema.rs");
 
@@ -182,10 +199,7 @@ test("telas-referencia.html cobre os 31 componentes do schema.rs e cenas.html do
     assert.ok(telasRefHtml.includes(term), `esperava ${term} em telas-referencia.html`);
   }
 
-  const cenasHtml = readFileSync(
-    new URL("../src/help-assets/topicos/programas/cenas.html", import.meta.url),
-    "utf8",
-  );
+  const cenasHtml = readFileSync(new URL("../src/help-assets/topicos/programas/cenas.html", import.meta.url), "utf8");
   for (const tag of ["&lt;Cena&gt;", "&lt;Objeto&gt;", "&lt;Propriedade&gt;"]) {
     assert.ok(cenasHtml.includes(tag), `esperava ${tag} em cenas.html`);
   }

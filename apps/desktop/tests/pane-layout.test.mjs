@@ -1,14 +1,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { calculateSidePaneMinimums, DEFAULT_PANE_LAYOUT, loadPaneLayout, resetPaneLayout, resizePaneForKey, savePaneLayout } from "../src/layout/pane-layout.ts";
+import {
+  calculateSidePaneMinimums,
+  DEFAULT_PANE_LAYOUT,
+  loadPaneLayout,
+  resetPaneLayout,
+  resizePaneForKey,
+  savePaneLayout,
+} from "../src/layout/pane-layout.ts";
 
 function storage(initial = null) {
   let value = initial;
   return {
-    getItem() { return value; },
-    setItem(_key, next) { value = next; },
-    value() { return value; },
+    getItem() {
+      return value;
+    },
+    setItem(_key, next) {
+      value = next;
+    },
+    value() {
+      return value;
+    },
   };
 }
 
@@ -19,7 +32,14 @@ test("restores valid pane ratios and clamps out-of-range values", () => {
 
 test("invalid or unavailable layout storage falls back to defaults", () => {
   assert.deepEqual(loadPaneLayout(storage("{bad json")), DEFAULT_PANE_LAYOUT);
-  assert.deepEqual(loadPaneLayout({ getItem() { throw new Error("storage blocked"); } }), DEFAULT_PANE_LAYOUT);
+  assert.deepEqual(
+    loadPaneLayout({
+      getItem() {
+        throw new Error("storage blocked");
+      },
+    }),
+    DEFAULT_PANE_LAYOUT,
+  );
 });
 
 test("default layout reserves about 232 px for the explorer at 1536 px", () => {
@@ -30,14 +50,28 @@ test("saves a normalized layout and reports storage failure", () => {
   const target = storage();
   assert.equal(savePaneLayout(target, { explorer: 0.25, bottom: -1, utilities: 0.4 }), true);
   assert.deepEqual(JSON.parse(target.value()), { explorer: 0.25, bottom: 0.12, utilities: 0.4, side: 0.36 });
-  assert.equal(savePaneLayout({ setItem() { throw new Error("storage blocked"); } }, DEFAULT_PANE_LAYOUT), false);
+  assert.equal(
+    savePaneLayout(
+      {
+        setItem() {
+          throw new Error("storage blocked");
+        },
+      },
+      DEFAULT_PANE_LAYOUT,
+    ),
+    false,
+  );
 });
 
 test("stores and restores pane ratios independently per workspace", () => {
   const values = new Map();
   const target = {
-    getItem(key) { return values.get(key) ?? null; },
-    setItem(key, value) { values.set(key, value); },
+    getItem(key) {
+      return values.get(key) ?? null;
+    },
+    setItem(key, value) {
+      values.set(key, value);
+    },
   };
   const first = { explorer: 0.2, bottom: 0.3, utilities: 0.25, side: 0.4 };
   const second = { explorer: 0.35, bottom: 0.4, utilities: 0.3, side: 0.5 };
@@ -55,8 +89,12 @@ test("workspace without a valid layout inherits the global layout", () => {
     ["ferro.pane-layout.v1.workspace.workspace-b", "{bad json"],
   ]);
   const target = {
-    getItem(key) { return values.get(key) ?? null; },
-    setItem(key, value) { values.set(key, value); },
+    getItem(key) {
+      return values.get(key) ?? null;
+    },
+    setItem(key, value) {
+      values.set(key, value);
+    },
   };
 
   assert.deepEqual(loadPaneLayout(target, "workspace-a"), { explorer: 0.28, bottom: 0.32, utilities: 0.3, side: 0.36 });
@@ -101,8 +139,12 @@ test("resets workspace or global pane layout back to defaults", () => {
     ["ferro.pane-layout.v1.workspace.proj", JSON.stringify({ explorer: 0.22, bottom: 0.33, utilities: 0.27 })],
   ]);
   const target = {
-    getItem(key) { return values.get(key) ?? null; },
-    removeItem(key) { values.delete(key); },
+    getItem(key) {
+      return values.get(key) ?? null;
+    },
+    removeItem(key) {
+      values.delete(key);
+    },
   };
 
   assert.deepEqual(resetPaneLayout(target, "proj"), DEFAULT_PANE_LAYOUT);
@@ -128,12 +170,27 @@ test("pane separators expose accessible keyboard-resizable controls", () => {
 });
 
 test("panel placement defaults to a visible bottom panel and survives bad storage", async () => {
-  const { loadPanelPlacement, savePanelPlacement, DEFAULT_PANEL_PLACEMENT } = await import("../src/layout/pane-layout.ts");
+  const { loadPanelPlacement, savePanelPlacement, DEFAULT_PANEL_PLACEMENT } = await import(
+    "../src/layout/pane-layout.ts"
+  );
   assert.deepEqual(loadPanelPlacement({ getItem: () => null }), DEFAULT_PANEL_PLACEMENT);
   assert.deepEqual(loadPanelPlacement({ getItem: () => "{bad" }), DEFAULT_PANEL_PLACEMENT);
-  assert.deepEqual(loadPanelPlacement({ getItem: () => '{"visible":false,"position":"right"}' }), { visible: false, position: "right" });
+  assert.deepEqual(loadPanelPlacement({ getItem: () => '{"visible":false,"position":"right"}' }), {
+    visible: false,
+    position: "right",
+  });
   assert.deepEqual(loadPanelPlacement({ getItem: () => '{"visible":"x","position":"top"}' }), DEFAULT_PANEL_PLACEMENT);
   let saved = null;
-  assert.equal(savePanelPlacement({ setItem: (_key, value) => { saved = value; } }, { visible: true, position: "right" }), true);
+  assert.equal(
+    savePanelPlacement(
+      {
+        setItem: (_key, value) => {
+          saved = value;
+        },
+      },
+      { visible: true, position: "right" },
+    ),
+    true,
+  );
   assert.equal(saved, '{"visible":true,"position":"right"}');
 });

@@ -29,7 +29,13 @@ import { editorSearchKeys, findDialog } from "./language/find";
 import { icon, mountIcons } from "./icons";
 import { mountOutline } from "./language/outline";
 import { panelContentId, panelNameForKey, type PanelName } from "./layout/panel-tabs";
-import { FERRO_MODULES, FERRO_SNIPPETS, ferroRust, screenComponentCompletions, screenPropertyCompletions } from "./language/ferro-language";
+import {
+  FERRO_MODULES,
+  FERRO_SNIPPETS,
+  ferroRust,
+  screenComponentCompletions,
+  screenPropertyCompletions,
+} from "./language/ferro-language";
 import { markup } from "./editor/markup-language";
 import { resolveHelpTopicForEditor } from "./help/help-navigation";
 import { detectSourceLanguage, ensureSourceExtension, type SourceLanguage } from "./files/document-language";
@@ -84,7 +90,16 @@ import { mountDesignerShell, textChange } from "./designer/designer-shell";
 import { mountCanvasInteractions } from "./designer/interactions";
 import { mountSidePanel } from "./designer/side-panel";
 import { renderToolbox } from "./designer/toolbox";
-import { inspectMarkupFile, inspectSource, isScreenFile, screenCodeFor, screenDesignFor, screenFileSource, formatSource, type ScreenFilesHost } from "./designer/screen-files";
+import {
+  inspectMarkupFile,
+  inspectSource,
+  isScreenFile,
+  screenCodeFor,
+  screenDesignFor,
+  screenFileSource,
+  formatSource,
+  type ScreenFilesHost,
+} from "./designer/screen-files";
 import { createScreenExecution } from "./designer/screen-execution";
 import { createEditorActionsShell } from "./editor/actions-shell";
 import {
@@ -95,9 +110,7 @@ import {
   type EditorPreferences,
 } from "./editor/preferences";
 import { createUtilityInsertions } from "./editor/utility-insertions";
-import {
-  breakpoints, debugLine, runtimeError, setDebugLine,
-} from "./editor/decorations";
+import { breakpoints, debugLine, runtimeError, setDebugLine } from "./editor/decorations";
 
 // === Fase 1: Estado compartilhado, editor e abas ===
 
@@ -105,10 +118,18 @@ let tabsShell: ReturnType<typeof createTabsShell>;
 let autoSave: ReturnType<typeof createAutoSave> | undefined;
 const toolchainState = createToolchainState();
 
-function activeTab() { return tabsShell.activeTab(); }
-function isDirty(tab: Tab) { return tabsShell.isDirty(tab); }
-function newTab(...args: Parameters<typeof tabsShell.newTab>) { return tabsShell.newTab(...args); }
-function closeTab(id: number) { return tabsShell.closeTab(id); }
+function activeTab() {
+  return tabsShell.activeTab();
+}
+function isDirty(tab: Tab) {
+  return tabsShell.isDirty(tab);
+}
+function newTab(...args: Parameters<typeof tabsShell.newTab>) {
+  return tabsShell.newTab(...args);
+}
+function closeTab(id: number) {
+  return tabsShell.closeTab(id);
+}
 let renderStatusBar: () => void = () => {};
 /** Modo visual das telas `.design` (ADR 0018); montado depois do Explorador. */
 let designer: ReturnType<typeof mountDesignerShell> | null = null;
@@ -120,7 +141,9 @@ const screenFiles: ScreenFilesHost = {
   filesIn: (workspaceId, folder) => workspaceExplorer.filesIn(workspaceId, folder),
   readFile: async (workspaceId, path) => (await api.readWorkspaceFile(workspaceId, path)).source,
 };
-let screenComponentCompletionCache: { workspaceId: string; path: string; source: string; windowType: string; memberPath: string; options: Completion[] } | undefined;
+let screenComponentCompletionCache:
+  | { workspaceId: string; path: string; source: string; windowType: string; memberPath: string; options: Completion[] }
+  | undefined;
 let screenDesignDataCache: { workspaceId: string; path: string; source: string; tree: api.DesignNode } | undefined;
 let designerSchemaCache: Promise<api.DesignSchema> | undefined;
 function loadDesignerSchema(): Promise<api.DesignSchema> {
@@ -130,7 +153,9 @@ function loadDesignerSchema(): Promise<api.DesignSchema> {
   });
   return designerSchemaCache;
 }
-async function screenDesignData(tab: Tab | undefined): Promise<{ workspaceId: string; path: string; source: string; tree: api.DesignNode } | null> {
+async function screenDesignData(
+  tab: Tab | undefined,
+): Promise<{ workspaceId: string; path: string; source: string; tree: api.DesignNode } | null> {
   const path = screenDesignFor(screenFiles, tab);
   if (!tab?.workspaceId || !path) return null;
   const source = await screenFileSource(screenFiles, tab.workspaceId, path);
@@ -147,13 +172,22 @@ async function screenDesignData(tab: Tab | undefined): Promise<{ workspaceId: st
   screenDesignDataCache = { workspaceId: tab.workspaceId, path, source, tree };
   return screenDesignDataCache;
 }
-async function activeScreenComponentCompletions(windowType: string, memberPath: readonly string[]): Promise<readonly Completion[]> {
+async function activeScreenComponentCompletions(
+  windowType: string,
+  memberPath: readonly string[],
+): Promise<readonly Completion[]> {
   const tab = activeTab();
   const data = await screenDesignData(tab);
   if (!data || !tab?.workspaceId) return [];
   const memberKey = memberPath.join(".");
   const cached = screenComponentCompletionCache;
-  if (cached?.workspaceId === tab.workspaceId && cached.path === data.path && cached.source === data.source && cached.windowType === windowType && cached.memberPath === memberKey) {
+  if (
+    cached?.workspaceId === tab.workspaceId &&
+    cached.path === data.path &&
+    cached.source === data.source &&
+    cached.windowType === windowType &&
+    cached.memberPath === memberKey
+  ) {
     return cached.options;
   }
   let options: Completion[];
@@ -168,7 +202,14 @@ async function activeScreenComponentCompletions(windowType: string, memberPath: 
     }
   }
   if (options.length === 0) return [];
-  screenComponentCompletionCache = { workspaceId: tab.workspaceId, path: data.path, source: data.source, windowType, memberPath: memberKey, options };
+  screenComponentCompletionCache = {
+    workspaceId: tab.workspaceId,
+    path: data.path,
+    source: data.source,
+    windowType,
+    memberPath: memberKey,
+    options,
+  };
   return options;
 }
 async function syncCodeBehindDeclarations(tab: Tab | undefined): Promise<void> {
@@ -183,8 +224,7 @@ async function syncCodeBehindDeclarations(tab: Tab | undefined): Promise<void> {
     return;
   }
   const windowType = data.tree.attributes.find((attribute) => attribute.name === "Nome")?.value ?? "Janela";
-  const components = screenComponentCompletions(data.tree, windowType)
-    .map(({ label, detail }) => ({ label, detail }));
+  const components = screenComponentCompletions(data.tree, windowType).map(({ label, detail }) => ({ label, detail }));
   setScreenDeclarationsInEditor(view, windowType, components);
 }
 function renderTabs() {
@@ -199,7 +239,6 @@ function renderCursor() {
 // ---------------------------------------------------------------------------
 // Editor
 // ---------------------------------------------------------------------------
-
 
 let editorPreferences: EditorPreferences = loadEditorPreferences(localStorage);
 
@@ -227,8 +266,10 @@ const {
     syncBreakpoints: (state) => syncBreakpoints(state),
     bugIcon: () => icon("bug"),
     activeTab,
-    inspectFerroRust: async (source, tab) => await workspaceExplorer.inspectPrograma(tab, source) ?? inspectSource(screenFiles, api, source, tab),
-    inspectMarkup: async (source, _path, tab) => await workspaceExplorer.inspectPrograma(tab, source) ?? inspectMarkupFile(screenFiles, api, source, tab),
+    inspectFerroRust: async (source, tab) =>
+      (await workspaceExplorer.inspectPrograma(tab, source)) ?? inspectSource(screenFiles, api, source, tab),
+    inspectMarkup: async (source, _path, tab) =>
+      (await workspaceExplorer.inspectPrograma(tab, source)) ?? inspectMarkupFile(screenFiles, api, source, tab),
     renderMessages,
     showOutline: (symbols) => outline.show(symbols),
     updateLibraryButtons,
@@ -244,7 +285,9 @@ const {
     isActive: () => tabCollection.activeId() === helpId,
   },
   learningPanel: {
-    openFerroExercise: async (exerciseId) => { await exerciseWorkbench?.openFerroById(exerciseId); },
+    openFerroExercise: async (exerciseId) => {
+      await exerciseWorkbench?.openFerroById(exerciseId);
+    },
     openFerroExample: (fileName) => openCatalogExample(fileName),
     openTrail: () => startPage.show("learn"),
   },
@@ -346,8 +389,9 @@ function activate(id: number) {
 
 const protectManifest = EditorState.transactionFilter.of((transaction) => {
   const tab = activeTab();
-  return transaction.docChanged && tab
-    && (fileIO.fileEdits.isLocked(tab) || workspaceExplorer.isClosingRootTab(tab)) ? [] : transaction;
+  return transaction.docChanged && tab && (fileIO.fileEdits.isLocked(tab) || workspaceExplorer.isClosingRootTab(tab))
+    ? []
+    : transaction;
 });
 const tabExtensions = (language: SourceLanguage) => [...extensions(language), protectManifest];
 
@@ -363,20 +407,30 @@ function reloadOpenManifest(tab: Tab, source: string) {
 tabsShell = createTabsShell({
   homeId,
   helpId,
-  setHomeVisible: (visible) => { $("home").hidden = !visible; },
+  setHomeVisible: (visible) => {
+    $("home").hidden = !visible;
+  },
   document,
   container: $("tabs"),
   icon,
   extensions: tabExtensions,
   activate,
   helpOpen: () => helpOpen,
-  setHelpOpen: (open) => { helpOpen = open; },
+  setHelpOpen: (open) => {
+    helpOpen = open;
+  },
   currentDocumentText: () => view.state.doc.toString(),
   editorState: () => view.state,
-  setCursorText: (text) => { $("cursor").textContent = text; },
-  confirmDiscard: (tab) => ask(`"${tabName(tab)}" tem alterações não salvas. Fechar mesmo assim?`, {
-    title: "Fechar aba", kind: "warning", okLabel: "Fechar sem salvar", cancelLabel: "Cancelar",
-  }),
+  setCursorText: (text) => {
+    $("cursor").textContent = text;
+  },
+  confirmDiscard: (tab) =>
+    ask(`"${tabName(tab)}" tem alterações não salvas. Fechar mesmo assim?`, {
+      title: "Fechar aba",
+      kind: "warning",
+      okLabel: "Fechar sem salvar",
+      cancelLabel: "Cancelar",
+    }),
   showMenu: (entries, x, y) => showContextMenu(entries, x, y, "Ações da aba"),
   copyText: (text) => navigator.clipboard.writeText(text),
   reveal: (tab) => workspaceExplorer.reveal(tab.workspaceId, tab.workspacePath ?? ""),
@@ -420,7 +474,8 @@ const languageControlsView = createLanguageControlsView({
     paused: runState.paused,
     busy: isExecutionBusy(runState),
   }),
-  isScreen: (tab) => isScreenFile(screenFiles, tab) || (workspaceExplorer.handlesPrograma(tab) && !editorProgramaVm(tab)),
+  isScreen: (tab) =>
+    isScreenFile(screenFiles, tab) || (workspaceExplorer.handlesPrograma(tab) && !editorProgramaVm(tab)),
 });
 
 function syncLanguageControls(tab: Tab) {
@@ -429,7 +484,8 @@ function syncLanguageControls(tab: Tab) {
     $<HTMLButtonElement>("btn-run").title = "Executar programa Ferro (Shift+F6)";
     if (!editorProgramaVm(tab)) {
       $<HTMLButtonElement>("btn-export").disabled = true;
-      $<HTMLButtonElement>("btn-export").title = "Compilação de programas com vários projetos ainda não está disponível.";
+      $<HTMLButtonElement>("btn-export").title =
+        "Compilação de programas com vários projetos ainda não está disponível.";
       $<HTMLButtonElement>("btn-export-menu").disabled = true;
     }
   }
@@ -449,9 +505,10 @@ function renderDebugEmptyGuidance(sessionActive = debugSessionActive) {
   const level = contextualGuidance.level();
   const empty = $<HTMLOListElement>("debug-stack").childElementCount === 0;
   guidance.hidden = level === "off" || sessionActive || !empty;
-  copy.textContent = level === "complete"
-    ? "Clique na margem esquerda do editor para marcar um ponto de parada e use Depurar. Quando pausar, a pilha de chamadas e as variáveis aparecem aqui."
-    : "Marque um ponto de parada na margem do editor e inicie Depurar.";
+  copy.textContent =
+    level === "complete"
+      ? "Clique na margem esquerda do editor para marcar um ponto de parada e use Depurar. Quando pausar, a pilha de chamadas e as variáveis aparecem aqui."
+      : "Marque um ponto de parada na margem do editor e inicie Depurar.";
 }
 const workspaceFilesShell = createWorkspaceFilesShell({
   state: {
@@ -459,8 +516,12 @@ const workspaceFilesShell = createWorkspaceFilesShell({
     replaceTabs: (next) => tabCollection.replace(next),
     activeTab,
     activate,
-    newWorkspaceTab: () => { newTab(); },
-    newFileTab: (text, path) => { newTab(text, path); },
+    newWorkspaceTab: () => {
+      newTab();
+    },
+    newFileTab: (text, path) => {
+      newTab(text, path);
+    },
     isDirty,
   },
   workspace: {
@@ -509,10 +570,12 @@ const workspaceFilesShell = createWorkspaceFilesShell({
     afterSave: (tab, _previousLanguage, languageChanged) => {
       if (languageChanged) tab.diagnosticsAnalysis = undefined;
       if (tab.id === tabCollection.activeId()) {
-        view.dispatch({ effects: [
-          sourceLanguage.reconfigure(languageSupportFor(tab.language)),
-          ferroTools.reconfigure(languageToolsFor(tab.language)),
-        ] });
+        view.dispatch({
+          effects: [
+            sourceLanguage.reconfigure(languageSupportFor(tab.language)),
+            ferroTools.reconfigure(languageToolsFor(tab.language)),
+          ],
+        });
         syncLanguageControls(tab);
         renderStatusBar();
       }
@@ -562,7 +625,11 @@ designer = mountDesignerShell({
   viewport: $("design-viewport"),
   status: $("design-status"),
   toolbox: $("design-toolbox"),
-  sceneResources: (tab) => workspaceExplorer.namespacesForTab(tab).filter((namespace) => namespace.purpose === "resources").flatMap((namespace) => namespace.constants),
+  sceneResources: (tab) =>
+    workspaceExplorer
+      .namespacesForTab(tab)
+      .filter((namespace) => namespace.purpose === "resources")
+      .flatMap((namespace) => namespace.constants),
   imageFiles: (tab) => workspaceExplorer.allFiles(tab.workspaceId),
   browseImage: async (tab) => {
     if (!tab.workspaceId) return null;
@@ -583,7 +650,8 @@ designer = mountDesignerShell({
       return null;
     }
   },
-  loadImage: (tab, path) => tab.workspaceId ? api.workspaceImageDataUrl(tab.workspaceId, path) : Promise.resolve(null),
+  loadImage: (tab, path) =>
+    tab.workspaceId ? api.workspaceImageDataUrl(tab.workspaceId, path) : Promise.resolve(null),
   buttons: {
     design: $<HTMLButtonElement>("design-view-design"),
     split: $<HTMLButtonElement>("design-view-split"),
@@ -636,9 +704,12 @@ designer = mountDesignerShell({
 });
 $("btn-undo").addEventListener("click", () => undo(view));
 $("btn-redo").addEventListener("click", () => redo(view));
-void api.designSchema().then((schema) => {
-  renderToolbox($("design-toolbox"), schema, (tag) => void designer?.insertTool(tag));
-}).catch(() => undefined);
+void api
+  .designSchema()
+  .then((schema) => {
+    renderToolbox($("design-toolbox"), schema, (tag) => void designer?.insertTool(tag));
+  })
+  .catch(() => undefined);
 
 // ---------------------------------------------------------------------------
 // Execução e console
@@ -658,10 +729,22 @@ const screenExecution = createScreenExecution({
 });
 function editorProgramaVm(tab: Tab, debug = true): api.ProgramaVmContext | undefined {
   const current = workspaceExplorer.currentPrograma();
-  if (!current || current.workspaceId !== tab.workspaceId || (current.initial.kind !== "game" && current.initial.kind !== "console")
-    || !tab.workspacePath || tab.language !== "ferro-rust"
-    || !current.programa.projects.some((project) => project.key === tab.projectKey && (debug || project.kind !== "library"))) return;
-  return { workspaceId: current.workspaceId, manifestPath: current.programa.manifestPath, relativeSource: tab.workspacePath };
+  if (
+    !current ||
+    current.workspaceId !== tab.workspaceId ||
+    (current.initial.kind !== "game" && current.initial.kind !== "console") ||
+    !tab.workspacePath ||
+    tab.language !== "ferro-rust" ||
+    !current.programa.projects.some(
+      (project) => project.key === tab.projectKey && (debug || project.kind !== "library"),
+    )
+  )
+    return;
+  return {
+    workspaceId: current.workspaceId,
+    manifestPath: current.programa.manifestPath,
+    relativeSource: tab.workspacePath,
+  };
 }
 
 const programaExecution = {
@@ -678,9 +761,14 @@ const programaExecution = {
       return;
     }
     if (current.programa.projects.some((project) => project.key === tab.projectKey && project.kind === "library")) {
-      if (await ask("Bibliotecas não são pontos de entrada. Abrir o projeto de partida?", {
-        title: "Executar programa", okLabel: "Abrir projeto de partida", cancelLabel: "Cancelar",
-      })) await workspaceExplorer.showInitial();
+      if (
+        await ask("Bibliotecas não são pontos de entrada. Abrir o projeto de partida?", {
+          title: "Executar programa",
+          okLabel: "Abrir projeto de partida",
+          cancelLabel: "Cancelar",
+        })
+      )
+        await workspaceExplorer.showInitial();
       return;
     }
     await runWorkspacePrograma(asRust);
@@ -690,12 +778,18 @@ const programaExecution = {
 async function saveProgramaTabs(workspaceId: string) {
   const modified = () => tabCollection.tabs().filter((tab) => tab.workspaceId === workspaceId && isDirty(tab));
   const dirty = modified();
-  if (dirty.length && !await ask("Salve as alterações do programa antes de continuar. Deseja salvar agora?", {
-    title: "Salvar programa", okLabel: "Salvar", cancelLabel: "Cancelar",
-  })) return false;
+  if (
+    dirty.length &&
+    !(await ask("Salve as alterações do programa antes de continuar. Deseja salvar agora?", {
+      title: "Salvar programa",
+      okLabel: "Salvar",
+      cancelLabel: "Cancelar",
+    }))
+  )
+    return false;
   for (const tab of dirty) {
     if (!(await (autoSave?.flush(tab.id) ?? Promise.resolve(true)))) return false;
-    if (isDirty(tab) && !await fileIO.saveTab(tab.id)) return false;
+    if (isDirty(tab) && !(await fileIO.saveTab(tab.id))) return false;
   }
   return !modified().length;
 }
@@ -723,11 +817,21 @@ async function runWorkspacePrograma(asRust: boolean) {
   };
   sync();
   try {
-    if (!await saveProgramaTabs(workspaceId) || workspaceExplorer.currentPrograma()?.workspaceId !== workspaceId) return;
-    if (asRust && !await ask(
-      "Cargo compila o workspace gerado e pode acessar a rede e executar scripts de build, macros e dependências na sua conta. Não há sandbox. Continue apenas se confiar no programa.",
-      { title: "Executar workspace Cargo sem sandbox", kind: "warning", okLabel: "Executar como Rust", cancelLabel: "Cancelar" },
-    )) return;
+    if (!(await saveProgramaTabs(workspaceId)) || workspaceExplorer.currentPrograma()?.workspaceId !== workspaceId)
+      return;
+    if (
+      asRust &&
+      !(await ask(
+        "Cargo compila o workspace gerado e pode acessar a rede e executar scripts de build, macros e dependências na sua conta. Não há sandbox. Continue apenas se confiar no programa.",
+        {
+          title: "Executar workspace Cargo sem sandbox",
+          kind: "warning",
+          okLabel: "Executar como Rust",
+          cancelLabel: "Cancelar",
+        },
+      ))
+    )
+      return;
     if (workspaceExplorer.currentPrograma()?.workspaceId !== workspaceId) return;
     showPanel("console");
     clearConsole();
@@ -740,7 +844,14 @@ async function runWorkspacePrograma(asRust: boolean) {
       const result = await api.runProgramaCargo(id, workspaceId, programa.manifestPath, true);
       appendProcessOutput(result);
       const success = result.status === "executed" && result.exitCode === 0;
-      setStatus(success ? "Workspace Cargo executado." : result.status === "cancelled" ? "Execução interrompida." : "Não foi possível executar o workspace Cargo. Consulte o console.", success || result.status === "cancelled" ? "ok" : "error");
+      setStatus(
+        success
+          ? "Workspace Cargo executado."
+          : result.status === "cancelled"
+            ? "Execução interrompida."
+            : "Não foi possível executar o workspace Cargo. Consulte o console.",
+        success || result.status === "cancelled" ? "ok" : "error",
+      );
     } else {
       await api.startProgramaRun(workspaceId, programa.manifestPath);
       setStatus(`Programa executado: ${initial.key}`, "ok");
@@ -787,7 +898,9 @@ const runShell = createRunShell({
   consoleText,
   copyText: (text) => navigator.clipboard.writeText(text),
   sendInput: api.sendInput,
-  pause: (id) => { void api.debugPause(id); },
+  pause: (id) => {
+    void api.debugPause(id);
+  },
   debugContinue: api.debugContinue,
   debugStepOver: api.debugStepOver,
   debugStepInto: api.debugStepInto,
@@ -805,13 +918,21 @@ const buildActions = createBuildActions({
   activeTab,
   currentSource: () => view.state.doc.toString(),
   // Programas e telas de um workspace têm ações de build quando suportadas.
-  kind: (tab) => (!tab
-    ? "none"
-    : programaExecution.handles(tab) && !editorProgramaVm(tab) ? "none" : screenExecution.handles(tab)
-      ? (tab.workspaceId ? "program" : "screen")
-      : tab.language === "ferro-rust" ? "program" : "none"),
-  unsavedInProject: (tab) => Boolean(tab.workspaceId)
-    && tabCollection.tabs().some((other) => other.workspaceId === tab.workspaceId && isDirty(other)),
+  kind: (tab) =>
+    !tab
+      ? "none"
+      : programaExecution.handles(tab) && !editorProgramaVm(tab)
+        ? "none"
+        : screenExecution.handles(tab)
+          ? tab.workspaceId
+            ? "program"
+            : "screen"
+          : tab.language === "ferro-rust"
+            ? "program"
+            : "none",
+  unsavedInProject: (tab) =>
+    Boolean(tab.workspaceId) &&
+    tabCollection.tabs().some((other) => other.workspaceId === tab.workspaceId && isDirty(other)),
   busy: () => runState.runId !== null || runState.ferroRunPending,
   showMenu: showContextMenu,
   setStatus,
@@ -834,31 +955,31 @@ const buildActions = createBuildActions({
 // Compilar gera o executável Ferro, sem exportar o código gerado.
 $("btn-export").onclick = () => void buildActions.build();
 $("btn-export-menu").onclick = (event) => buildActions.showMenu(event.currentTarget as HTMLElement);
-const {
-  runState,
-  syncBreakpoints,
-  debugCommand,
-  runProgram,
-  runOrContinue,
-  stepDebugOrStart,
-  stopProgram,
-} = runShell;
+const { runState, syncBreakpoints, debugCommand, runProgram, runOrContinue, stepDebugOrStart, stopProgram } = runShell;
 
 const bottomPanelNames: PanelName[] = ["console", "tests", "messages", "debug"];
 
 const panelNavigation = createPanelNavigation({
   bottomPanels: bottomPanelNames,
   inspectorElements: ["utilities-insert", "outline", "variable-inspector"],
-  setInspectorElementHidden: (id, hidden) => { $<HTMLElement>(id).hidden = hidden; },
-  setInspectorTitle: (title) => { $("utilities-title").textContent = title; },
+  setInspectorElementHidden: (id, hidden) => {
+    $<HTMLElement>(id).hidden = hidden;
+  },
+  setInspectorTitle: (title) => {
+    $("utilities-title").textContent = title;
+  },
   showUtilities: (visible) => panes.showUtilities(visible),
   renderLearningPanel: () => learningPanel.render(),
   setTabState: (name, active, selected) => {
     $(`tab-${name}`).classList.toggle("active", active);
     $(`tab-${name}`).setAttribute("aria-selected", String(selected));
   },
-  setPanelContentHidden: (name, hidden) => { $(panelContentId(name)).hidden = hidden; },
-  setConsoleToolsHidden: (hidden) => { $("console-tools").hidden = hidden; },
+  setPanelContentHidden: (name, hidden) => {
+    $(panelContentId(name)).hidden = hidden;
+  },
+  setConsoleToolsHidden: (hidden) => {
+    $("console-tools").hidden = hidden;
+  },
   renderExerciseTests,
 });
 const { setInspectorView } = panelNavigation;
@@ -903,10 +1024,15 @@ function renderMessages() {
     [...(tab?.diagnostics ?? []), ...(tab?.runtimeCompileDiagnostics ?? [])],
     view.state.doc.lines,
     (file, offset) => {
-      void jumpToDiagnostic(file, offset, async (path) => {
-        if (path === tab?.path || path === tab?.workspacePath) return activeTab() === tab;
-        return workspaceExplorer.openFile(tab?.workspaceId, path);
-      }, goTo).catch((error) => setStatus(String(error), "error"));
+      void jumpToDiagnostic(
+        file,
+        offset,
+        async (path) => {
+          if (path === tab?.path || path === tab?.workspacePath) return activeTab() === tab;
+          return workspaceExplorer.openFile(tab?.workspaceId, path);
+        },
+        goTo,
+      ).catch((error) => setStatus(String(error), "error"));
     },
     contextualGuidance.level(),
     openContextualHelp,
@@ -948,7 +1074,9 @@ const utilityInsertions = createUtilityInsertions({
   },
   focusEditor: () => view.focus(),
   setStatus,
-  createProgramTab: () => { newTab(); },
+  createProgramTab: () => {
+    newTab();
+  },
   selection: () => view.state.selection.main,
   applySnippet: (snippet, from, to) => {
     if (typeof snippet.apply === "function") snippet.apply(view, snippet, from, to);
@@ -990,17 +1118,27 @@ const tabActivator = createTabActivationShell({
     renderCursor,
   },
   ids: { home: homeId, help: helpId },
-  help: { setOpen: (open) => { helpOpen = open; }, open: () => { void openHelp(); } },
+  help: {
+    setOpen: (open) => {
+      helpOpen = open;
+    },
+    open: () => {
+      void openHelp();
+    },
+  },
   editor: {
     state: () => view.state,
     setState: (tab) => view.setState(tab.state),
-    configure: (tab) => view.dispatch({ effects: [
-      theme.reconfigure(editorTheme()),
-      preferences.reconfigure(editorPreferenceExtensions(editorPreferences)),
-      sourceLanguage.reconfigure(languageSupportFor(tab.language)),
-      ferroTools.reconfigure(languageToolsFor(tab.language)),
-      setDebugLine.of(tab.id === runState.runTabId ? runState.paused?.position.line ?? null : null),
-    ] }),
+    configure: (tab) =>
+      view.dispatch({
+        effects: [
+          theme.reconfigure(editorTheme()),
+          preferences.reconfigure(editorPreferenceExtensions(editorPreferences)),
+          sourceLanguage.reconfigure(languageSupportFor(tab.language)),
+          ferroTools.reconfigure(languageToolsFor(tab.language)),
+          setDebugLine.of(tab.id === runState.runTabId ? (runState.paused?.position.line ?? null) : null),
+        ],
+      }),
     clearRustDiagnostics: () => view.dispatch(setDiagnostics(view.state, [])),
     centerSelectionEnabled: () => centerSource.isActive(),
     centerSelection,
@@ -1058,7 +1196,8 @@ const editorActions = createEditorActionsShell({
   runTabId: () => runState.runTabId,
   rustfmtAvailable: () => toolchainState.rustfmtAvailable() === true,
   formatFerroRust: (source) => formatSource(screenFiles, api, source, activeTab()),
-  centerSelection: () => view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "center" }) }),
+  centerSelection: () =>
+    view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "center" }) }),
   toggleCenterSource: () => centerSource.toggle(),
 });
 
@@ -1260,7 +1399,10 @@ function applyEditorPreferences(next: EditorPreferences) {
 const learningView = mountLearningModeShell({
   rustcAvailable: toolchainState.rustcAvailable,
   activeTab,
-  setMode: (mode) => { learningMode = mode; renderStatusBar(); },
+  setMode: (mode) => {
+    learningMode = mode;
+    renderStatusBar();
+  },
   panelVisible: () => !$<HTMLElement>("learning-panel").hidden,
   renderPanel: () => learningPanel.render(),
   setBridgePressed: () => {},
@@ -1317,7 +1459,11 @@ function paletteContext() {
       const tab = activeTab();
       if (!tab || !workspaceExplorer.handlesPrograma(tab)) return canRunAsRust(language, available);
       const current = workspaceExplorer.currentPrograma();
-      return current?.workspaceId === tab.workspaceId && current?.initial.kind === "desktop" && toolchainState.cargoAvailable() === true;
+      return (
+        current?.workspaceId === tab.workspaceId &&
+        current?.initial.kind === "desktop" &&
+        toolchainState.cargoAvailable() === true
+      );
     },
   });
 }
@@ -1334,9 +1480,14 @@ const filterOutlineKind = (kind: "variable" | "array" | "matrix" | "function" | 
 };
 function openContextualHelp(explicitTopicId?: string) {
   const active = activeTab();
-  const topicId = explicitTopicId
-    ?? (active?.language === "ferro-rust" || active?.language === "markup"
-      ? resolveHelpTopicForEditor(view.state.doc.toString(), view.state.selection.main.head, activeProgramaNamespaces()) ?? undefined
+  const topicId =
+    explicitTopicId ??
+    (active?.language === "ferro-rust" || active?.language === "markup"
+      ? (resolveHelpTopicForEditor(
+          view.state.doc.toString(),
+          view.state.selection.main.head,
+          activeProgramaNamespaces(),
+        ) ?? undefined)
       : undefined);
   activate(helpId);
   if (topicId) void openHelp(topicId);
@@ -1352,7 +1503,9 @@ mountIdeCommandShell({
     runOrContinue,
     stepDebugOrStart,
     stopProgram,
-    pauseDebug: () => { if (runState.runId !== null && !runState.ferroRunPending) void api.debugPause(runState.runId); },
+    pauseDebug: () => {
+      if (runState.runId !== null && !runState.ferroRunPending) void api.debugPause(runState.runId);
+    },
     continueDebug: () => debugCommand(api.debugContinue),
     stepOver: () => debugCommand(api.debugStepOver),
     stepInto: () => debugCommand(api.debugStepInto),
@@ -1485,21 +1638,15 @@ const settingsTipsStartupInput = $<HTMLInputElement>("settings-tips-startup");
   wordWrapInput.checked = editorPreferences.wordWrap;
   tabSizeSelect.value = String(editorPreferences.tabSize);
   wordWrapInput.onchange = () => applyEditorPreferences({ ...editorPreferences, wordWrap: wordWrapInput.checked });
-  tabSizeSelect.onchange = () => applyEditorPreferences({ ...editorPreferences, tabSize: normalizeTabSize(tabSizeSelect.value) });
+  tabSizeSelect.onchange = () =>
+    applyEditorPreferences({ ...editorPreferences, tabSize: normalizeTabSize(tabSizeSelect.value) });
 }
 
 installDesktopContextMenuPolicy();
 mountIcons();
 recentWorkspacesView.render(recentWorkspaces.list());
 const openExample = (source: string, file: string, workPath: string) =>
-  newTab(
-    source,
-    null,
-    file,
-    workPath || undefined,
-    undefined,
-    "ferro-rust",
-  );
+  newTab(source, null, file, workPath || undefined, undefined, "ferro-rust");
 const openDesktopExample = (id: string, name: string, kind: api.ProjectKind) =>
   workspaceExplorer.newDesktopProject({ id, name, kind });
 mountExamples($("home-examples-browser"), openExample, openDesktopExample);
@@ -1579,7 +1726,6 @@ $("home-tips").onclick = tips.open;
   tipsStartupInput.onchange = () => sharedPreferences.set("tipsStartup", tipsStartupInput.checked);
   settingsTipsStartupInput.onchange = () => sharedPreferences.set("tipsStartup", settingsTipsStartupInput.checked);
 }
-
 
 mountSystemFilesShell({
   readExercise,

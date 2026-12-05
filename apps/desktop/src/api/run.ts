@@ -54,13 +54,23 @@ export const exportProgramaCargo = (workspaceId: string, programaPath: string) =
 
 /** Exporta uma tela como projeto Cargo com Slint; `null` se a pasta não foi escolhida. */
 export const exportScreenCargo = (designSource: string, codeSource: string, workspaceId: string, designPath: string) =>
-  invoke<{ packageName: string; projectDir: string } | null>("screen_export_cargo", { designSource, codeSource, workspaceId, designPath });
+  invoke<{ packageName: string; projectDir: string } | null>("screen_export_cargo", {
+    designSource,
+    codeSource,
+    workspaceId,
+    designPath,
+  });
 
 export const exportCargoProject = (packageName: string, rustCode: string) =>
   invoke<CargoScaffoldExportResult | null>("export_cargo_project", { packageName, rustCode });
 
-export const exportGameCargo = (path: string | null, source: string, packageName: string, workspaceId?: string, programaPath?: string) =>
-  invoke<GameExport>("export_game_cargo", { path, source, packageName, workspaceId, programaPath });
+export const exportGameCargo = (
+  path: string | null,
+  source: string,
+  packageName: string,
+  workspaceId?: string,
+  programaPath?: string,
+) => invoke<GameExport>("export_game_cargo", { path, source, packageName, workspaceId, programaPath });
 
 /** Exporta o jogo inicial de um programa como site WebAssembly estático. */
 export const exportGameWeb = (workspaceId: string, programaPath: string) =>
@@ -72,7 +82,9 @@ export async function listenRun(handlers: RunEvents): Promise<UnlistenFn> {
     listen<{ id: number }>("run:clear", (e) => handlers.clear(e.payload.id)),
     listen<{ id: number; expected: string }>("run:input", (e) => handlers.input(e.payload.id, e.payload.expected)),
     listen<{ id: number; info: DebugInfo }>("run:paused", (e) => handlers.paused(e.payload.id, e.payload.info)),
-    listen<{ id: number; outcome: RunOutcome }>("run:finished", (e) => handlers.finished(e.payload.id, e.payload.outcome)),
+    listen<{ id: number; outcome: RunOutcome }>("run:finished", (e) =>
+      handlers.finished(e.payload.id, e.payload.outcome),
+    ),
   ]);
   return () => unlisten.forEach((u) => u());
 }
@@ -80,10 +92,34 @@ export async function listenRun(handlers: RunEvents): Promise<UnlistenFn> {
 export const executableTargets = () => invoke<ExecutableTarget[]>("executable_targets");
 export const buildExecutable = (source: string, name: string, location: ProgramLocation) =>
   invoke<{ path: string; folder: string; target: string } | null>("build_executable", { source, name, location });
-export const releaseProgram = (source: string, name: string, version: string, targets: string[], location: ProgramLocation) =>
-  invoke<{ folder: string; archives: string[] } | null>("release_program", { source, name, version, targets, location });
+export const releaseProgram = (
+  source: string,
+  name: string,
+  version: string,
+  targets: string[],
+  location: ProgramLocation,
+) =>
+  invoke<{ folder: string; archives: string[] } | null>("release_program", {
+    source,
+    name,
+    version,
+    targets,
+    location,
+  });
 export const executableProjectInfo = (workspaceId: string) =>
   invoke<{ name: string; version: string } | null>("executable_project_info", { workspaceId });
 /** Um instalador por sistema (Linux .deb/.tar.gz, macOS .app), com conferência de requisitos. */
-export const createInstallers = (source: string, name: string, version: string, targets: string[], location: ProgramLocation) =>
-  invoke<{ folder: string; files: string[]; skipped: string[] } | null>("create_installers", { source, name, version, targets, location });
+export const createInstallers = (
+  source: string,
+  name: string,
+  version: string,
+  targets: string[],
+  location: ProgramLocation,
+) =>
+  invoke<{ folder: string; files: string[]; skipped: string[] } | null>("create_installers", {
+    source,
+    name,
+    version,
+    targets,
+    location,
+  });

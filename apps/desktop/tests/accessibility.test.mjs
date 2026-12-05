@@ -68,7 +68,10 @@ test("estado de execução e diagnósticos continua disponível como texto acess
 
 test("home usa h1 semântico sem role=img no contêiner e console/mensagens têm nomes acessíveis", () => {
   const html = read("../index.html");
-  assert.match(html, /<div class="home-logo">\s*<span class="home-logo-mark" aria-hidden="true">Fe<\/span>\s*<div class="home-logo-copy">\s*<h1 class="home-logo-name">Ferro Studio<\/h1>\s*<p class="home-tagline">Programe em português\. Crie apps e jogos com Ferro\.<\/p>/);
+  assert.match(
+    html,
+    /<div class="home-logo">\s*<span class="home-logo-mark" aria-hidden="true">Fe<\/span>\s*<div class="home-logo-copy">\s*<h1 class="home-logo-name">Ferro Studio<\/h1>\s*<p class="home-tagline">Programe em português\. Crie apps e jogos com Ferro\.<\/p>/,
+  );
   assert.doesNotMatch(html, /<div class="home-logo"[^>]*role="img"/);
   assert.match(html, /<input id="console-input"[^>]*aria-label="[^"]+"/);
   const messagesTag = html.match(/<section id="messages"[^>]*>/)?.[0] ?? "";

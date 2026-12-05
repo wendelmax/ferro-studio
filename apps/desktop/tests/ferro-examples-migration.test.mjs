@@ -17,13 +17,7 @@ const NEWLINE_CONCAT = /\+\s*"\\{1,2}n"/;
 // (RFC 003). Só a chamada que ainda passa "\n" explicitamente é legada.
 const EXPLICIT_NEWLINE_WRITE = "escreva-com-quebra-explicita";
 
-const MARKERS = [
-  EXPLICIT_NEWLINE_WRITE,
-  "leia(",
-  ": inteiro = 0;",
-  '+ "\\n"',
-  "Tipos.para_inteiro(leia())",
-];
+const MARKERS = [EXPLICIT_NEWLINE_WRITE, "leia(", ": inteiro = 0;", '+ "\\n"', "Tipos.para_inteiro(leia())"];
 
 const DOC_FILES = [
   "README.md",
@@ -63,10 +57,7 @@ function readAllowlist() {
     for (const marker of entry.markers) {
       assert.ok(MARKERS.includes(marker), `marcador desconhecido em ${entry.path}: ${marker}`);
     }
-    assert.ok(
-      typeof entry.reason === "string" && entry.reason.trim().length > 0,
-      `entrada ${index} sem reason`,
-    );
+    assert.ok(typeof entry.reason === "string" && entry.reason.trim().length > 0, `entrada ${index} sem reason`);
   }
   return entries;
 }
@@ -157,12 +148,10 @@ function embeddedSources() {
     })),
     // FERRO_HELP_LIBRARIES é alias de FERRO_STDLIB_CATALOG; não varrer os mesmos
     // 13 exemplos duas vezes sob caminhos sintéticos diferentes.
-    ...FERRO_HELP_LIBRARIES.filter((library) => !FERRO_STDLIB_CATALOG.includes(library)).map(
-      (library) => ({
+    ...FERRO_HELP_LIBRARIES.filter((library) => !FERRO_STDLIB_CATALOG.includes(library)).map((library) => ({
       path: `apps/desktop/src/help/ferro-help.ts#biblioteca:${library.module}.example`,
-        source: library.example.source,
-      }),
-    ),
+      source: library.example.source,
+    })),
     ...FERRO_HELP_TOPICS.filter((topic) => topic.example).map((topic) => ({
       path: `apps/desktop/src/help/ferro-help.ts#${topic.id}.example`,
       source: topic.example.source,
@@ -184,10 +173,7 @@ test("documented FERRO snippets avoid legacy syntax outside the allowlist", () =
 });
 
 test("RFC 007 and RFC 008 warn about main and avoid invalid interpolation", () => {
-  for (const name of [
-    "2026-11-27-rfc-007-tratamento-de-erros",
-    "2026-11-27-rfc-008-coalescencia-e-navegacao-segura",
-  ]) {
+  for (const name of ["2026-11-27-rfc-007-tratamento-de-erros", "2026-11-27-rfc-008-coalescencia-e-navegacao-segura"]) {
     const source = readText(`docs/superpowers/specs/${name}.md`);
     assert.ok(source.includes("não executam no `main`"), `${name}: falta aviso de não execução no main`);
     for (const placeholder of ["{valor}", "{numero}", "{erro}"]) {
@@ -214,8 +200,7 @@ test("core syntax plan does not describe escreval as reserved", () => {
   const failures = [];
   source.split(/\r?\n/).forEach((line, index) => {
     for (const rule of forbidden) {
-      const matched =
-        typeof rule.pattern === "function" ? rule.pattern(line) : rule.pattern.test(line);
+      const matched = typeof rule.pattern === "function" ? rule.pattern(line) : rule.pattern.test(line);
       if (matched) failures.push(`${relative}:${index + 1}: ${rule.label}: ${line.trim()}`);
     }
   });

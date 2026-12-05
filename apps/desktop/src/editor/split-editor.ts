@@ -109,21 +109,23 @@ export function createSplitEditor(dependencies: SplitEditorDependencies) {
       return;
     }
     if (force || renderedDoc !== tab.state.doc) {
-      view.setState(EditorState.create({
-        doc: tab.state.doc,
-        selection: tab.state.selection,
-        extensions: [
-          ...dependencies.extensions(tab),
-          protectSecondaryTab(() => dependencies.isLocked(tab)),
-          EditorView.editable.of(!dependencies.isLocked(tab)),
-          EditorView.updateListener.of((update) => {
-            if (secondaryId !== tab.id || tab.id === dependencies.activeId()) return;
-            const changed = persistSecondaryEditorUpdate(tab, update, dependencies.documentChanged);
-            renderedDoc = tab.state.doc;
-            if (changed || update.selectionSet) dependencies.changed();
-          }),
-        ],
-      }));
+      view.setState(
+        EditorState.create({
+          doc: tab.state.doc,
+          selection: tab.state.selection,
+          extensions: [
+            ...dependencies.extensions(tab),
+            protectSecondaryTab(() => dependencies.isLocked(tab)),
+            EditorView.editable.of(!dependencies.isLocked(tab)),
+            EditorView.updateListener.of((update) => {
+              if (secondaryId !== tab.id || tab.id === dependencies.activeId()) return;
+              const changed = persistSecondaryEditorUpdate(tab, update, dependencies.documentChanged);
+              renderedDoc = tab.state.doc;
+              if (changed || update.selectionSet) dependencies.changed();
+            }),
+          ],
+        }),
+      );
       renderedDoc = tab.state.doc;
     }
     title.textContent = dependencies.tabName(tab);
@@ -148,9 +150,10 @@ export function createSplitEditor(dependencies: SplitEditorDependencies) {
       dependencies.setStatus("Abra um arquivo para dividir o editor.", "error");
       return;
     }
-    const candidate = tabById(previousId) && previousId !== active.id
-      ? previousId
-      : dependencies.tabs().find((tab) => tab.id !== active.id)?.id ?? null;
+    const candidate =
+      tabById(previousId) && previousId !== active.id
+        ? previousId
+        : (dependencies.tabs().find((tab) => tab.id !== active.id)?.id ?? null);
     if (candidate === null) {
       dependencies.setStatus("Abra outro arquivo para vê-lo ao lado deste.", "error");
       return;
@@ -166,8 +169,9 @@ export function createSplitEditor(dependencies: SplitEditorDependencies) {
       show(id);
       return;
     }
-    const other = (tabById(previousId) && previousId !== id ? previousId : null)
-      ?? dependencies.tabs().find((tab) => tab.id !== id)?.id;
+    const other =
+      (tabById(previousId) && previousId !== id ? previousId : null) ??
+      dependencies.tabs().find((tab) => tab.id !== id)?.id;
     if (other === undefined || other === null) return;
     secondaryId = id;
     dependencies.activate(other);

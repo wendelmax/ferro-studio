@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createPaletteContext, filterCommands, isDebugCommandAvailable, isPaletteCommandAvailable, nextCommandIndex } from "../src/commands/command-palette.ts";
+import {
+  createPaletteContext,
+  filterCommands,
+  isDebugCommandAvailable,
+  isPaletteCommandAvailable,
+  nextCommandIndex,
+} from "../src/commands/command-palette.ts";
 
 const commands = [
   { command: "Abrir arquivo", label: "Ctrl+O" },
@@ -21,26 +27,41 @@ test("builds palette capabilities from the active tab and current execution stat
   });
 
   assert.deepEqual(context, {
-    language: "rust", cargoProject: true, cargoAvailable: true, canRunAsRust: false,
-    runActive: true, paused: true, ferroRunPending: false, screen: false,
+    language: "rust",
+    cargoProject: true,
+    cargoAvailable: true,
+    canRunAsRust: false,
+    runActive: true,
+    paused: true,
+    ferroRunPending: false,
+    screen: false,
     workspaceKind: null,
   });
 });
 
 test("empty palette context does not advertise a language or Cargo project", () => {
-  assert.deepEqual(createPaletteContext({
-    activeTab: undefined,
-    cargoAvailable: true,
-    rustcAvailable: true,
-    runActive: false,
-    paused: false,
-    ferroRunPending: false,
-    canRunAsRust: () => true,
-  }), {
-    language: null, cargoProject: false, cargoAvailable: true, canRunAsRust: false,
-    runActive: false, paused: false, ferroRunPending: false, screen: false,
-    workspaceKind: null,
-  });
+  assert.deepEqual(
+    createPaletteContext({
+      activeTab: undefined,
+      cargoAvailable: true,
+      rustcAvailable: true,
+      runActive: false,
+      paused: false,
+      ferroRunPending: false,
+      canRunAsRust: () => true,
+    }),
+    {
+      language: null,
+      cargoProject: false,
+      cargoAvailable: true,
+      canRunAsRust: false,
+      runActive: false,
+      paused: false,
+      ferroRunPending: false,
+      screen: false,
+      workspaceKind: null,
+    },
+  );
 });
 
 test("searches command names and shortcuts without case or accent sensitivity", () => {
@@ -71,8 +92,13 @@ test("offers only debug actions supported by the current runtime state", () => {
 
 test("FERRO palette debugger commands follow VM state while Rust keeps them unavailable", () => {
   const idleFerro = {
-    language: "ferro-rust", cargoProject: false, cargoAvailable: false, canRunAsRust: false,
-    runActive: false, paused: false, ferroRunPending: false,
+    language: "ferro-rust",
+    cargoProject: false,
+    cargoAvailable: false,
+    canRunAsRust: false,
+    runActive: false,
+    paused: false,
+    ferroRunPending: false,
   };
   assert.equal(isPaletteCommandAvailable("Depurar", idleFerro), true);
   assert.equal(isPaletteCommandAvailable("Interromper", idleFerro), false);
@@ -89,7 +115,15 @@ test("FERRO palette debugger commands follow VM state while Rust keeps them unav
   }
 
   const runningRust = { ...pausedFerro, language: "rust" };
-  for (const command of ["Depurar", "Interromper", "Pausar", "Continuar", "Próxima instrução", "Entrar na função", "Sair da função"]) {
+  for (const command of [
+    "Depurar",
+    "Interromper",
+    "Pausar",
+    "Continuar",
+    "Próxima instrução",
+    "Entrar na função",
+    "Sair da função",
+  ]) {
     assert.equal(isPaletteCommandAvailable(command, runningRust), false, command);
   }
 });
@@ -115,8 +149,13 @@ test("command palette shortcut is advertised", () => {
 
 test("palette hides tab commands without a tab and Rust-unsupported commands in Rust files", () => {
   const idle = {
-    language: "ferro-rust", cargoProject: false, cargoAvailable: false, canRunAsRust: false,
-    runActive: false, paused: false, ferroRunPending: false,
+    language: "ferro-rust",
+    cargoProject: false,
+    cargoAvailable: false,
+    canRunAsRust: false,
+    runActive: false,
+    paused: false,
+    ferroRunPending: false,
   };
   assert.equal(isPaletteCommandAvailable("Paleta de comandos", idle), false);
   assert.equal(isPaletteCommandAvailable("Salvar", idle), true);
@@ -130,8 +169,13 @@ test("palette hides tab commands without a tab and Rust-unsupported commands in 
 
 test("Executar como Rust needs rustc for the active Ferro file and no run in progress", () => {
   const ready = {
-    language: "ferro-rust", cargoProject: false, cargoAvailable: false, canRunAsRust: true,
-    runActive: false, paused: false, ferroRunPending: false,
+    language: "ferro-rust",
+    cargoProject: false,
+    cargoAvailable: false,
+    canRunAsRust: true,
+    runActive: false,
+    paused: false,
+    ferroRunPending: false,
   };
   assert.equal(isPaletteCommandAvailable("Executar como Rust", ready), true);
   assert.equal(isPaletteCommandAvailable("Executar como Rust", { ...ready, canRunAsRust: false }), false);
@@ -140,7 +184,15 @@ test("Executar como Rust needs rustc for the active Ferro file and no run in pro
 });
 
 test("markup tabs hide run, debug and FERRO symbol commands but keep formatting", () => {
-  const context = { language: "markup", cargoProject: false, cargoAvailable: false, canRunAsRust: false, runActive: false, paused: false, ferroRunPending: false };
+  const context = {
+    language: "markup",
+    cargoProject: false,
+    cargoAvailable: false,
+    canRunAsRust: false,
+    runActive: false,
+    paused: false,
+    ferroRunPending: false,
+  };
   for (const command of ["Executar", "Depurar", "Renomear símbolo", "Parâmetros de execução"]) {
     assert.equal(isPaletteCommandAvailable(command, context), false, command);
   }
@@ -150,8 +202,14 @@ test("markup tabs hide run, debug and FERRO symbol commands but keep formatting"
 
 test("a screen offers run in the palette but no debugging or Rust export", () => {
   const context = {
-    language: "markup", cargoProject: false, cargoAvailable: false, canRunAsRust: false,
-    runActive: false, paused: false, ferroRunPending: false, screen: true,
+    language: "markup",
+    cargoProject: false,
+    cargoAvailable: false,
+    canRunAsRust: false,
+    runActive: false,
+    paused: false,
+    ferroRunPending: false,
+    screen: true,
   };
   assert.equal(isPaletteCommandAvailable("Executar", context), true);
   assert.equal(isPaletteCommandAvailable("Depurar", context), false);

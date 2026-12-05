@@ -241,7 +241,9 @@ const MODULE_MEMBERS_SET = new Map<string, ReadonlySet<string>>(
 
 /** Resolve o tópico da Ajuda sob o cursor em código Ferro ou em marcação. */
 export function resolveHelpTopicForEditor(
-  doc: string, pos: number, namespaces: readonly ProgramaNamespace[] = [],
+  doc: string,
+  pos: number,
+  namespaces: readonly ProgramaNamespace[] = [],
 ): string | null {
   const isIdent = (ch: string | undefined) => !!ch && /[A-Za-z0-9_]/.test(ch);
   let start = pos;
@@ -325,12 +327,34 @@ export interface FerroCodeToken {
 }
 
 const HIGHLIGHT_KEYWORDS = new Set([
-  "funcao", "inicio", "seja", "mutavel", "se", "senao", "enquanto", "faca",
-  "para", "pare", "continue", "retorne", "registro", "enum", "escolha", "caso",
-  "verdadeiro", "falso",
+  "funcao",
+  "inicio",
+  "seja",
+  "mutavel",
+  "se",
+  "senao",
+  "enquanto",
+  "faca",
+  "para",
+  "pare",
+  "continue",
+  "retorne",
+  "registro",
+  "enum",
+  "escolha",
+  "caso",
+  "verdadeiro",
+  "falso",
 ]);
 const HIGHLIGHT_TYPES = new Set([
-  "inteiro", "real", "logico", "cadeia", "caracter", "vetor", "Opcao", "Resultado",
+  "inteiro",
+  "real",
+  "logico",
+  "cadeia",
+  "caracter",
+  "vetor",
+  "Opcao",
+  "Resultado",
   ...FERRO_STDLIB_MODULES,
 ]);
 const HIGHLIGHT_BUILTINS = new Set(["escreva", "leia", "tamanho", "adicionar", "remover", "obter"]);

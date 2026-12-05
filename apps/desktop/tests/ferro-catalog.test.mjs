@@ -159,7 +159,9 @@ test("converte resultados de avaliação .fer em falhas e dicas legíveis", () =
 test("projetos desktop de exemplo viram a pasta Projetos desktop", async () => {
   const { buildDesktopExampleFolder, DESKTOP_EXAMPLE_PREFIX } = await import("../src/language/ferro-catalog.ts");
   assert.deepEqual(buildDesktopExampleFolder([]), []);
-  const folders = buildDesktopExampleFolder([{ id: "contador", name: "Contador", description: "Soma 1.", difficulty: "Iniciante" }]);
+  const folders = buildDesktopExampleFolder([
+    { id: "contador", name: "Contador", description: "Soma 1.", difficulty: "Iniciante" },
+  ]);
   assert.equal(folders[0].name, "Iniciante");
   assert.equal(folders[0].entries[0].name, "Projetos desktop");
   assert.equal(folders[0].entries[0].entries[0].file, `${DESKTOP_EXAMPLE_PREFIX}contador`);
@@ -175,10 +177,16 @@ test("separa os projetos de exemplo em Jogos e Projetos desktop", () => {
   const jogos = buildGameExampleFolder(projetos);
   assert.equal(jogos[0].name, "Avançado");
   assert.equal(jogos[0].entries[0].name, "Jogos");
-  assert.deepEqual(jogos[0].entries[0].entries.map((entry) => entry.name), ["Minhoca"]);
+  assert.deepEqual(
+    jogos[0].entries[0].entries.map((entry) => entry.name),
+    ["Minhoca"],
+  );
   assert.match(jogos[0].entries[0].entries[0].description, /projeto de jogo 2D/);
   const desktop = buildDesktopExampleFolder(projetos);
-  assert.deepEqual(desktop[0].entries[0].entries.map((entry) => entry.name), ["Contador"]);
+  assert.deepEqual(
+    desktop[0].entries[0].entries.map((entry) => entry.name),
+    ["Contador"],
+  );
   assert.deepEqual(buildGameExampleFolder([projetos[0]]), []);
 });
 

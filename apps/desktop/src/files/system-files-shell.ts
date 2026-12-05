@@ -3,7 +3,10 @@ import * as api from "../api";
 import { createIncomingFileOpener, type IncomingFileDependencies } from "./system-files";
 import { mountSystemFileEvents } from "./system-file-events";
 
-export type SystemFilesShellDependencies = Pick<IncomingFileDependencies, "readExercise" | "openExercise" | "openFile" | "setStatus">;
+export type SystemFilesShellDependencies = Pick<
+  IncomingFileDependencies,
+  "readExercise" | "openExercise" | "openFile" | "setStatus"
+>;
 
 /** Compõe abertura recebida do sistema, eventos da plataforma e drag-and-drop. */
 export function mountSystemFilesShell(dependencies: SystemFilesShellDependencies): void {

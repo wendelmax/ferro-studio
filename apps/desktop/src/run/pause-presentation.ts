@@ -29,17 +29,23 @@ export function createPausePresentation(dependencies: PausePresentationDependenc
     dependencies.setRunning(dependencies.runId() !== null);
     if (!info) return;
 
-    dependencies.renderDebugInfo(info, (frame) => {
-      if (runTabId === null || !dependencies.runTab()) return;
-      if (dependencies.activeTabId() !== runTabId) dependencies.activate(runTabId);
-      dependencies.goTo(frame.position.offset);
-    }, dependencies.rustSourceMap?.() ?? []);
+    dependencies.renderDebugInfo(
+      info,
+      (frame) => {
+        if (runTabId === null || !dependencies.runTab()) return;
+        if (dependencies.activeTabId() !== runTabId) dependencies.activate(runTabId);
+        dependencies.goTo(frame.position.offset);
+      },
+      dependencies.rustSourceMap?.() ?? [],
+    );
     dependencies.showUtilities(true);
     dependencies.showDebugPanel();
     if (dependencies.activeTabId() === runTabId) dependencies.goTo(info.position.offset);
-    dependencies.setStatus(dependencies.runTab()?.language === "ferro-rust"
-      ? `VM Ferro pausada na linha ${info.position.line}.`
-      : `Pausado na linha ${info.position.line}.`);
+    dependencies.setStatus(
+      dependencies.runTab()?.language === "ferro-rust"
+        ? `VM Ferro pausada na linha ${info.position.line}.`
+        : `Pausado na linha ${info.position.line}.`,
+    );
   }
 
   return { setPaused };

@@ -25,7 +25,14 @@ export function quickFixTitle(fix: QuickFix): string {
 /** Ações do CodeMirror para a correção de um diagnóstico. */
 export function quickFixActions(fix: QuickFix | undefined): Action[] | undefined {
   if (!fix) return undefined;
-  return [{ name: quickFixTitle(fix), apply: () => { void handler?.(fix); } }];
+  return [
+    {
+      name: quickFixTitle(fix),
+      apply: () => {
+        void handler?.(fix);
+      },
+    },
+  ];
 }
 
 /** As ações dos diagnósticos sob o cursor; sem nenhuma ali, as da linha do cursor. */

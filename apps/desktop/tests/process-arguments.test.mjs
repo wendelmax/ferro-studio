@@ -21,8 +21,13 @@ test("rejeita aspas não fechadas com mensagem legível", async () => {
 test("execution parameters are unavailable in the IDE", async () => {
   const { isPaletteCommandAvailable } = await import("../src/commands/command-palette.ts");
   const context = {
-    language: "ferro-rust", cargoProject: false, cargoAvailable: false, canRunAsRust: false,
-    runActive: false, paused: false, ferroRunPending: false,
+    language: "ferro-rust",
+    cargoProject: false,
+    cargoAvailable: false,
+    canRunAsRust: false,
+    runActive: false,
+    paused: false,
+    ferroRunPending: false,
   };
   assert.equal(isPaletteCommandAvailable("Parâmetros de execução", context), false);
   assert.equal(isPaletteCommandAvailable("Parâmetros de execução", { ...context, language: "rust" }), false);

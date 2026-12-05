@@ -11,8 +11,8 @@ function pathKey(path: string) {
 
 export function sameFile(a: FileTarget, b: FileTarget) {
   return Boolean(
-    (a.workspaceId && a.workspacePath && a.workspaceId === b.workspaceId && a.workspacePath === b.workspacePath)
-    || (a.path && b.path && pathKey(a.path) === pathKey(b.path)),
+    (a.workspaceId && a.workspacePath && a.workspaceId === b.workspaceId && a.workspacePath === b.workspacePath) ||
+      (a.path && b.path && pathKey(a.path) === pathKey(b.path)),
   );
 }
 
@@ -25,7 +25,9 @@ export function createFileEdits() {
   async function run<T>(target: FileTarget, work: () => Promise<T>): Promise<T | undefined> {
     if (isLocked(target)) return;
     let finish!: () => void;
-    const done = new Promise<void>((resolve) => { finish = resolve; });
+    const done = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
     const { path, workspaceId, workspacePath } = target;
     const activity = { target: { path, workspaceId, workspacePath }, done };
     inFlight.add(activity);
@@ -48,13 +50,16 @@ export function createFileEdits() {
     }
   }
 
-  async function editManifest<TTab extends FileTarget, TResult>(target: FileTarget, options: {
-    tabs: () => TTab[];
-    isDirty: (tab: TTab) => boolean;
-    mutate: () => Promise<{ info: TResult; source: string }>;
-    refresh: (tab: TTab, source: string) => void;
-    resumeAutoSave: (tab: TTab) => void;
-  }): Promise<TResult> {
+  async function editManifest<TTab extends FileTarget, TResult>(
+    target: FileTarget,
+    options: {
+      tabs: () => TTab[];
+      isDirty: (tab: TTab) => boolean;
+      mutate: () => Promise<{ info: TResult; source: string }>;
+      refresh: (tab: TTab, source: string) => void;
+      resumeAutoSave: (tab: TTab) => void;
+    },
+  ): Promise<TResult> {
     const tabs = () => options.tabs().filter((tab) => sameFile(tab, target));
     try {
       return await exclusive(target, async () => {
@@ -76,22 +81,33 @@ export function createFileEdits() {
 
 /** Reinicia o histórico sem remover as extensões de proteção da aba. */
 export function reloadManifestDocument(
-  tab: Pick<Tab, "saved" | "state" | "language">, source: string, cursor: number,
+  tab: Pick<Tab, "saved" | "state" | "language">,
+  source: string,
+  cursor: number,
   extensions: (language: Tab["language"]) => Extension,
 ) {
   tab.state = EditorState.create({
-    doc: source, selection: { anchor: Math.min(cursor, source.length) }, extensions: extensions(tab.language),
+    doc: source,
+    selection: { anchor: Math.min(cursor, source.length) },
+    extensions: extensions(tab.language),
   });
   tab.saved = source;
 }
 
 /** A permissão é uma mutação do mesmo arquivo que as referências. */
 export async function applyWorkspacePermissionFix<TTab extends FileTarget>(
-  fileEdits: ReturnType<typeof createFileEdits>, workspaceId: string, design: string, module: string,
+  fileEdits: ReturnType<typeof createFileEdits>,
+  workspaceId: string,
+  design: string,
+  module: string,
   deps: {
     resolve: (workspaceId: string, design: string) => Promise<{ relativePath: string; path: string }>;
-    add: (workspaceId: string, design: string, module: string, manifestPath: string) =>
-      Promise<{ source: string; manifestPath: string }>;
+    add: (
+      workspaceId: string,
+      design: string,
+      module: string,
+      manifestPath: string,
+    ) => Promise<{ source: string; manifestPath: string }>;
     tabs: () => TTab[];
     isDirty: (tab: TTab) => boolean;
     refresh: (tab: TTab, source: string) => void;
@@ -99,13 +115,16 @@ export async function applyWorkspacePermissionFix<TTab extends FileTarget>(
   },
 ) {
   const { path, relativePath } = await deps.resolve(workspaceId, design);
-  return fileEdits.editManifest({ workspaceId, workspacePath: relativePath, path }, {
-    ...deps,
-    mutate: async () => {
-      const result = await deps.add(workspaceId, design, module, relativePath);
-      return { info: result.manifestPath, source: result.source };
+  return fileEdits.editManifest(
+    { workspaceId, workspacePath: relativePath, path },
+    {
+      ...deps,
+      mutate: async () => {
+        const result = await deps.add(workspaceId, design, module, relativePath);
+        return { info: result.manifestPath, source: result.source };
+      },
     },
-  });
+  );
 }
 import { EditorState, type Extension } from "@codemirror/state";
 import type { Tab } from "../state/tab";

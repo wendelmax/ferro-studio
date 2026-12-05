@@ -15,7 +15,10 @@ function fixture() {
     currentDocument: () => document,
     editorState: () => editorState,
     argumentsText: () => "arg1 arg2",
-    breakpointLines: (state) => { calls.push(["breakpoints", state]); return [3, 8]; },
+    breakpointLines: (state) => {
+      calls.push(["breakpoints", state]);
+      return [3, 8];
+    },
     rustExecution: { run: async (pause) => calls.push(["rust", pause]) },
     setStatus: (message, kind) => calls.push(["status", message, kind]),
     ferroRustExecution: { run: async (...args) => calls.push(["ferro", ...args]) },
@@ -25,7 +28,7 @@ function fixture() {
     stop: async () => calls.push(["stop"]),
     programaExecution: {
       handles: (current) => current.programa === true,
-      editorVm: (current, debug) => current.game && (debug || !current.library) ? {} : undefined,
+      editorVm: (current, debug) => (current.game && (debug || !current.library) ? {} : undefined),
       run: async (current, asRust, debug) => calls.push(["programa", current.language, asRust, debug]),
     },
     screenExecution: {
@@ -34,10 +37,19 @@ function fixture() {
     },
   });
   return {
-    calls, document, editorState, dispatcher,
-    setTab: (value) => { tab = value; },
-    setBusy: (value) => { busy = value; },
-    setPaused: (value) => { paused = value; },
+    calls,
+    document,
+    editorState,
+    dispatcher,
+    setTab: (value) => {
+      tab = value;
+    },
+    setBusy: (value) => {
+      busy = value;
+    },
+    setPaused: (value) => {
+      paused = value;
+    },
   };
 }
 
@@ -59,7 +71,8 @@ test("blocks standalone Rust execution but keeps Ferro's generated Rust path", a
   await f.dispatcher.runProgram(true, true);
   assert.deepEqual(f.calls, [
     ["status", "Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.", "error"],
-    ["breakpoints", f.editorState], ["ferro", { language: "ferro-rust" }, f.document, [3, 8], true, true],
+    ["breakpoints", f.editorState],
+    ["ferro", { language: "ferro-rust" }, f.document, [3, 8], true, true],
   ]);
 });
 
@@ -71,9 +84,12 @@ test("continues or steps when paused, otherwise starts execution", async () => {
   await f.dispatcher.runOrContinue();
   await f.dispatcher.stepDebugOrStart();
   assert.deepEqual(f.calls, [
-    ["breakpoints", f.editorState], ["ferro", { language: "ferro-rust" }, f.document, [3, 8], false, false],
-    ["breakpoints", f.editorState], ["ferro", { language: "ferro-rust" }, f.document, [3, 8], true, false],
-    ["continue"], ["step"],
+    ["breakpoints", f.editorState],
+    ["ferro", { language: "ferro-rust" }, f.document, [3, 8], false, false],
+    ["breakpoints", f.editorState],
+    ["ferro", { language: "ferro-rust" }, f.document, [3, 8], true, false],
+    ["continue"],
+    ["step"],
   ]);
 });
 
@@ -97,7 +113,10 @@ test("telas rodam numa janela própria, a partir do .design ou do código", asyn
   await f.dispatcher.runProgram();
   f.setTab({ language: "ferro-rust", screen: true });
   await f.dispatcher.runProgram();
-  assert.deepEqual(f.calls, [["tela", "markup"], ["tela", "ferro-rust"]]);
+  assert.deepEqual(f.calls, [
+    ["tela", "markup"],
+    ["tela", "ferro-rust"],
+  ]);
 });
 
 test("programa tem precedência sobre tela isolada; jogo preserva VM do editor e depuração", async () => {
@@ -112,7 +131,8 @@ test("programa tem precedência sobre tela isolada; jogo preserva VM do editor e
   assert.deepEqual(f.calls, [
     ["programa", "markup", false, false],
     ["programa", "ferro-rust", false, false],
-    ["breakpoints", f.editorState], ["ferro", game, f.document, [3, 8], true, false],
+    ["breakpoints", f.editorState],
+    ["ferro", game, f.document, [3, 8], true, false],
     ["programa", "ferro-rust", true, false],
   ]);
 });

@@ -3,7 +3,11 @@ import type { ExerciseDocument } from "./exercises";
 
 export type ExerciseDocumentOpener = (document: ExerciseDocument) => void;
 
-export function ferroExerciseDocument(summary: FerroExerciseSummary, name = summary.title, contents?: string): ExerciseDocument {
+export function ferroExerciseDocument(
+  summary: FerroExerciseSummary,
+  name = summary.title,
+  contents?: string,
+): ExerciseDocument {
   return {
     exercise: { id: 0, statement: summary.statement, cases: summary.cases },
     name,
@@ -27,7 +31,9 @@ export function createFerroExerciseOpener(
           catalog = loaded;
           return loaded;
         })
-        .finally(() => { pending = null; });
+        .finally(() => {
+          pending = null;
+        });
       await pending;
     }
 

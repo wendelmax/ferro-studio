@@ -38,5 +38,9 @@ test("escaped braces and entities are not bindings", () => {
 
 test("comments and closing tags", () => {
   assert.deepEqual(tokens("<!-- nota -->"), [["<!-- nota -->", "comment"]]);
-  assert.deepEqual(tokens("</Pilha>"), [["</", "angleBracket"], ["Pilha", "tagName"], [">", "angleBracket"]]);
+  assert.deepEqual(tokens("</Pilha>"), [
+    ["</", "angleBracket"],
+    ["Pilha", "tagName"],
+    [">", "angleBracket"],
+  ]);
 });

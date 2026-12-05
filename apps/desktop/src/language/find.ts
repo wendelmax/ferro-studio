@@ -1,6 +1,14 @@
 import {
-  SearchQuery, closeSearchPanel, findNext, findPrevious, getSearchQuery, replaceAll,
-  replaceNext, search, searchKeymap, setSearchQuery,
+  SearchQuery,
+  closeSearchPanel,
+  findNext,
+  findPrevious,
+  getSearchQuery,
+  replaceAll,
+  replaceNext,
+  search,
+  searchKeymap,
+  setSearchQuery,
 } from "@codemirror/search";
 import type { Command } from "@codemirror/view";
 
@@ -80,7 +88,9 @@ export const findDialog = search({
     };
     replace.onclick = () => run(backwards.checked ? replacePrevious : replaceNext);
     all.onclick = () => run(replaceAll);
-    const close = () => { closeSearchPanel(view); };
+    const close = () => {
+      closeSearchPanel(view);
+    };
     dom.querySelector<HTMLButtonElement>("[name=cancel]")!.onclick = close;
     dialog.oncancel = (event) => {
       event.preventDefault();

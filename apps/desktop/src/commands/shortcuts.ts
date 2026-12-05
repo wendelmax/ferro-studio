@@ -21,16 +21,12 @@ export function ctrlShortcut(key: string, shift: boolean, command: string, actio
   };
 }
 
-const HIDDEN_SHORTCUT_COMMANDS = new Set([
-  "Executar como Rust",
-  "Analisar projeto Cargo",
-  "Testar projeto Cargo",
-]);
+const HIDDEN_SHORTCUT_COMMANDS = new Set(["Executar como Rust", "Analisar projeto Cargo", "Testar projeto Cargo"]);
 
 /** Filtra apenas comandos com atalho de teclado real e sem itens residuais de Rust/Cargo. */
 export function visibleDialogShortcuts(shortcuts: readonly Shortcut[]): Shortcut[] {
-  return shortcuts.filter(({ label, command }) =>
-    label !== "via paleta de comandos" && !HIDDEN_SHORTCUT_COMMANDS.has(command),
+  return shortcuts.filter(
+    ({ label, command }) => label !== "via paleta de comandos" && !HIDDEN_SHORTCUT_COMMANDS.has(command),
   );
 }
 

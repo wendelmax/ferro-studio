@@ -34,9 +34,15 @@ export function mountIdeCommandShell(dependencies: IdeCommandShellDependencies):
     target: window,
     hasOpenDialog: () => document.querySelector("dialog[open]") !== null,
     optionMenus: dependencies.optionMenus.map((menu) => ({
-      get open() { return menu.open; },
-      set open(value: boolean) { menu.open = value; },
-      focusSummary: () => { menu.querySelector("summary")?.focus(); },
+      get open() {
+        return menu.open;
+      },
+      set open(value: boolean) {
+        menu.open = value;
+      },
+      focusSummary: () => {
+        menu.querySelector("summary")?.focus();
+      },
     })),
     shortcuts: () => shortcuts,
   });
