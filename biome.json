@@ -22,7 +22,8 @@
       "apps/web-playground/**/*.ts",
       "apps/web-playground/**/*.js",
       "apps/web-playground/**/*.mjs",
-      "apps/web-playground/**/*.css"
+      "apps/web-playground/**/*.css",
+      "!**/*.generated.ts"
     ]
   },
   "formatter": {
