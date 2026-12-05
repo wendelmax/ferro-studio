@@ -66,6 +66,7 @@
         <button id="pg-save-file" type="button" class="pg-file-button" aria-label="Salvar arquivo"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h9l2 2v9h-11z" /><path d="M5 2.5v4h6v-4M5 13.5v-4h6v4" /></svg>Salvar</button>
         <button id="pg-share" type="button" class="pg-file-button" aria-label="Compartilhar código por URL"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="12" cy="3.5" r="1.75" /><circle cx="4" cy="8" r="1.75" /><circle cx="12" cy="12.5" r="1.75" /><path d="m5.5 7.1 5-2.7M5.5 8.9l5 2.7" /></svg>Compartilhar</button>
         <button id="pg-run" type="button" class="pg-primary" aria-label="Executar programa"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z" /></svg>Executar <span class="pg-shortcut" aria-hidden="true">Ctrl+Enter</span></button>
+        <button id="pg-reference-toggle" type="button" class="pg-file-button pg-reference-toggle" aria-expanded="false" aria-controls="pg-reference-drawer" aria-label="Alternar painel de referência de sintaxe"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h7l3 3v10H3zM10 1.5v3h3M5.5 8h5m-5 2.5h5" /></svg>Referência</button>
         <button id="pg-theme" class="pg-theme-toggle" type="button" aria-pressed="false" aria-label="Ativar tema escuro">
           <span class="pg-theme-track" aria-hidden="true">
             <span class="pg-theme-thumb">
@@ -153,7 +154,6 @@
               <div id="pg-panel-tabs" class="pg-panel-tabs" role="tablist" aria-label="Painéis de saída">
                 <button id="pg-tab-terminal" type="button" role="tab" data-panel="terminal" aria-controls="pg-panel-terminal" aria-selected="true"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="m4 6 2 2-2 2m4 0h3"/></svg>Terminal</button>
                 <button id="pg-tab-tela" type="button" role="tab" data-panel="tela" aria-controls="pg-panel-tela" aria-selected="false"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M2 5h12M5.5 5v8"/></svg>Tela</button>
-                <button id="pg-tab-syntax" type="button" role="tab" data-panel="syntax" aria-controls="pg-panel-syntax" aria-selected="false"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h7l3 3v10H3zM10 1.5v3h3M5.5 8h5m-5 2.5h5"/></svg>Referência</button>
               </div>
               <div class="pg-panel-resize" aria-label="Altura do painel">
                 <button id="pg-panel-smaller" class="pg-panel-resize-button" type="button" aria-label="Diminuir painel inferior">−</button>
@@ -184,29 +184,40 @@
 
             <section id="pg-panel-tela" class="pg-panel" role="tabpanel" aria-labelledby="pg-tab-tela" hidden>
               <div id="pg-screen-stage" class="pg-screen-stage">
-                <p class="pg-screen-empty">Abra um exemplo de Telas e execute para ver a tela aqui.</p>
+                <div class="pg-screen-empty">
+                  <p>Abra o exemplo <strong>Contador</strong> em <em>Telas (prévia da IDE)</em> e execute para interagir com a tela aqui.</p>
+                  <a
+                    class="pg-desktop-cta pg-screen-empty-cta"
+                    href="https://github.com/wendelmax/ferro-studio/releases/latest"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >Baixar IDE Desktop para Designer Visual completo</a>
+                </div>
               </div>
-            </section>
-
-            <section id="pg-panel-syntax" class="pg-panel" role="tabpanel" aria-labelledby="pg-tab-syntax" hidden>
-              <section id="pg-syntax-panel" class="pg-syntax-card" aria-labelledby="pg-syntax-heading">
-                <header class="pg-card-header">
-                  <div>
-                    <p class="pg-eyebrow">Referência</p>
-                    <h2 id="pg-syntax-heading">Sintaxe e instruções Ferro</h2>
-                  </div>
-                  <span class="pg-badge">.fer</span>
-                </header>
-                <label class="pg-syntax-search" for="pg-syntax-search">
-                  <span>Buscar instrução</span>
-                  <input id="pg-syntax-search" type="search" placeholder="enquanto, Resultado::Ok, escreval…" />
-                </label>
-                <div id="pg-syntax-list" class="pg-syntax-list"></div>
-                <p id="pg-syntax-empty" class="pg-empty" hidden>Nenhuma instrução encontrada.</p>
-              </section>
             </section>
           </div>
         </section>
+
+        <aside id="pg-reference-drawer" class="pg-reference-pane" aria-label="Referência de sintaxe" hidden>
+          <section id="pg-syntax-panel" class="pg-syntax-panel" aria-labelledby="pg-syntax-heading">
+            <header class="pg-card-header">
+              <div>
+                <p class="pg-eyebrow">Referência</p>
+                <h2 id="pg-syntax-heading">Sintaxe e instruções Ferro</h2>
+              </div>
+              <div class="pg-reference-header-actions">
+                <span class="pg-badge">.fer</span>
+                <button id="pg-reference-close" type="button" class="pg-reference-close" aria-label="Fechar referência de sintaxe">×</button>
+              </div>
+            </header>
+            <label class="pg-syntax-search" for="pg-syntax-search">
+              <span>Buscar instrução</span>
+              <input id="pg-syntax-search" type="search" placeholder="enquanto, Resultado::Ok, escreval…" />
+            </label>
+            <div id="pg-syntax-list" class="pg-syntax-list"></div>
+            <p id="pg-syntax-empty" class="pg-empty" hidden>Nenhuma instrução encontrada.</p>
+          </section>
+        </aside>
       </main>
 
       <footer class="pg-statusbar">
