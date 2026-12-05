@@ -42,6 +42,7 @@ test("web playground ships ten curated .fer examples without innerHTML", () => {
     "playground-core.mjs",
     "ferro-language.mjs",
     "file-system.mjs",
+    "desktop-download.mjs",
     "lessons.mjs",
   ]) {
     const content = readFileSync(new URL(`../../web-playground/${file}`, import.meta.url), "utf8");
