@@ -35,7 +35,8 @@ test("ações atuais e layout responsivo do shell continuam disponíveis", () =>
   }
   assert.match(css, /\.activity-rail\s*\{[^}]*flex:\s*0 0 56px/s);
   assert.match(css, /\.utilities\s*\{[^}]*width:\s*clamp\(300px,\s*22vw,\s*380px\)/s);
-  assert.match(css, /@media\s*\(max-width:\s*1439px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*1280px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*960px\)/);
   assert.doesNotMatch(css, /\.code\.expanded\s+\.code-toolbar\s*\{[^}]*flex-direction:\s*row/s);
   assert.match(main, /setWorkspaceExplorerVisible\(window\.innerWidth\s*>=\s*1440\)/);
   assert.match(main, /showUtilities\(window\.innerWidth\s*>=\s*1440\)/);

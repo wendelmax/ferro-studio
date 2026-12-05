@@ -236,12 +236,6 @@
   opacity: 0.55;
 }
 
-.editor-area[data-design-view] > #rust-preview,
-.editor-area[data-design-view] > #rust-mapping-gutter,
-.editor-area[data-design-view] > #rust-comparison-splitter {
-  display: none;
-}
-
 .editor-area[data-design-view="design"] > #editor,
 .editor-area[data-design-view="design"] > .error-strip {
   display: none;
