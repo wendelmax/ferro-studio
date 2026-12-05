@@ -1,6 +1,6 @@
-# Prévia e exportação para Rust
+# Exportação para Rust e projetos Cargo
 
-A prévia de Rust no editor (acessível pela paleta de comandos ou pelo menu de compilação) mostra uma tradução local do programa ativo. O painel acompanha alterações e troca de abas. **Copiar** copia o arquivo gerado e **Salvar .rs** o exporta para continuar fora da IDE. O código não é enviado a nenhum serviço. Arquivos `.rs` podem ser compilados e executados diretamente com `rustc` instalado; a IDE também executa o código da prévia `.fer`.
+A exportação para Rust/Cargo (acessível pelo menu **Compilar ▾**, pelo Explorador ou via CLI `ferro exportar-rust` / `ferro exportar-cargo`) traduz programas e projetos Ferro para código Rust nativo. O código gerado é local e não é enviado a nenhum serviço externo. Compilar e executar projetos Cargo exportados exige a toolchain Rust (`rustc`/`cargo`) instalada no sistema.
 
 ## Regras de tradução
 
@@ -12,9 +12,9 @@ Quando um programa usa algum recurso ainda não suportado na tradução para Rus
 
 ## Ferro (`.fer`)
 
-Ferro é uma linguagem de pseudocódigo em português cuja prévia mostra a evolução do programa para Rust. O subset atual inclui variáveis escalares tipadas, funções auxiliares com parâmetros e retorno tipados, chamadas (incluindo recursão), expressões aritméticas, comparações, lógica `&&`/`||`, condicionais, laços `enquanto` e `para`, `pare`, `continue`, concatenação de cadeias e `leia` tipado. O editor oferece outline, navegação e renomeação semântica para funções e vínculos da linguagem Ferro. Recursos fora da gramática atual, como operadores bit a bit, vetores e bibliotecas, recebem diagnósticos em português com posição de origem.
+Ferro é uma linguagem em português com tipagem explícita, imutabilidade por padrão (`seja` / `seja mutavel`), funções recursivas, vetores (`vetor<T>`), registros (`registro`), enumerações (`enum`) com `escolha` exaustivo, `Opcao<T>`, `Resultado<T, E>` com operador `?`, interpolação de cadeias e bibliotecas padrão e multimídia (`Matematica`, `Texto`, `Tipos`, `Util`, `Calendario`, `Arquivos`, `Json`, `Internet`, `Graficos`, `Teclado`, `Mouse`, `Sons`), além de telas desktop (`.design`) e cenas 2D (`.cena`).
 
-Executar e depurar um `.fer` usam a VM educacional, sem exigir Rust instalado; `Arquivos.*` fica restrito à pasta do programa. A opção **Executar como Rust**, na paleta de comandos, compila o Rust gerado com `rustc` quando a toolchain está disponível. A depuração mostra os valores da VM. A depuração não representa execução, ownership ou borrowing do Rust. O laboratório de ownership continua sendo conteúdo editorial baseado em cenários, não uma análise do buffer do aluno.
+Executar e depurar um `.fer` usam a VM educacional, sem exigir Rust instalado; `Arquivos.*` fica restrito à pasta do programa e `Internet.*` exige permissão explícita no `.projeto`. A exportação para Rust/Cargo traduz o subconjunto suportado em `ferro-rust` e retorna diagnóstico com posição de origem caso algum recurso específico ainda não tenha tradução equivalente. A depuração na IDE opera sobre o bytecode da VM do Ferro.
 
 ## Jogos (Graficos, Teclado, Mouse e Sons)
 

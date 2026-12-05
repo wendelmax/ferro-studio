@@ -27,7 +27,9 @@ compila os seis e os entrega aos jobs dos instaladores. Executáveis gerados
 para macOS não são assinados: na primeira vez, o usuário abre com o botão
 direito → Abrir.
 
-A exportação Rust não é esse empacotamento: passar a pasta do programa à
+A exportação Web de jogos (`ferro exportar-web` ou pela IDE) gera um pacote estático em `dist/` com `ferro_wasm.wasm` e `game-runner.js`, também sem exigir Rust/Cargo instalados.
+
+Já a exportação Rust é um fluxo separado: passar a pasta do programa à
 CLI exporta um jogo nativo Macroquad, e passar o arquivo `.programa`
 exporta o workspace Cargo completo sem o binário Macroquad integrado.
 Compilar o código exportado exige a toolchain Rust/Cargo.

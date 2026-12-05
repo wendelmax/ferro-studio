@@ -38,6 +38,8 @@ default-members = [
 version = "0.10.0"
 edition = "2024"
 license = "LGPL-3.0-only"
+authors = ["Jackson Wendel Santos Sá <jackson.sa@cps.sp.gov.br>"]
+homepage = "https://github.com/wendelmax/ferro-studio"
 repository = "https://github.com/wendelmax/ferro-studio"
 
 [workspace.dependencies]

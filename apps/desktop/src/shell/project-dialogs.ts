@@ -125,6 +125,11 @@ export function createAboutDialog(parent: HTMLElement = document.body) {
   summaryText.textContent =
     "Ferro Studio: ambiente de desenvolvimento educacional em português para aprender programação e criar apps desktop e jogos 2D com a linguagem Ferro.";
 
+  const author = document.createElement("p");
+  author.id = "about-author";
+  author.textContent =
+    "Idealizado e mantido por Jackson Wendel Santos Sá — Professor do Centro Paula Souza (jackson.sa@cps.sp.gov.br).";
+
   const details = document.createElement("details");
   const summary = document.createElement("summary");
   summary.textContent = "Licença LGPL-3.0";
@@ -142,9 +147,9 @@ export function createAboutDialog(parent: HTMLElement = document.body) {
   reportButton.textContent = "Relatar bug";
   actions.append(updatesButton, reportButton, createCloseForm());
 
-  dialog.append(title, version, summaryText, details, actions);
+  dialog.append(title, version, summaryText, author, details, actions);
   parent.append(dialog);
-  return { dialog, version, license, updatesButton, reportButton };
+  return { dialog, version, author, license, updatesButton, reportButton };
 }
 
 export interface ProjectDialogsDeps {

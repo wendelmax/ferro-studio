@@ -26,12 +26,7 @@ que o formato não é suportado, sem converter nem modificar o arquivo.
    ele, Rust gerado a partir da revisão atual, exemplos editoriais e estados
    simulados. Uma tradução pendente ou desatualizada não é apresentada como
    correspondência atual.
-3. **Ver o Rust não muda o programa.** Não há modos de aprendizagem (ADR
-   0024): a prévia do Rust gerado (acessível pela paleta de comandos ou menu)
-   abre ao lado do código Ferro, e o painel Aprender segue o arquivo aberto
-   (exemplos em Ferro num `.fer`, com "Ver em Rust" recolhido; em Rust num `.rs`).
-   Nada disso troca o dialeto do arquivo, reescreve seu conteúdo ou converte
-   `.fer` em `.rs`.
+3. **O código do aluno permanece em Ferro.** Não há modos de aprendizagem separados (ADR 0024): o painel Aprender segue o arquivo aberto (exemplos em Ferro num `.fer`, em Rust num `.rs`), sem trocar o dialeto do arquivo nem reescrever `.fer` em `.rs` automaticamente.
 4. **Progresso exige evidência.** Abrir conteúdo, ler uma explicação ou iniciar
    um exercício não conclui uma etapa. O progresso só muda quando a solução
    revisada passa em todos os testes definidos para o exercício.
@@ -64,11 +59,12 @@ disso, a página inicial segue como a guia Início. Ela tem duas vistas:
   raiz e a entrada inicial; `Ctrl+Shift+O`), Abrir Pasta, Abrir
   Arquivo e *Aprender a programar*, que vira
   *Continuar aprendendo* com a lição em que o aluno parou.
-- **Aprender:** o cartão *Continue de onde parou* com a próxima lição e a
-  barra de progresso; a trilha de lições por etapa (✓ concluída, destaque na
-  atual), com os exemplos de cada etapa e o Laboratório de Ownership; o
-  catálogo de exemplos; todas as lições (e importar `.licao`); e os conceitos
-  ao lado do código (painel Aprender nos Utilitários).
+  - **Aprender:** o cartão *Continue de onde parou* com a próxima lição e a
+    barra de progresso; a trilha de lições por etapa (✓ concluída, destaque na
+    atual), com os exemplos de cada etapa, o Laboratório de Ownership e
+    etapas guiadas de Desktop e Jogo 2D; o catálogo de exemplos; todas as lições
+    (com importação e assistente visual de autoria de `.licao`); e os
+    conceitos ao lado do código (painel Aprender nos Utilitários).
 
 Ao abrir uma lição da trilha, a **barra de lição** aparece acima do editor,
 como nas trilhas do IntelliJ: posição na trilha, *Verificar* (roda os casos de
@@ -132,9 +128,7 @@ página inicial.
   apontam para o código; o depurador apresenta estado real da VM para
   linguagens suportadas.
 - **Inspector (`Aprender` e utilitários FERRO):** explicações contextuais mapeadas por source map (mutabilidade, decisões, laços, funções, `Opcao`/`Resultado`, vetores, registros/enums), prática vinculada diretamente a lições `.licao`, 16 módulos FERRO e 11 modelos `.fer`, estrutura do programa e inspetor de variáveis.
-- **Prévia Rust:** mostra Rust gerado, estado da tradução, mapeamentos de
-  origem e diferenças. O usuário pode copiar, salvar ou desvincular para editar
-  um arquivo `.rs` independente.
+- **Exportação Web de jogos em 1 clique:** jogos 2D podem ser exportados diretamente para WebAssembly estático (`dist/` pronto com `ferro_wasm.wasm` e `game-runner.js`), sem exigir Rust/Cargo instalados.
 - **Telas:** num projeto desktop, cada tela é uma pasta `Nome.tela` com o
   `.design` e o código, mostrada no Explorador como um item só; *Nova tela*
   cria outra, e o item tem ações para renomear e, nas telas antigas com os
@@ -147,7 +141,7 @@ página inicial.
 
 | Documento | Comportamento apresentado ao usuário |
 | --- | --- |
-| `.fer` | Linguagem principal; análise, execução e depuração na VM FERRO, além de prévia/exportação Rust. Executar o fonte não exige `rustc`. |
+| `.fer` | Linguagem principal; análise, execução e depuração na VM FERRO, além de exportação opcional para Rust/Cargo. Executar o fonte não exige `rustc`. |
 | `.rs` | Código Rust real. Análise, formatação, compilação e execução dependem das ferramentas Rust correspondentes instaladas; a IDE informa quando uma capacidade não está disponível. |
 | `.licao` | Exercício estruturado Ferro avaliado no serviço local com casos de teste reais. |
 | `.por` / `.pex` | Não suportados (Fase 6 / ADR 0016). A IDE e a CLI rejeitam a abertura com aviso claro, sem alterar nem converter o arquivo. |
@@ -168,8 +162,8 @@ Uma tela ou mudança de interação está pronta para uso quando:
 - não inventa saída, execução, análise, progresso ou correspondência entre
   códigos;
 - distingue fonte do usuário, conteúdo editorial, Rust gerado e simulação;
-- preserva o arquivo e a revisão do usuário ao abrir e fechar a prévia Rust, comparação,
-  prévia, exemplos e painéis;
+- preserva o arquivo e a revisão do usuário ao abrir e fechar diálogos,
+  exemplos, designer e painéis;
 - erros e avisos apontam para uma posição navegável no documento sempre que
   houver localização disponível, e são explicados em texto;
 - em larguras compactas, painéis podem ser recolhidos ou alternados sem perder
@@ -201,20 +195,8 @@ acompanhar a implementação dos tokens e temas.
 
 ## Evolução rastreável
 
-As issues abaixo registram entregas e próximas mudanças alinhadas a esta
-experiência:
-
-| Issue | Escopo | Estado |
-| --- | --- | --- |
-| [#132](https://github.com/wendelmax/ferro-studio/issues/132) | Executar `.fer` na VM sem exigir Rust instalado | Entregue |
-| [#133](https://github.com/wendelmax/ferro-studio/issues/133) | Barra de status com linguagem, modo e diagnósticos | Aberta |
-| [#134](https://github.com/wendelmax/ferro-studio/issues/134) | Condicionais encadeadas `senao se` | Entregue |
-| [#135](https://github.com/wendelmax/ferro-studio/issues/135) | Recuperação de erros no parser | Aberta |
-| [#136](https://github.com/wendelmax/ferro-studio/issues/136) | Tokens, contraste, movimento reduzido e alto contraste | Aberta; depende de #140 |
-| [#137](https://github.com/wendelmax/ferro-studio/issues/137) | Trilha visível de aprendizagem | Aberta |
-| [#138](https://github.com/wendelmax/ferro-studio/issues/138) | Comparação lado a lado com Rust gerado | Aberta; depende de #139 |
-| [#139](https://github.com/wendelmax/ferro-studio/issues/139) | Modularização do shell da IDE | Aberta/em andamento |
-| [#140](https://github.com/wendelmax/ferro-studio/issues/140) | Separação de estilos e tokens | Aberta/em andamento |
+As decisões de produto e a evolução da IDE são acompanhadas pelas issues no
+repositório e pelos registros de arquitetura (ADRs):
 
 As decisões de produto relacionadas são os ADRs
 [0015](adr/0015-evolucao-visual-orientada-a-aprendizagem.md),
@@ -222,9 +204,7 @@ As decisões de produto relacionadas são os ADRs
 [0017](adr/0017-modelo-execucao-e-estado-ui-visual-ferro.md),
 [0018](adr/0018-projetos-desktop-ferro-com-designer-visual.md),
 [0019](adr/0019-contrato-minimo-de-tipos-ferro.md),
-[0020](adr/0020-ajustes-pedagogicos-da-sintaxe-ferro.md) e
-[0021](adr/0021-tela-como-forma-unica-de-interface-ferro.md). Eles definem,
-respectivamente, a direção visual, a evolução de `.por` para FERRO, o modelo
-para programas visuais FERRO, os projetos desktop com designer visual, o
-contrato mínimo de tipos, os ajustes pedagógicos da sintaxe e as telas
-(`.design` + `.fer`) como forma única de interface.
+[0020](adr/0020-ajustes-pedagogicos-da-sintaxe-ferro.md),
+[0021](adr/0021-tela-como-forma-unica-de-interface-ferro.md),
+[0024](adr/0024-simplificacao-fluxo-aprendizado-ferro.md) e
+[0025](adr/0025-programa-multi-projeto.md).
