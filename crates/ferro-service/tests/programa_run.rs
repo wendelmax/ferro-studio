@@ -4,8 +4,8 @@
 use std::fs;
 use std::path::Path;
 
+use ferro_projeto::project::Template;
 use ferro_service::{export_programa_game_web, prepare_programa, programa_root_of};
-use ferro_tela::project::Template;
 use tempfile::TempDir;
 
 #[cfg(feature = "stdlib")]
@@ -148,7 +148,7 @@ fn modelo_de_jogo_liga_regras_e_sprites_e_compila() {
     let root = TempDir::new().unwrap();
     write_template(
         root.path(),
-        &ferro_tela::project::game_template("Meu Jogo").unwrap(),
+        &ferro_projeto::project::game_template("Meu Jogo").unwrap(),
     );
     let prepared = prepare_programa(root.path(), None).unwrap().unwrap();
     assert_eq!(
@@ -174,7 +174,7 @@ fn modelo_jogo_2d_exporta_web_com_assets_e_loader_local() {
     let root = TempDir::new().unwrap();
     write_template(
         root.path(),
-        &ferro_tela::project::game_template("Meu Jogo").unwrap(),
+        &ferro_projeto::project::game_template("Meu Jogo").unwrap(),
     );
     let exported = export_programa_game_web(root.path())
         .unwrap()
@@ -198,7 +198,7 @@ fn cena_expoe_objetos_tipados_e_recursos_ao_codigo_do_jogo() {
     let root = TempDir::new().unwrap();
     write_template(
         root.path(),
-        &ferro_tela::project::game_template("Meu Jogo").unwrap(),
+        &ferro_projeto::project::game_template("Meu Jogo").unwrap(),
     );
     fs::write(
         root.path().join("Jogo/Fase1.cena"),
@@ -236,7 +236,7 @@ fn o_texto_do_editor_entra_no_lugar_do_arquivo_salvo() {
     let root = TempDir::new().unwrap();
     write_template(
         root.path(),
-        &ferro_tela::project::game_template("Meu Jogo").unwrap(),
+        &ferro_projeto::project::game_template("Meu Jogo").unwrap(),
     );
     let rules = root.path().join("Regras/regras.fer");
     // Ainda não salvo: um erro de digitação aparece no arquivo certo.
@@ -266,7 +266,7 @@ fn acha_o_programa_nas_pastas_de_cima() {
     let root = TempDir::new().unwrap();
     write_template(
         root.path(),
-        &ferro_tela::project::game_template("Meu Jogo").unwrap(),
+        &ferro_projeto::project::game_template("Meu Jogo").unwrap(),
     );
     let found = programa_root_of(&root.path().join("Sprites/recursos/sprites")).unwrap();
     assert_eq!(found, root.path());
@@ -279,7 +279,7 @@ fn coletor_de_estrelas_e_um_programa_com_jogo_regras_e_visual() {
     let root = TempDir::new().unwrap();
     write_template(
         root.path(),
-        &ferro_tela::project::example_template("coletor-de-estrelas", "Coletor").unwrap(),
+        &ferro_projeto::project::example_template("coletor-de-estrelas", "Coletor").unwrap(),
     );
     let prepared = prepare_programa(root.path(), None).unwrap().unwrap();
     assert_eq!(
@@ -298,7 +298,7 @@ fn coletor_de_estrelas_exporta_ciclo_web_com_sons_cooperativos() {
     let root = TempDir::new().unwrap();
     write_template(
         root.path(),
-        &ferro_tela::project::example_template("coletor-de-estrelas", "Coletor").unwrap(),
+        &ferro_projeto::project::example_template("coletor-de-estrelas", "Coletor").unwrap(),
     );
     let exported = export_programa_game_web(root.path())
         .unwrap()
@@ -412,7 +412,7 @@ fn resultado_em_varias_funcoes_da_mesma_biblioteca_nao_e_duplicado() {
 
 #[test]
 fn novo_programa_com_nome_do_programa_e_do_projeto_liga_e_compila() {
-    use ferro_tela::project::{ProgramaSpec, programa_template, project_key};
+    use ferro_projeto::project::{ProgramaSpec, programa_template, project_key};
     assert_eq!(project_key("Pega Moedas"), "PegaMoedas");
     assert_eq!(project_key("Calculadora Básica"), "CalculadoraBasica");
     assert_eq!(project_key("2048"), "P2048");

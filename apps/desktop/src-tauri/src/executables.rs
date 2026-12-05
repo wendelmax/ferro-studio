@@ -545,7 +545,7 @@ pub fn executable_project_info(
         let Ok(source) = fs::read_to_string(&path) else {
             continue;
         };
-        if let Some(manifest) = ferro_tela::project::analyze_manifest(&source).manifest {
+        if let Some(manifest) = ferro_projeto::project::analyze_manifest(&source).manifest {
             return Ok(Some(ProjectRelease {
                 name: manifest.name,
                 version: manifest.version,

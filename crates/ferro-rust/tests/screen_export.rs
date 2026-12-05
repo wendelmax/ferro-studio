@@ -1,7 +1,7 @@
 use ferro_rust::export_screen_cargo_project;
 
 fn counter() -> (String, String) {
-    let template = ferro_tela::project::example_template("contador", "Contador").unwrap();
+    let template = ferro_projeto::project::example_template("contador", "Contador").unwrap();
     let file = |ext: &str| {
         template
             .files

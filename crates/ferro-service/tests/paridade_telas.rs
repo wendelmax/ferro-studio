@@ -70,7 +70,7 @@ fn scenario(dir: &Path) -> Vec<(usize, Step)> {
 }
 
 fn sources(dir: &Path, screen: &str) -> (String, String) {
-    let files = ferro_tela::project::find_screen(dir, screen)
+    let files = ferro_projeto::project::find_screen(dir, screen)
         .unwrap_or_else(|| panic!("{}: falta a tela {screen}", dir.display()));
     let design = std::fs::read_to_string(&files.design).unwrap();
     let code = std::fs::read_to_string(&files.code).unwrap_or_default();
@@ -271,7 +271,7 @@ mod paridade {{
 }
 
 fn export(dir: &Path, out: &Path) {
-    let names: Vec<String> = ferro_tela::project::list_screens(dir)
+    let names: Vec<String> = ferro_projeto::project::list_screens(dir)
         .into_iter()
         .map(|screen| screen.name)
         .collect();
@@ -302,13 +302,13 @@ fn export(dir: &Path, out: &Path) {
 }
 
 /// Os cenários de `tests/paridade` e os dos projetos de exemplo da IDE
-/// (`ferro-tela/assets/exemplos/*/cenario.txt`), que assim também valem no
+/// (`ferro-projeto/assets/exemplos/*/cenario.txt`), que assim também valem no
 /// Slint exportado.
 fn scenarios() -> Vec<PathBuf> {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let roots = [
         manifest.join("tests/paridade"),
-        manifest.join("../ferro-tela/assets/exemplos"),
+        manifest.join("../ferro-projeto/assets/exemplos"),
     ];
     let mut dirs: Vec<PathBuf> = roots
         .iter()

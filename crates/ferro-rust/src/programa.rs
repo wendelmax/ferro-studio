@@ -8,7 +8,7 @@ use std::path::{Component, Path, PathBuf};
 
 use ferro_frontend::{LowerOptions, Namespace, NamespaceConstant, declared_functions};
 use ferro_hir::{Diagnostic, ResourceKind, ResourceRef, Type};
-use ferro_tela::project::{GameWindow, ProjectKind, Purpose};
+use ferro_projeto::project::{GameWindow, ProjectKind, Purpose};
 use ferro_tela::value::is_identifier;
 
 #[derive(Debug)]

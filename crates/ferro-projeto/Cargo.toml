@@ -1,0 +1,21 @@
+[package]
+name = "ferro-projeto"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Manifestos .projeto e .programa, modelos, exemplos e biblioteca de recursos do Ferro Studio"
+
+[dependencies]
+ferro-hir = { path = "../ferro-hir" }
+ferro-formatos = { path = "../ferro-formatos" }
+ferro-tela = { path = "../ferro-tela" }
+
+[dev-dependencies]
+# O modelo de jogo traz um `principal.fer`: os testes conferem que ele compila.
+ferro-frontend = { path = "../ferro-frontend" }
+ferro-bytecode = { path = "../ferro-bytecode" }
+# Confere o índice da biblioteca contra os arquivos embutidos.
+serde_json.workspace = true
+
+[lints]
+workspace = true

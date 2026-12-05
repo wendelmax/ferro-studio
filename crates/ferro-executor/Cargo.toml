@@ -20,6 +20,7 @@ janelas = [
     "dep:ferro-service",
     "dep:ferro-rust",
     "dep:ferro-tela",
+    "dep:ferro-projeto",
     "dep:slint-interpreter",
     "dep:i-slint-core",
     "dep:i-slint-common",
@@ -47,6 +48,7 @@ miniz_oxide = "0.8"
 ferro-service = { path = "../ferro-service", optional = true }
 ferro-rust = { path = "../ferro-rust", optional = true }
 ferro-tela = { path = "../ferro-tela", optional = true }
+ferro-projeto = { path = "../ferro-projeto", optional = true }
 serde_json = { workspace = true, optional = true }
 # Só o renderizador por software e o backend winit: o binário fica menor e,
 # com o fontconfig carregado só ao abrir a janela, um app de console roda até

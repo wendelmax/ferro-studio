@@ -14,7 +14,7 @@ on:
       - 'crates/ferro-service/src/screen_run.rs'
       - 'crates/ferro-service/tests/paridade/**'
       - 'crates/ferro-service/tests/paridade_telas.rs'
-      - 'crates/ferro-tela/assets/exemplos/**'
+      - 'crates/ferro-projeto/assets/exemplos/**'
       - 'crates/ferro-frontend/src/lib.rs'
       - '.github/workflows/paridade-slint.yml'
   push:
@@ -26,7 +26,7 @@ on:
       - 'crates/ferro-service/src/screen_run.rs'
       - 'crates/ferro-service/tests/paridade/**'
       - 'crates/ferro-service/tests/paridade_telas.rs'
-      - 'crates/ferro-tela/assets/exemplos/**'
+      - 'crates/ferro-projeto/assets/exemplos/**'
       - 'crates/ferro-frontend/src/lib.rs'
       - '.github/workflows/paridade-slint.yml'
   workflow_dispatch:

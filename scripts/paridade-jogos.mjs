@@ -23,7 +23,7 @@ const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ferro = resolve(process.env.FERRO ?? join(repo, "target/release/ferro"));
 const work = resolve(process.argv[2] ?? mkdtempSync(join(tmpdir(), "paridade-jogos-")));
 const scenario = join(repo, "crates/ferro-rust/tests/paridade_jogos");
-const sprite = join(repo, "crates/ferro-tela/assets/biblioteca/sprites/nave_azul.png");
+const sprite = join(repo, "crates/ferro-projeto/assets/biblioteca/sprites/nave_azul.png");
 const WITH_INPUT = process.env.PARIDADE_ENTRADA !== "0";
 const TITLE = "Paridade Ferro";
 const WIDTH = 320;

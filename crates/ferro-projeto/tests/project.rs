@@ -1,4 +1,4 @@
-use ferro_tela::project::{
+use ferro_projeto::project::{
     self, DEFAULT_WINDOW, MANIFEST_EXTENSION, ProjectKind, analyze_manifest, check_entry,
     check_start_window, desktop_template, file_stem, game_template,
 };
@@ -610,7 +610,7 @@ fn modelo_de_jogo_cria_um_programa_com_jogo_regras_e_sprites() {
     };
     // O `.programa` vem primeiro e começa pelo projeto Jogo.
     assert_eq!(template.files[0].path, "meu-jogo.programa");
-    let programa = ferro_tela::programa::analyze_programa_manifest(&template.files[0].content);
+    let programa = ferro_projeto::programa::analyze_programa_manifest(&template.files[0].content);
     assert!(
         programa.diagnostics.is_empty(),
         "{:?}",
@@ -631,7 +631,7 @@ fn modelo_de_jogo_cria_um_programa_com_jogo_regras_e_sprites() {
     assert!(regras.diagnostics.is_empty(), "{:?}", regras.diagnostics);
     assert_eq!(
         regras.manifest.unwrap().purpose,
-        Some(ferro_tela::project::Purpose::Logic)
+        Some(ferro_projeto::project::Purpose::Logic)
     );
     // As regras não desenham: nada de Graficos fora dos comentários.
     let rules = file("Regras/regras.fer");
@@ -648,7 +648,7 @@ fn modelo_de_jogo_cria_um_programa_com_jogo_regras_e_sprites() {
     let sprites = sprites.manifest.unwrap();
     assert_eq!(
         sprites.purpose,
-        Some(ferro_tela::project::Purpose::Resources)
+        Some(ferro_projeto::project::Purpose::Resources)
     );
     // Cada recurso do inventário vem como arquivo da biblioteca do Ferro Studio.
     for resource in &sprites.resources {
@@ -754,21 +754,23 @@ fn quebra_tijolos_leva_sprites_e_sons_da_biblioteca_que_usa() {
 
 #[test]
 fn biblioteca_tem_um_arquivo_para_cada_item_do_indice() {
-    let index: serde_json::Value = serde_json::from_str(ferro_tela::biblioteca::INDEX).unwrap();
+    let index: serde_json::Value = serde_json::from_str(ferro_projeto::biblioteca::INDEX).unwrap();
     let mut total = 0;
     for (kind, folder) in [("sprites", "sprites"), ("sons", "sons")] {
         for item in index[kind].as_array().unwrap() {
             let path = format!("{folder}/{}", item["arquivo"].as_str().unwrap());
-            assert!(ferro_tela::biblioteca::file(&path).is_some(), "{path}");
+            assert!(ferro_projeto::biblioteca::file(&path).is_some(), "{path}");
             total += 1;
         }
     }
-    assert_eq!(total, ferro_tela::biblioteca::FILES.len());
+    assert_eq!(total, ferro_projeto::biblioteca::FILES.len());
 }
 
 #[test]
 fn biblioteca_de_recursos_ganha_um_recurso_por_arquivo_novo() {
-    use ferro_tela::project::{NewResource, ResourceKind, add_resources, resource_constant_name};
+    use ferro_projeto::project::{
+        NewResource, ResourceKind, add_resources, resource_constant_name,
+    };
     assert_eq!(resource_constant_name("sprites/nave_azul.png"), "nave_azul");
     assert_eq!(resource_constant_name("Nave Azul.png"), "nave_azul");
     assert_eq!(resource_constant_name("fim_de_jogo.wav"), "fim_de_jogo");
@@ -828,7 +830,7 @@ fn biblioteca_de_recursos_ganha_um_recurso_por_arquivo_novo() {
 
 #[test]
 fn aplicativo_de_console_tem_entrada_e_nao_tem_janela() {
-    use ferro_tela::project::ProjectKind;
+    use ferro_projeto::project::ProjectKind;
     let analysis =
         analyze_manifest("<Projeto Nome=\"Calc\" Tipo=\"Console\" Entrada=\"principal.fer\" />");
     let manifest = analysis.manifest.expect("manifesto válido");

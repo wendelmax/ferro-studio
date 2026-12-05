@@ -17,13 +17,10 @@
 //! convenção de [`ferro_hir::Span`]: bytes UTF-8, intervalo `[start, end)`.
 
 pub mod ast;
-pub mod biblioteca;
 pub mod codebehind;
 pub mod edit;
 mod format;
 mod parser;
-pub mod programa;
-pub mod project;
 pub mod scene;
 pub mod schema;
 pub mod slint;

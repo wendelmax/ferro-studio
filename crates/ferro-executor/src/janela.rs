@@ -36,7 +36,7 @@ pub struct Project {
     start: String,
     permissions: Vec<String>,
     /// Entrada e janela, num projeto de jogo (`Tipo="Jogo"`).
-    pub game: Option<ferro_tela::project::GameProject>,
+    pub game: Option<ferro_projeto::project::GameProject>,
 }
 
 /// Lê o `.projeto` da pasta.
@@ -56,7 +56,7 @@ pub fn load_project(dir: &Path) -> Result<Project, String> {
 fn load_manifest(manifest_path: &Path) -> Result<Project, String> {
     let source = std::fs::read_to_string(manifest_path)
         .map_err(|error| format!("Não foi possível ler o .projeto: {error}"))?;
-    let analysis = ferro_tela::project::analyze_manifest(&source);
+    let analysis = ferro_projeto::project::analyze_manifest(&source);
     let manifest = analysis.manifest.ok_or_else(|| {
         analysis.diagnostics.first().map_or_else(
             || "O .projeto tem erros.".to_string(),
@@ -79,7 +79,7 @@ fn load_manifest(manifest_path: &Path) -> Result<Project, String> {
 }
 
 fn read_screen(dir: &Path, name: &str) -> Result<(PathBuf, String, String), String> {
-    let files = ferro_tela::project::find_screen(dir, name)
+    let files = ferro_projeto::project::find_screen(dir, name)
         .ok_or_else(|| format!("O projeto não tem a tela `{name}` ({name}.tela)."))?;
     let design = std::fs::read_to_string(&files.design)
         .map_err(|error| format!("Não foi possível ler a tela `{name}`: {error}"))?;
@@ -205,10 +205,10 @@ pub(crate) fn package_loaded_programa(
         {
             include_asset(&mut files, &programa.root, &project.dir, asset);
         }
-        if project.manifest.kind != ferro_tela::project::ProjectKind::Desktop {
+        if project.manifest.kind != ferro_projeto::project::ProjectKind::Desktop {
             continue;
         }
-        for screen in ferro_tela::project::list_screens(&project.dir) {
+        for screen in ferro_projeto::project::list_screens(&project.dir) {
             if !screen
                 .design
                 .strip_prefix(&programa.root)
@@ -1296,7 +1296,7 @@ mod tests {
 
     fn example(name: &str) -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../ferro-tela/assets/exemplos")
+            .join("../ferro-projeto/assets/exemplos")
             .join(name)
     }
 
@@ -1562,7 +1562,7 @@ mod tests {
         let dir =
             std::env::temp_dir().join(format!("ferro-pacote-programa-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let template = ferro_tela::project::game_template("Meu Jogo").unwrap();
+        let template = ferro_projeto::project::game_template("Meu Jogo").unwrap();
         for folder in &template.directories {
             std::fs::create_dir_all(dir.join(folder)).unwrap();
         }

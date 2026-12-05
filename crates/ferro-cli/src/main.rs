@@ -810,7 +810,7 @@ fn export_screen_command(design_path: &Path, target_dir: &Path) -> ExitCode {
         }
     };
     // A pasta do projeto: numa tela em pasta (`Nome.tela/Nome.design`), a de cima.
-    let folder = ferro_tela::project::project_folder_of(design_path);
+    let folder = ferro_projeto::project::project_folder_of(design_path);
     let folder = if folder.as_os_str().is_empty() {
         Path::new(".")
     } else {
@@ -908,8 +908,10 @@ fn print_usage() {
          \n\
          {}",
         env!("CARGO_PKG_VERSION"),
-        ferro_rust::programa::rust_run_unavailable_message(ferro_tela::project::ProjectKind::Game)
-            .expect("jogos ainda não têm exportação Rust")
+        ferro_rust::programa::rust_run_unavailable_message(
+            ferro_projeto::project::ProjectKind::Game
+        )
+        .expect("jogos ainda não têm exportação Rust")
     );
 }
 

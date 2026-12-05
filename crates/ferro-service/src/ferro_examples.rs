@@ -426,7 +426,7 @@ mod tests {
     fn catalog_has_only_original_ferro_examples() {
         let examples = ferro_examples();
         // 14 destaques e 29 exemplos por tema. Os jogos e as janelas são
-        // projetos de exemplo (`ferro_tela::project::EXAMPLE_PROJECTS`).
+        // projetos de exemplo (`ferro_projeto::project::EXAMPLE_PROJECTS`).
         assert_eq!(examples.len(), 14 + 29);
         assert!(
             examples

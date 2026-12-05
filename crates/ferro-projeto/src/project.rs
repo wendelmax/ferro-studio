@@ -21,8 +21,8 @@ use std::path::{Path, PathBuf};
 
 use ferro_hir::{Diagnostic, Span};
 
-use crate::ast::{Attribute, Document};
-use crate::value;
+use ferro_tela::ast::{Attribute, Document};
+use ferro_tela::value;
 
 /// Extensão do manifesto, sem o ponto.
 pub const MANIFEST_EXTENSION: &str = ferro_formatos::extension(ferro_formatos::Kind::Manifest);
@@ -158,7 +158,7 @@ pub struct ManifestAnalysis {
 /// Lê e valida um `.projeto`. Erros de sintaxe e de estrutura impedem o
 /// manifesto; avisos não.
 pub fn analyze_manifest(source: &str) -> ManifestAnalysis {
-    let document = match crate::parse(source) {
+    let document = match ferro_tela::parse(source) {
         Ok(document) => document,
         Err(diagnostic) => {
             return ManifestAnalysis {
@@ -380,14 +380,14 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
     }
 
     if let Some(format) = root.attribute("Formato")
-        && format.value.trim() != crate::CURRENT_VERSION.to_string()
+        && format.value.trim() != ferro_tela::CURRENT_VERSION.to_string()
     {
         diagnostics.push(Diagnostic::error(
             "projeto.unsupported-version",
             format!(
                 "`Formato=\"{}\"` não é suportado; a versão atual é {}",
                 format.value,
-                crate::CURRENT_VERSION
+                ferro_tela::CURRENT_VERSION
             ),
             format.value_span,
         ));
@@ -574,8 +574,8 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Ma
 
 /// `Entrada` e `<Janela>` de um jogo.
 fn game(
-    root: &crate::ast::Element,
-    window: Option<&crate::ast::Element>,
+    root: &ferro_tela::ast::Element,
+    window: Option<&ferro_tela::ast::Element>,
     name: Option<&str>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Option<GameProject> {
@@ -645,7 +645,10 @@ fn game(
 }
 
 /// O `.fer` de `Entrada` (jogo ou console), relativo à pasta do projeto.
-fn entry(root: &crate::ast::Element, diagnostics: &mut Vec<Diagnostic>) -> Option<(String, Span)> {
+fn entry(
+    root: &ferro_tela::ast::Element,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Option<(String, Span)> {
     let entry = required(
         root.attribute("Entrada"),
         "Entrada",
@@ -783,7 +786,7 @@ pub fn check_start_window(manifest: &Manifest, design_files: &[&str]) -> Option<
     let found = design_files.iter().any(|path| {
         let path = Path::new(path);
         path.extension()
-            .is_some_and(|ext| ext == crate::FILE_EXTENSION)
+            .is_some_and(|ext| ext == ferro_tela::FILE_EXTENSION)
             && path.file_stem().is_some_and(|stem| stem == start)
     });
     if found {
@@ -1154,7 +1157,7 @@ pub fn example_template(id: &str, name: &str) -> Result<Template, String> {
     };
     let mut files = vec![TemplateFile {
         path: format!("{}.{MANIFEST_EXTENSION}", file_stem(name)),
-        content: crate::format_source(&manifest).unwrap_or(manifest),
+        content: ferro_tela::format_source(&manifest).unwrap_or(manifest),
     }];
     files.extend(example.files.iter().map(|(path, content)| TemplateFile {
         path: (*path).to_owned(),
@@ -1204,7 +1207,7 @@ pub fn desktop_template(name: &str) -> Result<Template, String> {
         escape(name, false)
     );
     let canonical = |source: String| {
-        crate::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
+        ferro_tela::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
     };
     let mut files = vec![TemplateFile {
         path: format!("{}.{MANIFEST_EXTENSION}", file_stem(name)),
@@ -1327,7 +1330,7 @@ fn with_references(manifest: &str, references: &[&str]) -> Result<String, String
     } else {
         return Err("manifesto inválido".into());
     };
-    crate::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
+    ferro_tela::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
 }
 
 /// Monta o programa do diálogo "Novo projeto": o `.programa`, o projeto de
@@ -1340,7 +1343,7 @@ pub fn programa_template(spec: &ProgramaSpec) -> Result<(Template, String), Stri
     let project_name = spec.project_name.trim();
     let key = project_key(project_name);
     let format = |source: String| {
-        crate::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
+        ferro_tela::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
     };
     let mut libraries: Vec<&str> = Vec::new();
     if spec.logic {
@@ -1414,7 +1417,7 @@ pub fn programa_template(spec: &ProgramaSpec) -> Result<(Template, String), Stri
         format!(
             "{key}/{}/{DEFAULT_WINDOW}.{}",
             screen_folder(DEFAULT_WINDOW),
-            crate::FILE_EXTENSION
+            ferro_tela::FILE_EXTENSION
         )
     };
 
@@ -1577,7 +1580,7 @@ pub fn game_template(name: &str) -> Result<Template, String> {
     validate_project_name(name)?;
     let name = escape(name.trim(), false);
     let format = |source: String| {
-        crate::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
+        ferro_tela::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
     };
     let programa = format(format!(
         "<Programa Nome=\"{name}\" Formato=\"1\" ProjetoInicial=\"Jogo\">\n\
@@ -1741,8 +1744,8 @@ pub fn add_resources(
     } else {
         return Err("Não foi possível editar o manifesto da biblioteca.".into());
     };
-    let formatted =
-        crate::format_source(&source).map_err(|d| format!("manifesto inválido: {}", d.message))?;
+    let formatted = ferro_tela::format_source(&source)
+        .map_err(|d| format!("manifesto inválido: {}", d.message))?;
     Ok((formatted, names))
 }
 
@@ -1765,9 +1768,9 @@ pub fn add_permission(manifest_source: &str, module: &str) -> Result<String, Str
     }
     let mut permissions = manifest.permissions;
     permissions.push(module.to_owned());
-    crate::edit::edit_source(
+    ferro_tela::edit::edit_source(
         manifest_source,
-        &[crate::edit::Edit::SetAttribute {
+        &[ferro_tela::edit::Edit::SetAttribute {
             path: Vec::new(),
             name: "Permissoes".into(),
             value: permissions.join(","),
@@ -1801,12 +1804,12 @@ pub fn screen_template(name: &str, title: &str) -> Result<Vec<TemplateFile>, Str
          </Janela>\n",
         escape(title, true)
     );
-    let design =
-        crate::format_source(&design).map_err(|d| format!("modelo inválido: {}", d.message))?;
+    let design = ferro_tela::format_source(&design)
+        .map_err(|d| format!("modelo inválido: {}", d.message))?;
     let folder = screen_folder(name);
     Ok(vec![
         TemplateFile {
-            path: format!("{folder}/{name}.{}", crate::FILE_EXTENSION),
+            path: format!("{folder}/{name}.{}", ferro_tela::FILE_EXTENSION),
             content: design,
         },
         TemplateFile {
@@ -1866,7 +1869,7 @@ pub fn project_folder_of(design: &Path) -> &Path {
 /// solta, `name.design` com o `name.fer` ao lado.
 pub fn find_screen(project: &Path, name: &str) -> Option<ScreenFiles> {
     let folder = project.join(screen_folder(name));
-    let design = folder.join(format!("{name}.{}", crate::FILE_EXTENSION));
+    let design = folder.join(format!("{name}.{}", ferro_tela::FILE_EXTENSION));
     if design.is_file() {
         return Some(ScreenFiles {
             name: name.to_owned(),
@@ -1874,7 +1877,7 @@ pub fn find_screen(project: &Path, name: &str) -> Option<ScreenFiles> {
             code: folder.join(format!("{name}.fer")),
         });
     }
-    let design = project.join(format!("{name}.{}", crate::FILE_EXTENSION));
+    let design = project.join(format!("{name}.{}", ferro_tela::FILE_EXTENSION));
     design.is_file().then(|| ScreenFiles {
         name: name.to_owned(),
         code: project.join(format!("{name}.fer")),
@@ -1895,7 +1898,7 @@ pub fn list_screens(project: &Path) -> Vec<ScreenFiles> {
             let file_name = path.file_name()?.to_str()?;
             if path.is_dir() {
                 screen_of_folder(file_name).map(str::to_owned)
-            } else if path.extension()? == crate::FILE_EXTENSION {
+            } else if path.extension()? == ferro_tela::FILE_EXTENSION {
                 path.file_stem()?.to_str().map(str::to_owned)
             } else {
                 None

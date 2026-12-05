@@ -1,4 +1,4 @@
-use ferro_tela::programa::analyze_programa_manifest;
+use ferro_projeto::programa::analyze_programa_manifest;
 
 #[test]
 fn parses_programa_manifest() {

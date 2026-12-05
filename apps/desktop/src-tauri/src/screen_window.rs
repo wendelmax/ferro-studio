@@ -87,7 +87,7 @@ pub async fn screen_export_cargo(
         .to_owned();
     let screens = project_screens(&folder, &current, design_source, code_source)?;
     let initial = manifest
-        .and_then(|manifest| ferro_tela::project::analyze_manifest(&manifest).manifest)
+        .and_then(|manifest| ferro_projeto::project::analyze_manifest(&manifest).manifest)
         .map(|manifest| manifest.start_window)
         .filter(|start| screens.iter().any(|(stem, _, _)| stem == start));
     let project = if screens.len() == 1 {
@@ -131,7 +131,7 @@ fn project_screens(
     code_source: String,
 ) -> Result<Vec<(String, String, String)>, String> {
     let mut screens = vec![(current.to_owned(), design_source, code_source)];
-    for files in ferro_tela::project::list_screens(folder) {
+    for files in ferro_projeto::project::list_screens(folder) {
         if files.name == current {
             continue;
         }

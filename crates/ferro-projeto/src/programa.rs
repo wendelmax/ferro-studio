@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use ferro_hir::{Diagnostic, Severity, Span};
 
-use crate::ast::Document;
+use ferro_tela::ast::Document;
 
 pub use crate::project::{
     Manifest as ProjectManifest, ManifestAnalysis as ProjectManifestAnalysis, ProjectKind, Purpose,
@@ -33,7 +33,7 @@ pub struct ProgramaManifestAnalysis {
 }
 
 pub fn analyze_programa_manifest(source: &str) -> ProgramaManifestAnalysis {
-    let document = match crate::parse(source) {
+    let document = match ferro_tela::parse(source) {
         Ok(document) => document,
         Err(diagnostic) => {
             return ProgramaManifestAnalysis {
@@ -203,11 +203,11 @@ fn manifest(document: &Document, diagnostics: &mut Vec<Diagnostic>) -> Option<Pr
 }
 
 fn required<'a>(
-    attribute: Option<&'a crate::ast::Attribute>,
+    attribute: Option<&'a ferro_tela::ast::Attribute>,
     name: &str,
     span: Span,
     diagnostics: &mut Vec<Diagnostic>,
-) -> Option<&'a crate::ast::Attribute> {
+) -> Option<&'a ferro_tela::ast::Attribute> {
     if attribute.is_none() {
         diagnostics.push(Diagnostic::error(
             "programa.missing-attribute",
@@ -219,5 +219,5 @@ fn required<'a>(
 }
 
 fn is_program_key(key: &str) -> bool {
-    crate::value::is_identifier(key)
+    ferro_tela::value::is_identifier(key)
 }

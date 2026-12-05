@@ -573,7 +573,7 @@ mod tests {
     #[test]
     fn renames_a_screen_and_everything_that_uses_its_name() {
         let temp = TempDir::new();
-        let template = ferro_tela::project::example_template("contador", "Contador").unwrap();
+        let template = ferro_projeto::project::example_template("contador", "Contador").unwrap();
         let root = super::create_project_in(&temp.0, "Contador", &template).unwrap();
         super::create_screen_in(&root, "Sobre").unwrap();
         fs::write(
@@ -633,7 +633,7 @@ mod tests {
     #[test]
     fn adds_a_permission_to_the_project_of_a_screen() {
         let temp = TempDir::new();
-        let template = ferro_tela::project::desktop_template("App").unwrap();
+        let template = ferro_projeto::project::desktop_template("App").unwrap();
         let root = super::create_project_in(&temp.0, "App", &template).unwrap();
         let design = root.join("JanelaPrincipal.tela/JanelaPrincipal.design");
         let manifest = super::permission_manifest(&root, &design).unwrap();
@@ -1784,7 +1784,7 @@ pub(crate) fn screen_project(
         .map_err(|_| "A pasta aberta não está mais disponível.".to_string())?;
     let design = checked_file(&root, Path::new(design_path), false)?;
     // Numa tela em pasta (`Nome.tela/Nome.design`), o projeto é a pasta de cima.
-    let folder = ferro_tela::project::project_folder_of(&design).to_path_buf();
+    let folder = ferro_projeto::project::project_folder_of(&design).to_path_buf();
     if folder.as_os_str().is_empty() {
         return Err("A tela não está numa pasta.".into());
     }
@@ -1821,11 +1821,11 @@ fn permission_manifest(root: &Path, design: &Path) -> Result<PathBuf, String> {
     }
     let manifest = if let Some((_, graph)) = load_workspace_programa(root)? {
         programa::project_for_path(&graph, design)
-            .filter(|project| project.manifest.kind == ferro_tela::project::ProjectKind::Desktop)
+            .filter(|project| project.manifest.kind == ferro_projeto::project::ProjectKind::Desktop)
             .map(|project| project.path.clone())
             .ok_or("Não foi possível identificar o .projeto Desktop desta tela.")?
     } else {
-        let folder = ferro_tela::project::project_folder_of(design);
+        let folder = ferro_projeto::project::project_folder_of(design);
         project_manifest(folder)?.ok_or("A tela não está num projeto com .projeto.")?
     };
     checked_file(root, Path::new(&relative_path(root, &manifest)?), false)
@@ -1844,7 +1844,7 @@ fn add_permission_in(
     }
     let source = fs::read_to_string(&manifest)
         .map_err(|error| format!("Não foi possível ler o .projeto: {error}"))?;
-    let updated = ferro_tela::project::add_permission(&source, module)?;
+    let updated = ferro_projeto::project::add_permission(&source, module)?;
     if updated != source {
         write_relative_file(root, Path::new(&manifest_path), &updated)?;
     }
@@ -1952,10 +1952,10 @@ const PROGRAM_FILE: &str = "principal.fer";
 
 /// O nome só entra no comentário: dentro do texto, aspas e chaves teriam de
 /// ser escapadas.
-fn program_template(name: &str) -> ferro_tela::project::Template {
-    ferro_tela::project::Template {
+fn program_template(name: &str) -> ferro_projeto::project::Template {
+    ferro_projeto::project::Template {
         assets: Vec::new(),
-        files: vec![ferro_tela::project::TemplateFile {
+        files: vec![ferro_projeto::project::TemplateFile {
             path: PROGRAM_FILE.to_owned(),
             content: format!(
                 "// {name}: execute com Shift+F6 e veja a saída no Console.\n\
@@ -1971,7 +1971,8 @@ fn program_template(name: &str) -> ferro_tela::project::Template {
 /// Nome do projeto que também serve de nome da pasta.
 fn desktop_project_folder_name(name: &str) -> Result<String, String> {
     let trimmed = name.trim();
-    ferro_tela::project::validate_project_name(trimmed).map_err(|message| format!("{message}."))?;
+    ferro_projeto::project::validate_project_name(trimmed)
+        .map_err(|message| format!("{message}."))?;
     if trimmed.starts_with('.') || trimmed.ends_with('.') {
         return Err("O nome do projeto não pode começar nem terminar com ponto.".into());
     }
@@ -1996,8 +1997,8 @@ fn create_desktop_project_in(
 ) -> Result<PathBuf, String> {
     let folder_name = desktop_project_folder_name(name)?;
     let template = match example {
-        Some(id) => ferro_tela::project::example_template(id, &folder_name)?,
-        None => ferro_tela::project::desktop_template(&folder_name)?,
+        Some(id) => ferro_projeto::project::example_template(id, &folder_name)?,
+        None => ferro_projeto::project::desktop_template(&folder_name)?,
     };
     create_project_in(parent, &folder_name, &template)
 }
@@ -2007,7 +2008,7 @@ fn create_desktop_project_in(
 #[cfg(test)]
 fn create_game_project_in(parent: &Path, name: &str) -> Result<PathBuf, String> {
     let folder_name = desktop_project_folder_name(name)?;
-    let template = ferro_tela::project::game_template(&folder_name)?;
+    let template = ferro_projeto::project::game_template(&folder_name)?;
     create_project_in(parent, &folder_name, &template)
 }
 
@@ -2021,7 +2022,7 @@ fn create_program_project_in(parent: &Path, name: &str) -> Result<PathBuf, Strin
 fn create_project_in(
     parent: &Path,
     folder_name: &str,
-    template: &ferro_tela::project::Template,
+    template: &ferro_projeto::project::Template,
 ) -> Result<PathBuf, String> {
     let parent = fs::canonicalize(parent)
         .map_err(|_| "A pasta escolhida não está disponível.".to_string())?;
@@ -2742,11 +2743,11 @@ fn checked_folder(root: &Path, folder: &str) -> Result<PathBuf, String> {
 /// `.fer` (ADR 0018, Emenda 6). Devolve o caminho do `.design`.
 fn create_screen_in(project: &Path, name: &str) -> Result<PathBuf, String> {
     let name = name.trim();
-    let files = ferro_tela::project::screen_template(name, name)?;
-    if ferro_tela::project::find_screen(project, name).is_some() {
+    let files = ferro_projeto::project::screen_template(name, name)?;
+    if ferro_projeto::project::find_screen(project, name).is_some() {
         return Err(format!("O projeto já tem a tela `{name}`."));
     }
-    let folder = project.join(ferro_tela::project::screen_folder(name));
+    let folder = project.join(ferro_projeto::project::screen_folder(name));
     fs::create_dir(&folder).map_err(|error| {
         if error.kind() == std::io::ErrorKind::AlreadyExists {
             format!("Já existe a pasta `{name}.tela`.")
@@ -2779,14 +2780,14 @@ fn convert_screen_in(design: &Path) -> Result<Vec<(PathBuf, PathBuf)>, String> {
         .file_stem()
         .and_then(|stem| stem.to_str())
         .ok_or_else(|| "O nome da tela é inválido.".to_string())?;
-    ferro_tela::project::validate_screen_name(name)?;
+    ferro_projeto::project::validate_screen_name(name)?;
     let project = design
         .parent()
         .ok_or_else(|| "A tela não está numa pasta.".to_string())?;
-    if ferro_tela::project::project_folder_of(design) != project {
+    if ferro_projeto::project::project_folder_of(design) != project {
         return Err(format!("A tela `{name}` já está na pasta `{name}.tela`."));
     }
-    let folder = project.join(ferro_tela::project::screen_folder(name));
+    let folder = project.join(ferro_projeto::project::screen_folder(name));
     fs::create_dir(&folder).map_err(|error| {
         if error.kind() == std::io::ErrorKind::AlreadyExists {
             format!("Já existe a pasta `{name}.tela`; mova ou apague a outra antes de converter.")
@@ -2818,7 +2819,7 @@ fn convert_screen_in(design: &Path) -> Result<Vec<(PathBuf, PathBuf)>, String> {
     }
     if moves.len() == 1 {
         let code = folder.join(format!("{name}.fer"));
-        if let Err(error) = fs::write(&code, ferro_tela::project::code_behind_template(name)) {
+        if let Err(error) = fs::write(&code, ferro_projeto::project::code_behind_template(name)) {
             eprintln!("Não foi possível criar {}: {error}", code.display());
         }
     }
@@ -2838,7 +2839,7 @@ struct ScreenRename {
 /// `Telas.abrir("Nome")` das outras telas e a `JanelaInicial` do `.projeto`.
 /// Tudo é preparado antes de mexer no disco; a tela solta continua solta.
 fn rename_screen_in(design: &Path, new_name: &str) -> Result<ScreenRename, String> {
-    use ferro_tela::project;
+    use ferro_projeto::project;
     let new_name = new_name.trim();
     project::validate_screen_name(new_name)?;
     let old = design
@@ -3330,7 +3331,7 @@ fn create_source_file_in_folder(
                     .find(|path| file_kind(path) == Some(Kind::Manifest))
                 {
                     if let Ok(text) = fs::read_to_string(manifest_path)
-                        && let Some(game) = ferro_tela::project::analyze_manifest(&text)
+                        && let Some(game) = ferro_projeto::project::analyze_manifest(&text)
                             .manifest
                             .and_then(|manifest| manifest.game)
                     {
@@ -3879,9 +3880,9 @@ pub async fn workspace_create_desktop_project(
     let (program, game) = desktop_project_kind(kind.as_deref())?;
     // Um exemplo de jogo é criado pelo próprio exemplo (manifesto de jogo).
     let example_is_game = example.as_deref().is_some_and(|id| {
-        ferro_tela::project::EXAMPLE_PROJECTS
+        ferro_projeto::project::EXAMPLE_PROJECTS
             .iter()
-            .any(|e| e.id == id && e.kind == ferro_tela::project::ProjectKind::Game)
+            .any(|e| e.id == id && e.kind == ferro_projeto::project::ProjectKind::Game)
     });
     let game = game && !example_is_game;
     let requested_name = desktop_project_folder_name(&name)?;
@@ -3975,19 +3976,19 @@ pub async fn workspace_create_desktop_project(
                 PROGRAM_FILE.to_owned()
             } else if game {
                 // O modelo de jogo é um `.programa`: o ciclo fica no projeto Jogo.
-                format!("Jogo/{}", ferro_tela::project::DEFAULT_GAME_ENTRY)
+                format!("Jogo/{}", ferro_projeto::project::DEFAULT_GAME_ENTRY)
             } else if let Some(path) = example.as_deref().and_then(|id| {
-                ferro_tela::project::EXAMPLE_PROJECTS
+                ferro_projeto::project::EXAMPLE_PROJECTS
                     .iter()
                     .find(|e| e.id == id)
-                    .and_then(ferro_tela::project::example_open_path)
+                    .and_then(ferro_projeto::project::example_open_path)
             }) {
                 path.to_owned()
             } else {
-                let window = ferro_tela::project::DEFAULT_WINDOW;
+                let window = ferro_projeto::project::DEFAULT_WINDOW;
                 format!(
                     "{}/{window}.{}",
-                    ferro_tela::project::screen_folder(window),
+                    ferro_projeto::project::screen_folder(window),
                     ferro_tela::FILE_EXTENSION
                 )
             },
@@ -4668,7 +4669,7 @@ mod game_export_tests {
         let base = std::env::temp_dir().join(format!("ferro-exporta-jogo-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let root = base.join("jogo");
-        let template = ferro_tela::project::game_template("Pega Moedas").unwrap();
+        let template = ferro_projeto::project::game_template("Pega Moedas").unwrap();
         for folder in &template.directories {
             fs::create_dir_all(root.join(folder)).unwrap();
         }

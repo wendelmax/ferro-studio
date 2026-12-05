@@ -7,10 +7,12 @@
 //!
 //! Não depende do Tauri: a camada da janela só traduz os eventos.
 
+#[cfg(feature = "os-runner")]
 mod cargo_project;
 mod designer;
 mod ferro_examples;
 mod ferro_exercises;
+#[cfg(feature = "os-runner")]
 mod ferro_run;
 mod markup;
 mod outline;
@@ -27,6 +29,7 @@ use serde::Serialize;
 use ferro_hir::{Diagnostic, Severity};
 use ferro_rust::{GeneratedRust, SourceMapQuality as RustSourceMapQuality};
 
+#[cfg(feature = "os-runner")]
 pub use cargo_project::{
     CargoProjectCheckResult, CargoProjectDiagnostic, CargoProjectRunResult, CargoProjectTestResult,
     CargoRunTarget, CargoRunTargets, cargo_available, cargo_run_targets_with_cancel,
@@ -48,6 +51,7 @@ pub use ferro_exercises::{
 /// Troca o nome de uma tela no código: o tipo da janela e `Telas.abrir`
 /// (ADR 0018, Emenda 6).
 pub use ferro_frontend::rename_screen as rename_screen_in_code;
+#[cfg(feature = "os-runner")]
 pub use ferro_run::{
     FerroRustRunPhase, FerroRustRunResult, FerroRustRuntimeLimitReason,
     RustSourceCompileDiagnostic, RustSourceLimitReason, RustSourceRunPhase, RustSourceRunResult,
@@ -227,7 +231,7 @@ pub fn inspect_code_behind_in_project(
 ) -> Inspection {
     let mut inspection = inspect_code_behind_only(source, design_source);
     if let Some(manifest) = manifest
-        && let Some(manifest) = ferro_tela::project::analyze_manifest(manifest).manifest
+        && let Some(manifest) = ferro_projeto::project::analyze_manifest(manifest).manifest
     {
         let index = position::LineIndex::new(source);
         inspection.diagnostics.extend(
@@ -245,7 +249,7 @@ pub fn inspect_code_behind_in_project(
 /// Um aviso por serviço usado e não declarado, no primeiro uso dele.
 fn missing_permissions(source: &str, permissions: &[String]) -> Vec<(String, Diagnostic)> {
     let mut seen: Vec<String> = Vec::new();
-    ferro_frontend::module_uses(source, ferro_tela::project::PERMISSIONS)
+    ferro_frontend::module_uses(source, ferro_projeto::project::PERMISSIONS)
         .into_iter()
         .filter(|(module, _)| !permissions.contains(module))
         .filter_map(|(module, span)| {

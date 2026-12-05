@@ -288,7 +288,7 @@ struct DesktopExample {
 /// Projetos desktop de exemplo (o contador, por exemplo).
 #[tauri::command]
 fn desktop_example_projects() -> Vec<DesktopExample> {
-    ferro_tela::project::EXAMPLE_PROJECTS
+    ferro_projeto::project::EXAMPLE_PROJECTS
         .iter()
         .map(|example| DesktopExample {
             id: example.id,
@@ -296,10 +296,10 @@ fn desktop_example_projects() -> Vec<DesktopExample> {
             description: example.description,
             difficulty: example.difficulty,
             kind: match example.kind {
-                ferro_tela::project::ProjectKind::Desktop => "janelas",
-                ferro_tela::project::ProjectKind::Game => "jogo",
-                ferro_tela::project::ProjectKind::Library => "biblioteca",
-                ferro_tela::project::ProjectKind::Console => "console",
+                ferro_projeto::project::ProjectKind::Desktop => "janelas",
+                ferro_projeto::project::ProjectKind::Game => "jogo",
+                ferro_projeto::project::ProjectKind::Library => "biblioteca",
+                ferro_projeto::project::ProjectKind::Console => "console",
             },
         })
         .collect()
@@ -424,7 +424,7 @@ fn check_ferro_rust_context(
         .map_err(|error| format!("Não foi possível verificar o projeto Ferro: {error}"))?;
     if game.is_some()
         && let Some(message) = ferro_rust::programa::rust_run_unavailable_message(
-            ferro_tela::project::ProjectKind::Game,
+            ferro_projeto::project::ProjectKind::Game,
         )
     {
         return Err(message.into());
@@ -586,7 +586,7 @@ fn game_project_of(folder: &std::path::Path) -> Option<GameProjectLocation> {
     find_game_project(folder.ancestors().take(6)).ok().flatten()
 }
 
-type GameProjectLocation = (std::path::PathBuf, ferro_tela::project::GameWindow);
+type GameProjectLocation = (std::path::PathBuf, ferro_projeto::project::GameWindow);
 
 fn game_project_of_in(
     folder: &std::path::Path,
@@ -607,11 +607,11 @@ fn find_game_project<'a>(
             let entry = entry?;
             let path = entry.path();
             if path.extension().is_some_and(|ext| {
-                ext.eq_ignore_ascii_case(ferro_tela::project::MANIFEST_EXTENSION)
+                ext.eq_ignore_ascii_case(ferro_projeto::project::MANIFEST_EXTENSION)
             }) && entry.file_type()?.is_file()
             {
                 let source = std::fs::read_to_string(path)?;
-                let game = ferro_tela::project::analyze_manifest(&source)
+                let game = ferro_projeto::project::analyze_manifest(&source)
                     .manifest
                     .and_then(|manifest| manifest.game);
                 return Ok(game.map(|game| (dir.to_path_buf(), game.window)));
@@ -675,7 +675,8 @@ fn debug_ferro_rs(
             .map_err(diagnostic)?;
         if !matches!(
             programa.initial_project().manifest.kind,
-            ferro_tela::project::ProjectKind::Game | ferro_tela::project::ProjectKind::Console
+            ferro_projeto::project::ProjectKind::Game
+                | ferro_projeto::project::ProjectKind::Console
         ) {
             return Err(diagnostic(
                 "O projeto de partida não é um jogo nem um aplicativo de console.".into(),
