@@ -47,12 +47,16 @@ export async function readExercise(path: string): Promise<ExerciseDocument> {
   return ferroExerciseDocument(summary, summary.title || fileName, contents);
 }
 
-export function mountExercises(openSource: (document: ExerciseDocument) => void) {
+export function mountExercises(
+  openSource: (document: ExerciseDocument) => void,
+  onAuthorLesson?: () => void,
+) {
   const chooser = document.querySelector<HTMLDialogElement>("#exercises")!;
   const list = document.querySelector<HTMLSelectElement>("#exercise-list")!;
   const statement = document.querySelector<HTMLElement>("#exercise-statement")!;
   const solve = document.querySelector<HTMLButtonElement>("#exercise-solve")!;
   const open = document.querySelector<HTMLButtonElement>("#exercise-import")!;
+  const author = document.querySelector<HTMLButtonElement>("#exercise-author");
   const loadError = document.querySelector<HTMLElement>("#exercise-error")!;
   const results = document.querySelector<HTMLDialogElement>("#exercise-results")!;
   const summary = document.querySelector<HTMLElement>("#exercise-summary")!;
@@ -143,6 +147,13 @@ export function mountExercises(openSource: (document: ExerciseDocument) => void)
       open.disabled = false;
     }
   };
+
+  if (author) {
+    author.onclick = () => {
+      chooser.close();
+      onAuthorLesson?.();
+    };
+  }
 
   async function browse() {
     loadError.hidden = true;

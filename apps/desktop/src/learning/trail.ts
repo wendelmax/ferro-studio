@@ -3,11 +3,18 @@ export interface LearningTrailExercise {
   title: string;
 }
 
+export interface LearningTrailProjectExample {
+  id: string;
+  name: string;
+  kind: "janelas" | "jogo";
+}
+
 export interface LearningTrailStage {
   id: string;
   title: string;
   description: string;
   examplePaths: string[];
+  projectExamples?: LearningTrailProjectExample[];
   exercises: LearningTrailExercise[];
 }
 
@@ -61,7 +68,9 @@ export const LEARNING_TRAIL: LearningTrailStage[] = [
     examplePaths: ["03-lacos.fer", "05-vetores.fer", "10-vetores-dinamicos.fer"],
     exercises: [
       { id: "ferro-03-soma-ate-n", title: "Soma de 1 até N" },
+      { id: "ferro-17-contagem-enquanto", title: "Contagem regressiva com enquanto" },
       { id: "ferro-06-filtrar-positivos", title: "Filtrar positivos em vetor dinâmico" },
+      { id: "ferro-18-vetor-buscar-indice", title: "Fila com adicionar e obter" },
       { id: "ferro-07-normalizar-csv", title: "Normalizar lista CSV com Texto" },
     ],
   },
@@ -69,10 +78,11 @@ export const LEARNING_TRAIL: LearningTrailStage[] = [
     id: "opcao-resultado",
     title: "Erros com Opcao e Resultado",
     description: "Represente resultados ausentes ou inválidos sem esconder falhas.",
-    examplePaths: ["09-opcao-resultado.fer", "11-matematica-texto-tipos.fer"],
+    examplePaths: ["09-opcao-resultado.fer", "11-matematica-texto-tipos.fer", "14-arquivos-notas.fer"],
     exercises: [
       { id: "ferro-05-divisao-segura", title: "Divisão segura com Resultado" },
       { id: "ferro-09-resumo-json", title: "Extrair e atualizar JSON" },
+      { id: "ferro-20-arquivos-nota-rapida", title: "Salvar e ler nota com Arquivos" },
     ],
   },
   {
@@ -84,6 +94,7 @@ export const LEARNING_TRAIL: LearningTrailStage[] = [
       { id: "ferro-16-copiar-cadeia", title: "Copiar uma cadeia sem perder o valor original" },
       { id: "ferro-13-registro-ponto", title: "Área com registro Retangulo" },
       { id: "ferro-14-enum-semaforo", title: "Semáforo com enum e escolha" },
+      { id: "ferro-19-registro-enum-pedido", title: "Status de pedido com registro e enum" },
       { id: "ferro-10-somar-lista-json", title: "Somar lista de inteiros em JSON" },
     ],
   },
@@ -94,7 +105,33 @@ export const LEARNING_TRAIL: LearningTrailStage[] = [
     examplePaths: ["15-contratos-generics.fer"],
     exercises: [
       { id: "ferro-15-contrato-generico", title: "Calcular com tipos diferentes" },
+      { id: "ferro-21-contrato-formatavel", title: "Formatar itens com contrato" },
     ],
+  },
+  {
+    id: "telas-desktop",
+    title: "Telas Desktop",
+    description: "Construa interfaces visuais com janelas, componentes, eventos e dados de tela.",
+    examplePaths: [],
+    projectExamples: [
+      { id: "contador", name: "Contador", kind: "janelas" },
+      { id: "editar-perfil", name: "Editar perfil", kind: "janelas" },
+      { id: "estudos", name: "Diário de Estudos", kind: "janelas" },
+    ],
+    exercises: [],
+  },
+  {
+    id: "jogos-2d",
+    title: "Jogos 2D",
+    description: "Desenvolva jogos com laço de atualização, colisões, sprites e áudio.",
+    examplePaths: ["bola_saltitante.fer", "nave_nas_setas.fer"],
+    projectExamples: [
+      { id: "chuva-de-meteoros", name: "Chuva de Meteoros", kind: "jogo" },
+      { id: "minhoca", name: "Minhoca", kind: "jogo" },
+      { id: "quebra-tijolos", name: "Quebra-tijolos", kind: "jogo" },
+      { id: "coletor-de-estrelas", name: "Coletor de Estrelas", kind: "jogo" },
+    ],
+    exercises: [],
   },
 ];
 
@@ -117,7 +154,8 @@ export function learningTrailProgress(
   });
   const completedStages = stageProgress.filter(({ completed }) => completed).length;
   const totalExercises = stages.reduce((count, stage) => count + stage.exercises.length, 0);
-  const allCompleted = totalExercises > 0 && stageProgress.every(({ completed }) => completed);
+  const exerciseStages = stageProgress.filter(({ stage }) => stage.exercises.length > 0);
+  const allCompleted = totalExercises > 0 && exerciseStages.every(({ completed }) => completed);
   const suggestedExercise = stageProgress.find(({ nextExercise }) => nextExercise)?.nextExercise ?? null;
   const hasProgress = stageProgress.some(({ completedExercises }) => completedExercises > 0);
   const status = totalExercises === 0

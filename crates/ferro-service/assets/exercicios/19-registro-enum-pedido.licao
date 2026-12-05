@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ferro-19-registro-enum-pedido",
+  "title": "Status de pedido com registro e enum",
+  "statement": "Complete o programa que combina um enum EstadoPedido e um registro Pedido para exibir \"<cliente>: <estado>\" conforme o código lido (1 = novo, 2 = enviado, outro = cancelado).",
+  "starter_code": "enum EstadoPedido {\n    Novo,\n    Enviado,\n    Cancelado,\n}\n\nregistro Pedido {\n    cliente: cadeia,\n    estado: EstadoPedido,\n}\n\nfuncao inicio() {\n    seja cliente: cadeia = leia();\n    seja codigo: inteiro = leia();\n    escreva(cliente, \": \");\n}\n",
+  "hints": [
+    "Converta codigo em EstadoPedido com se/senao se e monte Pedido { cliente: cliente, estado: estado }.",
+    "Use escolha pedido.estado para mapear Novo -> \"novo\", Enviado -> \"enviado\" e Cancelado -> \"cancelado\"."
+  ],
+  "cases": [
+    { "name": "pedido novo", "input": "Ana\n1\n", "expected_output": "Ana: novo" },
+    { "name": "pedido enviado", "input": "Bruno\n2\n", "expected_output": "Bruno: enviado" },
+    { "name": "pedido cancelado", "input": "Carla\n9\n", "expected_output": "Carla: cancelado" }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "ferro-20-arquivos-nota-rapida",
+  "title": "Salvar e ler nota com Arquivos",
+  "statement": "Leia uma frase e grave-a no arquivo \"nota.txt\" usando Arquivos.escrever_texto. Em seguida leia o conteúdo com Arquivos.ler_texto e escreva o texto lido (ou \"erro\" se falhar).",
+  "starter_code": "funcao processar(conteudo: cadeia) -> Resultado<cadeia, cadeia> {\n    retorne Resultado::Ok(conteudo);\n}\n\nfuncao inicio() {\n    seja frase: cadeia = leia();\n    escolha processar(frase) {\n        caso Resultado::Ok(texto) => {\n            escreva(texto);\n        }\n        caso Resultado::Erro(_) => {\n            escreva(\"erro\");\n        }\n    }\n}\n",
+  "hints": [
+    "Use seja _ok: logico = Arquivos.escrever_texto(\"nota.txt\", conteudo)?; para gravar o arquivo.",
+    "Depois retorne Arquivos.ler_texto(\"nota.txt\"); para devolver o texto lido dentro de Resultado."
+  ],
+  "cases": [
+    { "name": "nota simples", "input": "Estudar Ferro\n", "expected_output": "Estudar Ferro" },
+    { "name": "segunda nota", "input": "Praticar arquivos\n", "expected_output": "Praticar arquivos" }
+  ]
+}

@@ -61,6 +61,7 @@ export function createIdeShortcuts(actions: IdeShortcutActions): Shortcut[] {
     { label: "Ctrl+.", command: "Correção rápida", matches: () => false, action: actions.quickFix },
     { label: "via paleta de comandos", command: "Nova tela", matches: () => false, action: actions.newScreen },
     { label: "via paleta de comandos", command: "Abrir Exercícios", matches: () => false, action: actions.openExercises },
+    { label: "via paleta de comandos", command: "Criar exercício .licao", matches: () => false, action: actions.openLessonAuthor },
     { label: "via paleta de comandos", command: "Editor de temas", matches: () => false, action: actions.openThemeEditor },
     { label: "via paleta de comandos", command: "Abrir painel Aprender", matches: () => false, action: actions.openLearningPanel },
     { label: "via paleta de comandos", command: "Abrir Console", matches: () => false, action: actions.showConsolePanel },

@@ -29,6 +29,7 @@ export interface ExerciseWorkbenchDependencies {
   contextualHelpLevel?: () => ContextualHelpLevel;
   exerciseBrowseUsed?: () => boolean;
   markExerciseBrowseUsed?: () => void;
+  onAuthorLesson?: () => void;
 }
 
 /** Compõe abertura, avaliação e painel de testes dos exercícios da IDE. */
@@ -43,7 +44,10 @@ export function createExerciseWorkbenchShell(dependencies: ExerciseWorkbenchDepe
     activate: dependencies.activate,
     selectWorkspace: dependencies.selectWorkspace,
   });
-  const exercises = mountExercises((exercise) => exerciseTabOpener.open(exercise));
+  const exercises = mountExercises(
+    (exercise) => exerciseTabOpener.open(exercise),
+    dependencies.onAuthorLesson,
+  );
   const testsPanel = createTestsPanelController({
     tabs: dependencies.tabs,
     activeTab: dependencies.activeTab,
