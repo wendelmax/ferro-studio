@@ -1,4 +1,4 @@
-# Arquitetura do port para Rust
+# Arquitetura do Ferro Studio
 
 ## 1. Decisão de framework: Tauri v2
 
@@ -50,14 +50,17 @@ crates/
   ferro-vm/           # VM, depurador, protocolo gráfico, stdlib e bibliotecas FERRO
   ferro-executor/     # executor autônomo de apps empacotados (VM + Slint + janela gráfica)
   ferro-rust/         # geração de código Rust, projetos Cargo, Slint e Macroquad, e source maps
-  ferro-wasm/         # núcleo FERRO sem dependências externas para WebAssembly
-  ferro-service/      # fachada da IDE (análise, execução, depuração, exemplos e exercícios .licao)
-  ferro-tela/         # parser, esquema, validação e formatação de .design (Slint), .cena, .projeto e .programa
+  ferro-wasm/         # núcleo FERRO sem dependências externas para WebAssembly (console, telas e jogos)
+  ferro-service/      # fachada da IDE com erros tipados (thiserror) e contratos TS gerados (service-types.generated.ts)
+  ferro-projeto/      # parser, validação, grafo e formatação de manifestos .projeto e .programa
+  ferro-tela/         # parser, esquema, validação e formatação de .design (Slint) e .cena (cenas 2D)
+  ferro-empacotador/  # geração de executáveis autônomos e instaladores nativos (.msi, .deb, .tar.gz, .app)
   ferro-cli/          # executável `ferro`
 apps/
   desktop/
     src-tauri/        # comandos e eventos Tauri v2, workspace (cap-std), áudio/gráficos
-    src/              # frontend (Vite + TypeScript + CodeMirror 6)
+    src/              # frontend modularizado por domínio (api, commands, designer, editor, files, help, language, layout, learning, run, shell, state, styles, themes, workspace) + Biome + CodeMirror 6
+  shared/             # módulos compartilhados do Designer Visual entre IDE e Web Playground
   web-playground/     # playground web estático usando ferro-wasm
 ```
 
@@ -69,12 +72,7 @@ quando aplicável, `<Janela>` ou `<Recurso>`. O
 [ADR 0025](adr/0025-programa-multi-projeto.md) inclui um exemplo de manifesto.
 Um `.fer` avulso não precisa de nenhum dos dois formatos.
 
-`ferro-tela` lê a marcação; `ferro-service` valida caminhos e ciclos,
-carrega o grafo e expõe os namespaces das bibliotecas. A HIR liga as fontes
-alcançáveis e conserva o `SourceId` de cada diagnóstico. A IDE mantém uma
-raiz no Explorador, inclusive quando muda o projeto de partida da sessão.
-A VM é o padrão; `ferro-rust` exporta o `.programa` como workspace Cargo ou,
-em fluxo separado, liga jogo e bibliotecas num único projeto nativo Macroquad.
+`ferro-projeto` lê e valida os manifestos `.projeto`/`.programa`; `ferro-tela` lê e valida `.design` e `.cena`; `ferro-service` carrega o grafo e expõe os namespaces das bibliotecas. A HIR liga as fontes alcançáveis e conserva o `SourceId` de cada diagnóstico. A IDE mantém uma raiz no Explorador, inclusive quando muda o projeto de partida da sessão. A VM é o padrão; `ferro-rust` exporta o `.programa` como workspace Cargo ou, em fluxo separado, liga jogo e bibliotecas num único projeto nativo Macroquad, e `ferro-wasm` + `game-runner.js` permitem exportação web em 1 clique sem exigir Rust/Cargo.
 
 ## 3. Núcleo da linguagem
 
@@ -84,12 +82,9 @@ em fluxo separado, liga jogo e bibliotecas num único projeto nativo Macroquad.
 - Parser recursivo descendente escrito à mão.
 - AST tipada, com `Span` em todos os nós.
 - Recuperação de erro para a IDE continuar mostrando diagnósticos.
-- Extensão sobre a gramática original: aceita trechos sem `programa { }`
-  (os exemplos de ajuda são fragmentos).
+- Extensão sobre a sintaxe básica: aceita trechos sem `funcao inicio()` apenas quando especificado pelo contexto editorial (exemplos e fragmentos de ajuda).
 
-Não portar o ANTLR mecanicamente foi deliberado: a IDE precisa de árvore de
-sintaxe tolerante, spans e mensagens melhores. A gramática `.g4` é usada como
-especificação (285 linhas).
+A escolha de lexer `logos` + parser recursivo descendente escrito à mão é deliberada: a IDE precisa de árvore de sintaxe tolerante, recuperação de erros, spans precisos em bytes/UTF-16 e diagnósticos didáticos em português.
 
 ### Análise semântica (`ferro-frontend` + `ferro-hir`)
 
@@ -102,10 +97,12 @@ especificação (285 linhas).
 A HIR tipada alimenta diretamente o compilador de bytecode (`ferro-bytecode`) e,
 opcionalmente, o gerador Rust (`ferro-rust`).
 
-### Telas, cenas e empacotamento (`ferro-tela`, `ferro-formatos`, `ferro-executor`)
+### Telas, cenas e empacotamento (`ferro-formatos`, `ferro-projeto`, `ferro-tela`, `ferro-empacotador`, `ferro-executor`)
 
-- `ferro-formatos`: tabela única de extensões canônicas (`.fer`, `.rs`, `.licao`, `.design`, `.cena`, `.projeto`, `.programa`) e extensões retiradas;
-- `ferro-tela`: parser, esquema e validação das telas desktop (`.design`), cenas 2D (`.cena`) e manifestos `.projeto`/`.programa`;
+- `ferro-formatos`: tabela única de extensões canônicas (`.fer`, `.rs`, `.licao`, `.design`, `.cena`, `.projeto`, `.programa`) e extensões retiradas (com geração/verificação automática de `file-formats.generated.ts`);
+- `ferro-projeto`: manifestos `.projeto` e `.programa` (grafo de dependências e recursos);
+- `ferro-tela`: parser, esquema e validação das telas desktop (`.design`) e cenas 2D (`.cena`);
+- `ferro-empacotador`: empacotamento de executáveis únicos e instaladores nativos (`.msi`, `.deb`, `.tar.gz`, `.app`);
 - `ferro-executor`: binário autônomo com VM Ferro + runtime **Slint** para telas desktop + janela gráfica para jogos 2D, usado tanto na IDE quanto nos executáveis únicos gerados sem exigir Rust instalado;
 - `ferro-rust`: exportação opcional para projetos Cargo, interfaces **Slint** (`.slint`) e jogos nativos com **Macroquad**.
 
@@ -122,54 +119,30 @@ compilar a AST para **bytecode** com:
 
 Isso também melhora desempenho e isola o runtime do parser.
 
-#### Como está implementado (fase 3)
-
-O original não interpreta: ele traduz o Ferro para Java
-(`execucao/gerador/GeradorCodigoJava.java`) e roda na JVM. A semântica de
-execução a reproduzir é, portanto, a do Java gerado.
+#### Como está implementado (VM e bytecode)
 
 - `ferro-bytecode`: `Op` é um `enum` Rust (não bytes). Cada `Function` tem
   `code`, `spans` paralelos (mapa de fonte) e `locals` com nome/tipo de cada
-  slot, já pensando no inspetor de variáveis. Uma função sintética
-  `<programa>` inicializa as globais em ordem, roda comandos soltos e chama
-  `inicio`.
-- O compilador só usa tipos estáticos onde o destino é conhecido
-  (declaração, atribuição, parâmetro, retorno, `leia`) para emitir
-  `Convert`; as operações são resolvidas pela VM pelas tags dos valores.
+  slot, para o inspetor de variáveis. Uma função sintética `<programa>`
+  inicializa as globais em ordem e chama `inicio`.
+- O compilador usa tipos estáticos onde o destino é conhecido (declaração,
+  atribuição, parâmetro, retorno, `leia`) para emitir `Convert`; as operações
+  são resolvidas pela VM pelas tags dos valores.
 - Alvos de escrita (`v[i] += x`, `m[i][j]++`) avaliam vetor e índices uma vez,
-  em temporários, na ordem do Java.
+  em temporários, em ordem determinística.
 - `ferro-vm`: VM de pilha com quadros explícitos e execução em fatias
-  (`Vm::step(n)`), sinal de interrupção (`interrupt_handle`) e erro com pilha
-  de chamadas. E/S passa pelo trait `Io` (`StdIo`, `BufferIo`; a IDE terá a
-  sua).
-- `ferro-rust`: lowering tipado e geração de Rust somente para o subconjunto
-  descrito em `docs/FERRO-RUST.md`; retorna diagnóstico com span no primeiro
-  recurso sem suporte e não participa da execução clássica.
+  (`Vm::step(n)`), sinal de interrupção (`interrupt_handle`), orçamentos de
+  tempo/memória/saída e erro com pilha de chamadas. E/S passa pelo trait `Io`
+  (`StdIo`, `BufferIo` e canal da IDE).
+- `ferro-rust`: lowering tipado e geração de Rust para o subconjunto descrito
+  em `docs/FERRO-RUST.md`; retorna diagnóstico com span no primeiro recurso
+  sem suporte.
 - Parâmetro `&` guarda um `Reference` (slot da pilha, global ou elemento);
-  vetores e matrizes são `Rc<RefCell<..>>` compartilhados, como arrays Java.
-
-Comportamentos do original mantidos de propósito:
-
-| Comportamento | Origem no Java |
-|---|---|
-| `inteiro` de 32 bits com *wrap-around* | `int` |
-| `real` impresso como `1.0`, `1.0E7`, `1.0E-4` | `Double.toString` |
-| `"x" + verdadeiro` dá `"xtrue"` | `StringBuilder.append(boolean)` |
-| divisão/resto inteiro por zero é erro; real dá `Infinity` | `ArithmeticException` |
-| `real -> inteiro` trunca e satura | cast `(int)` |
-| `escolha` cai no próximo caso sem `pare` | `switch` |
-| `leia` lê uma linha; inteiro via `Integer.parseInt` (sem espaços) | `AbaConsole` |
-| `Tipos.cadeia_e_logico` aceita "começa com verdadeiro ou termina com falso" | regex `^verdadeiro\|falso$` |
-| `inicio(cadeia params[])` recebe os parâmetros de execução | opções de execução da IDE |
-
-Diferença deliberada: `caracter + caracter` concatena (a análise semântica
-tipa como `cadeia`; no Java gerado isso somaria os códigos e não compilaria).
-
-Desempenho: ~7 ns por instrução da VM (laço de 10 milhões de iterações em
-~1,2 s; `fib(30)` em ~0,4 s), na faixa do CPython. Próximos passos se
-necessário para jogos: instruções tipadas a partir dos tipos estáticos,
-superinstruções (`LoadLocal+PushInt+Lt+JumpIfFalse`) e quadros sem `Vec`
-genérico.
+  vetores são `Rc<RefCell<..>>` compartilhados.
+- `inteiro` de 32 bits com *wrap-around*; divisão/resto inteiro por zero é erro
+  e `real` segue IEEE-754.
+- `inicio(cadeia params[])` recebe os parâmetros de execução configurados na
+  IDE ou na linha de comando.
 
 #### Como está implementado (fase 5)
 
@@ -196,27 +169,24 @@ Tauri traduz isso em comandos `debug_*` e no evento `run:paused`.
 
 ### Bibliotecas padrão
 
-| Biblioteca original | Estratégia no port |
-|---|---|
-| Matematica, Texto, Util, Tipos | Rust puro (**feito**, `ferro-vm/src/stdlib`) |
-| Calendario | Rust puro |
-| Arquivos | `std::fs` com sandbox por workspace |
-| Internet, ServicosWeb | `reqwest` + runtime async |
-| Sons | `rodio` |
-| Teclado, Mouse, Graficos | host functions ligadas à janela/canvas |
+| `Matematica`, `Texto`, `Util`, `Tipos`, `Calendario` | Rust puro (`ferro-vm/src/stdlib`) |
+| `Arquivos` | `std::fs` com sandbox por workspace/permissões |
+| `Internet` | `ureq` (síncrono, com permissão explícita no `.projeto`) |
+| `Sons` | `rodio` (nativo) e Web Audio API (`game-runner.js` no WASM) |
+| `Teclado`, `Mouse`, `Graficos` | host functions ligadas à janela do executor (`ferro-executor`) ou canvas 2D (`ferro-wasm`) |
 
 ## 4. IDE (Tauri v2)
 
 ### Frontend
 
-- **Vite + TypeScript** (sem framework pesado; estado e painéis organizados em módulos/shells).
+- **Vite + TypeScript** organizado em módulos de domínio (`api/`, `commands/`, `designer/`, `editor/`, `files/`, `help/`, `language/`, `layout/`, `learning/`, `run/`, `shell/`, `state/`, `styles/`, `themes/`, `workspace/`), validado por **Biome** (`biome.json`) e contratos IPC gerados (`service-types.generated.ts`, `file-formats.generated.ts`).
 - **CodeMirror 6**:
   - destaque de sintaxe para Ferro (`.fer`), marcação de telas/cenas e Rust (`@codemirror/lang-rust`);
   - `@codemirror/lint` para diagnósticos do backend;
   - autocomplete via catálogo/serviço;
   - busca, dobramento e multi-cursor nativos.
 - **Console integrado em DOM** (entrada/saída e `leia`, sem dependência de xterm.js).
-- Layout: barra de atividades | explorador/aprender | editor com abas, prévia Rust e designer de telas | painel inferior (console, testes, mensagens, depuração).
+- Layout: barra de atividades | explorador | editor com abas, designer visual de telas e editor de cenas 2D | inspector lateral (`Aprender`, `Bibliotecas`/`Modelos`, estrutura e variáveis) | painel inferior (console, testes, mensagens, depuração).
 
 ### Backend (comandos Tauri)
 
@@ -246,31 +216,18 @@ próprio `check`, sem evento separado.
 Primeira versão: reanalisar o arquivo inteiro com _debounce_ (ex.: 150 ms).
 Depois, se necessário, caching por arquivo e parsing incremental.
 
-## 5. Fases e estimativas
+## 5. Estado das entregas
 
-Estimativas para **um desenvolvedor experiente, tempo integral**. Variam muito
-com o nível de paridade desejado.
-
-| Fase | Entrega | Estimativa |
-|---|---|---|
-| 0. Especificação e corpus | gramática, exemplos, testes dourados | 1 semana |
-| 1. Sintaxe | lexer, parser, AST, diagnósticos | **concluída** |
-| 2. Semântica | símbolos, tipos, checagens | **concluída** |
-| 3. Runtime | bytecode, VM, stdlib de console | **concluída** |
-| 4. IDE MVP | Tauri, CodeMirror, abas, console, run | **concluída** |
-| 5. Depurador | breakpoints, step, inspeção | **concluída** |
-| 6. Paridade | gráficos/jogos, ajuda, plugins, packaging | 2–4 meses |
-
-MVP utilizável (editar, analisar e executar programas de console): **~3 meses**.
-Paridade funcional completa: **6–9 meses**.
+- **Núcleo da linguagem (`ferro-hir`, `ferro-frontend`, `ferro-bytecode`, `ferro-vm`):** concluído, com suporte a tipos explícitos, inferência em `seja`, `registro`, `enum`, `escolha` exaustivo, `Opcao<T>`, `Resultado<T, E>`, `?`, bibliotecas padrão e multimídia.
+- **IDE e depurador (`apps/desktop`, `ferro-service`):** concluídos, com Tauri v2, CodeMirror 6, depurador por bytecode, Designer Visual, Editor de Cenas (`.cena`), assistente de autoria `.licao` e empacotamento nativo (`ferro-empacotador`).
+- **Web (`ferro-wasm`, `apps/web-playground`):** concluído, incluindo compartilhamento por URL, painel recolhível de Referência, prévia de tela `Contador` e exportação estática de jogos 2D para WebAssembly em 1 clique.
 
 ## 6. Estratégia de validação
 
-1. **Testes de contrato e exemplos**: exemplos `.fer`, exercícios `.licao`, projetos de exemplo e fixtures do compilador/VM.
-2. **Testes diferenciais**: executar o mesmo programa no Java original e na VM
-   Rust, comparando stdout/stderr. Requer JDK 8 para rodar a referência.
-3. **Fuzzing** do parser (não deve entrar em pânico nem travar).
-4. **Testes de recuperação**: um erro não pode esconder os demais.
+1. **Testes de contrato e exemplos:** suítes Rust (`cargo test`), exemplos `.fer`, exercícios `.licao` (`ferro testar`), projetos de exemplo e fixtures do compilador/VM.
+2. **Paridade Rust ↔ TypeScript e Biome:** verificação automática de `file-formats.generated.ts`, `service-types.generated.ts`, contratos IPC e `biome ci`.
+3. **Frontend e E2E visual:** `npm test` (740+ testes Node), `tsc --noEmit`, `vite build` e verificação E2E visual em `1536×960` e `1280×800`, além de smoke test em Chromium headless para exportação web de jogos.
+4. **Testes de recuperação:** garantir que erros de sintaxe/tipo não escondam diagnósticos seguintes.
 
 ## 7. Riscos
 

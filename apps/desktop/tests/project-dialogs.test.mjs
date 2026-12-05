@@ -141,6 +141,10 @@ test("mountProjectDialogs creates project dialogs and handles updates/alerts/rep
 
   assert.equal(byId.get("home-version").textContent, "v0.9.5");
   assert.equal(byId.get("about-version").textContent, "Versão 0.9.5");
+  assert.match(
+    byId.get("about-author").textContent,
+    /Jackson Wendel Santos Sá.*Centro Paula Souza.*jackson\.sa@cps\.sp\.gov\.br/,
+  );
   assert.equal(byId.get("about-license").textContent, "LGPL-3.0");
 
   homeAbout.onclick();

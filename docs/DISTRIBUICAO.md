@@ -27,7 +27,9 @@ compila os seis e os entrega aos jobs dos instaladores. Executáveis gerados
 para macOS não são assinados: na primeira vez, o usuário abre com o botão
 direito → Abrir.
 
-A exportação Rust não é esse empacotamento: passar a pasta do programa à
+A exportação Web de jogos (`ferro exportar-web` ou pela IDE) gera um pacote estático em `dist/` com `ferro_wasm.wasm` e `game-runner.js`, também sem exigir Rust/Cargo instalados.
+
+Já a exportação Rust é um fluxo separado: passar a pasta do programa à
 CLI exporta um jogo nativo Macroquad, e passar o arquivo `.programa`
 exporta o workspace Cargo completo sem o binário Macroquad integrado.
 Compilar o código exportado exige a toolchain Rust/Cargo.
@@ -319,13 +321,14 @@ Programas **Ferro (`.fer`)** e exercícios **`.licao`** executam e
 depuram diretamente na máquina virtual embutida na IDE, sem precisar instalar
 nada além do instalador.
 
-O CLI instalado executa programas `.fer` com `ferro programa.fer`; a validação
-usa `ferro valida [arquivo-ou-pasta]`. Ele não precisa da toolchain Rust para
+O CLI instalado executa programas `.fer` com `ferro programa.fer`, valida
+arquivos ou pastas com `ferro valida [arquivo-ou-pasta]` e testa exercícios com
+`ferro testar <arquivo.licao>`. Ele não precisa da toolchain Rust para
 executar Ferro. Para desenvolver no repositório, `cargo run -p ferro-cli --`
 continua sendo uma forma de iniciar o mesmo binário.
 
 Os instaladores não incluem nem instalam `rustc`. A toolchain Rust
-([rustup.rs](https://rustup.rs)) só é necessária para executar arquivos `.rs`,
-projetos Cargo e a opção **Executar como Rust**.
+([rustup.rs](https://rustup.rs)) só é necessária para compilar projetos Cargo
+exportados ou executar workspaces Cargo na IDE.
 
 Arquivos legados `.por` e `.pex` não são suportados nesta versão (ADR 0016).

@@ -14,7 +14,7 @@
 
 Ambiente de programação em português para aprender lógica, criar aplicativos desktop com **Designer Visual**, desenvolver jogos 2D com **Editor de Cenas (`.cena`)** e biblioteca embutida de sprites e sons, e gerar executáveis e instaladores nativos sem exigir Rust instalado.
 
-O Ferro Studio reúne editor, console, depurador, designer visual, editor de cenas, ajuda integrada, exemplos, exercícios corrigidos automaticamente e um **Web Playground** no navegador. **Ferro (`.fer`)** é uma linguagem em português com tipos explícitos, imutabilidade por padrão, registros, enumerações e tratamento de erros. Como capacidade avançada opcional, a IDE e a CLI também oferecem prévia/exportação para **Rust (`.rs`)** e projetos Cargo, além de suporte direto a arquivos `.rs` e workspaces Cargo.
+O Ferro Studio reúne editor, console, depurador, designer visual, editor de cenas, ajuda integrada, exemplos, exercícios corrigidos automaticamente (com assistente visual para autoria de `.licao`) e um **Web Playground** no navegador. **Ferro (`.fer`)** é uma linguagem em português com tipos explícitos, imutabilidade por padrão, registros, enumerações e tratamento de erros. Como capacidade avançada opcional, a IDE e a CLI também oferecem exportação para **Rust (`.rs`)** e projetos Cargo (incluindo Slint e Macroquad), além de suporte direto a workspaces Cargo.
 
 ## Para quem é
 
@@ -55,12 +55,7 @@ Os instaladores ainda não são assinados. No Windows, o SmartScreen pode exibir
 em **Executar assim mesmo**. No macOS, abra o aplicativo pela primeira vez com
 o botão direito e escolha **Abrir**.
 
-Programas `.fer`, aplicativos desktop, jogos 2D, executáveis nativos e instaladores
-gerados pela IDE funcionam diretamente com a máquina virtual e o executor embutidos,
-sem precisar instalar nada além do instalador (sem exigir Rust instalado). O Rust
-([rustup.rs](https://rustup.rs)) só é necessário para os recursos avançados opcionais:
-executar arquivos `.rs`, compilar projetos Cargo exportados e usar a opção
-**Executar como Rust** da paleta de comandos.
+Programas `.fer`, aplicativos desktop, jogos 2D (inclusive exportados em 1 clique para WebAssembly no navegador), executáveis nativos e instaladores gerados pela IDE funcionam diretamente com a máquina virtual e o executor embutidos, sem precisar instalar nada além do instalador (sem exigir Rust instalado). O Rust ([rustup.rs](https://rustup.rs)) só é necessário para os recursos avançados opcionais: compilar projetos Cargo exportados ou abrir e executar workspaces Cargo diretamente na IDE.
 
 ## O que a IDE oferece
 
@@ -71,9 +66,9 @@ executar arquivos `.rs`, compilar projetos Cargo exportados e usar a opção
 - Depurador com pontos de parada, execução passo a passo, pilha de chamadas e inspeção de variáveis, vetores, registros e enums.
 - Janela gráfica para programas que usam `Graficos`, `Teclado` e `Mouse`, reprodução de áudio com `Sons`, jogos 2D com **Editor de Cenas (`.cena`)** e **biblioteca embutida de sprites e sons**, e telas desktop (`.design` + código) com **Designer Visual**.
 - Geração de **executáveis únicos e instaladores nativos** (Windows `.msi`/`.exe`, Linux `.deb`/`.tar.gz`, macOS `.app`) diretamente pela IDE (`Compilar ▾`), sem exigir Rust instalado.
-- **Web Playground (WASM)** para experimentar, validar, formatar e executar código `.fer` no navegador, sem instalação.
-- Ajuda integrada em português, catálogo de 42 exemplos `.fer` e 7 projetos de exemplo de desktop e jogos, 7 dicas ilustradas da IDE e 16 exercícios `.licao` com correção automática.
-- Capacidade avançada opcional de ponte lado a lado Ferro ↔ Rust com mapeamento de origem (`MappingGutter`), diff de traduções, exportação para Cargo/Macroquad/Slint e execução de arquivos `.rs` avulsos e projetos Cargo (`cargo check` / `cargo test` / `cargo run`).
+- **Web Playground (WASM)** para experimentar, validar, formatar e executar código `.fer` no navegador, com painel lateral recolhível de Referência, compartilhamento de código por URL (`#code=...`) e prévia da tela `Contador`, sem instalação.
+- Ajuda integrada em português, catálogo de 42 exemplos `.fer` e 7 projetos de exemplo de desktop e jogos, 7 dicas ilustradas da IDE e 21 exercícios `.licao` com correção automática e assistente visual de autoria.
+- Capacidade avançada opcional de exportação para projetos Cargo/Macroquad/Slint e execução de workspaces Cargo (`cargo check` / `cargo test` / `cargo run`), além de exportação estática de jogos 2D em WebAssembly (`ferro exportar-web`) sem exigir Rust/Cargo.
 - Temas padronizados com contraste WCAG AA (`>= 4,5:1`): `Sistema` automático (VS Code Light/Dark Modern), `IntelliJ Rust Dark/Light`, `GitHub`, `One Dark Pro`, `Dracula`, `Catppuccin Mocha`, `Night Owl`, `Alto contraste` e editor de temas personalizados.
 
 ### Atalhos do depurador
@@ -150,6 +145,7 @@ ferro valida programa.fer                      # valida um arquivo
 ferro valida                                   # valida a pasta atual
 ferro valida src/                              # também aceita diretórios
 ferro depurar programa.fer                     # depurador interativo no terminal
+ferro testar exercicio.licao                   # executa casos de teste de uma lição
 ferro novo exercicio.fer                       # cria um arquivo inicial
 ferro novo --desktop "Meu App" --exemplo contador # cria projeto desktop de exemplo
 ferro novo --programa Arcade --jogo             # cria um .programa com jogo e bibliotecas
@@ -209,9 +205,12 @@ com erro. `formatar` também aceita `.design`, `.projeto` e `.programa`.
 | `crates/ferro-rust` | geração de código Rust, projetos Cargo e source maps |
 | `crates/ferro-wasm` | núcleo do Ferro compilado para WebAssembly (`wasm32-unknown-unknown`) |
 | `crates/ferro-service` | camada usada pela IDE: verificar, executar, depurar, exemplos e exercícios `.licao` |
-| `crates/ferro-tela` | formato `.design` das telas desktop, `.cena` das cenas 2D e manifestos `.projeto` e `.programa`: parser, esquema, validação, formatação e modelos |
+| `crates/ferro-projeto` | manifestos `.projeto` e `.programa`: parser, validação, grafo e formatação |
+| `crates/ferro-tela` | formato `.design` das telas desktop e `.cena` das cenas 2D: parser, esquema, validação, formatação e modelos |
+| `crates/ferro-empacotador` | geração de executáveis autônomos e instaladores nativos (`.msi`, `.deb`, `.tar.gz`, `.app`) |
 | `crates/ferro-cli` | ferramentas de linha de comando do Ferro |
-| `apps/desktop` | IDE em Tauri v2 com frontend TypeScript e CodeMirror 6 |
+| `apps/desktop` | IDE em Tauri v2 com frontend TypeScript modularizado, Biome e CodeMirror 6 |
+| `apps/shared` | módulos compartilhados entre o Designer Visual da IDE e o Web Playground |
 | `apps/web-playground` | playground web estático sem dependências usando `ferro-wasm` (`scripts/build-web-playground.sh`) |
 | `docs` | arquitetura, design e distribuição |
 
@@ -244,6 +243,7 @@ cargo check --target wasm32-unknown-unknown -p ferro-wasm
 
 cd apps/desktop
 npm ci
+npm run lint                                 # lint e formatação com Biome (TS, MJS e CSS)
 npm test                                     # testes do frontend (unitários, contrato e contraste AA)
 npm run build                                # compila TypeScript + bundle Vite
 npm run test:e2e                             # verificação E2E/visual em 1536×960 e 1280×800
@@ -257,14 +257,29 @@ diretamente.
 
 ### Documentação
 
+- [`docs/SOBRE.md`](docs/SOBRE.md): propósito educacional do projeto, autoria e contato.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): como escolher e reservar uma issue,
   trabalhar em paralelo sem conflito e entregar o PR.
 - [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md): estrutura do compilador, da VM
   e da IDE.
-- [`docs/FERRO-RUST.md`](docs/FERRO-RUST.md): exportação para Rust,
-  execução de `.rs` e projetos Cargo, limites de execução.
+- [`docs/FERRO-RUST.md`](docs/FERRO-RUST.md): exportação para Rust/Cargo,
+  Slint e Macroquad, execução de workspaces Cargo e limites de execução.
 - [`docs/DISTRIBUICAO.md`](docs/DISTRIBUICAO.md): como gerar e assinar os
   instaladores.
+
+## Sobre o projeto e autoria
+
+O **Ferro Studio** nasceu com motivação **educacional**: oferecer um ambiente
+aberto, completo e em português para ensinar lógica de programação, construção
+de aplicativos desktop e jogos 2D sem barreiras de configuração, preparando uma
+transição natural para Rust e engenharia de software moderna.
+
+Idealizado e mantido por **Jackson Wendel Santos Sá**, professor do **Centro
+Paula Souza**:
+
+- **E-mail institucional:** [jackson.sa@cps.sp.gov.br](mailto:jackson.sa@cps.sp.gov.br)
+- **GitHub:** [@wendelmax](https://github.com/wendelmax)
+- **Mais detalhes:** [`docs/SOBRE.md`](docs/SOBRE.md)
 
 ## Segurança
 
