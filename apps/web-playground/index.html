@@ -49,6 +49,13 @@
           <div id="pg-menu-help-panel" class="pg-menu" role="menu" aria-labelledby="pg-menu-help" hidden></div>
         </div>
       </div>
+      <a
+        id="pg-desktop-cta"
+        class="pg-desktop-cta"
+        href="https://github.com/wendelmax/ferro-studio/releases/latest"
+        target="_blank"
+        rel="noopener noreferrer"
+      >Baixar IDE Desktop</a>
     </nav>
 
     <header class="pg-toolbar" aria-label="Ações do playground">
@@ -57,6 +64,7 @@
         <button id="pg-new-file" type="button" class="pg-file-button" aria-label="Novo arquivo"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5l3 3v10H4z" /><path d="M9 1.5v3h3" /><path d="M8 7v4M6 9h4" /></svg>Novo</button>
         <button id="pg-open-file" type="button" class="pg-file-button" aria-label="Abrir arquivo .fer"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4h4l1.5 2h7.5v7.5H1.5z" /></svg>Abrir .fer</button>
         <button id="pg-save-file" type="button" class="pg-file-button" aria-label="Salvar arquivo"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h9l2 2v9h-11z" /><path d="M5 2.5v4h6v-4M5 13.5v-4h6v4" /></svg>Salvar</button>
+        <button id="pg-share" type="button" class="pg-file-button" aria-label="Compartilhar código por URL"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="12" cy="3.5" r="1.75" /><circle cx="4" cy="8" r="1.75" /><circle cx="12" cy="12.5" r="1.75" /><path d="m5.5 7.1 5-2.7M5.5 8.9l5 2.7" /></svg>Compartilhar</button>
         <button id="pg-run" type="button" class="pg-primary" aria-label="Executar programa"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z" /></svg>Executar <span class="pg-shortcut" aria-hidden="true">Ctrl+Enter</span></button>
         <button id="pg-theme" class="pg-theme-toggle" type="button" aria-pressed="false" aria-label="Ativar tema escuro">
           <span class="pg-theme-track" aria-hidden="true">
@@ -112,6 +120,16 @@
               <strong id="pg-lesson-title"></strong>
               <span id="pg-lesson-prompt"></span>
               <span id="pg-lesson-hint" class="pg-lesson-hint"></span>
+              <span id="pg-lesson-celebration" class="pg-lesson-celebration" hidden>
+                <span id="pg-lesson-celebration-text"></span>
+                <a
+                  id="pg-lesson-desktop-cta"
+                  class="pg-lesson-desktop-cta"
+                  href="https://github.com/wendelmax/ferro-studio/releases/latest"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >Baixar IDE Desktop</a>
+              </span>
             </div>
             <button id="pg-lesson-check" type="button" class="pg-primary">Verificar</button>
           </section>

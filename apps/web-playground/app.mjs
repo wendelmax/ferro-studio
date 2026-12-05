@@ -1,4 +1,10 @@
-import { PLAYGROUND_EXAMPLES, PLAYGROUND_SCREEN_EXAMPLES, loadPlaygroundRuntime } from "./playground-core.mjs";
+import {
+  PLAYGROUND_EXAMPLES,
+  PLAYGROUND_SCREEN_EXAMPLES,
+  decodeSharedCode,
+  encodeSharedCode,
+  loadPlaygroundRuntime,
+} from "./playground-core.mjs";
 import { FERRO_SYNTAX_ENTRIES, completeFerro, wordRangeAt } from "./ferro-language.mjs";
 import { openFerFile, saveFerFile } from "./file-system.mjs";
 import { LESSONS, checkLesson } from "./lessons.mjs";
@@ -23,11 +29,14 @@ const lessonBarEl = byId("pg-lesson-bar");
 const lessonTitleEl = byId("pg-lesson-title");
 const lessonPromptEl = byId("pg-lesson-prompt");
 const lessonHintEl = byId("pg-lesson-hint");
+const lessonCelebrationEl = byId("pg-lesson-celebration");
+const lessonCelebrationTextEl = byId("pg-lesson-celebration-text");
 const lessonCheckButton = byId("pg-lesson-check");
 const newFileButton = byId("pg-new-file");
 const addTabButton = byId("pg-add-tab");
 const openFileButton = byId("pg-open-file");
 const saveFileButton = byId("pg-save-file");
+const shareButton = byId("pg-share");
 const panelTabsEl = byId("pg-panel-tabs");
 const bottomEl = byId("pg-bottom");
 const panelSmallerButton = byId("pg-panel-smaller");
@@ -510,16 +519,39 @@ function renderLessonList() {
   lessonProgressEl.textContent = `${done} de ${LESSONS.length} lições concluídas.`;
 }
 
+function lessonCelebrationMessage(allDone) {
+  if (allDone) {
+    return "Parabéns! Você concluiu todas as lições web. Na IDE Desktop você desbloqueia Depurador, Designer Visual, Jogos 2D e Gerar Executável.";
+  }
+  return "Lição concluída! Na IDE Desktop você também desbloqueia Depurador, Designer Visual, Jogos 2D e Gerar Executável.";
+}
+
+function updateLessonCelebration(completed) {
+  if (!lessonCelebrationEl || !lessonCelebrationTextEl) return;
+  if (!completed) {
+    lessonCelebrationEl.hidden = true;
+    lessonCelebrationTextEl.textContent = "";
+    delete lessonBarEl.dataset.completed;
+    return;
+  }
+  const allDone = LESSONS.every((item) => completedLessons.has(item.id));
+  lessonCelebrationTextEl.textContent = lessonCelebrationMessage(allDone);
+  lessonCelebrationEl.hidden = false;
+  lessonBarEl.dataset.completed = "true";
+}
+
 function updateLessonBar(tab) {
   const lesson = tab?.lessonId ? LESSONS.find((item) => item.id === tab.lessonId) : null;
   stdinEl.disabled = Boolean(lesson);
   if (!lesson) {
     lessonBarEl.hidden = true;
+    updateLessonCelebration(false);
     return;
   }
   lessonTitleEl.textContent = lesson.title;
   lessonPromptEl.textContent = lesson.prompt;
   lessonHintEl.textContent = lesson.hint;
+  updateLessonCelebration(completedLessons.has(lesson.id));
   lessonBarEl.hidden = false;
 }
 
@@ -637,6 +669,49 @@ async function saveFile() {
   }
 }
 
+async function shareCode() {
+  const source = editorEl.value ?? "";
+  let encoded;
+  try {
+    encoded = encodeSharedCode(source);
+  } catch (error) {
+    setStatus(`Falha ao compartilhar: ${error instanceof Error ? error.message : String(error)}`, "error");
+    return;
+  }
+  const nextHash = `#code=${encoded}`;
+  const loc = globalThis.location;
+  if (loc) {
+    loc.hash = nextHash;
+  }
+  const shareUrl = loc?.href ? `${String(loc.href).split("#")[0]}${nextHash}` : nextHash;
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setStatus("Link de compartilhamento copiado para a área de transferência.", "ok");
+      return;
+    } catch {
+      // Fallback quando a área de transferência estiver indisponível no navegador.
+    }
+  }
+  setStatus("URL atualizada na barra de endereços para compartilhamento.", "ok");
+}
+
+function restoreSharedCodeFromHash() {
+  const hash = globalThis.location?.hash ?? "";
+  if (!hash) return false;
+  const decoded = decodeSharedCode(hash);
+  if (decoded === null) {
+    if (hash.startsWith("#code=")) {
+      setStatus("Link compartilhado inválido ou corrompido.", "error");
+    }
+    return false;
+  }
+  const name = "compartilhado.fer";
+  openTab(createTab({ id: name, name, source: decoded }));
+  setStatus("Código restaurado a partir do link compartilhado.", "ok");
+  return true;
+}
+
 function startLesson(id) {
   const lesson = LESSONS.find((item) => item.id === id);
   if (!lesson) return;
@@ -666,7 +741,9 @@ function checkCurrentLesson() {
       // Progresso não persistido ainda assim vale para a sessão.
     }
     renderLessonList();
-    setStatus("Lição concluída.", "ok");
+    updateLessonCelebration(true);
+    const allDone = LESSONS.every((item) => completedLessons.has(item.id));
+    setStatus(lessonCelebrationMessage(allDone), "ok");
   } else {
     setStatus(`Ainda não: esperado ${result.expected.join(" | ")}.`, "error");
   }
@@ -982,12 +1059,14 @@ newFileButton.addEventListener("click", newFile);
 addTabButton.addEventListener("click", newFile);
 openFileButton.addEventListener("click", () => { void openFile(); });
 saveFileButton.addEventListener("click", () => { void saveFile(); });
+shareButton?.addEventListener("click", () => { void shareCode(); });
 lessonCheckButton.addEventListener("click", checkCurrentLesson);
 btnRun.addEventListener("click", runActive);
 const ACTIONS = {
   new: newFile,
   open: () => { void openFile(); },
   save: () => { void saveFile(); },
+  share: () => { void shareCode(); },
   "download-ide": () => {},
   validate: runValidate,
   format: runFormat,
@@ -1011,7 +1090,8 @@ const MENU_DEFINITIONS = [
       { label: "Novo", action: "new" },
       { label: "Abrir .fer…", action: "open" },
       { label: "Salvar", action: "save" },
-      { label: "Baixar IDE desktop", action: "download-ide", href: "https://github.com/wendelmax/ferro-studio/releases" },
+      { label: "Compartilhar", action: "share" },
+      { label: "Baixar IDE desktop", action: "download-ide", href: "https://github.com/wendelmax/ferro-studio/releases/latest" },
     ],
   },
   {
@@ -1240,7 +1320,9 @@ editorEl.addEventListener("keydown", (event) => {
 
 setControlsEnabled(false);
 activatePanel("terminal");
-openExample(PLAYGROUND_EXAMPLES[0].id);
+if (!restoreSharedCodeFromHash()) {
+  openExample(PLAYGROUND_EXAMPLES[0].id);
+}
 renderTerminal("", "", []);
 renderSyntaxPanel();
 
