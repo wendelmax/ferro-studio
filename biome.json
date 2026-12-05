@@ -29,13 +29,16 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true
+      "preset": "recommended",
+      "style": {
+        "noDescendingSpecificity": "off"
+      }
     }
   },
   "assist": {
     "enabled": true,
     "actions": {
-      "recommended": false
+      "preset": "none"
     }
   },
   "overrides": [
