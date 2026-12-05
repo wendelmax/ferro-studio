@@ -3,7 +3,7 @@
  * code-behind, junta os dois arquivos (com o que ainda não foi salvo) e abre a
  * tela numa janela própria. A saída de `escreva` e os erros vão para o console.
  */
-import { fileKind } from "../file-formats.ts";
+import { fileKind } from "../files/file-formats.ts";
 import type { Tab } from "../state/tab.ts";
 import { isScreenFile, screenCodeFor, screenDesignFor, screenFileSource, type ScreenFilesHost } from "./screen-files.ts";
 
