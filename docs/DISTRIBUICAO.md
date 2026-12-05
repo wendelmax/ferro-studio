@@ -321,13 +321,14 @@ Programas **Ferro (`.fer`)** e exercícios **`.licao`** executam e
 depuram diretamente na máquina virtual embutida na IDE, sem precisar instalar
 nada além do instalador.
 
-O CLI instalado executa programas `.fer` com `ferro programa.fer`; a validação
-usa `ferro valida [arquivo-ou-pasta]`. Ele não precisa da toolchain Rust para
+O CLI instalado executa programas `.fer` com `ferro programa.fer`, valida
+arquivos ou pastas com `ferro valida [arquivo-ou-pasta]` e testa exercícios com
+`ferro testar <arquivo.licao>`. Ele não precisa da toolchain Rust para
 executar Ferro. Para desenvolver no repositório, `cargo run -p ferro-cli --`
 continua sendo uma forma de iniciar o mesmo binário.
 
 Os instaladores não incluem nem instalam `rustc`. A toolchain Rust
-([rustup.rs](https://rustup.rs)) só é necessária para executar arquivos `.rs`,
-projetos Cargo e a opção **Executar como Rust**.
+([rustup.rs](https://rustup.rs)) só é necessária para compilar projetos Cargo
+exportados ou executar workspaces Cargo na IDE.
 
 Arquivos legados `.por` e `.pex` não são suportados nesta versão (ADR 0016).
