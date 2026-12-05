@@ -2,6 +2,8 @@
 // com fallback de <input type="file"> e download por Blob.
 
 const FERRO_TYPES = [{ description: "Arquivos Ferro", accept: { "text/plain": [".fer"] } }];
+const DESIGN_TYPES = [{ description: "Design de tela Ferro", accept: { "text/plain": [".design"] } }];
+const typesFor = (name) => (String(name).endsWith(".design") ? DESIGN_TYPES : FERRO_TYPES);
 
 function context(host = {}) {
   const isWindow = typeof host.showOpenFilePicker === "function" || typeof host.showSaveFilePicker === "function";
@@ -75,7 +77,7 @@ export async function saveFerFile(host, { name, content, handle = null }) {
 
   if (!target && typeof win?.showSaveFilePicker === "function") {
     try {
-      target = await win.showSaveFilePicker({ suggestedName: name, types: FERRO_TYPES });
+      target = await win.showSaveFilePicker({ suggestedName: name, types: typesFor(name) });
     } catch (error) {
       if (isAbort(error)) return null;
       throw error;

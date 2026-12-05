@@ -2,7 +2,9 @@ import {
   PLAYGROUND_EXAMPLES,
   PLAYGROUND_SCREEN_EXAMPLES,
   decodeSharedCode,
+  decodeSharedScreen,
   encodeSharedCode,
+  encodeSharedScreen,
   loadPlaygroundRuntime,
 } from "./playground-core.mjs";
 import { FERRO_SYNTAX_ENTRIES, completeFerro, wordRangeAt } from "./ferro-language.mjs";
@@ -43,8 +45,16 @@ const panelSmallerButton = byId("pg-panel-smaller");
 const panelLargerButton = byId("pg-panel-larger");
 const panelEls = {
   terminal: byId("pg-panel-terminal"),
-  tela: byId("pg-panel-tela"),
 };
+const editorPanesEl = byId("pg-editor-panes");
+const designPaneEl = byId("pg-design-pane");
+const codePaneHeaderEl = byId("pg-code-pane-header");
+const previewPaneEl = byId("pg-preview-pane");
+const designEditorEl = byId("pg-design-editor");
+const designHighlightEl = byId("pg-design-highlight");
+const previewStateEl = byId("pg-preview-state");
+const previewErrorEl = byId("pg-preview-error");
+const previewRestartButton = byId("pg-preview-restart");
 const referenceDrawerEl = byId("pg-reference-drawer");
 const referenceToggleButton = byId("pg-reference-toggle");
 const referenceCloseButton = byId("pg-reference-close");
@@ -66,7 +76,7 @@ const THEME_STORAGE_KEY = "pg-theme";
 const LESSONS_STORAGE_KEY = "pg-lessons";
 const REFERENCE_STORAGE_KEY = "pg-reference-open";
 
-const PANEL_NAMES = ["terminal", "tela"];
+const PANEL_NAMES = ["terminal"];
 const screenStageEl = byId("pg-screen-stage");
 const TOKEN_NAMES = ["comment", "string", "interpolation", "number", "keyword", "type", "builtin"];
 const FERRO_TOKEN_RE =
@@ -166,6 +176,47 @@ function renderHighlight(source) {
   syncHighlightScroll();
 }
 
+// Destaque do `.design` (pseudo-XAML): comentários, nomes de controle,
+// atributos, valores e as ligações `{dados.x}` dentro dos valores.
+const DESIGN_TOKEN_RE =
+  /(?<comment><!--[\s\S]*?(?:-->|$))|(?<tag><\/?[A-Za-zÀ-ú][\w.À-ú]*|\/?>)|(?<attr>[A-Za-zÀ-ú][\w.À-ú]*(?==))|(?<string>"[^"]*"?)/g;
+
+function appendDesignValue(fragment, literal) {
+  let cursor = 0;
+  for (const match of literal.matchAll(/\{[^{}"]*\}/g)) {
+    if (match.index > cursor) appendToken(fragment, "string", literal.slice(cursor, match.index));
+    appendToken(fragment, "interpolation", match[0]);
+    cursor = match.index + match[0].length;
+  }
+  if (cursor < literal.length) appendToken(fragment, "string", literal.slice(cursor));
+}
+
+function renderDesignHighlight(source) {
+  const fragment = document.createDocumentFragment();
+  let cursor = 0;
+  for (const match of source.matchAll(DESIGN_TOKEN_RE)) {
+    if (match.index > cursor) fragment.append(document.createTextNode(source.slice(cursor, match.index)));
+    if (match.groups?.comment) appendToken(fragment, "comment", match[0]);
+    else if (match.groups?.tag) appendToken(fragment, "keyword", match[0]);
+    else if (match.groups?.attr) appendToken(fragment, "type", match[0]);
+    else appendDesignValue(fragment, match[0]);
+    cursor = match.index + match[0].length;
+  }
+  fragment.append(document.createTextNode(source.slice(cursor)));
+  designHighlightEl.replaceChildren(fragment);
+  syncDesignHighlightScroll();
+}
+
+function syncDesignHighlightScroll() {
+  designHighlightEl.scrollTop = designEditorEl.scrollTop;
+  designHighlightEl.scrollLeft = designEditorEl.scrollLeft;
+}
+
+function setDesignValue(value) {
+  designEditorEl.value = value;
+  renderDesignHighlight(value);
+}
+
 // A seleção do `<textarea>` é transparente: pintar `::selection` sobre ele
 // esconderia o texto colorido do `<pre>`. O destaque é pintado atrás do texto
 // do realce via CSS Custom Highlight API, sincronizado com a seleção real.
@@ -229,9 +280,10 @@ function syncHighlightScroll() {
   highlightEl.scrollLeft = editorEl.scrollLeft;
 }
 
-function updateCursor() {
-  const caret = editorEl.selectionStart ?? editorEl.value.length;
-  const before = editorEl.value.slice(0, caret);
+function updateCursor(event) {
+  const source = event?.target === designEditorEl ? designEditorEl : editorEl;
+  const caret = source.selectionStart ?? source.value.length;
+  const before = source.value.slice(0, caret);
   const line = before.split("\n").length;
   const column = before.length - before.lastIndexOf("\n");
   cursorEl.textContent = `linha ${line} · coluna ${column}`;
@@ -304,6 +356,7 @@ function commitEditorChange() {
   updateCursor();
   renderTabs();
   renderFileList();
+  scheduleLivePreview();
 }
 
 function insertSyntaxEntry(entry) {
@@ -432,15 +485,11 @@ function activatePanel(name) {
 
 function renderPanelTabs() {
   panelTabsEl.replaceChildren();
-  for (const [name, label] of [
-    ["terminal", "Terminal"],
-    ["tela", "Tela"],
-  ]) {
+  for (const [name, label] of [["terminal", "Terminal"]]) {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.panel = name;
-    const panelIcon = { terminal: "terminal", tela: "screen" }[name];
-    button.append(icon(panelIcon), label);
+    button.append(icon("terminal"), label);
     button.setAttribute("role", "tab");
     button.setAttribute("aria-selected", "false");
     button.addEventListener("click", () => activatePanel(name));
@@ -452,8 +501,35 @@ function activeTab() {
   return tabs.find((tab) => tab.id === activeTabId) ?? null;
 }
 
-function createTab({ id, name, source, stdin = "", mode = "console", handle = null, lessonId = null, dirty = false }) {
-  return { id, name, source, stdin, mode, handle, lessonId, dirty };
+function createTab({
+  id,
+  name,
+  source,
+  design = null,
+  stdin = "",
+  mode = "console",
+  handle = null,
+  lessonId = null,
+  dirty = false,
+}) {
+  return { id, name, source, design, stdin, mode, handle, lessonId, dirty };
+}
+
+/** Uma aba `.tela` reúne o design (`.design`) e o código (`.fer`) da mesma tela. */
+function isScreenTab(tab) {
+  return tab?.mode === "tela" && typeof tab.design === "string";
+}
+
+const tabIcon = (tab) => icon(isScreenTab(tab) ? "screen" : "file-code");
+
+/** Mostra Design | Código | Prévia lado a lado nas abas `.tela`, só o código nas outras. */
+function applyEditorLayout(tab) {
+  const screen = isScreenTab(tab);
+  editorPanesEl.dataset.layout = screen ? "tela" : "codigo";
+  designPaneEl.hidden = !screen;
+  codePaneHeaderEl.hidden = !screen;
+  previewPaneEl.hidden = !screen;
+  setDesignValue(screen ? tab.design : "");
 }
 
 function renderTabs() {
@@ -467,7 +543,7 @@ function renderTabs() {
     button.className = "pg-tab";
     button.dataset.tabId = tab.id;
     if (tab.dirty) button.append("*");
-    button.append(icon("file-code"));
+    button.append(tabIcon(tab));
     button.append(tab.name);
     button.setAttribute("role", "tab");
     button.setAttribute("aria-selected", String(tab.id === activeTabId));
@@ -495,7 +571,7 @@ function renderFileList() {
     button.className = "pg-sidebar-item";
     button.dataset.fileTabId = tab.id;
     if (tab.dirty) button.append("*");
-    button.append(icon("file-code"));
+    button.append(tabIcon(tab));
     button.append(tab.name);
     button.setAttribute("role", "tab");
     button.setAttribute("aria-selected", String(tab.id === activeTabId));
@@ -586,13 +662,17 @@ function activateTab(id, { run = true } = {}) {
   if (previous && previous.id !== id) {
     previous.source = editorEl.value;
     previous.stdin = stdinEl.value;
+    if (isScreenTab(previous)) previous.design = designEditorEl.value;
   }
   const tab = tabs.find((item) => item.id === id);
   if (!tab) return;
   closeCompletions();
   activatePanel("terminal");
+  cancelLivePreview();
+  if (!isScreenTab(tab)) stopScreens();
   activeTabId = id;
   setEditorValue(tab.source);
+  applyEditorLayout(tab);
   stdinEl.value = tab.stdin;
   activeFileEl.textContent = tab.name;
   updateLessonBar(tab);
@@ -674,6 +754,19 @@ async function openFile() {
   }
 }
 
+const NEW_SCREEN_DESIGN = (name) =>
+  `<Janela\n    Nome="${name}"\n    Titulo="${name}"\n    Largura="320"\n    Altura="160"\n    Dados="Estado"\n    Formato="1">\n    <Pilha Margem="16" Espaco="12">\n        <Rotulo Nome="lblMensagem" Texto="Mensagem: {dados.mensagem}" />\n        <Botao Nome="btnOla" Texto="Dizer olá" AoClicar="btnOla_clicar" />\n    </Pilha>\n    <DadosExemplo mensagem="Clique no botão" />\n</Janela>\n`;
+
+const NEW_SCREEN_CODE = (name) =>
+  `registro Estado {\n    mensagem: cadeia\n}\n\nfuncao btnOla_clicar(tela: ${name}) -> ${name} {\n    seja mutavel t: ${name} = tela;\n    t.dados.mensagem = "Olá!";\n    retorne t;\n}\n`;
+
+function newScreen() {
+  let name = "MinhaTela";
+  for (let n = 2; tabs.some((tab) => tab.id === `${name}${SCREEN_EXTENSION}`); n += 1) name = `MinhaTela${n}`;
+  openTab(screenTab(name, NEW_SCREEN_DESIGN(name), NEW_SCREEN_CODE(name)));
+  setStatus(`${name}${SCREEN_EXTENSION} criada: edite o design ou o código e veja a prévia ao lado.`, "ok");
+}
+
 function newFile() {
   const name = `sem-titulo-${newFileCounter}.fer`;
   newFileCounter += 1;
@@ -681,9 +774,34 @@ function newFile() {
   setStatus(`${name} criado.`, "ok");
 }
 
+async function saveScreen(tab) {
+  const name = screenNameOf(tab);
+  tab.design = designEditorEl.value;
+  tab.source = editorEl.value;
+  try {
+    for (const [file, content] of [
+      [`${name}.design`, tab.design],
+      [`${name}.fer`, tab.source],
+    ]) {
+      const saved = await saveFerFile(window, { name: file, content });
+      if (!saved) return;
+    }
+    tab.dirty = false;
+    renderTabs();
+    renderFileList();
+    setStatus(`Tela ${name} salva como ${name}.design e ${name}.fer.`, "ok");
+  } catch (error) {
+    setStatus(`Falha ao salvar: ${error instanceof Error ? error.message : String(error)}`, "error");
+  }
+}
+
 async function saveFile() {
   const tab = activeTab();
   if (!tab) return;
+  if (isScreenTab(tab)) {
+    await saveScreen(tab);
+    return;
+  }
   try {
     const saved = await saveFerFile(window, { name: tab.name, content: editorEl.value, handle: tab.handle });
     if (!saved) return;
@@ -700,15 +818,16 @@ async function saveFile() {
 }
 
 async function shareCode() {
-  const source = editorEl.value ?? "";
-  let encoded;
+  const tab = activeTab();
+  let nextHash;
   try {
-    encoded = encodeSharedCode(source);
+    nextHash = isScreenTab(tab)
+      ? `#tela=${encodeSharedScreen({ name: screenNameOf(tab), design: designEditorEl.value, code: editorEl.value })}`
+      : `#code=${encodeSharedCode(editorEl.value ?? "")}`;
   } catch (error) {
     setStatus(`Falha ao compartilhar: ${error instanceof Error ? error.message : String(error)}`, "error");
     return;
   }
-  const nextHash = `#code=${encoded}`;
   const loc = globalThis.location;
   if (loc) {
     loc.hash = nextHash;
@@ -729,6 +848,16 @@ async function shareCode() {
 function restoreSharedCodeFromHash() {
   const hash = globalThis.location?.hash ?? "";
   if (!hash) return false;
+  if (/^#tela=/.test(hash)) {
+    const screen = decodeSharedScreen(hash);
+    if (!screen) {
+      setStatus("Link compartilhado inválido ou corrompido.", "error");
+      return false;
+    }
+    openTab(screenTab(screen.name, screen.design, screen.code));
+    setStatus(`Tela ${screen.name} restaurada a partir do link compartilhado.`, "ok");
+    return true;
+  }
   const decoded = decodeSharedCode(hash);
   if (decoded === null) {
     if (hash.startsWith("#code=")) {
@@ -829,39 +958,78 @@ function runConsole() {
   }
 }
 
-// Telas (ADR 0018): o `.design` e o código de cada tela ficam em abas com o
-// mesmo nome. Executar abre a tela no painel Tela, com a execução da IDE
-// (WASM); `Telas.abrir` empilha a outra tela por cima, lida das abas.
+// Telas (ADR 0018/0021): cada tela é uma aba `.tela` com o design e o código
+// juntos, lado a lado com a prévia. A prévia roda na VM WASM e se refaz
+// sozinha enquanto o aluno escreve; `Telas.abrir` empilha outra aba `.tela`.
 
-/** Nome da tela da aba (`Conta.design` ou `Conta.fer`), se houver o `.design`. */
-function screenOfTab(tab) {
-  const match = /^(.+)\.(design|fer)$/.exec(tab?.name ?? "");
-  if (!match) return null;
-  return tabs.some((item) => item.name === `${match[1]}.design`) ? match[1] : null;
+const SCREEN_EXTENSION = ".tela";
+const LIVE_PREVIEW_DELAY_MS = 450;
+let livePreviewTimer = null;
+
+function screenNameOf(tab) {
+  return tab.name.endsWith(SCREEN_EXTENSION) ? tab.name.slice(0, -SCREEN_EXTENSION.length) : tab.name;
 }
 
-function tabSource(name) {
-  const tab = tabs.find((item) => item.name === name);
+function screenTab(name, design, code) {
+  const file = `${name}${SCREEN_EXTENSION}`;
+  return createTab({ id: file, name: file, source: code, design, mode: "tela" });
+}
+
+/** Design e código da tela `name`, lidos da aba `.tela` (a ativa vem dos editores). */
+function screenSources(name) {
+  const tab = tabs.find((item) => isScreenTab(item) && screenNameOf(item) === name);
   if (!tab) return null;
-  return tab.id === activeTabId ? editorEl.value : tab.source;
+  if (tab.id === activeTabId) return { design: designEditorEl.value, code: editorEl.value };
+  return { design: tab.design, code: tab.source };
 }
 
 function runActive() {
-  const screen = screenOfTab(activeTab());
-  if (screen) {
-    void runScreen(screen);
+  const tab = activeTab();
+  if (isScreenTab(tab)) {
+    void runScreen(screenNameOf(tab));
   } else {
     runConsole();
   }
 }
 
+function cancelLivePreview() {
+  if (livePreviewTimer !== null) globalThis.clearTimeout(livePreviewTimer);
+  livePreviewTimer = null;
+}
+
+/** Refaz a prévia pouco depois da última tecla, sem esperar o Executar. */
+function scheduleLivePreview() {
+  const tab = activeTab();
+  if (!isScreenTab(tab) || !runtime) return;
+  cancelLivePreview();
+  previewStateEl.textContent = "atualizando…";
+  previewStateEl.dataset.tone = "info";
+  livePreviewTimer = globalThis.setTimeout(() => {
+    livePreviewTimer = null;
+    if (activeTab() === tab) void runScreen(screenNameOf(tab), { live: true });
+  }, LIVE_PREVIEW_DELAY_MS);
+}
+
+function commitDesignChange() {
+  const tab = activeTab();
+  if (!isScreenTab(tab)) return;
+  tab.design = designEditorEl.value;
+  tab.dirty = true;
+  renderDesignHighlight(designEditorEl.value);
+  updateCursor({ target: designEditorEl });
+  renderTabs();
+  renderFileList();
+  scheduleLivePreview();
+}
+
 function openScreenExample(example) {
-  for (const file of example.files) {
-    if (!tabs.some((tab) => tab.id === file.file)) {
-      tabs.push(createTab({ id: file.file, name: file.file, source: file.source, mode: "tela" }));
-    }
+  const names = new Set(example.files.map((file) => file.file.replace(/\.(design|fer)$/, "")));
+  for (const name of names) {
+    if (tabs.some((tab) => tab.id === `${name}${SCREEN_EXTENSION}`)) continue;
+    const source = (ext) => example.files.find((file) => file.file === `${name}.${ext}`)?.source ?? "";
+    tabs.push(screenTab(name, source("design"), source("fer")));
   }
-  activateTab(`${example.start}.fer`);
+  activateTab(`${example.start}${SCREEN_EXTENSION}`);
 }
 
 let designer = null;
@@ -912,12 +1080,12 @@ function handleScreenStep(entry, step) {
   if (step.output) screenOutput += step.output;
   if (step.open) {
     const name = step.open.screen;
-    const design = tabSource(`${name}.design`);
-    if (design === null) {
-      screenError(`\`Telas.abrir("${name}")\`: abra a aba ${name}.design (e ${name}.fer) para a outra tela.`);
+    const sources = screenSources(name);
+    if (sources === null) {
+      screenError(`\`Telas.abrir("${name}")\`: abra a tela ${name}${SCREEN_EXTENSION} para empilhá-la.`);
       return;
     }
-    const opened = runtime.screens.open(entry.session, design, tabSource(`${name}.fer`) ?? "");
+    const opened = runtime.screens.open(entry.session, sources.design, sources.code);
     if (!opened.ok) {
       screenError(opened.error);
       return;
@@ -960,14 +1128,8 @@ function renderScreens() {
     const empty = document.createElement("div");
     empty.className = "pg-screen-empty";
     const text = document.createElement("p");
-    text.textContent = "A tela foi fechada. Execute de novo para abrir.";
-    const cta = document.createElement("a");
-    cta.className = "pg-desktop-cta pg-screen-empty-cta";
-    cta.href = "https://github.com/wendelmax/ferro-studio/releases/latest";
-    cta.target = "_blank";
-    cta.rel = "noopener noreferrer";
-    cta.textContent = "Baixar IDE Desktop para Designer Visual completo";
-    empty.append(text, cta);
+    text.textContent = "A tela foi fechada. Use Reiniciar para abrir de novo.";
+    empty.append(text);
     screenStageEl.append(empty);
   }
   screenStack.forEach((entry, index) => {
@@ -1011,9 +1173,26 @@ function renderScreens() {
   renderTerminal("", screenOutput, screenErrors);
 }
 
-async function runScreen(name) {
+function showPreviewState(error) {
+  previewErrorEl.hidden = !error;
+  previewErrorEl.textContent = error ?? "";
+  screenStageEl.dataset.stale = String(Boolean(error));
+  screenStageEl.inert = Boolean(error);
+  previewStateEl.textContent = error ? "com erro" : "ao vivo";
+  previewStateEl.dataset.tone = error ? "error" : "ok";
+}
+
+/**
+ * Abre a tela na prévia. Se o design ou o código não compilam, a última
+ * prévia boa continua visível (esmaecida) com o erro por cima, para o aluno
+ * não perder a referência enquanto digita.
+ */
+async function runScreen(name, { live = false } = {}) {
   const tab = activeTab();
-  if (tab) tab.source = editorEl.value;
+  if (isScreenTab(tab)) {
+    tab.source = editorEl.value;
+    tab.design = designEditorEl.value;
+  }
   if (!runtime?.screens) {
     setStatus("Este módulo WASM não executa telas; gere o bundle de novo.", "error");
     return;
@@ -1027,20 +1206,24 @@ async function runScreen(name) {
     );
     return;
   }
+  const sources = screenSources(name);
+  if (!sources) return;
   stopScreens();
   screenOutput = "";
   screenErrors = [];
-  activatePanel("tela");
-  const started = runtime.screens.start(tabSource(`${name}.design`) ?? "", tabSource(`${name}.fer`) ?? "");
+  const started = runtime.screens.start(sources.design, sources.code);
   if (!started.ok) {
     screenError(started.error);
-    activatePanel("terminal");
+    showPreviewState(started.error);
     renderTerminal("", "", screenErrors);
     return;
   }
+  showPreviewState(null);
   handleScreenStep(pushScreen(started), started.step);
   renderScreens();
-  if (screenErrors.length === 0) setStatus(`Tela ${name} em execução na VM WebAssembly.`, "ok");
+  if (screenErrors.length === 0) {
+    setStatus(live ? `Prévia da tela ${name} atualizada.` : `Tela ${name} em execução na VM WebAssembly.`, "ok");
+  }
 }
 
 const PANEL_HEIGHT_STEP = 24;
@@ -1166,8 +1349,8 @@ const ACTIONS = {
   format: runFormat,
   run: runActive,
   "lesson-check": checkCurrentLesson,
+  "new-screen": newScreen,
   "panel:terminal": () => activatePanel("terminal"),
-  "panel:tela": () => activatePanel("tela"),
   "panel:syntax": () => toggleReferenceDrawer(),
   theme: toggleTheme,
   "focus-syntax": () => {
@@ -1182,6 +1365,7 @@ const MENU_DEFINITIONS = [
     key: "file",
     items: [
       { label: "Novo", action: "new" },
+      { label: "Nova tela", action: "new-screen" },
       { label: "Abrir .fer…", action: "open" },
       { label: "Salvar", action: "save" },
       { label: "Compartilhar", action: "share" },
@@ -1210,7 +1394,6 @@ const MENU_DEFINITIONS = [
     key: "view",
     items: [
       { label: "Terminal", action: "panel:terminal" },
-      { label: "Tela", action: "panel:tela" },
       { label: "Referência de sintaxe", action: "panel:syntax" },
       { label: "Alternar tema", action: "theme" },
     ],
@@ -1357,7 +1540,12 @@ function setupMenus() {
         }
         return;
       }
-      if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && document.activeElement !== editorEl) {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key === "Enter" &&
+        document.activeElement !== editorEl &&
+        document.activeElement !== designEditorEl
+      ) {
         event.preventDefault?.();
         closeCompletions();
         closeMenus();
@@ -1378,6 +1566,17 @@ stdinEl.addEventListener("input", () => {
   const tab = activeTab();
   if (tab) tab.stdin = stdinEl.value;
 });
+designEditorEl.addEventListener("input", commitDesignChange);
+designEditorEl.addEventListener("scroll", syncDesignHighlightScroll);
+designEditorEl.addEventListener("click", updateCursor);
+designEditorEl.addEventListener("keyup", updateCursor);
+designEditorEl.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+    event.preventDefault();
+    runActive();
+  }
+});
+previewRestartButton.addEventListener("click", () => runActive());
 editorEl.addEventListener("click", updateCursor);
 editorEl.addEventListener("keyup", updateCursor);
 editorEl.addEventListener("select", syncEditorSelectionHighlight);
