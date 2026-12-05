@@ -288,7 +288,7 @@
     "badge": "Entrada e saída",
     "title": "leia",
     "visual": "ferro",
-    "description": "`leia(variavel);` lê uma linha de entrada para uma variável `mutavel`. `leia()` como expressão devolve `cadeia`.",
+    "description": "`leia(variavel);` lê uma linha de entrada para uma variável `mutavel`. `leia()` como expressão devolve `cadeia` ou converte implicitamente quando há um tipo esperado (como `seja n: inteiro = leia();`).",
     "snippet": "io-leia.fer",
     "helpTopic": "topicos/linguagem_ferro/entrada_saida/leia.html",
     "covers": [
@@ -548,7 +548,7 @@
     "badge": "Expressões",
     "title": "Atribuição composta",
     "visual": "ferro",
-    "description": "`x += v`, `x -= v`, `x *= v`, `x /= v`, `x %= v` combinam operação e atribuição.",
+    "description": "`x += v`, `x -= v`, `x *= v`, `x /= v`, `x %= v`, `x &= v`, `x |= v` e `x ^= v` combinam operação e atribuição.",
     "snippet": "atribuicao-composta.fer",
     "helpTopic": "topicos/linguagem_ferro/expressao/atribuicao.html",
     "covers": [
@@ -862,8 +862,11 @@
     "visual": "ferro",
     "description": "Um contrato declara operações que diferentes registros podem oferecer. Uma função genérica pode exigir um tipo T que implemente esse contrato e usar as operações sem depender de um registro específico.",
     "snippet": "contrato.fer",
+    "helpTopic": "topicos/linguagem_ferro/declaracoes/contrato.html",
     "covers": [
-      "registro"
+      "contrato",
+      "implemente",
+      "generico"
     ],
     "category": "syntax"
   },

@@ -18,7 +18,7 @@ Executar e depurar um `.fer` usam a VM educacional, sem exigir Rust instalado; `
 
 ## Jogos (Graficos, Teclado, Mouse e Sons)
 
-Um programa que usa `Graficos`, `Teclado`, `Mouse` ou `Sons` vira um jogo Rust com [Macroquad](https://macroquad.rs). **Exportar** (Ctrl+Shift+B) ou `ferro exportar-cargo <arquivo.fer | pasta do .programa> <destino>` gera o projeto: `Cargo.toml` com `macroquad` (com áudio) e `fontdue`, `src/main.rs` com o programa traduzido e um runtime de jogo, as fontes Liberation Sans da VM e, num `.programa`, os recursos das bibliotecas nos mesmos caminhos. O jogo de partida e as bibliotecas ligados viram um único `main.rs`.
+Um programa que usa `Graficos`, `Teclado`, `Mouse` ou `Sons` vira um jogo Rust com [Macroquad](https://macroquad.rs). **Exportar** (Ctrl+Shift+B) ou `ferro exportar-cargo <arquivo.fer | arquivo.programa | pasta do .programa> <destino>` (quando `ProjetoInicial` é `Jogo`) gera o projeto: `Cargo.toml` com `macroquad` (com áudio) e `fontdue`, `src/main.rs` com o programa traduzido e um runtime de jogo, as fontes Liberation Sans da VM e, num `.programa`, os recursos das bibliotecas nos mesmos caminhos. O jogo de partida e as bibliotecas ligados viram um único `main.rs`.
 
 O programa traduzido roda numa thread e cada `renderizar` entrega o quadro ao laço do Macroquad, como o executor faz: laços como `enquanto (!Teclado.tecla_pressionada(...)) { ... renderizar(); aguarde(16); }` funcionam sem reescrever. A janela vem da `<Janela>` do projeto de jogo, ou de `definir_dimensoes_janela`/`definir_titulo_janela` com valores fixos num `.fer`. Funções ainda fora da exportação (GIF, transformar ou salvar imagem, fontes carregadas, pausar ou posicionar a música, `renderizar_imagem`) dão erro com o nome da função.
 
@@ -26,11 +26,8 @@ O programa traduzido roda numa thread e cada `renderizar` entrega o quadro ao la
 
 Um [`.programa`](adr/0025-programa-multi-projeto.md) lista manifestos
 `.projeto`, e cada projeto declara suas dependências com `<Referencia>`.
-Para o exemplo Arcade, `ferro exportar-cargo Arcade/arcade.programa
-arcade-cargo` (ou a exportação do programa pelo Explorador) gera o
-workspace completo, com crates por projeto e dependências locais.
-Já `ferro exportar-cargo Arcade arcade-nativo` passa a **pasta raiz** e
-gera só o projeto nativo Macroquad para o jogo de partida e suas bibliotecas.
+Quando o `ProjetoInicial` é `Desktop` ou `Console`, `ferro exportar-cargo <arquivo.programa | pasta> <destino>` (ou a exportação do programa pelo Explorador) gera o workspace completo, com crates por projeto e dependências locais.
+Já quando `ProjetoInicial` é `Jogo` (como no exemplo Arcade), tanto `ferro exportar-cargo Arcade/arcade.programa arcade-nativo` quanto `ferro exportar-cargo Arcade arcade-nativo` geram só o projeto nativo Macroquad para o jogo de partida e suas bibliotecas.
 
 A VM é o caminho padrão. Quando a partida do `.programa` é Jogo, a ação
 **Executar como Rust** pelo workspace Cargo fica indisponível. O binário

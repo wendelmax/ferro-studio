@@ -250,6 +250,18 @@ fn creates_a_library_project_and_formats_both_manifests() {
     let text = fs::read_to_string(&project).unwrap();
     assert!(text.contains("Tipo=\"Biblioteca\""));
     assert!(text.contains("Finalidade=\"Logica\""));
+
+    let game_lib = dir.0.join("graficos");
+    let created_game_lib = cli()
+        .args(["novo", "--biblioteca"])
+        .arg(&game_lib)
+        .args(["--finalidade", "jogo"])
+        .output()
+        .unwrap();
+    assert!(created_game_lib.status.success(), "{created_game_lib:?}");
+    let game_lib_text = fs::read_to_string(game_lib.join("graficos.projeto")).unwrap();
+    assert!(game_lib_text.contains("Tipo=\"Biblioteca\""));
+    assert!(game_lib_text.contains("Finalidade=\"Jogo\""));
     let app = dir.0.join("app");
     let created = cli()
         .args(["novo", "--programa"])

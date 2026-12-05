@@ -9,7 +9,7 @@ use std::process::ExitCode;
 use ferro_hir::{Diagnostic, Span};
 use ferro_vm::{StdIo, Vm};
 
-const USAGE: &str = "uso: ferro executar [--bytecode] <arquivo.fer>\n       ferro executar [--projeto <chave>] <arquivo.programa | pasta do programa>";
+const USAGE: &str = "uso: ferro executar [--bytecode] <arquivo.fer>\n       ferro executar <arquivo.programa | pasta> [--projeto <chave>]";
 
 /// O módulo usa a janela gráfica (Graficos, Teclado, Mouse ou Sons)?
 fn uses_window(module: &ferro_bytecode::Module) -> bool {
