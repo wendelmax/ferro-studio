@@ -6,7 +6,7 @@ function abortError() {
   return Object.assign(new Error("cancelado"), { name: "AbortError" });
 }
 
-function fallbackInput({ files = [], fail = false, cancel = false } = {}) {
+function fallbackInput({ files = [], cancel = false } = {}) {
   return {
     tag: "input",
     type: "",

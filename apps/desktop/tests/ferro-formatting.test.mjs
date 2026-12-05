@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { apiSource, ideSource } from "./support/ide-source.mjs";
+import { apiSource } from "./support/ide-source.mjs";
 
-const main = ideSource();
 const shell = readFileSync(new URL("../src/editor/actions-shell.ts", import.meta.url), "utf8");
 const formatter = readFileSync(new URL("../src/editor/format.ts", import.meta.url), "utf8");
 const api = apiSource();

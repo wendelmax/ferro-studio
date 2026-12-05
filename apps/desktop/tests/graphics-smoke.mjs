@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-const program = String.raw`funcao cor_rgb(r: inteiro, g: inteiro, b: inteiro) -> inteiro {
+const program = `funcao cor_rgb(r: inteiro, g: inteiro, b: inteiro) -> inteiro {
     escolha Graficos.criar_cor(r, g, b) {
         caso Resultado::Ok(cor) => {
             retorne cor;

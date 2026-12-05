@@ -188,7 +188,7 @@ test("abas que não são telas escondem a barra", () => {
 
 test("F7 vai da vista dividida ao código e volta à vista anterior", async () => {
   const files = ["App/JanelaPrincipal.design", "App/JanelaPrincipal.fer"];
-  const { shell, buttons, opened, setActive, area } = setup({ files, tab: designTab });
+  const { shell, opened, setActive, area } = setup({ files, tab: designTab });
   shell.sync();
   assert.equal(await shell.toggleCode(), true);
   assert.deepEqual(opened, ["App/JanelaPrincipal.fer"]);

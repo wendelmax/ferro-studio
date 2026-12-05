@@ -194,7 +194,7 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     dom.releaseSubmit.textContent = installers ? "Criar instaladores" : "Gerar release";
     dom.releaseError.hidden = true;
     dom.releaseSubmit.disabled = true;
-    dom.releaseTargets.querySelectorAll("label, p").forEach((node) => node.remove());
+    for (const node of dom.releaseTargets.querySelectorAll("label, p")) node.remove();
     if (!dom.releaseDialog.open) dom.releaseDialog.showModal();
     if (tab.workspaceId) {
       const project = await api.executableProjectInfo(tab.workspaceId).catch(() => null);

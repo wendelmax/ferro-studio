@@ -152,12 +152,12 @@ function decodeState(raw: string | null): ExerciseProgressState {
 }
 
 export function createExerciseProgress(
-  storage?: StorageLike | null,
-  cryptoApi: CryptoLike | null | undefined = globalThis.crypto,
+  ...args: [storage?: StorageLike | null, cryptoApi?: CryptoLike | null | undefined]
 ) {
+  const [storage, cryptoApi = globalThis.crypto] = args;
   // Sem armazenamento explícito, vale o arquivo de aprendizado da IDE
   // (`sharedLearningStore`), configurado ao iniciar; antes disso, o localStorage.
-  const useShared = arguments.length === 0;
+  const useShared = args.length === 0;
   const storageFor = (): StorageLike | null | undefined => {
     if (!useShared) return storage;
     const shared = sharedLearningStore();

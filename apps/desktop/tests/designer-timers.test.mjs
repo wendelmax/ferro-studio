@@ -43,7 +43,9 @@ function clock() {
       return id;
     },
     clearInterval: (id) => timers.delete(id),
-    tickAll: () => [...timers.values()].forEach((timer) => timer.callback()),
+    tickAll: () => {
+      for (const timer of [...timers.values()]) timer.callback();
+    },
   };
 }
 

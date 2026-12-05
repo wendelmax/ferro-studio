@@ -102,7 +102,7 @@ test("Ferro VM starts with active breakpoints and replays early events", async (
 
 test("VM compile diagnostics are displayed as a Ferro debug error", async () => {
   const diagnostics = [{ severity: "error", code: "FERRO001", message: "erro", help: null, start: {}, end: {} }];
-  const { controller, dependencies, events, tab, document } = fixture({
+  const { controller, events, tab, document } = fixture({
     dependencies: {
       startVm: async () => {
         throw diagnostics;
@@ -118,7 +118,7 @@ test("VM compile diagnostics are displayed as a Ferro debug error", async () => 
     true,
   );
   assert.equal(
-    events.some(([name, panel]) => name === "showMessages"),
+    events.some(([name]) => name === "showMessages"),
     true,
   );
 });
@@ -131,7 +131,7 @@ test("generated Rust diagnostics map back to FERRO and discard generated-only en
     code: "E0001",
     message: "erro",
   };
-  const { controller, dependencies, events, tab, document } = fixture({
+  const { controller, events, tab, document } = fixture({
     dependencies: {
       runGeneratedRust: async () => ({
         status: "compile_error",

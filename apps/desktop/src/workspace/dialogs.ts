@@ -886,14 +886,17 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
         tabs: openTabs,
         sourcePath: path,
         isDirty: deps.isDirty,
-        confirmSave: async () =>
-          asked ||
-          (asked = await ask(question, {
-            title,
-            kind: "warning",
-            okLabel: "Salvar e continuar",
-            cancelLabel: "Cancelar",
-          })),
+        confirmSave: async () => {
+          if (!asked) {
+            asked = await ask(question, {
+              title,
+              kind: "warning",
+              okLabel: "Salvar e continuar",
+              cancelLabel: "Cancelar",
+            });
+          }
+          return asked;
+        },
         saveTab: deps.saveTab,
       });
       deps.activate(previousActive);

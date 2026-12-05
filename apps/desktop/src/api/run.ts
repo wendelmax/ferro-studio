@@ -86,7 +86,9 @@ export async function listenRun(handlers: RunEvents): Promise<UnlistenFn> {
       handlers.finished(e.payload.id, e.payload.outcome),
     ),
   ]);
-  return () => unlisten.forEach((u) => u());
+  return () => {
+    for (const u of unlisten) u();
+  };
 }
 
 export const executableTargets = () => invoke<ExecutableTarget[]>("executable_targets");

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createTabActivator } from "../src/state/tab-activation.ts";
 
-function fixture({ activeId = 1, targetId = 2, tabLanguage = "ferro-rust" } = {}) {
+function fixture(options = {}) {
+  const { activeId = 1, targetId = 2, tabLanguage = "ferro-rust" } = options;
   const current = { id: 1, language: "ferro", state: { doc: "old" }, symbols: [] };
   const target = { id: targetId, language: tabLanguage, state: { doc: "target" }, symbols: [], workspaceId: "ws" };
   const tabs = [current, target];
@@ -48,7 +49,7 @@ function fixture({ activeId = 1, targetId = 2, tabLanguage = "ferro-rust" } = {}
     bridgeMode: () => true,
     syncLanguageControls: (tab) => events.push(["controls", tab.id]),
     focusEditor: () => events.push(["focusEditor"]),
-    ...arguments[0]?.dependencies,
+    ...options.dependencies,
   };
   const activator = createTabActivator(dependencies);
   return {

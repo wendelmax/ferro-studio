@@ -73,7 +73,10 @@ test("executar a partir do código junta o .design aberto e o código", async ()
   const tabs = [{ id: 1, workspaceId: "w", workspacePath: "App/J.design", text: "<Janela não salva />" }];
   const host = {
     files: files({ tabs, present: ["App/J.design", "App/J.fer"], disk: { "App/J.fer": "codigo" } }),
-    start: async (design, code) => (started.push([design, code]), "screen-0"),
+    start: async (design, code) => {
+      started.push([design, code]);
+      return "screen-0";
+    },
     setStatus: (message, kind) => statuses.push([message, kind]),
     appendConsole: () => {},
     showConsole: () => {},
