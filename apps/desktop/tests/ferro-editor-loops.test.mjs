@@ -34,7 +34,7 @@ test("FERRO highlights and completes return statements", async () => {
   assert.ok(result.options.some(({ label }) => label === "retorne"));
 });
 
-test("FERRO autocomplete suggests supported loop controls without promising unsupported ones", async () => {
+test("FERRO autocomplete suggests all supported loop controls including faca", async () => {
   const state = EditorState.create({ doc: "", extensions: [ferroRust()] });
   const [source] = state.languageDataAt("autocomplete", 0);
   const result = await source(new CompletionContext(state, 0, true));
@@ -44,7 +44,7 @@ test("FERRO autocomplete suggests supported loop controls without promising unsu
   assert.ok(labels.includes("para"));
   assert.ok(labels.includes("pare"));
   assert.ok(labels.includes("continue"));
-  assert.ok(!labels.includes("faca"));
+  assert.ok(labels.includes("faca"));
 });
 
 test("FERRO highlights leia and completes it as a supported function", async () => {
