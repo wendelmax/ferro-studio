@@ -657,6 +657,7 @@ designer = mountDesignerShell({
     design: $<HTMLButtonElement>("design-view-design"),
     split: $<HTMLButtonElement>("design-view-split"),
     text: $<HTMLButtonElement>("design-view-text"),
+    tela: $<HTMLButtonElement>("design-view-tela"),
   },
   activeTab,
   source: () => view.state.doc.toString(),
@@ -693,6 +694,23 @@ designer = mountDesignerShell({
   hasFile: (workspaceId, path) => workspaceExplorer.hasFile(workspaceId, path),
   openFile: (workspaceId, path) => workspaceExplorer.openFile(workspaceId, path),
   createFile: (workspaceId, path) => workspaceExplorer.createFile(workspaceId, path),
+  codeBeside: {
+    isShowing: (workspaceId, path) => {
+      const id = splitEditor?.secondaryId() ?? null;
+      const tab = id === null ? undefined : tabsShell.tabCollection.tabs().find((item) => item.id === id);
+      return Boolean(tab && tab.workspaceId === workspaceId && tab.workspacePath === path);
+    },
+    /** Abre o code-behind e o põe ao lado: a tela volta ao editor principal. */
+    show: async (workspaceId, path) => {
+      const screen = activeTab();
+      const opened = await workspaceExplorer.openFile(workspaceId, path);
+      const code = activeTab();
+      if (!opened || !code || code === screen) return opened;
+      splitEditor?.openToSide(code.id);
+      return true;
+    },
+    close: () => splitEditor?.close(),
+  },
   editActive: (insert, cursor) => {
     view.dispatch({
       changes: insert ?? undefined,

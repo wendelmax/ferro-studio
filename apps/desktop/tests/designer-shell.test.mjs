@@ -55,6 +55,7 @@ function setup({
   history = [],
   schema = { window: {}, elements: [] },
   codeTexts = {},
+  codeBeside,
 }) {
   const opened = [];
   const statuses = [];
@@ -63,6 +64,7 @@ function setup({
   let cursorAt = -1;
   let active = tab;
   const buttons = { design: fakeElement(), split: fakeElement(), text: fakeElement() };
+  if (codeBeside) buttons.tela = fakeElement();
   const viewport = fakeElement();
   const area = fakeElement();
   const toolbar = fakeElement();
@@ -117,6 +119,7 @@ function setup({
       history.push("redo");
       return true;
     },
+    codeBeside,
     setStatus: (message) => statuses.push(message),
     setTimeout: () => 1,
     clearTimeout: () => {},
@@ -391,4 +394,76 @@ test("a prévia visual numa tela abre o designer: Design no .design, e o .design
   assert.deepEqual(opened, ["App/JanelaPrincipal.design"]);
   setActive({ id: 5, workspaceId: "w", workspacePath: "solto.fer", path: "/p/solto.fer" });
   assert.equal(await shell.showScreen(), false);
+});
+
+/** Editor ao lado de mentira: guarda o arquivo que está à vista. */
+function fakeBeside() {
+  const calls = [];
+  let showing = null;
+  return {
+    calls,
+    showing: () => showing,
+    isShowing: (_workspace, path) => showing === path,
+    show: async (_workspace, path) => {
+      calls.push(`mostrar:${path}`);
+      showing = path;
+      return true;
+    },
+    close: () => {
+      calls.push("fechar");
+      showing = null;
+    },
+  };
+}
+
+test("tela com código abre na vista Tela, com o code-behind no editor ao lado", async () => {
+  const files = ["App/JanelaPrincipal.design", "App/JanelaPrincipal.fer"];
+  const beside = fakeBeside();
+  const { shell, area, buttons, surface } = setup({ files, tab: designTab, codeBeside: beside });
+  shell.screenOpened();
+  await Promise.resolve();
+  assert.equal(area.dataset.designView, "tela");
+  assert.equal(surface.hidden, false);
+  assert.equal(buttons.tela.getAttribute("aria-pressed"), "true");
+  assert.deepEqual(beside.calls, ["mostrar:App/JanelaPrincipal.fer"]);
+
+  // Sincronizar de novo não reabre o que já está ao lado.
+  shell.sync();
+  await Promise.resolve();
+  assert.deepEqual(beside.calls, ["mostrar:App/JanelaPrincipal.fer"]);
+
+  // Sair da vista Tela tira o código do lado; voltar o põe de novo.
+  buttons.split.click();
+  assert.equal(area.dataset.designView, "split");
+  assert.equal(beside.showing(), null);
+  buttons.tela.click();
+  await Promise.resolve();
+  assert.equal(area.dataset.designView, "tela");
+  assert.equal(beside.showing(), "App/JanelaPrincipal.fer");
+});
+
+test("tela sem código continua na vista dividida; na vista Tela, avisa e não abre nada", () => {
+  const beside = fakeBeside();
+  const { shell, area, buttons, statuses } = setup({ tab: designTab, codeBeside: beside });
+  shell.screenOpened();
+  assert.equal(area.dataset.designView, "split");
+  buttons.tela.click();
+  assert.equal(area.dataset.designView, "tela");
+  assert.deepEqual(beside.calls, []);
+  assert.ok(statuses.some((message) => /primeiro evento/.test(message)));
+});
+
+test("a vista Tela põe o desenho à direita da marcação e do código", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(
+    html,
+    /id="design-view-text"[^>]*>Marcação<\/button>\s*<button id="design-view-tela"[^>]*>Tela<\/button>/,
+  );
+  const css = readFileSync(new URL("../src/styles/designer.css", import.meta.url), "utf8");
+  assert.match(css, /\.editor-area\[data-design-view="tela"\] > #editor\s*\{[^}]*grid-column:\s*1;/);
+  assert.match(css, /\.editor-area\[data-design-view="tela"\] > #editor-secondary\s*\{[^}]*grid-column:\s*3;/);
+  assert.match(css, /\.editor-area\[data-design-view="tela"\] > #design-surface\s*\{[^}]*grid-column:\s*4;/);
+  assert.match(css, /@media \(max-width: 1280px\)\s*\{\s*\.editor-area\[data-design-view="tela"\]\.split/);
+  const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+  assert.match(main, /codeBeside:\s*\{[\s\S]*splitEditor\?\.openToSide\(code\.id\)/);
 });

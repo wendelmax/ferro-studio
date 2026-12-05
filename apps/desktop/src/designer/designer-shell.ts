@@ -4,10 +4,11 @@
  * - *Design*: só a janela desenhada;
  * - *Dividido*: a janela em cima e o pseudo-XAML embaixo;
  * - *Marcação*: só o pseudo-XAML (é como o `.design` abre direto);
+ * - *Tela*: marcação, code-behind e desenho lado a lado, o desenho à direita;
  * - F7: abre o code-behind `.fer` da tela.
  *
- * Abrir o nó de tela no Explorador apresenta a vista selecionada, dividida por
- * padrão. O canvas e o painel lateral compartilham a seleção e as edições.
+ * Abrir o nó de tela no Explorador apresenta a vista selecionada: Tela quando
+ * a tela já tem código, Dividido quando ainda não tem. O canvas e o painel lateral compartilham a seleção e as edições.
  */
 import type { DataField, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
 import { acceptedExtensions, fileExtension, fileKind, stripFileExtension } from "../files/file-formats.ts";
@@ -32,7 +33,7 @@ import { attributeOf } from "../../../shared/designer/canvas-model.ts";
 import { renderSceneToolbox, renderToolbox } from "./toolbox.ts";
 import { SCENE_DESIGN_SCHEMA } from "./scene-schema.ts";
 
-export type DesignView = "design" | "split" | "text";
+export type DesignView = "design" | "split" | "text" | "tela";
 
 /** O que o canvas e o painel lateral recebem do shell. */
 export type DesignerHost = CanvasInteractionHost & {
@@ -56,7 +57,8 @@ export interface DesignerShellDependencies {
   imageFiles?: (tab: Tab) => string[];
   browseImage?: (tab: Tab) => Promise<string | null>;
   loadImage?: (tab: Tab, path: string) => Promise<string | null>;
-  buttons: Record<DesignView, HTMLButtonElement>;
+  /** A vista Tela é opcional: sem `codeBeside`, o designer fica com as três vistas clássicas. */
+  buttons: Record<Exclude<DesignView, "tela">, HTMLButtonElement> & { tela?: HTMLButtonElement };
   activeTab: () => Tab | undefined;
   source: () => string;
   cursorOffset: () => number;
@@ -91,13 +93,22 @@ export interface DesignerShellDependencies {
   createFile?: (workspaceId: string | undefined, path: string) => Promise<boolean>;
   /** Insere texto no editor ativo (`insert` nulo só move o cursor) e o foca. */
   editActive?: (insert: { from: number; insert: string } | null, cursor: number) => void;
+  /**
+   * O code-behind no editor ao lado, para a vista Tela. `show` abre o arquivo
+   * ao lado da aba ativa sem tirá-la do editor principal.
+   */
+  codeBeside?: {
+    isShowing: (workspaceId: string | undefined, path: string) => boolean;
+    show: (workspaceId: string | undefined, path: string) => Promise<boolean>;
+    close: () => void;
+  };
   setStatus: (message: string, kind?: "error" | "ok") => void;
   setTimeout?: (callback: () => void, delay: number) => unknown;
   clearTimeout?: (handle: unknown) => void;
 }
 
 const RENDER_DELAY_MS = 120;
-const VIEW_LABELS: Record<DesignView, string> = { design: "Design", split: "Dividido", text: "Marcação" };
+const VIEW_LABELS: Record<DesignView, string> = { design: "Design", split: "Dividido", text: "Marcação", tela: "Tela" };
 
 /** Se a aba é o desenho de uma tela (e não o manifesto). */
 export function isDesignTab(tab: Tab | undefined): boolean {
@@ -200,12 +211,39 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     })
     .catch(() => undefined);
 
-  const viewOf = (tab: Tab) => views.get(tab.id) ?? "split";
-
   /** Code-behind que existe no workspace, em qualquer extensão aceita. */
   function existingCodeBehind(tab: Tab): string | null {
     if (!tab.workspaceId || !tab.workspacePath) return null;
     return codeBehindCandidates(tab.workspacePath).find((path) => dependencies.hasFile(tab.workspaceId, path)) ?? null;
+  }
+
+  /** Tela com código abre lado a lado com ele; sem código (ou cena), na vista dividida. */
+  function defaultView(tab: Tab): DesignView {
+    return dependencies.codeBeside && !isSceneTab(tab) && existingCodeBehind(tab) !== null ? "tela" : "split";
+  }
+
+  const viewOf = (tab: Tab) => views.get(tab.id) ?? defaultView(tab);
+
+  let codeBesideOpening = false;
+
+  /** Na vista Tela, mantém o code-behind no editor ao lado; fora dela, tira o que a vista pôs lá. */
+  function syncCodeBeside(tab: Tab, view: DesignView) {
+    const beside = dependencies.codeBeside;
+    if (!beside) return;
+    const code = existingCodeBehind(tab);
+    if (view !== "tela") {
+      if (code !== null && beside.isShowing(tab.workspaceId, code)) beside.close();
+      return;
+    }
+    if (code === null) {
+      dependencies.setStatus("Esta tela ainda não tem código: ele é criado quando você liga o primeiro evento.");
+      return;
+    }
+    if (codeBesideOpening || beside.isShowing(tab.workspaceId, code)) return;
+    codeBesideOpening = true;
+    void beside.show(tab.workspaceId, code).finally(() => {
+      codeBesideOpening = false;
+    });
   }
 
   function applyView(tab: Tab | undefined) {
@@ -231,6 +269,8 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     for (const [name, button] of Object.entries(dependencies.buttons)) {
       button.setAttribute("aria-pressed", String(name === view));
     }
+    if (dependencies.buttons.tela) dependencies.buttons.tela.hidden = isSceneTab(tab);
+    syncCodeBeside(tab, view);
   }
 
   async function render() {
@@ -404,6 +444,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
   dependencies.buttons.design.addEventListener("click", () => setView("design"));
   dependencies.buttons.split.addEventListener("click", () => setView("split"));
   dependencies.buttons.text.addEventListener("click", () => setView("text"));
+  dependencies.buttons.tela?.addEventListener("click", () => setView("tela"));
 
   interactions =
     dependencies.mountInteractions?.({
