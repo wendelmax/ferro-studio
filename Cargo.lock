@@ -1736,6 +1736,7 @@ version = "0.9.5"
 dependencies = [
  "cab",
  "msi",
+ "thiserror 2.0.21",
  "uuid",
 ]
 
@@ -1791,6 +1792,7 @@ dependencies = [
  "ferro-hir",
  "ferro-tela",
  "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1821,6 +1823,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.21",
  "windows-sys 0.61.2",
 ]
 

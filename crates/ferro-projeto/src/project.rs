@@ -764,10 +764,10 @@ fn required<'a>(
 fn check_name(attribute: &Attribute, diagnostics: &mut Vec<Diagnostic>) -> Option<String> {
     match validate_project_name(&attribute.value) {
         Ok(()) => Some(attribute.value.clone()),
-        Err(message) => {
+        Err(error) => {
             diagnostics.push(Diagnostic::error(
                 "projeto.invalid-name",
-                message,
+                error.to_string(),
                 attribute.value_span,
             ));
             None
@@ -804,22 +804,57 @@ pub fn check_start_window(manifest: &Manifest, design_files: &[&str]) -> Option<
     )
 }
 
+/// Erro tipado nas operações de criação, validação e edição de projetos Ferro.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ProjectError {
+    #[error("O nome do projeto não pode ficar vazio")]
+    EmptyProjectName,
+    #[error("O nome do projeto pode ter no máximo {max} caracteres")]
+    ProjectNameTooLong { max: usize },
+    #[error("O nome do projeto não pode ter quebras de linha nem tabulações")]
+    ProjectNameHasControlChars,
+    #[error("O nome do projeto precisa ter ao menos uma letra ou um dígito")]
+    ProjectNameNeedsAlphanumeric,
+    #[error("Exemplo desconhecido: `{id}`. Exemplos: {available}.")]
+    UnknownExample { id: String, available: String },
+    #[error("A biblioteca não tem `{item}`.")]
+    MissingLibraryAsset { item: String },
+    #[error("manifesto inválido")]
+    InvalidManifestStructure,
+    #[error("modelo inválido: {message}")]
+    InvalidTemplate { message: String },
+    #[error("`{module}` não é um serviço que o projeto possa pedir. Serviços: {available}.")]
+    UnknownPermission { module: String, available: String },
+    #[error("Corrija os erros do .projeto antes de acrescentar a permissão.")]
+    InvalidManifestForPermission,
+    #[error("{0}")]
+    ManifestEdit(String),
+    #[error("O manifesto da biblioteca tem erro; corrija-o antes de adicionar recursos.")]
+    InvalidLibraryManifest,
+    #[error("O projeto não é uma biblioteca de recursos (Finalidade=\"Recursos\").")]
+    NotResourceLibrary,
+    #[error(
+        "`{name}` não serve de nome de tela: use letras, dígitos e `_`, começando com letra (ex.: TelaPrincipal)."
+    )]
+    InvalidScreenName { name: String },
+}
+
 /// Regras do nome exibido do projeto.
-pub fn validate_project_name(name: &str) -> Result<(), String> {
+pub fn validate_project_name(name: &str) -> Result<(), ProjectError> {
     let trimmed = name.trim();
     if trimmed.is_empty() {
-        return Err("O nome do projeto não pode ficar vazio".to_owned());
+        return Err(ProjectError::EmptyProjectName);
     }
     if trimmed.chars().count() > MAX_NAME_CHARS {
-        return Err(format!(
-            "O nome do projeto pode ter no máximo {MAX_NAME_CHARS} caracteres"
-        ));
+        return Err(ProjectError::ProjectNameTooLong {
+            max: MAX_NAME_CHARS,
+        });
     }
     if trimmed.chars().any(char::is_control) {
-        return Err("O nome do projeto não pode ter quebras de linha nem tabulações".to_owned());
+        return Err(ProjectError::ProjectNameHasControlChars);
     }
     if file_stem(trimmed).is_empty() {
-        return Err("O nome do projeto precisa ter ao menos uma letra ou um dígito".to_owned());
+        return Err(ProjectError::ProjectNameNeedsAlphanumeric);
     }
     Ok(())
 }
@@ -1117,17 +1152,17 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
 ];
 
 /// Modelo de um projeto de exemplo, com o nome escolhido no manifesto.
-pub fn example_template(id: &str, name: &str) -> Result<Template, String> {
+pub fn example_template(id: &str, name: &str) -> Result<Template, ProjectError> {
     validate_project_name(name)?;
     let example = EXAMPLE_PROJECTS
         .iter()
         .find(|example| example.id == id)
         .ok_or_else(|| {
             let ids: Vec<_> = EXAMPLE_PROJECTS.iter().map(|e| e.id).collect();
-            format!(
-                "Exemplo desconhecido: `{id}`. Exemplos: {}.",
-                ids.join(", ")
-            )
+            ProjectError::UnknownExample {
+                id: id.to_owned(),
+                available: ids.join(", "),
+            }
         })?;
     let name = name.trim();
     if example.programa {
@@ -1185,7 +1220,9 @@ pub fn example_template(id: &str, name: &str) -> Result<Template, String> {
                     path: format!("{RESOURCES_DIR}/{item}"),
                     content,
                 })
-                .ok_or_else(|| format!("A biblioteca não tem `{item}`."))
+                .ok_or_else(|| ProjectError::MissingLibraryAsset {
+                    item: (*item).to_owned(),
+                })
         })
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Template {
@@ -1199,7 +1236,7 @@ pub fn example_template(id: &str, name: &str) -> Result<Template, String> {
 ///
 /// O modelo cria o manifesto, a pasta de recursos e a tela inicial na pasta
 /// `JanelaPrincipal.tela`, com o desenho e o código (ADR 0018, Emenda 6).
-pub fn desktop_template(name: &str) -> Result<Template, String> {
+pub fn desktop_template(name: &str) -> Result<Template, ProjectError> {
     validate_project_name(name)?;
     let name = name.trim();
     let manifest = format!(
@@ -1207,7 +1244,8 @@ pub fn desktop_template(name: &str) -> Result<Template, String> {
         escape(name, false)
     );
     let canonical = |source: String| {
-        ferro_tela::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
+        ferro_tela::format_source(&source)
+            .map_err(|d| ProjectError::InvalidTemplate { message: d.message })
     };
     let mut files = vec![TemplateFile {
         path: format!("{}.{MANIFEST_EXTENSION}", file_stem(name)),
@@ -1308,7 +1346,7 @@ pub fn project_key(name: &str) -> String {
 }
 
 /// Insere `<Referencia Projeto="..." />` em cada chave de `references`.
-fn with_references(manifest: &str, references: &[&str]) -> Result<String, String> {
+fn with_references(manifest: &str, references: &[&str]) -> Result<String, ProjectError> {
     if references.is_empty() {
         return Ok(manifest.to_owned());
     }
@@ -1321,29 +1359,33 @@ fn with_references(manifest: &str, references: &[&str]) -> Result<String, String
         format!("{}>\n{refs}</Projeto>\n", open.trim_end())
     } else if let Some(body) = trimmed.strip_suffix("</Projeto>") {
         // As referências vêm antes do resto (como a <Janela>).
-        let close = body.find('>').ok_or("manifesto inválido")?;
+        let close = body
+            .find('>')
+            .ok_or(ProjectError::InvalidManifestStructure)?;
         format!(
             "{}\n{refs}{}</Projeto>\n",
             &body[..=close],
             &body[close + 1..]
         )
     } else {
-        return Err("manifesto inválido".into());
+        return Err(ProjectError::InvalidManifestStructure);
     };
-    ferro_tela::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
+    ferro_tela::format_source(&source)
+        .map_err(|d| ProjectError::InvalidTemplate { message: d.message })
 }
 
 /// Monta o programa do diálogo "Novo projeto": o `.programa`, o projeto de
 /// partida na pasta da chave dele e as bibliotecas escolhidas. Devolve o
 /// modelo e o arquivo a abrir em seguida.
-pub fn programa_template(spec: &ProgramaSpec) -> Result<(Template, String), String> {
+pub fn programa_template(spec: &ProgramaSpec) -> Result<(Template, String), ProjectError> {
     validate_project_name(&spec.programa_name)?;
     validate_project_name(&spec.project_name)?;
     let programa_name = spec.programa_name.trim();
     let project_name = spec.project_name.trim();
     let key = project_key(project_name);
     let format = |source: String| {
-        ferro_tela::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
+        ferro_tela::format_source(&source)
+            .map_err(|d| ProjectError::InvalidTemplate { message: d.message })
     };
     let mut libraries: Vec<&str> = Vec::new();
     if spec.logic {
@@ -1458,8 +1500,11 @@ pub fn programa_template(spec: &ProgramaSpec) -> Result<(Template, String), Stri
                 sprites.push_str(&format!(
                     "<Recurso Nome=\"{constant}\" Arquivo=\"{path}\" Tipo=\"{kind}\" />\n"
                 ));
-                let content = crate::biblioteca::file(library)
-                    .ok_or_else(|| format!("A biblioteca não tem `{library}`."))?;
+                let content = crate::biblioteca::file(library).ok_or_else(|| {
+                    ProjectError::MissingLibraryAsset {
+                        item: (*library).to_owned(),
+                    }
+                })?;
                 assets.push(TemplateAsset {
                     path: format!("Sprites/{path}"),
                     content,
@@ -1576,11 +1621,12 @@ pub fn example_open_path(example: &ExampleProject) -> Option<&'static str> {
 /// - `Regras/`: biblioteca de lógica, com as regras como funções puras;
 /// - `Sprites/`: biblioteca de recursos, com imagens e sons da biblioteca do
 ///   Ferro Studio por constantes (`Sprites.nave`).
-pub fn game_template(name: &str) -> Result<Template, String> {
+pub fn game_template(name: &str) -> Result<Template, ProjectError> {
     validate_project_name(name)?;
     let name = escape(name.trim(), false);
     let format = |source: String| {
-        ferro_tela::format_source(&source).map_err(|d| format!("modelo inválido: {}", d.message))
+        ferro_tela::format_source(&source)
+            .map_err(|d| ProjectError::InvalidTemplate { message: d.message })
     };
     let programa = format(format!(
         "<Programa Nome=\"{name}\" Formato=\"1\" ProjetoInicial=\"Jogo\">\n\
@@ -1609,8 +1655,10 @@ pub fn game_template(name: &str) -> Result<Template, String> {
         sprites.push_str(&format!(
             "<Recurso Nome=\"{constant}\" Arquivo=\"{path}\" Tipo=\"{kind}\" />\n"
         ));
-        let content = crate::biblioteca::file(library)
-            .ok_or_else(|| format!("A biblioteca não tem `{library}`."))?;
+        let content =
+            crate::biblioteca::file(library).ok_or_else(|| ProjectError::MissingLibraryAsset {
+                item: (*library).to_owned(),
+            })?;
         assets.push(TemplateAsset {
             path: format!("Sprites/{path}"),
             content,
@@ -1699,13 +1747,13 @@ pub fn resource_constant_name(hint: &str) -> String {
 pub fn add_resources(
     manifest_source: &str,
     items: &[NewResource],
-) -> Result<(String, Vec<String>), String> {
+) -> Result<(String, Vec<String>), ProjectError> {
     let analysis = analyze_manifest(manifest_source);
-    let manifest = analysis.manifest.ok_or_else(|| {
-        "O manifesto da biblioteca tem erro; corrija-o antes de adicionar recursos.".to_string()
-    })?;
+    let manifest = analysis
+        .manifest
+        .ok_or(ProjectError::InvalidLibraryManifest)?;
     if manifest.purpose != Some(Purpose::Resources) {
-        return Err("O projeto não é uma biblioteca de recursos (Finalidade=\"Recursos\").".into());
+        return Err(ProjectError::NotResourceLibrary);
     }
     let mut taken: Vec<String> = manifest.resources.iter().map(|r| r.name.clone()).collect();
     let mut lines = String::new();
@@ -1742,26 +1790,28 @@ pub fn add_resources(
     } else if let Some(close) = trimmed.rfind("</Projeto") {
         format!("{}{lines}{}\n", &trimmed[..close], &trimmed[close..])
     } else {
-        return Err("Não foi possível editar o manifesto da biblioteca.".into());
+        return Err(ProjectError::ManifestEdit(
+            "Não foi possível editar o manifesto da biblioteca.".into(),
+        ));
     };
     let formatted = ferro_tela::format_source(&source)
-        .map_err(|d| format!("manifesto inválido: {}", d.message))?;
+        .map_err(|d| ProjectError::ManifestEdit(format!("manifesto inválido: {}", d.message)))?;
     Ok((formatted, names))
 }
 
 /// O `.projeto` com `module` acrescentado em `Permissoes`, no fim da lista.
 /// Sem mudança se o serviço já está lá; erro se o serviço não existe ou se o
 /// manifesto tem erro de sintaxe.
-pub fn add_permission(manifest_source: &str, module: &str) -> Result<String, String> {
+pub fn add_permission(manifest_source: &str, module: &str) -> Result<String, ProjectError> {
     if !PERMISSIONS.contains(&module) {
-        return Err(format!(
-            "`{module}` não é um serviço que o projeto possa pedir. Serviços: {}.",
-            PERMISSIONS.join(", ")
-        ));
+        return Err(ProjectError::UnknownPermission {
+            module: module.to_owned(),
+            available: PERMISSIONS.join(", "),
+        });
     }
     let analysis = analyze_manifest(manifest_source);
     let Some(manifest) = analysis.manifest else {
-        return Err("Corrija os erros do .projeto antes de acrescentar a permissão.".into());
+        return Err(ProjectError::InvalidManifestForPermission);
     };
     if manifest.permissions.iter().any(|p| p == module) {
         return Ok(manifest_source.to_owned());
@@ -1776,7 +1826,7 @@ pub fn add_permission(manifest_source: &str, module: &str) -> Result<String, Str
             value: permissions.join(","),
         }],
     )
-    .map_err(|error| error.to_string())
+    .map_err(|error| ProjectError::ManifestEdit(error.to_string()))
 }
 
 /// Nome da pasta de uma tela: `JanelaPrincipal` → `JanelaPrincipal.tela`.
@@ -1795,7 +1845,7 @@ pub fn screen_of_folder(folder: &str) -> Option<&str> {
 /// Uma tela nova, relativa à pasta do projeto: `Nome.tela/Nome.design` com
 /// uma janela vazia e `Nome.tela/Nome.fer` com o cabeçalho do código.
 /// `title` é o título da janela, guardado como texto.
-pub fn screen_template(name: &str, title: &str) -> Result<Vec<TemplateFile>, String> {
+pub fn screen_template(name: &str, title: &str) -> Result<Vec<TemplateFile>, ProjectError> {
     validate_screen_name(name)?;
     let design = format!(
         "<Janela Nome=\"{name}\" Titulo=\"{}\" Largura=\"400\" Altura=\"300\">\n\
@@ -1805,7 +1855,7 @@ pub fn screen_template(name: &str, title: &str) -> Result<Vec<TemplateFile>, Str
         escape(title, true)
     );
     let design = ferro_tela::format_source(&design)
-        .map_err(|d| format!("modelo inválido: {}", d.message))?;
+        .map_err(|d| ProjectError::InvalidTemplate { message: d.message })?;
     let folder = screen_folder(name);
     Ok(vec![
         TemplateFile {
@@ -1821,13 +1871,13 @@ pub fn screen_template(name: &str, title: &str) -> Result<Vec<TemplateFile>, Str
 
 /// Nome de tela: começa com letra e tem só letras, dígitos e `_`, porque vira
 /// o nome do registro da janela no código.
-pub fn validate_screen_name(name: &str) -> Result<(), String> {
+pub fn validate_screen_name(name: &str) -> Result<(), ProjectError> {
     let mut chars = name.chars();
     let starts = chars.next().is_some_and(char::is_alphabetic);
     if !starts || !chars.all(|c| c.is_alphanumeric() || c == '_') {
-        return Err(format!(
-            "`{name}` não serve de nome de tela: use letras, dígitos e `_`, começando com letra (ex.: TelaPrincipal)."
-        ));
+        return Err(ProjectError::InvalidScreenName {
+            name: name.to_owned(),
+        });
     }
     Ok(())
 }

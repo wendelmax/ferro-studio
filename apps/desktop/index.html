@@ -695,12 +695,6 @@
       </dialog>
     </template>
 
-    <dialog id="shortcuts" aria-labelledby="shortcuts-title">
-      <h2 id="shortcuts-title">Atalhos de teclado</h2>
-      <dl id="shortcut-list"></dl>
-      <form method="dialog"><button>Fechar</button></form>
-    </dialog>
-
     <dialog id="command-palette" aria-labelledby="command-palette-title">
       <h2 id="command-palette-title">Paleta de comandos</h2>
       <label for="command-search">Pesquisar comandos</label>
@@ -930,49 +924,6 @@
         <button id="tips-help" type="button" hidden>Abrir ajuda</button>
         <label><input id="tips-startup" type="checkbox" /> Mostrar dicas ao iniciar</label>
         <button id="tips-theme">Trocar tema</button>
-        <form method="dialog"><button>Fechar</button></form>
-      </div>
-    </dialog>
-
-    <dialog id="alerts" aria-labelledby="alerts-title">
-      <h2 id="alerts-title">Alertas</h2>
-      <p id="alerts-status" role="status"></p>
-      <div id="alerts-list" hidden></div>
-      <form method="dialog"><button>Fechar</button></form>
-    </dialog>
-
-    <dialog id="report" aria-labelledby="report-title">
-      <h2 id="report-title">Houve algum problema?</h2>
-      <p>No GitHub, inclua a versão, os passos para reproduzir o problema e o que aconteceu.</p>
-      <p id="report-error" role="status" hidden></p>
-      <div class="dialog-actions">
-        <button id="report-open">Reportar erro</button>
-        <form method="dialog"><button>Fechar</button></form>
-      </div>
-    </dialog>
-
-    <dialog id="updates" aria-labelledby="update-title">
-      <h2 id="update-title">Atualizações</h2>
-      <p id="update-status" role="status"></p>
-      <pre id="update-notes" hidden></pre>
-      <p id="update-error" role="status" hidden>Não foi possível abrir o navegador. Use github.com/wendelmax/ferro-studio/releases.</p>
-      <div class="dialog-actions">
-        <button id="update-download">Ver versões no GitHub</button>
-        <form method="dialog"><button>Fechar</button></form>
-      </div>
-    </dialog>
-
-    <dialog id="about" aria-labelledby="about-title">
-      <h2 id="about-title">Sobre o Ferro Studio</h2>
-      <p id="about-version"></p>
-      <p>Ferro Studio: ambiente de desenvolvimento educacional em português para aprender programação e criar apps desktop e jogos 2D com a linguagem Ferro.</p>
-      <details>
-        <summary>Licença LGPL-3.0</summary>
-        <pre id="about-license"></pre>
-      </details>
-      <div class="dialog-actions">
-        <button id="about-updates">Verificar atualizações</button>
-        <button id="about-report">Relatar bug</button>
         <form method="dialog"><button>Fechar</button></form>
       </div>
     </dialog>

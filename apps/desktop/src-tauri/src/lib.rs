@@ -259,13 +259,13 @@ fn design_tree(source: String) -> Option<ferro_service::DesignNode> {
 
 #[tauri::command]
 fn edit_scene(source: String, edits: Vec<ferro_service::DesignEdit>) -> Result<String, String> {
-    ferro_service::edit_scene(&source, edits)
+    ferro_service::edit_scene(&source, edits).map_err(|e| e.to_string())
 }
 
 /// Aplica edições do designer e devolve o novo texto do `.design`.
 #[tauri::command]
 fn edit_design(source: String, edits: Vec<ferro_service::DesignEdit>) -> Result<String, String> {
-    ferro_service::edit_design(&source, edits)
+    ferro_service::edit_design(&source, edits).map_err(|e| e.to_string())
 }
 
 /// Campos do registro de `Dados` de uma tela, para os dados de exemplo.
@@ -475,7 +475,8 @@ async fn programa_run_cargo(
             target_name: package_name.clone(),
             package_name,
         };
-        let exported = ferro_service::programa::export_cargo(&programa)?;
+        let exported =
+            ferro_service::programa::export_cargo(&programa).map_err(|e| e.to_string())?;
         let temp = tempfile::Builder::new()
             .prefix("ferro-ide-cargo-")
             .tempdir()
@@ -515,7 +516,7 @@ fn rename_target_ferro_rs(
     source: String,
     offset: u32,
 ) -> Result<ferro_service::RenameTarget, String> {
-    ferro_service::rename_target_ferro_rs(&source, offset)
+    ferro_service::rename_target_ferro_rs(&source, offset).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -523,7 +524,7 @@ fn resolve_symbol_ferro_rs(
     source: String,
     offset: u32,
 ) -> Result<ferro_service::SymbolLocation, String> {
-    ferro_service::resolve_symbol_ferro_rs(&source, offset)
+    ferro_service::resolve_symbol_ferro_rs(&source, offset).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -532,7 +533,7 @@ fn rename_symbol_ferro_rs(
     offset: u32,
     name: String,
 ) -> Result<Vec<ferro_service::RenameEdit>, String> {
-    ferro_service::rename_symbol_ferro_rs(&source, offset, &name)
+    ferro_service::rename_symbol_ferro_rs(&source, offset, &name).map_err(|e| e.to_string())
 }
 
 #[derive(serde::Deserialize)]
@@ -922,8 +923,9 @@ async fn check_ferro_exercise(
     tauri::async_runtime::spawn_blocking(move || {
         if let Some(raw_json) = exercise_json {
             ferro_service::check_imported_ferro_exercise(&raw_json, &source)
+                .map_err(|e| e.to_string())
         } else if let Some(id) = id {
-            ferro_service::check_ferro_exercise(&id, &source)
+            ferro_service::check_ferro_exercise(&id, &source).map_err(|e| e.to_string())
         } else {
             Err("Informe o identificador ou o JSON do exercício .fer.".into())
         }
@@ -934,7 +936,7 @@ async fn check_ferro_exercise(
 
 #[tauri::command]
 fn inspect_ferro_exercise(raw_json: String) -> Result<ferro_service::FerroExerciseSummary, String> {
-    ferro_service::inspect_ferro_exercise(&raw_json)
+    ferro_service::inspect_ferro_exercise(&raw_json).map_err(|e| e.to_string())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

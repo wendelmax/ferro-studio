@@ -642,7 +642,8 @@ fn export_cargo_command(args: &[String]) -> ExitCode {
                     .collect::<Vec<_>>()
                     .join("\n")
             })?;
-            let exported = ferro_service::programa::export_cargo(&programa)?;
+            let exported =
+                ferro_service::programa::export_cargo(&programa).map_err(|e| e.to_string())?;
             ferro_rust::programa::write_programa_cargo(&exported, target_dir)
         })();
         return match result {

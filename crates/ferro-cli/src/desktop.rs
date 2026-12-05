@@ -125,9 +125,9 @@ pub(crate) fn new_project(args: &[String], game: bool) -> ExitCode {
 
     let template = match (game, example) {
         (true, Some(_)) => return usage(),
-        (true, None) => project::game_template(&name),
-        (false, Some(id)) => project::example_template(id, &name),
-        (false, None) => project::desktop_template(&name),
+        (true, None) => project::game_template(&name).map_err(|e| e.to_string()),
+        (false, Some(id)) => project::example_template(id, &name).map_err(|e| e.to_string()),
+        (false, None) => project::desktop_template(&name).map_err(|e| e.to_string()),
     };
     let template = match template {
         Ok(template) => template,
@@ -166,13 +166,21 @@ pub(crate) fn new_programa(args: &[String]) -> ExitCode {
                 logic: true,
                 resources: false,
             };
-            return Ok((name, project::programa_template(&spec)?.0));
+            return Ok((
+                name,
+                project::programa_template(&spec)
+                    .map_err(|e| e.to_string())?
+                    .0,
+            ));
         }
         if game {
-            return Ok((name, project::game_template(name)?));
+            return Ok((
+                name,
+                project::game_template(name).map_err(|e| e.to_string())?,
+            ));
         }
         let key = "App";
-        let mut template = project::desktop_template(key)?;
+        let mut template = project::desktop_template(key).map_err(|e| e.to_string())?;
         let prefix = |path: &str| format!("{key}/{path}");
         for directory in &mut template.directories {
             *directory = prefix(directory);
@@ -245,7 +253,7 @@ fn folder_name(folder: &Path) -> Result<&str, String> {
         .file_name()
         .and_then(|n| n.to_str())
         .ok_or_else(|| format!("{}: a pasta precisa ter um nome", folder.display()))?;
-    project::validate_project_name(name)?;
+    project::validate_project_name(name).map_err(|e| e.to_string())?;
     Ok(name.trim())
 }
 

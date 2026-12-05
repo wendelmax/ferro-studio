@@ -2,6 +2,23 @@ use serde::Serialize;
 
 use crate::{ferro_function_name_start, position::LineIndex};
 
+/// Erro tipado ao resolver ou renomear símbolos em código Ferro.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum RenameError {
+    #[error("Posicione o cursor em um símbolo do programa.")]
+    NoSymbolAtCursor,
+    #[error("Não foi possível resolver o símbolo selecionado.")]
+    UnresolvedSymbol,
+    #[error("Digite um identificador válido do Ferro.")]
+    InvalidIdentifier,
+    #[error("A função de entrada inicio precisa manter esse nome.")]
+    CannotRenameToEntryPoint,
+    #[error("Esse nome entra em conflito com outro símbolo ou altera as referências.")]
+    NameConflict,
+    #[error("{0}")]
+    Analysis(String),
+}
+
 #[derive(Serialize)]
 pub struct RenameTarget {
     pub name: String,
@@ -383,10 +400,10 @@ fn rename_ferro_function(
         Vec<ferro_hir::Span>,
     ),
     name: &str,
-) -> Result<Vec<RenameEdit>, String> {
+) -> Result<Vec<RenameEdit>, RenameError> {
     let (function_id, old_name, declaration, spans) = selected;
     if name == "inicio" {
-        return Err("A função de entrada inicio precisa manter esse nome.".into());
+        return Err(RenameError::CannotRenameToEntryPoint);
     }
     if name == old_name {
         return Ok(Vec::new());
@@ -396,18 +413,14 @@ fn rename_ferro_function(
     for span in spans.iter().rev() {
         updated.replace_range(span.start as usize..span.end as usize, name);
     }
-    let checked = ferro_rs_function_references(&updated).map_err(|_| {
-        "Esse nome entra em conflito com outro símbolo ou altera as referências.".to_string()
-    })?;
+    let checked = ferro_rs_function_references(&updated).map_err(|_| RenameError::NameConflict)?;
     if ferro_function_signature(old_functions) != ferro_function_signature(&checked)
         || !spans.contains(&declaration)
         || !checked
             .iter()
             .any(|function| function.id == function_id && function.name == name)
     {
-        return Err(
-            "Esse nome entra em conflito com outro símbolo ou altera as referências.".into(),
-        );
+        return Err(RenameError::NameConflict);
     }
 
     let mut edits: Vec<_> = spans
@@ -778,7 +791,7 @@ fn locate_ferro_rs(
     offset: u32,
     index: &LineIndex<'_>,
     bindings: &FerroRustBindings,
-) -> Result<(FerroRustBindingTarget, String, Vec<ferro_hir::Span>), String> {
+) -> Result<(FerroRustBindingTarget, String, Vec<ferro_hir::Span>), RenameError> {
     let selected = bindings
         .occurrences
         .iter()
@@ -787,12 +800,12 @@ fn locate_ferro_rs(
             let end = index.position(occurrence.span.end).offset;
             start <= offset && offset <= end
         })
-        .ok_or("Posicione o cursor em um símbolo do programa.")?;
+        .ok_or(RenameError::NoSymbolAtCursor)?;
     let declaration = bindings
         .declarations
         .iter()
         .find(|declaration| declaration.target == selected.binding)
-        .ok_or("Não foi possível resolver o símbolo selecionado.")?;
+        .ok_or(RenameError::UnresolvedSymbol)?;
     let spans = bindings
         .occurrences
         .iter()
@@ -802,16 +815,16 @@ fn locate_ferro_rs(
     Ok((selected.binding, declaration.name.clone(), spans))
 }
 
-pub fn rename_target_ferro_rs(source: &str, offset: u32) -> Result<RenameTarget, String> {
+pub fn rename_target_ferro_rs(source: &str, offset: u32) -> Result<RenameTarget, RenameError> {
     let index = LineIndex::new(source);
-    let functions = ferro_rs_function_references(source)?;
+    let functions = ferro_rs_function_references(source).map_err(RenameError::Analysis)?;
     if let Some((_, name, _, spans)) = selected_ferro_function(offset, &index, &functions) {
         return Ok(RenameTarget {
             name,
             occurrences: spans.len(),
         });
     }
-    let bindings = ferro_rs_bindings(source)?;
+    let bindings = ferro_rs_bindings(source).map_err(RenameError::Analysis)?;
     let (_, name, spans) = locate_ferro_rs(offset, &index, &bindings)?;
     Ok(RenameTarget {
         name,
@@ -819,22 +832,22 @@ pub fn rename_target_ferro_rs(source: &str, offset: u32) -> Result<RenameTarget,
     })
 }
 
-pub fn resolve_symbol_ferro_rs(source: &str, offset: u32) -> Result<SymbolLocation, String> {
+pub fn resolve_symbol_ferro_rs(source: &str, offset: u32) -> Result<SymbolLocation, RenameError> {
     let index = LineIndex::new(source);
-    let functions = ferro_rs_function_references(source)?;
+    let functions = ferro_rs_function_references(source).map_err(RenameError::Analysis)?;
     if let Some((_, _, declaration, _)) = selected_ferro_function(offset, &index, &functions) {
         return Ok(SymbolLocation {
             start: index.position(declaration.start),
             end: index.position(declaration.end),
         });
     }
-    let bindings = ferro_rs_bindings(source)?;
+    let bindings = ferro_rs_bindings(source).map_err(RenameError::Analysis)?;
     let (binding, _, _) = locate_ferro_rs(offset, &index, &bindings)?;
     let declaration = bindings
         .declarations
         .iter()
         .find(|declaration| declaration.target == binding)
-        .ok_or("Não foi possível resolver o símbolo selecionado.")?;
+        .ok_or(RenameError::UnresolvedSymbol)?;
     Ok(SymbolLocation {
         start: index.position(declaration.span.start),
         end: index.position(declaration.span.end),
@@ -845,18 +858,18 @@ pub fn rename_symbol_ferro_rs(
     source: &str,
     offset: u32,
     name: &str,
-) -> Result<Vec<RenameEdit>, String> {
+) -> Result<Vec<RenameEdit>, RenameError> {
     let probe = format!("funcao inicio() {{ seja {name}: inteiro = 1; }}");
     if ferro_frontend::lower(&probe).is_err() {
-        return Err("Digite um identificador válido do Ferro.".into());
+        return Err(RenameError::InvalidIdentifier);
     }
 
     let index = LineIndex::new(source);
-    let functions = ferro_rs_function_references(source)?;
+    let functions = ferro_rs_function_references(source).map_err(RenameError::Analysis)?;
     if let Some(selected) = selected_ferro_function(offset, &index, &functions) {
         return rename_ferro_function(source, &index, &functions, selected, name);
     }
-    let old = ferro_rs_bindings(source)?;
+    let old = ferro_rs_bindings(source).map_err(RenameError::Analysis)?;
     let (binding, old_name, spans) = locate_ferro_rs(offset, &index, &old)?;
     if name == old_name {
         return Ok(Vec::new());
@@ -866,9 +879,7 @@ pub fn rename_symbol_ferro_rs(
     for span in spans.iter().rev() {
         updated.replace_range(span.start as usize..span.end as usize, name);
     }
-    let checked = ferro_rs_bindings(&updated).map_err(|_| {
-        "Esse nome entra em conflito com outro símbolo ou altera as referências.".to_string()
-    })?;
+    let checked = ferro_rs_bindings(&updated).map_err(|_| RenameError::NameConflict)?;
     let old_signature: Vec<_> = old
         .occurrences
         .iter()
@@ -886,9 +897,7 @@ pub fn rename_symbol_ferro_rs(
                 .any(|declaration| declaration.target == binding && span == &declaration.span)
         })
     {
-        return Err(
-            "Esse nome entra em conflito com outro símbolo ou altera as referências.".into(),
-        );
+        return Err(RenameError::NameConflict);
     }
 
     let mut edits: Vec<_> = spans

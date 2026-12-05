@@ -3,7 +3,7 @@ import { $ } from "../dom";
 import { mountCommandPalette } from "./palette";
 import { createIdeShortcuts, type IdeShortcutActions } from "./ide-shortcuts";
 import { mountKeyboardShortcutDispatch } from "./keyboard-dispatch";
-import { renderShortcutList } from "./shortcuts";
+import { createShortcutsDialog, renderShortcutList } from "./shortcuts";
 
 export interface IdeCommandShellDependencies {
   actions: Omit<IdeShortcutActions, "showShortcuts" | "commandPalette">;
@@ -13,7 +13,7 @@ export interface IdeCommandShellDependencies {
 
 /** Compõe paleta, catálogo visível e captura global dos atalhos da IDE. */
 export function mountIdeCommandShell(dependencies: IdeCommandShellDependencies): void {
-  const shortcutDialog = $<HTMLDialogElement>("shortcuts");
+  const { dialog: shortcutDialog, list: shortcutList } = createShortcutsDialog();
   const showShortcuts = () => {
     if (!shortcutDialog.open) shortcutDialog.showModal();
   };
@@ -28,7 +28,7 @@ export function mountIdeCommandShell(dependencies: IdeCommandShellDependencies):
     commandPalette: commandPalette.show,
   });
 
-  renderShortcutList(shortcuts);
+  renderShortcutList(shortcuts, shortcutList);
   $("home-shortcuts").onclick = showShortcuts;
   mountKeyboardShortcutDispatch({
     target: window,

@@ -17,7 +17,8 @@ pub async fn programa_export_cargo(
     let session = session.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
         let (_, programa) = session.programa_for_run(&workspace_id, &programa_path)?;
-        let exported = ferro_service::programa::export_cargo(&programa)?;
+        let exported =
+            ferro_service::programa::export_cargo(&programa).map_err(|e| e.to_string())?;
         let Some(selected) = app
             .dialog()
             .file()

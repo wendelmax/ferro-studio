@@ -112,23 +112,39 @@ static BUILTIN_CATALOG: LazyLock<Vec<FerroExerciseDefinition>> = LazyLock::new(|
         .collect()
 });
 
-pub fn parse_ferro_exercise_json(raw: &str) -> Result<FerroExerciseDefinition, String> {
-    let definition: FerroExerciseDefinition = serde_json::from_str(raw)
-        .map_err(|error| format!("JSON de lição Ferro inválido: {error}"))?;
+/// Erro tipado ao carregar, validar ou avaliar exercícios Ferro.
+#[derive(Debug, thiserror::Error)]
+pub enum ExerciseError {
+    #[error("JSON de lição Ferro inválido: {0}")]
+    InvalidJson(#[from] serde_json::Error),
+    #[error("Versão de esquema de lição Ferro não suportada ({found}); esperado {expected}.")]
+    UnsupportedSchemaVersion { found: u32, expected: u32 },
+    #[error("A lição Ferro precisa de um identificador `id`.")]
+    MissingId,
+    #[error("A lição Ferro precisa de título e enunciado.")]
+    MissingTitleOrStatement,
+    #[error("A lição Ferro precisa definir ao menos um caso de teste.")]
+    EmptyCases,
+    #[error("Exercício Ferro não encontrado: {id}")]
+    NotFound { id: String },
+}
+
+pub fn parse_ferro_exercise_json(raw: &str) -> Result<FerroExerciseDefinition, ExerciseError> {
+    let definition: FerroExerciseDefinition = serde_json::from_str(raw)?;
     if definition.schema_version != FERRO_EXERCISE_SCHEMA_VERSION {
-        return Err(format!(
-            "Versão de esquema de lição Ferro não suportada ({}); esperado {}.",
-            definition.schema_version, FERRO_EXERCISE_SCHEMA_VERSION
-        ));
+        return Err(ExerciseError::UnsupportedSchemaVersion {
+            found: definition.schema_version,
+            expected: FERRO_EXERCISE_SCHEMA_VERSION,
+        });
     }
     if definition.id.trim().is_empty() {
-        return Err("A lição Ferro precisa de um identificador `id`.".into());
+        return Err(ExerciseError::MissingId);
     }
     if definition.title.trim().is_empty() || definition.statement.trim().is_empty() {
-        return Err("A lição Ferro precisa de título e enunciado.".into());
+        return Err(ExerciseError::MissingTitleOrStatement);
     }
     if definition.cases.is_empty() {
-        return Err("A lição Ferro precisa definir ao menos um caso de teste.".into());
+        return Err(ExerciseError::EmptyCases);
     }
     Ok(definition)
 }
@@ -149,22 +165,25 @@ pub fn ferro_exercises() -> Vec<FerroExerciseSummary> {
     BUILTIN_CATALOG.iter().map(summarize).collect()
 }
 
-pub fn inspect_ferro_exercise(raw_json: &str) -> Result<FerroExerciseSummary, String> {
+pub fn inspect_ferro_exercise(raw_json: &str) -> Result<FerroExerciseSummary, ExerciseError> {
     parse_ferro_exercise_json(raw_json).map(|definition| summarize(&definition))
 }
 
-pub fn check_ferro_exercise(id: &str, source: &str) -> Result<FerroExerciseEvaluation, String> {
+pub fn check_ferro_exercise(
+    id: &str,
+    source: &str,
+) -> Result<FerroExerciseEvaluation, ExerciseError> {
     let definition = BUILTIN_CATALOG
         .iter()
         .find(|item| item.id == id)
-        .ok_or_else(|| format!("Exercício Ferro não encontrado: {id}"))?;
+        .ok_or_else(|| ExerciseError::NotFound { id: id.to_owned() })?;
     Ok(evaluate_ferro_exercise(definition, source))
 }
 
 pub fn check_imported_ferro_exercise(
     raw_json: &str,
     source: &str,
-) -> Result<FerroExerciseEvaluation, String> {
+) -> Result<FerroExerciseEvaluation, ExerciseError> {
     let definition = parse_ferro_exercise_json(raw_json)?;
     Ok(evaluate_ferro_exercise(&definition, source))
 }
@@ -538,6 +557,12 @@ mod tests {
 
         let future_schema = r#"{"schema_version": 99, "id": "x", "title": "t", "statement": "s", "starter_code": "funcao inicio() {}", "cases": [{"name": "c", "input": "", "expected_output": ""}]}"#;
         let err = inspect_ferro_exercise(future_schema).unwrap_err();
-        assert!(err.contains("não suportada"));
+        assert!(matches!(
+            err,
+            ExerciseError::UnsupportedSchemaVersion {
+                found: 99,
+                expected: FERRO_EXERCISE_SCHEMA_VERSION,
+            }
+        ));
     }
 }
