@@ -1,4 +1,4 @@
-import type { Tab } from "../state/tab";
+import type { Tab } from "../state/tab.ts";
 
 export interface ToolchainStatusDependencies {
   checkRust: () => Promise<boolean>;

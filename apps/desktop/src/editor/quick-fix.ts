@@ -4,7 +4,7 @@
 
 import { forEachDiagnostic, type Action, type Diagnostic } from "@codemirror/lint";
 import type { EditorView } from "@codemirror/view";
-import type { QuickFix } from "../api";
+import type { QuickFix } from "../api/index.ts";
 
 type QuickFixHandler = (fix: QuickFix) => void | Promise<void>;
 

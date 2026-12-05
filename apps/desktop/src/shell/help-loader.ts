@@ -1,7 +1,7 @@
 // A ajuda é carregada sob demanda na primeira vez que é aberta.
 
-import { $ } from "../dom";
-import { setStatus } from "./status";
+import { $ } from "../dom.ts";
+import { setStatus } from "./status.ts";
 
 type Help = ReturnType<typeof import("../help/help").mountHelp>;
 
@@ -18,7 +18,7 @@ export function createHelpLoader(options: {
 
   async function ensureLoaded() {
     if (!help) {
-      helpLoading ??= import("../help/help")
+      helpLoading ??= import("../help/help.ts")
         .then(({ mountHelp }) => {
           help = mountHelp({
             openExample: options.openExample,

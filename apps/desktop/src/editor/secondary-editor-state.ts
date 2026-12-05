@@ -1,5 +1,5 @@
 import { EditorState, type ChangeSet, type Extension } from "@codemirror/state";
-import type { Tab } from "../state/tab";
+import type { Tab } from "../state/tab.ts";
 
 type SecondaryUpdate = {
   docChanged: boolean;

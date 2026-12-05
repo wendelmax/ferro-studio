@@ -1,5 +1,5 @@
-import type { LearningMode } from "../learning/learning-mode";
-import type { SourceLanguage } from "../files/document-language";
+import type { LearningMode } from "../learning/learning-mode.ts";
+import type { SourceLanguage } from "../files/document-language.ts";
 
 type DiagnosticSummary = { severity: string };
 type DiagnosticAnalysis = { source: string; status: "complete" | "unavailable" };

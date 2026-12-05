@@ -1,9 +1,9 @@
-import { isPaletteCommandAvailable, type PaletteContext } from "./command-palette";
-import { $ } from "../dom";
-import { mountCommandPalette } from "./palette";
-import { createIdeShortcuts, type IdeShortcutActions } from "./ide-shortcuts";
-import { mountKeyboardShortcutDispatch } from "./keyboard-dispatch";
-import { renderShortcutList } from "./shortcuts";
+import { isPaletteCommandAvailable, type PaletteContext } from "./command-palette.ts";
+import { $ } from "../dom.ts";
+import { mountCommandPalette } from "./palette.ts";
+import { createIdeShortcuts, type IdeShortcutActions } from "./ide-shortcuts.ts";
+import { mountKeyboardShortcutDispatch } from "./keyboard-dispatch.ts";
+import { renderShortcutList } from "./shortcuts.ts";
 
 export interface IdeCommandShellDependencies {
   actions: Omit<IdeShortcutActions, "showShortcuts" | "commandPalette">;

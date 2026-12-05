@@ -1,7 +1,7 @@
 // Adaptadores puros para integrar exemplos e exercícios Ferro (.fer)
 // à tela inicial e ao avaliador da IDE desktop.
 
-import type { CatalogEntry, ExerciseCheckResult, FerroExampleInfo, FerroExerciseEvaluation } from "../api";
+import type { CatalogEntry, ExerciseCheckResult, FerroExampleInfo, FerroExerciseEvaluation } from "../api/index.ts";
 
 export const FERRO_EXAMPLE_PREFIX = "ferro-example:";
 export const FERRO_EXERCISE_OPTION_PREFIX = "ferro:";

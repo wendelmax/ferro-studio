@@ -1,6 +1,6 @@
 import { isolateHistory } from "@codemirror/commands";
 import type { EditorView as EditorViewType } from "@codemirror/view";
-import type { Tab } from "../state/tab";
+import type { Tab } from "../state/tab.ts";
 
 export interface FormatChange {
   from: number;

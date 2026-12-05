@@ -2,8 +2,8 @@
 
 import { ask } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { $ } from "../dom";
-import { setStatus } from "./status";
+import { $ } from "../dom.ts";
+import { setStatus } from "./status.ts";
 
 /** `unsavedNames` lista as abas com alterações no momento do fechamento. */
 export function mountWindowControls(unsavedNames: () => string[]) {

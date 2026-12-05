@@ -1,8 +1,8 @@
 // Diálogos sobre o projeto: Sobre, verificação de atualizações, alertas
 // publicados, relato de problema e página para contribuir.
 
-import * as api from "../api";
-import { $ } from "../dom";
+import * as api from "../api/index.ts";
+import { $ } from "../dom.ts";
 
 export function mountProjectDialogs(info: { version: string; license: string }) {
   const aboutDialog = $<HTMLDialogElement>("about");

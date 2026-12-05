@@ -1,5 +1,5 @@
-import type { FerroExerciseSummary } from "../api";
-import type { ExerciseDocument } from "./exercises";
+import type { FerroExerciseSummary } from "../api/index.ts";
+import type { ExerciseDocument } from "./exercises.ts";
 
 export type ExerciseDocumentOpener = (document: ExerciseDocument) => void;
 

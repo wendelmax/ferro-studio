@@ -1,7 +1,7 @@
 import type { EditorState } from "@codemirror/state";
-import type { Tab } from "./tab";
-import { $ } from "../dom";
-import { createTabActivator } from "./tab-activation";
+import type { Tab } from "./tab.ts";
+import { $ } from "../dom.ts";
+import { createTabActivator } from "./tab-activation.ts";
 
 export interface TabActivationShellDependencies {
   tabs: {

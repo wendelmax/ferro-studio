@@ -1,7 +1,7 @@
-import type { DebugFrame, DebugInfo, SourceMapInfo } from "../api";
-import type { Tab } from "../state/tab";
-import { createDebuggerCommands, type DebuggerCommandDependencies } from "./debugger-commands";
-import { createPausePresentation } from "./pause-presentation";
+import type { DebugFrame, DebugInfo, SourceMapInfo } from "../api/index.ts";
+import type { Tab } from "../state/tab.ts";
+import { createDebuggerCommands, type DebuggerCommandDependencies } from "./debugger-commands.ts";
+import { createPausePresentation } from "./pause-presentation.ts";
 
 export interface DebuggerShellDependencies extends DebuggerCommandDependencies {
   runTab: () => Tab | undefined;

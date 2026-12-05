@@ -1,10 +1,10 @@
 import { Compartment } from "@codemirror/state";
 import { linter } from "@codemirror/lint";
-import type { Inspection, SymbolInfo } from "../api";
-import type { Tab } from "../state/tab";
-import { createCenterSourceController } from "./center-source";
-import { createBreakpointGutter, toCodeMirror } from "./decorations";
-import { createFerroLintSourceCheck } from "./ferro-linter";
+import type { Inspection, SymbolInfo } from "../api/index.ts";
+import type { Tab } from "../state/tab.ts";
+import { createCenterSourceController } from "./center-source.ts";
+import { createBreakpointGutter, toCodeMirror } from "./decorations.ts";
+import { createFerroLintSourceCheck } from "./ferro-linter.ts";
 
 export interface EditorSetupDependencies {
   storage: () => Pick<Storage, "getItem" | "setItem"> | null;

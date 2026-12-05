@@ -1,11 +1,11 @@
 // Uma aba aberta no editor.
 
 import type { EditorState } from "@codemirror/state";
-import type { CargoRunTarget, DiagnosticInfo, SymbolInfo } from "../api";
-import type { SourceLanguage } from "../files/document-language";
-import type { ExerciseDocument } from "../learning/exercises";
-import type { CargoTestRun, ExerciseTestRun } from "../learning/exercise-test-panel";
-import type { LearningPins } from "../learning/learning-pins";
+import type { CargoRunTarget, DiagnosticInfo, SymbolInfo } from "../api/index.ts";
+import type { SourceLanguage } from "../files/document-language.ts";
+import type { ExerciseDocument } from "../learning/exercises.ts";
+import type { CargoTestRun, ExerciseTestRun } from "../learning/exercise-test-panel.ts";
+import type { LearningPins } from "../learning/learning-pins.ts";
 
 export interface Tab {
   id: number;

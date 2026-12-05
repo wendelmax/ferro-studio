@@ -1,7 +1,7 @@
 import { EditorView } from "@codemirror/view";
 import type { EditorView as EditorViewType } from "@codemirror/view";
-import type { SymbolLocation } from "../api";
-import type { Tab } from "../state/tab";
+import type { SymbolLocation } from "../api/index.ts";
+import type { Tab } from "../state/tab.ts";
 
 export interface SymbolNavigationDependencies {
   activeTab: () => Tab | undefined;

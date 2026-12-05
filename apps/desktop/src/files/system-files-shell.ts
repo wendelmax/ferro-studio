@@ -1,7 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import * as api from "../api";
-import { createIncomingFileOpener, type IncomingFileDependencies } from "./system-files";
-import { mountSystemFileEvents } from "./system-file-events";
+import * as api from "../api/index.ts";
+import { createIncomingFileOpener, type IncomingFileDependencies } from "./system-files.ts";
+import { mountSystemFileEvents } from "./system-file-events.ts";
 
 export type SystemFilesShellDependencies = Pick<
   IncomingFileDependencies,

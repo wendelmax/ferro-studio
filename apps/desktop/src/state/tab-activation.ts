@@ -1,5 +1,5 @@
 import type { EditorState } from "@codemirror/state";
-import type { Tab } from "./tab";
+import type { Tab } from "./tab.ts";
 
 export interface TabActivationDependencies {
   tabs: () => Tab[];

@@ -1,5 +1,5 @@
-import * as api from "../api";
-import { icon } from "../icons";
+import * as api from "../api/index.ts";
+import { icon } from "../icons.ts";
 import {
   buildDesktopExampleFolder,
   buildFerroExampleCatalog,
@@ -8,7 +8,7 @@ import {
   EXAMPLE_DIFFICULTIES,
   FERRO_EXAMPLE_PREFIX,
   mergeExampleCatalogs,
-} from "../language/ferro-catalog";
+} from "../language/ferro-catalog.ts";
 import { requiredElement } from "../dom.ts";
 
 const normalize = (text: string) =>

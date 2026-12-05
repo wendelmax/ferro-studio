@@ -6,7 +6,7 @@ import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
-import { applyThemeColors, themeProfile } from "../themes/themes";
+import { applyThemeColors, themeProfile } from "../themes/themes.ts";
 
 export const THEME_KEY = "ferro.theme";
 export const DEFAULT_THEME = "system";

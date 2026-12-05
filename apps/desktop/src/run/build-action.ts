@@ -3,8 +3,8 @@
 // O executável é a VM Ferro com o programa gravado dentro: roda em qualquer
 // computador do sistema escolhido, sem a IDE e sem Rust instalado.
 
-import type { ContextMenuEntry } from "../shell/context-menu";
-import type { Tab } from "../state/tab";
+import type { ContextMenuEntry } from "../shell/context-menu.ts";
+import type { Tab } from "../state/tab.ts";
 
 export interface ProgramLocation {
   workspaceId?: string;

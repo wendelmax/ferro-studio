@@ -127,4 +127,4 @@ export async function applyWorkspacePermissionFix<TTab extends FileTarget>(
   );
 }
 import { EditorState, type Extension } from "@codemirror/state";
-import type { Tab } from "../state/tab";
+import type { Tab } from "../state/tab.ts";

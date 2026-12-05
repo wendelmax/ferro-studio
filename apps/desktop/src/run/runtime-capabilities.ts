@@ -1,4 +1,4 @@
-import type { SourceLanguage } from "../files/document-language";
+import type { SourceLanguage } from "../files/document-language.ts";
 
 /** Ferro executa na VM; arquivos Rust independentes não são suportados. */
 export function canRunSource(language: SourceLanguage, rustcAvailable: boolean | null): boolean {

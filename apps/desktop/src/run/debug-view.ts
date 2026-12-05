@@ -1,7 +1,7 @@
 // Pilha de chamadas e variáveis exibidas quando o depurador pausa.
 
 import { $, requiredElement } from "../dom.ts";
-import type { DebugInfo, SourceMapInfo } from "../api";
+import type { DebugInfo, SourceMapInfo } from "../api/index.ts";
 import { sourceMapLinks, type SourceMapLink } from "../language/source-map-ui.ts";
 
 type StackFrame = DebugInfo["stack"][number];

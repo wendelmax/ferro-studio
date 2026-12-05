@@ -1,5 +1,5 @@
-import type { GameExport } from "../api";
-import type { ProgramaInfo } from "../workspace/workspace-explorer";
+import type { GameExport } from "../api/index.ts";
+import type { ProgramaInfo } from "../workspace/workspace-explorer.ts";
 
 /** Exporta um jogo para WebAssembly. O fluxo não gera ou entrega código Rust. */
 export function createGameWebExportAction(dependencies: {

@@ -1,5 +1,5 @@
 import type { EditorState, Text } from "@codemirror/state";
-import type { Tab } from "../state/tab";
+import type { Tab } from "../state/tab.ts";
 
 export interface RunDispatcherDependencies {
   isBusy: () => boolean;

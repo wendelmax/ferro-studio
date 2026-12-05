@@ -1,5 +1,5 @@
-import type { SourceLanguage } from "./document-language";
-import type { Tab } from "../state/tab";
+import type { SourceLanguage } from "./document-language.ts";
+import type { Tab } from "../state/tab.ts";
 import {
   acceptedExtensions,
   classifyFile,

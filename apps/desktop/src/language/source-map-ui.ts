@@ -1,4 +1,4 @@
-import type { DiagnosticInfo, FerroRustCompileDiagnostic, SourceMapInfo } from "../api";
+import type { DiagnosticInfo, FerroRustCompileDiagnostic, SourceMapInfo } from "../api/index.ts";
 
 export interface SourceMapLink {
   sourceLine: number;

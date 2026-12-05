@@ -2,13 +2,17 @@
 // nova/renomear tela, biblioteca de recursos e exportação de arquivos.
 
 import { ask, open as openDialog } from "@tauri-apps/plugin-dialog";
-import * as api from "../api";
-import { projectFolderOf } from "../designer/screen-files";
-import { $ } from "../dom";
-import type { RecentWorkspaceKind } from "../files/recent-workspaces";
-import { setStatus } from "../shell/status";
-import type { Tab } from "../state/tab";
-import { applyWorkspaceRenameToTabs, deleteWorkspaceFileFlow, prepareWorkspaceRename } from "./workspace-file-actions";
+import * as api from "../api/index.ts";
+import { projectFolderOf } from "../designer/screen-files.ts";
+import { $ } from "../dom.ts";
+import type { RecentWorkspaceKind } from "../files/recent-workspaces.ts";
+import { setStatus } from "../shell/status.ts";
+import type { Tab } from "../state/tab.ts";
+import {
+  applyWorkspaceRenameToTabs,
+  deleteWorkspaceFileFlow,
+  prepareWorkspaceRename,
+} from "./workspace-file-actions.ts";
 import {
   collectWorkspaceFiles,
   desktopProjectLibraryChoices,
@@ -23,8 +27,8 @@ import {
   type ProgramaInfo,
   type ScreenEntry,
   type WorkspaceEntry,
-} from "./workspace-explorer";
-import { workspaceExportStatus } from "./workspace-export-state";
+} from "./workspace-explorer.ts";
+import { workspaceExportStatus } from "./workspace-export-state.ts";
 
 type WorkspaceFile = Extract<WorkspaceEntry, { kind: "file" }>;
 

@@ -1,6 +1,6 @@
-import type { LearningMode } from "./learning-mode";
-import { learningModeFor } from "./learning-mode";
-import { createLearningModeController } from "./mode-controller";
+import type { LearningMode } from "./learning-mode.ts";
+import { learningModeFor } from "./learning-mode.ts";
+import { createLearningModeController } from "./mode-controller.ts";
 
 export interface LearningModeShellDependencies {
   rustcAvailable: () => boolean | null;

@@ -2,8 +2,8 @@
 // modo de editor expandido. Os tamanhos são frações do espaço disponível,
 // salvas por workspace.
 
-import { $ } from "../dom";
-import { setIcon } from "../icons";
+import { $ } from "../dom.ts";
+import { setIcon } from "../icons.ts";
 import {
   calculateSidePaneMinimums,
   DEFAULT_PANEL_PLACEMENT,
@@ -18,7 +18,7 @@ import {
   resizePaneForKey,
   savePaneLayout,
   type PaneLayout,
-} from "./pane-layout";
+} from "./pane-layout.ts";
 import { requiredElement } from "../dom.ts";
 
 type Orientation = "horizontal" | "vertical";

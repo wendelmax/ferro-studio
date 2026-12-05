@@ -1,5 +1,5 @@
-import type { DebugFrame, DebugInfo, SourceMapInfo } from "../api";
-import type { Tab } from "../state/tab";
+import type { DebugFrame, DebugInfo, SourceMapInfo } from "../api/index.ts";
+import type { Tab } from "../state/tab.ts";
 
 export interface PausePresentationDependencies {
   setPausedState: (info: DebugInfo | null) => void;

@@ -1,4 +1,4 @@
-import type { RecentWorkspaceEntry } from "./recent-workspaces";
+import type { RecentWorkspaceEntry } from "./recent-workspaces.ts";
 
 export interface RecentWorkspacesViewDependencies {
   recent: Pick<HTMLElement, "hidden">;

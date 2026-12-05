@@ -1,11 +1,11 @@
-import type { ExerciseDocument } from "../learning/exercises";
-import type { WorkspaceExerciseRef } from "../state/exercise-tab";
-import { mountWorkspaceExplorer, type WorkspaceExplorerHost } from "../workspace/explorer";
-import { createFileIO, type FileIODependencies } from "./io";
-import { createRecentFiles } from "./recent";
-import { createRecentFilesView } from "./recent-view";
-import { createRecentWorkspaces, type RecentWorkspaceEntry } from "./recent-workspaces";
-import { createRecentWorkspacesView, type RecentWorkspacesViewDependencies } from "./recent-workspaces-view";
+import type { ExerciseDocument } from "../learning/exercises.ts";
+import type { WorkspaceExerciseRef } from "../state/exercise-tab.ts";
+import { mountWorkspaceExplorer, type WorkspaceExplorerHost } from "../workspace/explorer.ts";
+import { createFileIO, type FileIODependencies } from "./io.ts";
+import { createRecentFiles } from "./recent.ts";
+import { createRecentFilesView } from "./recent-view.ts";
+import { createRecentWorkspaces, type RecentWorkspaceEntry } from "./recent-workspaces.ts";
+import { createRecentWorkspacesView, type RecentWorkspacesViewDependencies } from "./recent-workspaces-view.ts";
 
 type FileStateDependencies = Pick<FileIODependencies, "tabs" | "replaceTabs" | "activeTab" | "activate" | "isDirty"> & {
   newWorkspaceTab: () => void;

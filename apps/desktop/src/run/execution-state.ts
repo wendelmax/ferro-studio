@@ -1,5 +1,5 @@
-import type { DebugInfo } from "../api";
-import type { PendingRunEvent } from "./run-event-router";
+import type { DebugInfo } from "../api/index.ts";
+import type { PendingRunEvent } from "./run-event-router.ts";
 
 export interface ExecutionState {
   runId: number | null;

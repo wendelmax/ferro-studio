@@ -1,7 +1,7 @@
-import type { LearningMode } from "../learning/learning-mode";
-import type { Tab } from "../state/tab";
-import type { ToolchainAvailability } from "./toolchain-state";
-import { statusBarState, type StatusBarTab } from "./status-bar-state";
+import type { LearningMode } from "../learning/learning-mode.ts";
+import type { Tab } from "../state/tab.ts";
+import type { ToolchainAvailability } from "./toolchain-state.ts";
+import { statusBarState, type StatusBarTab } from "./status-bar-state.ts";
 import { $ } from "../dom.ts";
 
 export interface StatusBarDependencies {

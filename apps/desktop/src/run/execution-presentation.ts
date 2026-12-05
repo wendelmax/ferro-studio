@@ -1,13 +1,13 @@
 import type { EditorView } from "@codemirror/view";
-import { $ } from "../dom";
-import * as api from "../api";
-import { canDebugSource, canRunSource } from "./runtime-capabilities";
-import type { Tab } from "../state/tab";
-import type { ExecutionState } from "./execution-state";
-import { createRunControls } from "./controls";
-import { createDebuggerShell } from "./debugger-shell";
-import { clearDebugInfo, renderDebugInfo } from "./debug-view";
-import { breakpointLines, setDebugLine } from "../editor/decorations";
+import { $ } from "../dom.ts";
+import * as api from "../api/index.ts";
+import { canDebugSource, canRunSource } from "./runtime-capabilities.ts";
+import type { Tab } from "../state/tab.ts";
+import type { ExecutionState } from "./execution-state.ts";
+import { createRunControls } from "./controls.ts";
+import { createDebuggerShell } from "./debugger-shell.ts";
+import { clearDebugInfo, renderDebugInfo } from "./debug-view.ts";
+import { breakpointLines, setDebugLine } from "../editor/decorations.ts";
 
 export interface ExecutionPresentationDependencies {
   activeTab: () => Tab | undefined;

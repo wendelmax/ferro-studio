@@ -5,15 +5,15 @@ import {
   FERRO_HELP_TOPICS,
   filterFerroHelp,
   type FerroHelpLibrary,
-} from "./ferro-help";
-import { parseFerroSignature } from "../language/ferro-stdlib-catalog";
+} from "./ferro-help.ts";
+import { parseFerroSignature } from "../language/ferro-stdlib-catalog.ts";
 import {
   buildSyntaxTopicTree,
   createHelpHistory,
   parseInlineCodeRuns,
   tokenizeFerroCode,
   type HelpTreeNode,
-} from "./help-navigation";
+} from "./help-navigation.ts";
 import { $ } from "../dom.ts";
 
 const html = import.meta.glob<string>("../help-assets/topicos/**/*.html", {

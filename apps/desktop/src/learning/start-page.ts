@@ -4,15 +4,15 @@
 // lição da trilha está aberta, com Verificar, Dica e Próxima lição.
 
 import { icon } from "../icons.ts";
-import { $ } from "../dom";
-import { createExerciseProgress } from "./exercise-progress";
-import type { Tab } from "../state/tab";
-import { continueLesson, findLesson, flatLessons, lessonLabel, nextLesson, type Lesson } from "./lessons";
-import { nextHomeView, type HomeView } from "./home-view-state";
-import type { LearningStore } from "./progress-store";
-import { LEARNING_TRAIL, type LearningTrailProjectExample } from "./trail";
+import { $ } from "../dom.ts";
+import { createExerciseProgress } from "./exercise-progress.ts";
+import type { Tab } from "../state/tab.ts";
+import { continueLesson, findLesson, flatLessons, lessonLabel, nextLesson, type Lesson } from "./lessons.ts";
+import { nextHomeView, type HomeView } from "./home-view-state.ts";
+import type { LearningStore } from "./progress-store.ts";
+import { LEARNING_TRAIL, type LearningTrailProjectExample } from "./trail.ts";
 
-export type { HomeView } from "./home-view-state";
+export type { HomeView } from "./home-view-state.ts";
 
 export interface StartPageDependencies {
   store: LearningStore;

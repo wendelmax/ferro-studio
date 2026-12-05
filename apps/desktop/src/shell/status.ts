@@ -1,4 +1,4 @@
-import { $ } from "../dom";
+import { $ } from "../dom.ts";
 
 export type StatusKind = "" | "ok" | "error";
 

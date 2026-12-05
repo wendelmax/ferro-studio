@@ -8,8 +8,8 @@ import {
   type Exercise,
   type ExerciseCheckResult,
   type FerroExerciseSummary,
-} from "../api";
-import { createFerroExerciseOpener, ferroExerciseDocument } from "./exercise-opening";
+} from "../api/index.ts";
+import { createFerroExerciseOpener, ferroExerciseDocument } from "./exercise-opening.ts";
 import {
   createExerciseProgress,
   createValidatedExerciseGrader,
@@ -17,12 +17,12 @@ import {
   exerciseResultSummary,
   exerciseRevisionStatus,
   type ExerciseProgressOutcome,
-} from "./exercise-progress";
+} from "./exercise-progress.ts";
 import {
   formatFerroExerciseOptionValue,
   formatFerroExerciseOutcome,
   parseFerroExerciseOptionValue,
-} from "../language/ferro-catalog";
+} from "../language/ferro-catalog.ts";
 import { $, requiredElement } from "../dom.ts";
 
 export interface ExerciseDocument {

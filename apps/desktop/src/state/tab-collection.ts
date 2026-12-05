@@ -1,4 +1,4 @@
-import type { Tab } from "./tab";
+import type { Tab } from "./tab.ts";
 
 /** Owns the open tab list and selected tab id; lifecycle effects stay in shell controllers. */
 export function createTabCollection(initialActiveId: number) {

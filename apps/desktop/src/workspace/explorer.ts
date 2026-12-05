@@ -2,16 +2,16 @@ import { icon } from "../icons.ts";
 // Explorador do workspace: orquestra estado, árvore, ações de programa e diálogos.
 
 import { ask } from "@tauri-apps/plugin-dialog";
-import type { createFileEdits } from "../files/file-edits";
-import * as api from "../api";
-import type { RecentWorkspaceEntry, RecentWorkspaceKind } from "../files/recent-workspaces";
-import { $ } from "../dom";
-import { ferroExerciseDocument } from "../learning/exercise-opening";
-import type { ExerciseDocument } from "../learning/exercises";
-import { setStatus } from "../shell/status";
+import type { createFileEdits } from "../files/file-edits.ts";
+import * as api from "../api/index.ts";
+import type { RecentWorkspaceEntry, RecentWorkspaceKind } from "../files/recent-workspaces.ts";
+import { $ } from "../dom.ts";
+import { ferroExerciseDocument } from "../learning/exercise-opening.ts";
+import type { ExerciseDocument } from "../learning/exercises.ts";
+import { setStatus } from "../shell/status.ts";
 import type { ContextMenuEntry } from "../shell/context-menu.ts";
-import type { Tab, WorkspaceFileRef } from "../state/tab";
-import { applyWorkspaceRenameToTabs, prepareWorkspaceRename } from "./workspace-file-actions";
+import type { Tab, WorkspaceFileRef } from "../state/tab.ts";
+import { applyWorkspaceRenameToTabs, prepareWorkspaceRename } from "./workspace-file-actions.ts";
 import {
   collectWorkspaceFiles,
   groupScreens,
@@ -35,8 +35,8 @@ import {
   workspaceCreateFileOptions,
   projectStartFile,
   type WorkspaceEntry,
-} from "./workspace-explorer";
-import type { ContextualHelpLevel } from "../help/contextual-guidance";
+} from "./workspace-explorer.ts";
+import type { ContextualHelpLevel } from "../help/contextual-guidance.ts";
 import { workspaceContextMenuEntries, type WorkspaceContextActions } from "./context-menu.ts";
 import { createWorkspaceDialogs } from "./dialogs.ts";
 import { bindWorkspaceTreeKeyboard, renderWorkspaceTree } from "./tree-view.ts";

@@ -1,7 +1,7 @@
 import type { Diagnostic as CodeMirrorDiagnostic } from "@codemirror/lint";
 import type { EditorView } from "@codemirror/view";
-import type { DiagnosticInfo, Inspection, SymbolInfo } from "../api";
-import type { Tab } from "../state/tab";
+import type { DiagnosticInfo, Inspection, SymbolInfo } from "../api/index.ts";
+import type { Tab } from "../state/tab.ts";
 
 export interface FerroLintDependencies {
   activeTab: () => Tab | undefined;

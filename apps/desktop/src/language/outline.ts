@@ -1,4 +1,4 @@
-import type { SymbolInfo, SymbolKind } from "../api";
+import type { SymbolInfo, SymbolKind } from "../api/index.ts";
 import { icon } from "../icons.ts";
 import { $ } from "../dom.ts";
 

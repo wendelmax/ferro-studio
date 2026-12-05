@@ -1,6 +1,6 @@
-import type { DiagnosticInfo } from "../api";
+import type { DiagnosticInfo } from "../api/index.ts";
 import { icon } from "../icons.ts";
-import type { ContextualHelpLevel } from "../help/contextual-guidance";
+import type { ContextualHelpLevel } from "../help/contextual-guidance.ts";
 import { diagnosticGuidance } from "../help/diagnostic-guidance.ts";
 import { $ } from "../dom.ts";
 

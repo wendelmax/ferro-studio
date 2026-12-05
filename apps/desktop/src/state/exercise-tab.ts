@@ -1,6 +1,6 @@
-import type { Tab } from "./tab";
-import type { SourceLanguage } from "../files/document-language";
-import type { ExerciseDocument } from "../learning/exercises";
+import type { Tab } from "./tab.ts";
+import type { SourceLanguage } from "../files/document-language.ts";
+import type { ExerciseDocument } from "../learning/exercises.ts";
 
 export interface WorkspaceExerciseRef {
   id: string;

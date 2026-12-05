@@ -1,5 +1,5 @@
-import type { LearningMode } from "../learning/learning-mode";
-import type { Tab } from "../state/tab";
+import type { LearningMode } from "../learning/learning-mode.ts";
+import type { Tab } from "../state/tab.ts";
 
 export interface EditorUpdateEvent {
   docChanged: boolean;

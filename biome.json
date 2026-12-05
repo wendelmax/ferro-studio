@@ -32,6 +32,9 @@
       "preset": "recommended",
       "style": {
         "noDescendingSpecificity": "off"
+      },
+      "correctness": {
+        "useImportExtensions": "error"
       }
     }
   },

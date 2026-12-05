@@ -1,4 +1,4 @@
-import { BUILTIN_THEMES, THEME_COLOR_FIELDS, type Base, type Colors, type Theme } from "./theme-presets";
+import { BUILTIN_THEMES, THEME_COLOR_FIELDS, type Base, type Colors, type Theme } from "./theme-presets.ts";
 import { $ } from "../dom.ts";
 
 const fields = {

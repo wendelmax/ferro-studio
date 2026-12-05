@@ -26,7 +26,7 @@ import {
   snippetKeymap,
 } from "@codemirror/autocomplete";
 import { lintGutter } from "@codemirror/lint";
-import type { SourceLanguage } from "../files/document-language";
+import type { SourceLanguage } from "../files/document-language.ts";
 
 export interface EditorExtensionDependencies {
   sourceLanguage: Compartment;

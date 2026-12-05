@@ -1,7 +1,7 @@
-import * as api from "../api";
-import { $ } from "../dom";
-import type { ToolchainStatusDependencies } from "./toolchain-status";
-import { createToolchainStatusController } from "./toolchain-status";
+import * as api from "../api/index.ts";
+import { $ } from "../dom.ts";
+import type { ToolchainStatusDependencies } from "./toolchain-status.ts";
+import { createToolchainStatusController } from "./toolchain-status.ts";
 
 export interface ToolchainStatusShellDependencies
   extends Pick<

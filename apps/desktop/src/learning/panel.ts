@@ -1,13 +1,13 @@
 // Painel Aprender: conceitos Ferro escolhidos pelo aluno, com tópico fixado
 // por aba e atalho para o exercício de prática.
 
-import { $ } from "../dom";
-import { createExerciseProgress } from "./exercise-progress";
-import { conceptsForMode, resolveConceptForMode } from "./learning-content";
-import type { LearningMode } from "./learning-mode";
-import { learningPinForMode, setLearningPin, toggleLearningPin } from "./learning-pins";
-import { LEARNING_TRAIL, learningTrailProgress } from "./trail";
-import type { Tab } from "../state/tab";
+import { $ } from "../dom.ts";
+import { createExerciseProgress } from "./exercise-progress.ts";
+import { conceptsForMode, resolveConceptForMode } from "./learning-content.ts";
+import type { LearningMode } from "./learning-mode.ts";
+import { learningPinForMode, setLearningPin, toggleLearningPin } from "./learning-pins.ts";
+import { LEARNING_TRAIL, learningTrailProgress } from "./trail.ts";
+import type { Tab } from "../state/tab.ts";
 
 export interface LearningPanelHost {
   activeTab(): Tab | undefined;

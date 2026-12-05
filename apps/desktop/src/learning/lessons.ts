@@ -2,7 +2,7 @@
 // do IntelliJ: cada exercício é uma lição com desafio, e ao concluir segue-se
 // para a próxima.
 
-import type { LearningTrailStage } from "./trail";
+import type { LearningTrailStage } from "./trail.ts";
 
 export interface Lesson {
   id: string;
