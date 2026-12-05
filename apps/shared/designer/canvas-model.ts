@@ -8,7 +8,18 @@
  * e vínculos `{dados.campo}` mostrados como marcadores, porque o designer não
  * executa o programa.
  */
-import type { DesignNode } from "../api.ts";
+/** Elemento de um `.design` como o designer visual o recebe (ADR 0018). */
+export type DesignNode = {
+  tag: string;
+  /** Posições entre os elementos filhos, a partir da `<Janela>`. */
+  path: number[];
+  attributes: { name: string; value: string }[];
+  text: string | null;
+  /** Início e fim da tag no texto, em UTF-16. */
+  from: number;
+  to: number;
+  children: DesignNode[];
+};
 
 export type CanvasStyle = Record<string, string>;
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createTimers, timerSpecs } from "../src/designer/timers.ts";
+import { createTimers, timerSpecs } from "../../shared/designer/timers.ts";
 
 function node(tag, path, attributes = {}, children = []) {
   return { tag, path, attributes: Object.entries(attributes).map(([name, value]) => ({ name, value })), text: null, from: 0, to: 0, children };

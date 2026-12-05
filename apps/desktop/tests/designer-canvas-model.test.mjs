@@ -11,7 +11,7 @@ import {
   textRuns,
   thicknessCss,
   tracksCss,
-} from "../src/designer/canvas-model.ts";
+} from "../../shared/designer/canvas-model.ts";
 
 let offset = 0;
 function node(tag, attributes = {}, children = [], path = [], text = null) {
