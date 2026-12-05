@@ -19,7 +19,6 @@ import {
   PROJECT_ROOT_PATH,
   programaProjectForPath,
   programaProjectPath,
-  screenOfFolder,
   screensContaining,
   workspaceFileKind,
   workspaceParentFolders,

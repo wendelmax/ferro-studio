@@ -40,7 +40,7 @@ export interface WorkspaceTreeRenderOptions {
     level(): ContextualHelpLevel;
     isDismissed(id: string): boolean;
   };
-  renderExpandIcon: (isExpanded: boolean) => SVGElement;
+  renderExpandIcon: (isExpanded: boolean) => HTMLElement;
   onBindContextMenu: (button: HTMLButtonElement, entry: ExplorerEntry, tree: HTMLUListElement) => void;
   onSelectScreen: (screen: ScreenEntry) => void;
   onToggleRoot: (path: string, tree: HTMLUListElement) => void;
