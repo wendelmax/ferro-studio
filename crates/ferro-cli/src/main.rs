@@ -344,7 +344,7 @@ fn new_command(args: &[String]) -> ExitCode {
     }
     if args.len() != 1 || args[0] == "-h" || args[0] == "--help" {
         eprintln!(
-            "uso: ferro novo <arquivo.fer>\n     ferro novo --desktop <pasta> [--nome \"Nome do aplicativo\"] [--exemplo contador]\n     ferro novo --jogo <pasta> [--nome \"Nome do jogo\"]\n     ferro novo --programa <pasta> [--jogo | --console]\n     ferro novo --biblioteca <pasta> [--finalidade logica|recursos]"
+            "uso: ferro novo <arquivo.fer>\n     ferro novo --desktop <pasta> [--nome \"Nome do aplicativo\"] [--exemplo contador]\n     ferro novo --jogo <pasta> [--nome \"Nome do jogo\"]\n     ferro novo --programa <pasta> [--jogo | --console]\n     ferro novo --biblioteca <pasta> [--finalidade logica|recursos|jogo]"
         );
         return ExitCode::FAILURE;
     }
@@ -405,14 +405,14 @@ fn help_command(args: &[String]) -> ExitCode {
         }
         "depurar" => "uso: ferro depurar [--ponto <linha>]... <arquivo.fer>",
         "novo" => {
-            "uso: ferro novo <arquivo.fer> | --desktop <pasta> [--nome <nome>] | --jogo <pasta> [--nome <nome>]\n     ferro novo --programa <pasta> [--jogo | --console]\n     ferro novo --biblioteca <pasta> [--finalidade logica|recursos]"
+            "uso: ferro novo <arquivo.fer> | --desktop <pasta> [--nome <nome>] | --jogo <pasta> [--nome <nome>]\n     ferro novo --programa <pasta> [--jogo | --console]\n     ferro novo --biblioteca <pasta> [--finalidade logica|recursos|jogo]"
         }
         "formatar" => {
             "uso: ferro formatar [--check] <arquivo.fer | .design | .projeto | .programa>"
         }
         "exportar-rust" => "uso: ferro exportar-rust <arquivo.fer>",
         "exportar-cargo" => {
-            "uso: ferro exportar-cargo <arquivo.fer | tela.design | arquivo.programa | pasta do programa> <pasta>\n     arquivo.programa: workspace Cargo completo\n     pasta raiz do .programa com jogo de partida: jogo nativo Macroquad"
+            "uso: ferro exportar-cargo <arquivo.fer | tela.design | arquivo.programa | pasta do programa> <pasta>\n     ProjetoInicial Jogo (arquivo .programa ou pasta): jogo nativo Macroquad\n     ProjetoInicial Desktop ou Console: workspace Cargo completo"
         }
         "exportar-web" => {
             "uso: ferro exportar-web <pasta raiz do programa> <pasta-destino>\n     exporta o jogo de partida para WebAssembly (WASM)"
@@ -884,13 +884,14 @@ fn print_usage() {
            ferro novo --desktop <pasta> --exemplo contador    cria o projeto de exemplo\n\
            ferro novo --jogo <pasta> [--nome <nome>]          cria um projeto de jogo 2D\n\
            ferro novo --programa <pasta> [--jogo | --console] cria um programa multi-projeto\n\
-           ferro novo --biblioteca <pasta> [--finalidade logica|recursos]\n\
+           ferro novo --biblioteca <pasta> [--finalidade logica|recursos|jogo]\n\
            ferro formatar [--check] <arquivo>                 formata .fer, .design, .projeto ou .programa\n\
            ferro exportar-rust <arquivo.fer>                  imprime o Rust gerado\n\
            ferro exportar-cargo <arquivo.fer> <pasta>         gera um projeto Cargo pronto\n\
            ferro exportar-cargo <tela.design> <pasta>         gera um projeto Cargo com a tela em Slint\n\
-           ferro exportar-cargo <arquivo.programa> <pasta>    gera um workspace Cargo\n\
-           ferro exportar-cargo <pasta do programa> <pasta>  gera jogo nativo Macroquad se a partida for Jogo\n\
+           ferro exportar-cargo <arquivo.programa | pasta> <pasta>\n\
+                                                             gera jogo Macroquad se ProjetoInicial for Jogo,\n\
+                                                             ou workspace Cargo completo para Desktop/Console\n\
            ferro exportar-web <pasta do programa> <pasta>    gera jogo WebAssembly estático para a Web\n\
            ferro executar [--bytecode] <arquivo.fer>          executa um programa na VM\n\
            ferro executar <arquivo.programa | pasta> [--projeto <chave>]\n\

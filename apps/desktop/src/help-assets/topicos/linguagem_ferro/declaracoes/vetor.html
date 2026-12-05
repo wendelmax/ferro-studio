@@ -3,7 +3,7 @@
 <div>
     <h1>Vetores</h1>
     <p>Um vetor guarda vários valores do mesmo tipo em sequência: notas de uma turma, nomes de uma lista, temperaturas da semana. O tipo é escrito como <code>vetor&lt;T&gt;</code>, onde <code>T</code> é um tipo básico, um registro ou um enum. Vetores vazios precisam de tipo explícito; vetores não podem conter outros vetores diretamente.</p>
-    <p>Cada elemento tem uma posição (índice) que começa em 0. Leia ou altere com <code>v[i]</code>, saiba quantos são com <code>tamanho(v)</code> e, num vetor mutável, acrescente no fim com <code>adicionar(v, valor)</code>. Para ler sem risco de passar do fim, <code>obter(v, i)</code> devolve uma <code>Opcao</code>.</p>
+    <p>Cada elemento tem uma posição (índice) que começa em 0. Leia ou altere com <code>v[i]</code>, saiba quantos são com <code>tamanho(v)</code> e, num vetor mutável, acrescente no fim com <code>adicionar(v, valor)</code> ou remova o último elemento com <code>remover(v)</code> (que devolve uma <code>Opcao</code>, sendo <code>Opcao::Nenhum</code> se o vetor estiver vazio). Para ler sem risco de passar do fim, <code>obter(v, i)</code> também devolve uma <code>Opcao</code>.</p>
     <div class="codigo-ferro" data-type='sintaxe' data-title="Criando e usando vetores" data-file="../../../recursos/exemplos-ferro/declaracoes/vetor/exemplo1.fer"></div>
     <div class="codigo-ferro" data-type='exemplo' data-title="Média das temperaturas" data-file="../../../recursos/exemplos-ferro/declaracoes/vetor/exemplo2.fer"></div>
 </div>

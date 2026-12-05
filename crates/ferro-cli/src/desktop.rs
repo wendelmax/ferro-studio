@@ -205,15 +205,16 @@ pub(crate) fn new_library(args: &[String]) -> ExitCode {
             let purpose = match purpose.as_str() {
                 "logica" => "Logica",
                 "recursos" => "Recursos",
+                "jogo" => "Jogo",
                 _ => {
-                    eprintln!("finalidade inválida: use logica ou recursos");
+                    eprintln!("finalidade inválida: use logica, recursos ou jogo");
                     return ExitCode::FAILURE;
                 }
             };
             (Path::new(folder), purpose)
         }
         _ => {
-            eprintln!("uso: ferro novo --biblioteca <pasta> [--finalidade logica|recursos]");
+            eprintln!("uso: ferro novo --biblioteca <pasta> [--finalidade logica|recursos|jogo]");
             return ExitCode::FAILURE;
         }
     };

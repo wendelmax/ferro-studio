@@ -21,7 +21,7 @@ implemente Medivel para Cesta {
 funcao informar&lt;T que implementa Medivel&gt;(item: T) -&gt; inteiro {
     item.medir()
 }</code></pre>
-    <p>As operações dentro do contrato declaram seus parâmetros explícitos e o retorno. A implementação repete cada operação usando o mesmo nome e tipos, e recebe o valor concreto no primeiro parâmetro, chamado <code>este</code>. Toda operação declarada precisa ser implementada.</p>
+    <p>As operações dentro do contrato declaram seus parâmetros explícitos e o retorno. A implementação repete cada operação usando o mesmo nome e tipos, e recebe o valor concreto no primeiro parâmetro, chamado <code>este</code>. Toda operação declarada precisa ser implementada. Operações com retorno dentro de um bloco <code>implemente</code> devolvem seu valor por meio da expressão final do corpo (sem usar <code>retorne</code>).</p>
     <p>A função <code>informar</code> tem o parâmetro de tipo <code>T</code>, limitado pelo contrato <code>Medivel</code>. O nome pode ser qualquer identificador; <code>T</code> é apenas uma convenção comum. A função pode chamar as operações do contrato sobre o parâmetro genérico, como <code>item.medir()</code>. Na chamada, o Ferro verifica que o tipo concreto implementa o contrato e usa a implementação correspondente.</p>
     <p>Este é polimorfismo com despacho estático: o tipo concreto é conhecido na chamada, sem objetos de contrato dinâmicos. O bloco <code>implemente</code> implementa um contrato; ele não é um bloco geral de métodos <code>impl</code> para qualquer tipo.</p>
     <h2>Limites atuais</h2>

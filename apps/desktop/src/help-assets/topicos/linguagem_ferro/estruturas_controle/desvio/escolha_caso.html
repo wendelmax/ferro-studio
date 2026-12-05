@@ -3,7 +3,7 @@
 <div>
     <h1>Escolha-caso</h1>
     <p><span class="palavra-reservada">escolha</span> examina um valor de um <code>enum</code> (incluindo <code>Opcao</code> e <code>Resultado</code>) e executa o <span class="palavra-reservada">caso</span> da variante correspondente. Se a variante carrega dados, o caso pode dar nome a eles.</p>
-    <p>O Ferro confere que <b>todas</b> as variantes foram tratadas. Se faltar uma, o programa nem compila: assim nenhum caso fica esquecido.</p>
+    <p>O Ferro confere que <b>todas</b> as variantes foram tratadas. Se faltar uma, o programa nem compila: assim nenhum caso fica esquecido. Para tratar todas as variantes restantes em um ramo padrão, use <code>caso _ =&gt; { ... }</code>.</p>
     <div class="codigo-ferro" data-type='sintaxe' data-title="Sintaxe do escolha" data-file="../../../../recursos/exemplos-ferro/estruturas_controle/desvio/escolha_caso/exemplo1.fer"></div>
     <img src="../../../../recursos/imagens/${tema}/escolha_caso.png" alt="Fluxograma do escolha: cada variante leva ao seu caso">
     <div class="codigo-ferro" data-type='exemplo' data-title="Conselho conforme o clima" data-file="../../../../recursos/exemplos-ferro/estruturas_controle/desvio/escolha_caso/exemplo2.fer"></div>

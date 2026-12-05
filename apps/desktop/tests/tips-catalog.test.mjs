@@ -72,6 +72,9 @@ const EXPECTED = [
 	"parametro.mutavel",
 	"registro",
 	"enum",
+	"contrato",
+	"implemente",
+	"generico",
 	"chamada.modulo",
 	"tela.codigo",
 	"vetor.literal",
@@ -99,8 +102,8 @@ const EXPECTED = [
 	"stdlib.Sons",
 ];
 
-test("SYNTAX_CONSTRUCT_IDS has exactly 91 ids", () => {
-	assert.strictEqual(SYNTAX_CONSTRUCT_IDS.length, 91);
+test("SYNTAX_CONSTRUCT_IDS has exactly 94 ids", () => {
+	assert.strictEqual(SYNTAX_CONSTRUCT_IDS.length, 94);
 });
 
 test("SYNTAX_CONSTRUCT_IDS ids are unique", () => {

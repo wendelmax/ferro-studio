@@ -1,7 +1,7 @@
 <title>Constantes de recursos</title>
 <body>
   <h1>Constantes de recursos</h1>
-  <p>Declare <code>Recurso</code> numa biblioteca com <code>Finalidade="Recursos"</code>. <code>Arquivo</code> aponta para um arquivo da pasta do projeto. <code>Tipo</code> vale <code>Imagem</code> ou <code>Som</code>. O Ferro gera a constante tipada sem exigir um <code>.fer</code> para declará-la.</p>
+  <p>Declare <code>Recurso</code> numa biblioteca com <code>Finalidade="Recursos"</code>. <code>Arquivo</code> aponta para um arquivo da pasta do projeto. <code>Tipo</code> vale <code>Imagem</code> (gera constante do tipo <code>recurso&lt;imagem&gt;</code>) ou <code>Som</code> (gera constante do tipo <code>recurso&lt;som&gt;</code>). O Ferro gera a constante tipada sem exigir um <code>.fer</code> para declará-la.</p>
   <code class="codigo-ferro" data-type='sintaxe' data-title="Inventário e uso no consumidor">&lt;Recurso Nome="jogador" Tipo="Imagem" Arquivo="recursos/sprites/jogador.png" /&gt;</code>
   <p>Se a chave da biblioteca for <code>Sprites</code>, use <code>Graficos.carregar_imagem(Sprites.jogador)</code>. O manifesto controla o caminho e o tipo da constante; a exportação leva o arquivo junto. Crie o modelo com <code>ferro novo --programa Arcade --jogo</code> para ver exemplos com o inventário completo.</p>
   <p>Num <code>.fer</code> avulso, não há inventário. O exemplo abaixo usa um caminho direto e desenha um círculo quando a imagem falta.</p>
