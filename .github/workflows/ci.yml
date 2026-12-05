@@ -40,7 +40,9 @@ jobs:
               - '.github/workflows/ci.yml'
             ide:
               - 'apps/desktop/**'
+              - 'apps/shared/**'
               - 'apps/web-playground/**'
+              - 'biome.json'
               - 'crates/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
@@ -139,6 +141,24 @@ jobs:
             kill "$server" 2>/dev/null || true
             trap - EXIT
           done
+
+  biome:
+    name: Frontend (Biome)
+    needs: mudancas
+    if: needs.mudancas.outputs.ide == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.23.0
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Instalar dependências
+        working-directory: apps/desktop
+        run: npm ci
+      - name: Lint e formatação de TS, JS e CSS
+        run: apps/desktop/node_modules/.bin/biome ci --reporter=github .
 
   ide:
     name: IDE (frontend + Tauri)
@@ -281,7 +301,7 @@ jobs:
   concluido:
     name: CI concluído
     if: always()
-    needs: [mudancas, nucleo, ide, ide_multiplataforma, arch_pkg]
+    needs: [mudancas, nucleo, biome, ide, ide_multiplataforma, arch_pkg]
     runs-on: ubuntu-latest
     steps:
       - name: Conferir resultados
