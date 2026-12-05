@@ -1,4 +1,4 @@
-(function () {
+(() => {
   "use strict";
 
   const decoder = new TextDecoder();
@@ -14,7 +14,7 @@
   }
 
   function makeFillStyle(ctx, paint, x, y, w, h) {
-    if (!paint || paint.kind !== "gradient") {
+    if (paint?.kind !== "gradient") {
       return argbToCss(paint?.color ?? 0xff000000, paint?.opacity ?? 255);
     }
     const c1 = argbToCss(paint.start, paint.opacity);
@@ -53,33 +53,51 @@
 
   function mapKeyToVk(e) {
     switch (e.code) {
-      case "ArrowLeft": return 37;
-      case "ArrowUp": return 38;
-      case "ArrowRight": return 39;
-      case "ArrowDown": return 40;
-      case "Space": return 32;
+      case "ArrowLeft":
+        return 37;
+      case "ArrowUp":
+        return 38;
+      case "ArrowRight":
+        return 39;
+      case "ArrowDown":
+        return 40;
+      case "Space":
+        return 32;
       case "Enter":
-      case "NumpadEnter": return 10;
-      case "Escape": return 27;
-      case "Backspace": return 8;
-      case "Tab": return 9;
+      case "NumpadEnter":
+        return 10;
+      case "Escape":
+        return 27;
+      case "Backspace":
+        return 8;
+      case "Tab":
+        return 9;
       case "ShiftLeft":
-      case "ShiftRight": return 16;
+      case "ShiftRight":
+        return 16;
       case "ControlLeft":
-      case "ControlRight": return 17;
+      case "ControlRight":
+        return 17;
       case "AltLeft":
-      case "AltRight": return 18;
-      case "Delete": return 127;
-      case "Home": return 36;
-      case "End": return 35;
-      case "PageUp": return 33;
-      case "PageDown": return 34;
-      case "Insert": return 155;
+      case "AltRight":
+        return 18;
+      case "Delete":
+        return 127;
+      case "Home":
+        return 36;
+      case "End":
+        return 35;
+      case "PageUp":
+        return 33;
+      case "PageDown":
+        return 34;
+      case "Insert":
+        return 155;
       default: {
-        if (e.code && e.code.startsWith("Key") && e.code.length === 4) {
+        if (e.code?.startsWith("Key") && e.code.length === 4) {
           return e.code.charCodeAt(3);
         }
-        if (e.code && e.code.startsWith("Digit") && e.code.length === 6) {
+        if (e.code?.startsWith("Digit") && e.code.length === 6) {
           return e.code.charCodeAt(5);
         }
         return e.keyCode || 0;
@@ -152,7 +170,9 @@
         if (!buf) return;
         const prev = active.get(cmd.id);
         if (prev) {
-          try { prev.source.stop(); } catch {}
+          try {
+            prev.source.stop();
+          } catch {}
         }
         const source = ctx.createBufferSource();
         source.buffer = buf;
@@ -166,7 +186,9 @@
       } else if (cmd.op === "stop" || cmd.op === "pause") {
         const entry = active.get(cmd.id);
         if (entry) {
-          try { entry.source.stop(); } catch {}
+          try {
+            entry.source.stop();
+          } catch {}
           active.delete(cmd.id);
         }
       } else if (cmd.op === "volume") {
@@ -196,7 +218,7 @@
         source.buffer = buffer;
         const filter = ctx.createBiquadFilter();
         filter.type = "lowpass";
-        filter.frequency.value = 150 * Math.pow(60, (cmd.brightness ?? 50) / 100);
+        filter.frequency.value = 150 * 60 ** ((cmd.brightness ?? 50) / 100);
         const gain = ctx.createGain();
         gain.gain.value = Math.max(0, Math.min(1, (cmd.volume ?? 100) / 100));
         source.connect(filter);
@@ -280,7 +302,7 @@
             Math.min(cmd.x1, cmd.x2),
             Math.min(cmd.y1, cmd.y2),
             Math.abs(cmd.x2 - cmd.x1) || 1,
-            Math.abs(cmd.y2 - cmd.y1) || 1
+            Math.abs(cmd.y2 - cmd.y1) || 1,
           );
           ctx.lineWidth = 1;
           ctx.beginPath();
@@ -317,11 +339,9 @@
         }
         case "text": {
           ctx.save();
-          const prefix = [cmd.italic ? "italic" : "", cmd.bold ? "bold" : ""]
-            .filter(Boolean)
-            .join(" ");
+          const prefix = [cmd.italic ? "italic" : "", cmd.bold ? "bold" : ""].filter(Boolean).join(" ");
           const size = cmd.size || 16;
-          ctx.font = `${prefix ? prefix + " " : ""}${size}px ${cmd.font || "sans-serif"}`;
+          ctx.font = `${prefix ? `${prefix} ` : ""}${size}px ${cmd.font || "sans-serif"}`;
           ctx.textBaseline = "top";
           ctx.fillStyle = makeFillStyle(ctx, cmd.paint, cmd.x, cmd.y, 200, size);
           if (cmd.rotation) {
@@ -413,7 +433,7 @@
               }
             }
           }
-        })
+        }),
       );
 
       const started = wasm.gameStart({

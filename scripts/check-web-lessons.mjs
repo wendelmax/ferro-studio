@@ -1,7 +1,7 @@
 // Verifica as soluções da trilha contra o WASM real gerado pelo build.
 import { readFileSync } from "node:fs";
-import { PLAYGROUND_EXAMPLES, createPlaygroundRuntime } from "../apps/web-playground/playground-core.mjs";
-import { LESSONS, LESSON_SOLUTIONS, checkLesson } from "../apps/web-playground/lessons.mjs";
+import { checkLesson, LESSON_SOLUTIONS, LESSONS } from "../apps/web-playground/lessons.mjs";
+import { createPlaygroundRuntime, PLAYGROUND_EXAMPLES } from "../apps/web-playground/playground-core.mjs";
 
 const wasm = readFileSync(new URL("../apps/web-playground/dist/ferro_wasm.wasm", import.meta.url));
 const { instance } = await WebAssembly.instantiate(wasm);
