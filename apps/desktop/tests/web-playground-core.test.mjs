@@ -436,3 +436,19 @@ test("painel de Referência restaura estado aberto persistido em localStorage", 
     h.restore();
   }
 });
+
+test("shared screen links carry design and code together", async () => {
+  const { encodeSharedScreen, decodeSharedScreen, decodeSharedCode } = await import(
+    "../../web-playground/playground-core.mjs"
+  );
+  const token = encodeSharedScreen({ name: "Conta", design: '<Janela Nome="Conta" />', code: "registro Estado {}" });
+  assert.deepEqual(decodeSharedScreen(`#tela=${token}`), {
+    name: "Conta",
+    design: '<Janela Nome="Conta" />',
+    code: "registro Estado {}",
+  });
+  assert.equal(decodeSharedCode(`#tela=${token}`), null, "#tela= não é lido como código solto");
+  assert.equal(decodeSharedScreen("#tela=@@@"), null);
+  const badName = encodeSharedScreen({ name: "../x", design: "", code: "" });
+  assert.equal(decodeSharedScreen(`#tela=${badName}`), null);
+});

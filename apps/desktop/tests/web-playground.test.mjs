@@ -115,9 +115,8 @@ test("web playground is organized as an editor shell with sidebar, tabs and bott
   assert.doesNotMatch(html, /id="pg-action"/);
   assert.doesNotMatch(html, /data-panel="ui"/, "UI.* saiu do playground");
   assert.doesNotMatch(html, /data-panel="syntax"/, "Referência fica no painel lateral direito");
-  for (const panel of ["terminal", "tela"]) {
-    assert.match(html, new RegExp(`data-panel="${panel}"`));
-  }
+  assert.match(html, /data-panel="terminal"/);
+  assert.doesNotMatch(html, /data-panel="tela"/, "A prévia da tela fica ao lado do código, não no painel inferior");
   assert.doesNotMatch(html, /pg-panel-rust|pg-rust-code|pg-copy-rust|Rust gerado|Copiar Rust/);
   assert.doesNotMatch(app, /runExportRust|copyRust|panel:rust/);
   for (const [, ref] of html.matchAll(/aria-labelledby="([^"]+)"/g)) {
@@ -144,7 +143,6 @@ test("web playground shell is a viewport-height workbench", () => {
   assert.match(html, /<footer class="pg-statusbar">/);
   assert.match(html, /class="pg-statusbar"[\s\S]*id="pg-status"/);
   assert.match(html, /<button id="pg-tab-terminal"[^>]*role="tab"[^>]*aria-controls="pg-panel-terminal"/);
-  assert.match(html, /<button id="pg-tab-tela"[^>]*role="tab"[^>]*aria-controls="pg-panel-tela"/);
   assert.match(
     html,
     /<aside id="pg-reference-drawer"[^>]*class="pg-reference-pane"[^>]*aria-label="Referência de sintaxe"/,
@@ -154,7 +152,6 @@ test("web playground shell is a viewport-height workbench", () => {
     /<button id="pg-reference-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="pg-reference-drawer"/,
   );
   assert.match(html, /<section id="pg-panel-terminal"[^>]*role="tabpanel"[^>]*aria-labelledby="pg-tab-terminal"/);
-  assert.match(html, /<section id="pg-panel-tela"[^>]*role="tabpanel"[^>]*aria-labelledby="pg-tab-tela"/);
   assert.match(css, /@media \(max-width: 1024px\)[\s\S]*\.pg-reference-pane/);
 
   assert.match(css, /\.pg-app\s*\{[^}]*grid-template-rows:/);
@@ -1516,19 +1513,13 @@ test("playground lesson locks stdin and records progress after a check", async (
   }
 });
 
-test("playground panel tabs switch between terminal and tela while reference drawer persists independently", async () => {
+test("playground terminal panel and reference drawer persist independently", async () => {
   const h = createEditorHarness("panels-contract", { wasm: true });
   try {
     await h.load();
     assert.equal(h.get("pg-panel-terminal").hidden, false);
-    assert.equal(h.get("pg-panel-tela").hidden, true);
     assert.equal(h.get("pg-reference-drawer").hidden, true);
     assert.equal(h.get("pg-reference-toggle").getAttribute("aria-expanded"), "false");
-
-    h.findByDataset(h.get("pg-panel-tabs"), "panel", "tela").fire("click");
-    assert.equal(h.get("pg-panel-tela").hidden, false);
-    assert.equal(h.get("pg-panel-terminal").hidden, true);
-    assert.equal(h.findByDataset(h.get("pg-panel-tabs"), "panel", "tela").attributes.get("aria-selected"), "true");
 
     h.get("pg-reference-toggle").fire("click");
     assert.equal(h.get("pg-reference-drawer").hidden, false);
@@ -1644,7 +1635,7 @@ test("playground reports a failed lesson check instead of throwing", async () =>
   }
 });
 
-test("web playground ships screen examples with .design and code tabs and a Tela panel", async () => {
+test("web playground ships screen examples as .design + .fer pairs and a side preview pane", async () => {
   const { PLAYGROUND_SCREEN_EXAMPLES } = await import("../../web-playground/playground-core.mjs");
   assert.deepEqual(
     PLAYGROUND_SCREEN_EXAMPLES.map((example) => example.id),
@@ -1657,11 +1648,18 @@ test("web playground ships screen examples with .design and code tabs and a Tela
     for (const name of names) assert.match(name, /\.(design|fer)$/);
   }
   const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
-  assert.match(html, /data-panel="tela"/);
-  assert.match(html, /id="pg-screen-stage"/);
-  assert.match(html, /pg-screen-empty-cta/);
+  // Design | Código | Prévia: a prévia é a última coluna, à direita do código.
+  const panes = [...html.matchAll(/<section id="(pg-(?:design|code|preview)-pane)"/g)].map((match) => match[1]);
+  assert.deepEqual(panes, ["pg-design-pane", "pg-code-pane", "pg-preview-pane"]);
+  assert.match(html, /id="pg-preview-pane"[\s\S]*id="pg-screen-stage"/);
+  assert.match(html, /id="pg-design-editor"/);
+  assert.match(html, /id="pg-preview-restart"/);
   const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
   assert.match(css, /\.pg-screen-stage\s*\{[^}]*min-height:\s*240px/);
+  assert.match(
+    css,
+    /\.pg-editor-panes\[data-layout="tela"\]\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\) minmax\(300px, 1fr\)/,
+  );
   const build = readFileSync(new URL("../../../scripts/build-web-playground.sh", import.meta.url), "utf8");
   assert.match(build, /strip-designer-modules\.mjs/);
 });
@@ -1669,4 +1667,37 @@ test("web playground ships screen examples with .design and code tabs and a Tela
 test("web playground app.mjs não usa tokens obsoletos na colorização Ferro", () => {
   const app = readFileSync(new URL("../../web-playground/app.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(app, /senao_se|faca_enquanto|\bnulo\b/);
+});
+
+test("playground opens a screen example as one .tela tab with design, code and preview side by side", async () => {
+  const h = createEditorHarness("tela-contract", { wasm: true });
+  try {
+    await h.load();
+    const tabs = h.get("pg-tabs");
+    assert.equal(h.get("pg-editor-panes").dataset.layout, "codigo");
+    assert.equal(h.get("pg-design-pane").hidden, true);
+    assert.equal(h.get("pg-preview-pane").hidden, true);
+
+    h.findByDataset(h.get("pg-example-list"), "exampleId", "tela-contador").fire("click");
+    assert.equal(h.get("pg-active-file").textContent, "JanelaPrincipal.tela");
+    assert.equal(tabs.children.length, 2, "design e código numa aba só");
+    assert.equal(h.get("pg-editor-panes").dataset.layout, "tela");
+    assert.equal(h.get("pg-design-pane").hidden, false);
+    assert.equal(h.get("pg-code-pane-header").hidden, false);
+    assert.equal(h.get("pg-preview-pane").hidden, false);
+    assert.match(h.get("pg-design-editor").value, /<Janela/);
+    assert.match(h.get("pg-editor").value, /funcao btnInc_clicar/);
+
+    // Voltar a um .fer comum esconde o design e a prévia, e o buffer da tela fica guardado.
+    const design = h.get("pg-design-editor");
+    design.value = design.value.replace('Titulo="Contador"', 'Titulo="Placar"');
+    design.fire("input");
+    h.findByDataset(tabs, "tabId", "ola.fer").fire("click");
+    assert.equal(h.get("pg-editor-panes").dataset.layout, "codigo");
+    assert.equal(h.get("pg-design-pane").hidden, true);
+    h.findByDataset(tabs, "tabId", "JanelaPrincipal.tela").fire("click");
+    assert.match(h.get("pg-design-editor").value, /Titulo="Placar"/);
+  } finally {
+    h.restore();
+  }
 });

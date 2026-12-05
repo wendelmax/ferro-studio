@@ -24,13 +24,18 @@ O playground ocupa a viewport como um workbench: **Arquivo · Editar · Executar
 - **Trilha**: seis lições curtas. `Executar → Verificar lição` compara a saída
   do seu programa com o esperado; o progresso fica no navegador e aparece na
   status bar. A entrada padrão é fixa nas lições.
-- **Telas**: os exemplos do grupo Telas abrem o `.design` e o código de cada
-  tela em abas. Executar desenha a tela no painel **Tela**, com a mesma
-  execução e o mesmo desenho da IDE; `Telas.abrir` abre a outra tela por cima,
-  lida das abas abertas.
-- **Painéis inferiores**: `Exibir` alterna entre Terminal, Tela e Referência de
-  sintaxe (pesquisável; clique insere o trecho no editor). Os
-  botões `−`/`+` no cabeçalho ajustam a altura do painel.
+- **Telas**: cada tela é uma aba `.tela` que junta o design (`.design`,
+  pseudo-XAML) e o código (`.fer`). A aba mostra três colunas: **Design**,
+  **Código** e **Prévia**, à direita. A prévia se refaz sozinha enquanto você
+  digita, com a mesma execução e o mesmo desenho da IDE. Se algo não compila,
+  a última prévia boa fica esmaecida com o erro por cima. Em telas estreitas,
+  design e código ficam empilhados e a prévia continua à direita.
+  `Arquivo → Nova tela` cria uma tela de partida; `Salvar` grava o par
+  `.design` + `.fer`; `Compartilhar` gera um link `#tela=` com os dois.
+  `Telas.abrir` empilha outra aba `.tela` aberta por cima.
+- **Painel inferior**: o Terminal mostra a saída e os erros. `Exibir` também
+  abre a Referência de sintaxe (pesquisável; clique insere o trecho no
+  editor). Os botões `−`/`+` no cabeçalho ajustam a altura do painel.
 - **Lateral**: os títulos `Arquivos`, `Exemplos` e `Trilha` recolhem e expandem
   cada seção.
 - **Executar** (toolbar ou menu) ou `Ctrl/Cmd+Enter` roda a aba ativa.

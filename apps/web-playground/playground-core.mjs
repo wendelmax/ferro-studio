@@ -289,6 +289,31 @@ export function encodeSharedCode(source) {
  * Retorna `null` para hashes inválidos, UTF-8 malformado ou payloads acima do limite.
  */
 export function decodeSharedCode(hashOrToken) {
+  return decodeSharedValue(hashOrToken, "code");
+}
+
+/** Codifica uma tela (design + código) para o link `#tela=<base64url>`. */
+export function encodeSharedScreen({ name, design, code }) {
+  return encodeSharedCode(JSON.stringify({ nome: name, design, codigo: code }));
+}
+
+const SCREEN_NAME_RE = /^[A-Za-zÀ-ÿ_][\wÀ-ÿ]*$/;
+
+/** Lê a tela de um hash `#tela=…`; `null` se o link estiver corrompido. */
+export function decodeSharedScreen(hash) {
+  const json = decodeSharedValue(hash, "tela");
+  if (json === null) return null;
+  try {
+    const value = JSON.parse(json);
+    if (typeof value?.design !== "string" || typeof value?.codigo !== "string") return null;
+    if (typeof value.nome !== "string" || !SCREEN_NAME_RE.test(value.nome)) return null;
+    return { name: value.nome, design: value.design, code: value.codigo };
+  } catch {
+    return null;
+  }
+}
+
+function decodeSharedValue(hashOrToken, key) {
   if (typeof hashOrToken !== "string") return null;
   const trimmed = hashOrToken.trim();
   if (!trimmed) return null;
@@ -296,7 +321,7 @@ export function decodeSharedCode(hashOrToken) {
   let token = trimmed;
   if (trimmed.startsWith("#") || trimmed.includes("=")) {
     const raw = trimmed.startsWith("#") ? trimmed.slice(1) : trimmed;
-    const match = /(?:^|&)code=([^&]+)/.exec(raw);
+    const match = new RegExp(`(?:^|&)${key}=([^&]+)`).exec(raw);
     if (!match) return null;
     token = match[1];
   }
