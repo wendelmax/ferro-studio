@@ -1701,3 +1701,16 @@ test("playground opens a screen example as one .tela tab with design, code and p
     h.restore();
   }
 });
+
+test("a janela da prévia recebe as cores do desenho na coluna Prévia", () => {
+  const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
+  // O palco da tela fica dentro da coluna Prévia: é dali que vêm as variáveis.
+  assert.match(html, /<section id="pg-preview-pane"[\s\S]*id="pg-screen-stage"[\s\S]*<\/section>/);
+  const block = /^\.pg-preview-pane\s*\{([^}]*)\}/m.exec(css)?.[1] ?? "";
+  const used = new Set([...css.matchAll(/var\((--design-[\w-]+)/g)].map((match) => match[1]));
+  assert.ok(used.size > 0);
+  for (const name of used) {
+    assert.match(block, new RegExp(`${name}:`), `${name} usada pela janela, mas não definida em .pg-preview-pane`);
+  }
+});

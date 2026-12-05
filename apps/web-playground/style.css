@@ -1598,8 +1598,9 @@ textarea.pg-stdin {
 
 /* Tela em execução (ADR 0018): o mesmo desenho da IDE (módulos de
    apps/desktop/src/designer), numa janela com barra de título. Uma tela
-   aberta com `Telas.abrir` fica por cima e bloqueia a de baixo. */
-.pg-panel {
+   aberta com `Telas.abrir` fica por cima e bloqueia a de baixo. As cores
+   da janela valem na coluna Prévia, onde a tela é desenhada. */
+.pg-preview-pane {
   --design-window-bg: #f3f4f6;
   --design-window-text: #111827;
   --design-control-bg: #ffffff;
