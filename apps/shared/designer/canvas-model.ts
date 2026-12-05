@@ -122,7 +122,12 @@ export type DefaultSizes = Readonly<Record<string, readonly [number, number]>>;
 /** Valores de `<DadosExemplo>`: o designer mostra `Resultado: 42` em vez de `{dados.resultado}`. */
 export type SampleData = ReadonlyMap<string, string>;
 
-type BuildContext = { sizes: DefaultSizes; sample: SampleData; selected: string | null; imageSources: ReadonlyMap<string, string> };
+type BuildContext = {
+  sizes: DefaultSizes;
+  sample: SampleData;
+  selected: string | null;
+  imageSources: ReadonlyMap<string, string>;
+};
 
 const KINDS: Record<string, CanvasKind> = {
   Janela: "window",
@@ -154,13 +159,19 @@ const KINDS: Record<string, CanvasKind> = {
 const COMPONENTS = new Set(["Temporizador", "DialogoArquivo", "Menu", "MenuContexto"]);
 const NOT_VISUAL = new Set(["Item", "DadosExemplo", "ItemMenu", "Separador", ...COMPONENTS]);
 const LAYOUTS = new Set<CanvasKind>(["stack", "grid", "dock"]);
-const ALIGN: Record<string, string> = { Inicio: "start", Centro: "center", Fim: "end", Esticar: "stretch" };
+const ALIGN: Record<string, string> = {
+  Inicio: "start",
+  Centro: "center",
+  Fim: "end",
+  Esticar: "stretch",
+};
 
 /** Como um elemento posiciona os filhos. */
 export type ContainerLayout = "free" | "stack" | "grid" | "dock" | "none";
 
 export function layoutOf(tag: string): ContainerLayout {
-  if (tag === "Janela" || tag === "Painel" || tag === "Grupo" || tag === "Aba" || tag === "Rolagem") return "free";
+  if (tag === "Janela" || tag === "Painel" || tag === "Grupo" || tag === "Aba" || tag === "Rolagem")
+    return "free";
   if (tag === "Pilha") return "stack";
   if (tag === "Grade") return "grid";
   if (tag === "Encaixe") return "dock";
@@ -229,7 +240,11 @@ export function tracksCss(value: string | undefined): string {
  * `\{`/`\}` são chaves literais, `_X` marca a tecla de acesso e `__` é um
  * sublinhado. O texto da `Janela` não tem tecla de acesso.
  */
-export function textRuns(value: string, accessKey = true, sample: SampleData = new Map()): TextRun[] {
+export function textRuns(
+  value: string,
+  accessKey = true,
+  sample: SampleData = new Map(),
+): TextRun[] {
   const runs: TextRun[] = [];
   let plain = "";
   let accessUsed = !accessKey;
@@ -252,7 +267,11 @@ export function textRuns(value: string, accessKey = true, sample: SampleData = n
       flush();
       const binding = value.slice(index, end + 1);
       const example = sampleFor(binding, sample);
-      runs.push(example === undefined ? { text: binding, kind: "binding" } : { text: example, kind: "sample" });
+      runs.push(
+        example === undefined
+          ? { text: binding, kind: "binding" }
+          : { text: example, kind: "sample" },
+      );
       index = end;
     } else if (char === "_" && next === "_" && accessKey) {
       plain += "_";
@@ -305,7 +324,12 @@ function visualChildren(node: DesignNode): DesignNode[] {
   return node.children.filter((child) => !NOT_VISUAL.has(child.tag));
 }
 
-function box(node: DesignNode, kind: CanvasKind, style: CanvasStyle, sample: SampleData = new Map()): CanvasBox {
+function box(
+  node: DesignNode,
+  kind: CanvasKind,
+  style: CanvasStyle,
+  sample: SampleData = new Map(),
+): CanvasBox {
   const attrs = attributes(node);
   return {
     path: pathKey(node.path),
@@ -332,7 +356,14 @@ function box(node: DesignNode, kind: CanvasKind, style: CanvasStyle, sample: Sam
   };
 }
 
-type ParentLayout = "free" | "free-fill" | "stack-vertical" | "stack-horizontal" | "grid" | "dock" | "tabs";
+type ParentLayout =
+  | "free"
+  | "free-fill"
+  | "stack-vertical"
+  | "stack-horizontal"
+  | "grid"
+  | "dock"
+  | "tabs";
 
 function placement(node: DesignNode, parent: ParentLayout, ctx: BuildContext): CanvasStyle {
   const attrs = attributes(node);
@@ -359,11 +390,13 @@ function placement(node: DesignNode, parent: ParentLayout, ctx: BuildContext): C
       break;
     case "stack-vertical":
     case "stack-horizontal": {
-      const across = parent === "stack-vertical" ? attrs.get("Alinhamento") : attrs.get("AlinhamentoVertical");
+      const across =
+        parent === "stack-vertical" ? attrs.get("Alinhamento") : attrs.get("AlinhamentoVertical");
       style["align-self"] = ALIGN[across ?? "Esticar"] ?? "stretch";
       if (width !== null) style.width = `${width}px`;
       if (height !== null) style.height = `${height}px`;
-      if (parent === "stack-vertical" && height === null) style["min-height"] = `${defaultHeight}px`;
+      if (parent === "stack-vertical" && height === null)
+        style["min-height"] = `${defaultHeight}px`;
       if (parent === "stack-horizontal" && width === null) style["min-width"] = `${defaultWidth}px`;
       break;
     }
@@ -405,7 +438,11 @@ function element(node: DesignNode, parent: ParentLayout, ctx: BuildContext): Can
     case "checkbox":
     case "radio":
     case "switch":
-      result.text = textRuns(text ?? (kind === "label" ? (result.name ?? "Rótulo") : (result.name ?? node.tag)), true, ctx.sample);
+      result.text = textRuns(
+        text ?? (kind === "label" ? (result.name ?? "Rótulo") : (result.name ?? node.tag)),
+        true,
+        ctx.sample,
+      );
       break;
     case "textbox":
       result.text = text ? textRuns(text, false, ctx.sample) : null;
@@ -413,7 +450,9 @@ function element(node: DesignNode, parent: ParentLayout, ctx: BuildContext): Can
       break;
     case "list":
     case "combo":
-      result.items = node.children.filter((child) => child.tag === "Item").map((child) => child.text ?? "");
+      result.items = node.children
+        .filter((child) => child.tag === "Item")
+        .map((child) => child.text ?? "");
       break;
     case "image":
       result.imageUrl = ctx.imageSources.get(attrs.get("Arquivo") ?? "") ?? null;
@@ -426,10 +465,15 @@ function element(node: DesignNode, parent: ParentLayout, ctx: BuildContext): Can
         path: pathKey(page.path),
       }));
       // No designer, abre a aba que tem o elemento selecionado; senão, a AbaAtual.
-      const holding = ctx.selected === null ? -1 : result.pages.findIndex((page) =>
-        ctx.selected === page.path || ctx.selected!.startsWith(`${page.path}.`));
+      const holding =
+        ctx.selected === null
+          ? -1
+          : result.pages.findIndex(
+              (page) => ctx.selected === page.path || ctx.selected!.startsWith(`${page.path}.`),
+            );
       const current = integer(sampled(attrs.get("AbaAtual"), ctx.sample)) ?? 0;
-      result.selected = holding >= 0 ? holding : Math.min(Math.max(current, 0), Math.max(pages.length - 1, 0));
+      result.selected =
+        holding >= 0 ? holding : Math.min(Math.max(current, 0), Math.max(pages.length - 1, 0));
       style.display = "flex";
       style["flex-direction"] = "column";
       const page = pages[result.selected];
@@ -444,7 +488,8 @@ function element(node: DesignNode, parent: ParentLayout, ctx: BuildContext): Can
       style.position ??= "relative";
       const contentWidth = integer(attrs.get("LarguraConteudo"));
       const contentHeight = integer(attrs.get("AlturaConteudo"));
-      result.content = contentWidth !== null || contentHeight !== null ? [contentWidth, contentHeight] : null;
+      result.content =
+        contentWidth !== null || contentHeight !== null ? [contentWidth, contentHeight] : null;
       result.children = children(node, "free", ctx);
       break;
     }
@@ -453,7 +498,10 @@ function element(node: DesignNode, parent: ParentLayout, ctx: BuildContext): Can
       const day = integer(sampled(attrs.get("Dia"), ctx.sample)) ?? 1;
       const month = integer(sampled(attrs.get("Mes"), ctx.sample)) ?? 1;
       const year = integer(sampled(attrs.get("Ano"), ctx.sample)) ?? 2000;
-      result.stamp = { shown: `${two(day)}/${two(month)}/${year}`, iso: `${String(year).padStart(4, "0")}-${two(month)}-${two(day)}` };
+      result.stamp = {
+        shown: `${two(day)}/${two(month)}/${year}`,
+        iso: `${String(year).padStart(4, "0")}-${two(month)}-${two(day)}`,
+      };
       break;
     }
     case "time": {
@@ -464,18 +512,26 @@ function element(node: DesignNode, parent: ParentLayout, ctx: BuildContext): Can
       break;
     }
     case "table":
-      result.columns = (attrs.get("Colunas") ?? "").split(",").map((title) => title.trim()).filter(Boolean);
-      result.items = node.children.filter((child) => child.tag === "Item").map((child) => child.text ?? "");
+      result.columns = (attrs.get("Colunas") ?? "")
+        .split(",")
+        .map((title) => title.trim())
+        .filter(Boolean);
+      result.items = node.children
+        .filter((child) => child.tag === "Item")
+        .map((child) => child.text ?? "");
       break;
     case "group":
-      result.text = textRuns(attrs.get("Titulo") ?? (result.name ?? "Grupo"), false, ctx.sample);
+      result.text = textRuns(attrs.get("Titulo") ?? result.name ?? "Grupo", false, ctx.sample);
       style.border = "1px solid var(--design-border)";
       result.children = children(node, "free", ctx);
       style.position ??= "relative";
       break;
     case "panel":
-      result.text = attrs.has("Titulo") ? textRuns(attrs.get("Titulo") ?? "", false, ctx.sample) : null;
-      if (attrs.get("Borda") === "verdadeiro" || attrs.has("Titulo")) style.border = "1px solid var(--design-border)";
+      result.text = attrs.has("Titulo")
+        ? textRuns(attrs.get("Titulo") ?? "", false, ctx.sample)
+        : null;
+      if (attrs.get("Borda") === "verdadeiro" || attrs.has("Titulo"))
+        style.border = "1px solid var(--design-border)";
       result.children = children(node, "free", ctx);
       style.position ??= "relative";
       break;
@@ -571,7 +627,12 @@ export function buildCanvasModel(
   selected: string | null = null,
   imageSources: ReadonlyMap<string, string> = new Map(),
 ): CanvasModel {
-  const ctx: BuildContext = { sizes, sample: useSample ? sampleData(root) : new Map(), selected, imageSources };
+  const ctx: BuildContext = {
+    sizes,
+    sample: useSample ? sampleData(root) : new Map(),
+    selected,
+    imageSources,
+  };
   const attrs = attributes(root);
   const style: CanvasStyle = {
     position: "relative",
@@ -584,7 +645,11 @@ export function buildCanvasModel(
   window.children = children(root, "free", ctx);
   const components = root.children
     .filter((child) => COMPONENTS.has(child.tag))
-    .map((child) => ({ path: pathKey(child.path), tag: child.tag, name: attributes(child).get("Nome") ?? null }));
+    .map((child) => ({
+      path: pathKey(child.path),
+      tag: child.tag,
+      name: attributes(child).get("Nome") ?? null,
+    }));
   const bar = root.children.find((child) => child.tag === "Menu");
   const contextMenus = root.children
     .filter((child) => child.tag === "MenuContexto")
@@ -603,35 +668,54 @@ export function buildSceneCanvasModel(root: DesignNode): CanvasModel {
   const attrs = attributes(root);
   const width = integer(attrs.get("Largura")) ?? 800;
   const height = integer(attrs.get("Altura")) ?? 600;
-  const window = box(root, "window", { position: "relative", width: `${width}px`, height: `${height}px` });
+  const window = box(root, "window", {
+    position: "relative",
+    width: `${width}px`,
+    height: `${height}px`,
+  });
   window.tag = "Cena";
   window.kind = "window";
   window.path = "";
   window.name = attrs.get("Nome") ?? null;
-  window.children = root.children.filter((child) => child.tag === "Objeto").map((child) => {
-    const values = attributes(child);
-    const x = Number(values.get("X")) || 0;
-    const y = Number(values.get("Y")) || 0;
-    const w = Number(values.get("Largura")) || 32;
-    const h = Number(values.get("Altura")) || 32;
-    const style: CanvasStyle = {
-      position: "absolute", left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`,
-      transform: `rotate(${Number(values.get("Rotacao")) || 0}deg)`, opacity: values.get("Opacidade") ?? "1",
-      zIndex: values.get("Camada") ?? "0", display: values.get("Visivel") === "falso" ? "none" : "grid",
-      placeItems: "center", border: "1px dashed var(--design-selection)", background: "#486a9c", color: "white",
-    };
-    if (values.get("Tipo") === "Imagem" && values.get("Recurso")) {
-      style.background = "repeating-conic-gradient(#777 0% 25%, #aaa 0% 50%) 50% / 16px 16px";
-    } else if (values.get("Tipo") === "Elipse") style.borderRadius = "50%";
-    else if (values.get("Tipo") === "Texto") style.background = "transparent";
-    const color = child.children.find((property) => attributeOf(property, "Nome") === "cor");
-    const colorValue = color && attributeOf(color, "Valor");
-    if (colorValue && /^\d+$/.test(colorValue)) style.background = `#${(Number(colorValue) & 0xffffff).toString(16).padStart(6, "0")}`;
-    const objectBox = box(child, "unknown", style);
-    objectBox.name = values.get("Nome") ?? null;
-    objectBox.text = values.get("Tipo") === "Texto" ? textRuns(values.get("Texto") ?? values.get("Nome") ?? "", false) : null;
-    return { ...objectBox, tag: child.tag };
-  });
+  window.children = root.children
+    .filter((child) => child.tag === "Objeto")
+    .map((child) => {
+      const values = attributes(child);
+      const x = Number(values.get("X")) || 0;
+      const y = Number(values.get("Y")) || 0;
+      const w = Number(values.get("Largura")) || 32;
+      const h = Number(values.get("Altura")) || 32;
+      const style: CanvasStyle = {
+        position: "absolute",
+        left: `${x}px`,
+        top: `${y}px`,
+        width: `${w}px`,
+        height: `${h}px`,
+        transform: `rotate(${Number(values.get("Rotacao")) || 0}deg)`,
+        opacity: values.get("Opacidade") ?? "1",
+        zIndex: values.get("Camada") ?? "0",
+        display: values.get("Visivel") === "falso" ? "none" : "grid",
+        placeItems: "center",
+        border: "1px dashed var(--design-selection)",
+        background: "#486a9c",
+        color: "white",
+      };
+      if (values.get("Tipo") === "Imagem" && values.get("Recurso")) {
+        style.background = "repeating-conic-gradient(#777 0% 25%, #aaa 0% 50%) 50% / 16px 16px";
+      } else if (values.get("Tipo") === "Elipse") style.borderRadius = "50%";
+      else if (values.get("Tipo") === "Texto") style.background = "transparent";
+      const color = child.children.find((property) => attributeOf(property, "Nome") === "cor");
+      const colorValue = color && attributeOf(color, "Valor");
+      if (colorValue && /^\d+$/.test(colorValue))
+        style.background = `#${(Number(colorValue) & 0xffffff).toString(16).padStart(6, "0")}`;
+      const objectBox = box(child, "unknown", style);
+      objectBox.name = values.get("Nome") ?? null;
+      objectBox.text =
+        values.get("Tipo") === "Texto"
+          ? textRuns(values.get("Texto") ?? values.get("Nome") ?? "", false)
+          : null;
+      return { ...objectBox, tag: child.tag };
+    });
   const components: CanvasModel["components"] = [];
   const contextMenus: CanvasModel["contextMenus"] = [];
   return { window, title: [], components, menuBar: null, contextMenus };
@@ -669,7 +753,9 @@ export function tableCells(row: string): string[] {
 
 /** Texto de menu sem o `_` da tecla de acesso (`_Arquivo` → `Arquivo`). */
 export function withoutAccessKey(text: string): string {
-  return textRuns(text).map((run) => run.text).join("");
+  return textRuns(text)
+    .map((run) => run.text)
+    .join("");
 }
 
 /** Os itens de um `<Menu>`, `<MenuContexto>` ou submenu. */

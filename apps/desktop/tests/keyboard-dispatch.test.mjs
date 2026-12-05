@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { cycleIdeTab, mountKeyboardShortcutDispatch } from "../src/commands/keyboard-dispatch.ts";
 
 function fixture({ hasOpenDialog = false } = {}) {
@@ -13,7 +13,12 @@ function fixture({ hasOpenDialog = false } = {}) {
     { matches: (event) => event.key === "F1", action: () => events.push(["action", "help"]) },
   ];
   mountKeyboardShortcutDispatch({
-    target: { addEventListener: (type, callback) => { assert.equal(type, "keydown"); listener = callback; } },
+    target: {
+      addEventListener: (type, callback) => {
+        assert.equal(type, "keydown");
+        listener = callback;
+      },
+    },
     hasOpenDialog: () => hasOpenDialog,
     optionMenus: menus,
     shortcuts: () => shortcuts,
@@ -23,7 +28,14 @@ function fixture({ hasOpenDialog = false } = {}) {
     menus,
     press(key, { defaultPrevented = false, shiftKey = false } = {}) {
       let prevented = 0;
-      listener({ key, shiftKey, defaultPrevented, preventDefault: () => { prevented += 1; } });
+      listener({
+        key,
+        shiftKey,
+        defaultPrevented,
+        preventDefault: () => {
+          prevented += 1;
+        },
+      });
       return prevented;
     },
   };
@@ -65,7 +77,9 @@ test("tab cycling preserves home/help/editor ordering and wraps both directions"
       helpOpen,
       tabs,
       activeId,
-      activate: (id) => { activated = id; },
+      activate: (id) => {
+        activated = id;
+      },
     });
     return activated;
   };

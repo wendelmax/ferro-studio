@@ -1,8 +1,8 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorState } from "@codemirror/state";
-import { syntaxTree } from "@codemirror/language";
+import test from "node:test";
 import { CompletionContext } from "@codemirror/autocomplete";
+import { syntaxTree } from "@codemirror/language";
+import { EditorState } from "@codemirror/state";
 import { ferroRust } from "../src/language/ferro-language.ts";
 
 test("FERRO highlighting recognizes the implemented while and counted loops", () => {
@@ -53,7 +53,8 @@ test("FERRO highlights leia and completes it as a supported function", async () 
   const builtins = [];
   syntaxTree(state).iterate({
     enter(node) {
-      if (node.name === "variableName.standard") builtins.push(state.doc.sliceString(node.from, node.to));
+      if (node.name === "variableName.standard")
+        builtins.push(state.doc.sliceString(node.from, node.to));
     },
   });
   const completionState = EditorState.create({ doc: "lei", extensions: [ferroRust()] });

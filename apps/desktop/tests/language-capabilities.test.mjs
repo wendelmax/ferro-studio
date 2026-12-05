@@ -1,6 +1,6 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import test from "node:test";
 import { deriveLanguageControls } from "../src/state/language-capabilities.ts";
 
 function fixture(overrides = {}) {
@@ -41,13 +41,24 @@ test("Ferro keeps run/debug, enables FERRO modules, and disables unsupported arg
 
 test("standalone Rust tabs are rejected by execution controls", () => {
   const controls = fixture({
-    tab: { language: "rust", workspaceId: "workspace", workspacePath: "src/main.rs", cargoProject: undefined },
+    tab: {
+      language: "rust",
+      workspaceId: "workspace",
+      workspacePath: "src/main.rs",
+      cargoProject: undefined,
+    },
     state: { busy: true, rustcAvailable: true },
   });
 
   assert.equal(controls.buttons["btn-run"].disabled, true);
-  assert.equal(controls.buttons["btn-run"].title, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
-  assert.equal(controls.buttons["btn-run"].description, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
+  assert.equal(
+    controls.buttons["btn-run"].title,
+    "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.",
+  );
+  assert.equal(
+    controls.buttons["btn-run"].description,
+    "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.",
+  );
   assert.equal(controls.buttons["btn-debug"].disabled, true);
   assert.equal(controls.arguments.disabled, true);
   assert.equal(controls.libraries.Matematica.title, "Arquivos .rs não são suportados pelo editor.");
@@ -59,8 +70,14 @@ test("standalone Rust reports unsupported execution, formatting and symbol actio
     state: { rustcAvailable: false, rustfmtAvailable: false },
   });
 
-  assert.equal(controls.buttons["btn-run"].title, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
-  assert.equal(controls.buttons["btn-debug"].title, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
+  assert.equal(
+    controls.buttons["btn-run"].title,
+    "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.",
+  );
+  assert.equal(
+    controls.buttons["btn-debug"].title,
+    "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.",
+  );
   assert.equal(controls.format.disabled, true);
   assert.equal(controls.format.title, "Arquivos .rs não são suportados pelo editor.");
   assert.deepEqual(controls.symbolActions, {
@@ -84,10 +101,13 @@ test("execution and pause state gate run buttons while preserving pause actions"
 
 test("IDE applies derived language controls through the tested state module", async () => {
   const main = await readFile(new URL("../src/main.ts", import.meta.url), "utf8");
-  const view = await readFile(new URL("../src/state/language-controls-view.ts", import.meta.url), "utf8");
+  const view = await readFile(
+    new URL("../src/state/language-controls-view.ts", import.meta.url),
+    "utf8",
+  );
   assert.match(main, /createLanguageControlsView\(/);
-  assert.match(main, /languageControlsView\.sync\(tab\)/);
-  assert.match(view, /deriveLanguageControls\(tab/);
+  assert.match(main, /languageControlsView\.sync\(\s*tab\s*,?\s*\)/);
+  assert.match(view, /deriveLanguageControls\(\s*tab/);
   assert.match(view, /controls\.buttons\[id\]/);
 });
 
@@ -102,7 +122,10 @@ test("desktop markup only formats: no run, debug, arguments, FERRO modules or sy
   );
   assert.equal(controls.arguments.disabled, true);
   assert.equal(controls.libraries.Texto.disabled, true);
-  assert.equal(controls.libraries.Texto.title, "Bibliotecas Ferro não se aplicam a arquivos de marcação.");
+  assert.equal(
+    controls.libraries.Texto.title,
+    "Bibliotecas Ferro não se aplicam a arquivos de marcação.",
+  );
   assert.equal(controls.symbolActions.disabled, true);
   assert.equal(controls.format.disabled, false);
 });

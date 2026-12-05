@@ -1,4 +1,4 @@
-import type { PanelName } from "./panel-tabs";
+import type { PanelName } from "./panel-tabs.ts";
 
 export interface PanelNavigationDependencies {
   bottomPanels: readonly PanelName[];
@@ -17,7 +17,8 @@ export interface PanelNavigationDependencies {
 export function createPanelNavigation(dependencies: PanelNavigationDependencies) {
   function setInspectorView(learning: boolean) {
     dependencies.setInspectorElementHidden("learning-panel", !learning);
-    for (const id of dependencies.inspectorElements) dependencies.setInspectorElementHidden(id, learning);
+    for (const id of dependencies.inspectorElements)
+      dependencies.setInspectorElementHidden(id, learning);
     dependencies.setInspectorTitle?.(learning ? "Aprender" : "Utilitários");
   }
 

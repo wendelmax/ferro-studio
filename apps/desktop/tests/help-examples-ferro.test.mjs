@@ -1,7 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -33,13 +33,20 @@ test("help-assets ships all 79 ported .fer examples without classic .por boilerp
     const rel = path.relative(exemplosFerroDir, file);
     assert.ok(!source.includes("programa {"), `${rel} nao deve conter "programa {"`);
     assert.ok(!source.includes("inclua biblioteca"), `${rel} nao deve conter "inclua biblioteca"`);
-    assert.ok(!source.includes("$$$ Ferro Studio $$$"), `${rel} nao deve conter o rodape legado do material de origem`);
+    assert.ok(
+      !source.includes("$$$ Ferro Studio $$$"),
+      `${rel} nao deve conter o rodape legado do material de origem`,
+    );
   }
 });
 
 test("HTML help topics and help.ts reference .fer examples with zero broken links", () => {
   const htmlFiles = walk(topicosDir, ".html");
-  assert.equal(htmlFiles.length, 63, `esperava 63 arquivos HTML de topicos, encontrou ${htmlFiles.length}`);
+  assert.equal(
+    htmlFiles.length,
+    63,
+    `esperava 63 arquivos HTML de topicos, encontrou ${htmlFiles.length}`,
+  );
 
   const resolvedFiles = new Set();
   let exemploCount = 0;
@@ -68,8 +75,13 @@ test("HTML help topics and help.ts reference .fer examples with zero broken link
       }
       assert.ok(fileMatch, `bloco codigo-ferro sem data-file em ${relHtml}`);
 
-      const resolved = decodeURI(new URL(fileMatch[1], "https://ajuda.invalid/" + relHtml).pathname.slice(1));
-      assert.ok(resolved.startsWith("recursos/exemplos-ferro/"), `${relHtml}: caminho inesperado ${resolved}`);
+      const resolved = decodeURI(
+        new URL(fileMatch[1], "https://ajuda.invalid/" + relHtml).pathname.slice(1),
+      );
+      assert.ok(
+        resolved.startsWith("recursos/exemplos-ferro/"),
+        `${relHtml}: caminho inesperado ${resolved}`,
+      );
       assert.ok(resolved.endsWith(".fer"), `${relHtml}: extensao inesperada ${resolved}`);
 
       const absTarget = path.join(helpAssetsDir, resolved);
@@ -79,7 +91,10 @@ test("HTML help topics and help.ts reference .fer examples with zero broken link
       if (dataType === "exemplo") {
         exemploCount += 1;
         const src = fs.readFileSync(absTarget, "utf8");
-        assert.ok(src.includes("funcao inicio()"), `${resolved} (exemplo) deve declarar funcao inicio()`);
+        assert.ok(
+          src.includes("funcao inicio()"),
+          `${resolved} (exemplo) deve declarar funcao inicio()`,
+        );
       } else if (dataType === "sintaxe") {
         sintaxeCount += 1;
       }
@@ -89,7 +104,11 @@ test("HTML help topics and help.ts reference .fer examples with zero broken link
     }
   }
 
-  assert.equal(resolvedFiles.size, 79, `esperava 79 referencias unicas, encontrou ${resolvedFiles.size}`);
+  assert.equal(
+    resolvedFiles.size,
+    79,
+    `esperava 79 referencias unicas, encontrou ${resolvedFiles.size}`,
+  );
   assert.equal(exemploCount, 48);
   assert.equal(sintaxeCount, 50);
 
@@ -105,7 +124,10 @@ test("HTML help topics do not teach removed classic .por syntax", () => {
     { label: "inclua biblioteca", pattern: /inclua\s+biblioteca/i },
     { label: "palavra reservada const", pattern: /palavra\s+reservada[^.<]*\bconst\b/i },
     { label: "caso contrario", pattern: /caso\s+contr[aá]rio/i },
-    { label: "funcao do tipo vazio", pattern: /fun[çc][ãa]o\s+do\s+tipo\s+vazio|retorno\s+[ée]\s+do\s+tipo\s+vazio/i },
+    {
+      label: "funcao do tipo vazio",
+      pattern: /fun[çc][ãa]o\s+do\s+tipo\s+vazio|retorno\s+[ée]\s+do\s+tipo\s+vazio/i,
+    },
     { label: "passagem por referencia com &", pattern: /s[ií]mbolo\s+&/i },
   ];
 
@@ -113,7 +135,11 @@ test("HTML help topics do not teach removed classic .por syntax", () => {
     const content = fs.readFileSync(htmlFile, "utf8");
     const relHtml = path.relative(helpAssetsDir, htmlFile).replaceAll("\\", "/");
     for (const rule of forbidden) {
-      assert.equal(rule.pattern.test(content), false, `${relHtml} ainda ensina sintaxe legada: ${rule.label}`);
+      assert.equal(
+        rule.pattern.test(content),
+        false,
+        `${relHtml} ainda ensina sintaxe legada: ${rule.label}`,
+      );
     }
   }
 });

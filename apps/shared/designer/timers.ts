@@ -19,8 +19,15 @@ export function timerSpecs(root: DesignNode, snapshot: ScreenSnapshot): TimerSpe
     const name = attributeOf(node, "Nome");
     if (node.tag === "Temporizador" && name && attributeOf(node, "AoDisparar")?.trim()) {
       const state = snapshot.controles[name] ?? {};
-      const interval = typeof state.intervalo === "number" ? state.intervalo : Number(attributeOf(node, "Intervalo") ?? 0);
-      specs.push({ name, interval: Math.max(MIN_INTERVAL_MS, interval || 1000), active: state.ativo === true });
+      const interval =
+        typeof state.intervalo === "number"
+          ? state.intervalo
+          : Number(attributeOf(node, "Intervalo") ?? 0);
+      specs.push({
+        name,
+        interval: Math.max(MIN_INTERVAL_MS, interval || 1000),
+        active: state.ativo === true,
+      });
     }
     node.children.forEach(visit);
   };
@@ -63,7 +70,10 @@ export function createTimers(clock: TimerClock, fire: (name: string) => Promise<
       }
       for (const [name, spec] of wanted) {
         if (running.has(name)) continue;
-        running.set(name, { interval: spec.interval, handle: clock.setInterval(() => tick(name), spec.interval) });
+        running.set(name, {
+          interval: spec.interval,
+          handle: clock.setInterval(() => tick(name), spec.interval),
+        });
       }
     },
     /** Para todos (janela fechando). */
@@ -71,6 +81,7 @@ export function createTimers(clock: TimerClock, fire: (name: string) => Promise<
       for (const name of [...running.keys()]) stop(name);
     },
     /** Temporizadores ligados agora, para testes. */
-    active: () => [...running.entries()].map(([name, timer]) => ({ name, interval: timer.interval })),
+    active: () =>
+      [...running.entries()].map(([name, timer]) => ({ name, interval: timer.interval })),
   };
 }

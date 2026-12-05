@@ -1,4 +1,4 @@
-import type { SourceLanguage } from "../files/document-language";
+import type { SourceLanguage } from "../files/document-language.ts";
 
 /** Ferro executa na VM; arquivos Rust independentes não são suportados. */
 export function canRunSource(language: SourceLanguage, rustcAvailable: boolean | null): boolean {
@@ -15,7 +15,10 @@ export function canDebugSource(language: SourceLanguage): boolean {
   return language === "ferro-rust";
 }
 
-export function canFormatSource(language: SourceLanguage, rustfmtAvailable: boolean | null): boolean {
+export function canFormatSource(
+  language: SourceLanguage,
+  rustfmtAvailable: boolean | null,
+): boolean {
   void rustfmtAvailable;
   return language === "ferro-rust" || language === "markup";
 }

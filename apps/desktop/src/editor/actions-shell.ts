@@ -1,12 +1,12 @@
 import { isolateHistory } from "@codemirror/commands";
-import { $ } from "../dom";
-import * as api from "../api";
-import { semanticSymbolLanguage } from "../language/semantic-symbol-actions";
-import { setStatus } from "../shell/status";
-import type { EditorFormatterDependencies } from "./format";
-import { createEditorFormatter } from "./format";
-import type { SymbolEditorActionsDependencies } from "./symbol-editor-actions";
-import { createSymbolEditorActions } from "./symbol-editor-actions";
+import * as api from "../api/index.ts";
+import { $ } from "../dom.ts";
+import { semanticSymbolLanguage } from "../language/semantic-symbol-actions.ts";
+import { setStatus } from "../shell/status.ts";
+import type { EditorFormatterDependencies } from "./format.ts";
+import { createEditorFormatter } from "./format.ts";
+import type { SymbolEditorActionsDependencies } from "./symbol-editor-actions.ts";
+import { createSymbolEditorActions } from "./symbol-editor-actions.ts";
 
 export interface EditorActionsShellDependencies {
   view: SymbolEditorActionsDependencies["view"] & EditorFormatterDependencies["view"];
@@ -32,11 +32,12 @@ export function createEditorActionsShell(dependencies: EditorActionsShellDepende
     renameTargetFerroRust: api.renameTargetFerroRust,
     renameSymbolFerroRust: api.renameSymbolFerroRust,
     resolveFerroRust: api.resolveSymbolFerroRust,
-    applyChanges: (changes) => dependencies.view.dispatch({
-      changes,
-      annotations: isolateHistory.of("full"),
-      userEvent: "input.rename",
-    }),
+    applyChanges: (changes) =>
+      dependencies.view.dispatch({
+        changes,
+        annotations: isolateHistory.of("full"),
+        userEvent: "input.rename",
+      }),
     focusEditor: () => dependencies.view.focus(),
     setStatus,
     ui: {
@@ -63,9 +64,11 @@ export function createEditorActionsShell(dependencies: EditorActionsShellDepende
     centerSelection: dependencies.centerSelection,
     toggleCenterSource: dependencies.toggleCenterSource,
     renameAt: (offset: number) => symbolActions.renameAt(offset),
-    goToDeclarationAt: (offset: number, quiet = false) => symbolActions.goToDeclarationAt(offset, quiet),
+    goToDeclarationAt: (offset: number, quiet = false) =>
+      symbolActions.goToDeclarationAt(offset, quiet),
     renameSelection: () => symbolActions.renameAt(dependencies.view.state.selection.main.from),
-    goToDeclarationSelection: () => symbolActions.goToDeclarationAt(dependencies.view.state.selection.main.head),
+    goToDeclarationSelection: () =>
+      symbolActions.goToDeclarationAt(dependencies.view.state.selection.main.head),
     formatCode: () => formatter.formatCode(),
   };
 }

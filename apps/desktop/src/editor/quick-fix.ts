@@ -2,9 +2,9 @@
 // e Ctrl+. aplica a correção do diagnóstico sob o cursor (ou da linha dele),
 // como no Visual Studio e no IntelliJ.
 
-import { forEachDiagnostic, type Action, type Diagnostic } from "@codemirror/lint";
+import { type Action, type Diagnostic, forEachDiagnostic } from "@codemirror/lint";
 import type { EditorView } from "@codemirror/view";
-import type { QuickFix } from "../api";
+import type { QuickFix } from "../api/index.ts";
 
 type QuickFixHandler = (fix: QuickFix) => void | Promise<void>;
 
@@ -25,7 +25,14 @@ export function quickFixTitle(fix: QuickFix): string {
 /** Ações do CodeMirror para a correção de um diagnóstico. */
 export function quickFixActions(fix: QuickFix | undefined): Action[] | undefined {
   if (!fix) return undefined;
-  return [{ name: quickFixTitle(fix), apply: () => { void handler?.(fix); } }];
+  return [
+    {
+      name: quickFixTitle(fix),
+      apply: () => {
+        void handler?.(fix);
+      },
+    },
+  ];
 }
 
 /** As ações dos diagnósticos sob o cursor; sem nenhuma ali, as da linha do cursor. */
@@ -36,8 +43,10 @@ export function actionsAt(view: EditorView): { action: Action; diagnostic: Diagn
   const onLine: { action: Action; diagnostic: Diagnostic }[] = [];
   forEachDiagnostic(view.state, (diagnostic, from, to) => {
     for (const action of diagnostic.actions ?? []) {
-      if (head >= from && head <= to) here.push({ action, diagnostic: { ...diagnostic, from, to } });
-      else if (from <= line.to && to >= line.from) onLine.push({ action, diagnostic: { ...diagnostic, from, to } });
+      if (head >= from && head <= to)
+        here.push({ action, diagnostic: { ...diagnostic, from, to } });
+      else if (from <= line.to && to >= line.from)
+        onLine.push({ action, diagnostic: { ...diagnostic, from, to } });
     }
   });
   return here.length ? here : onLine;
@@ -52,7 +61,10 @@ function closeMenu(view: EditorView) {
 }
 
 /** Ctrl+.: aplica a única correção ou mostra a lista para escolher. */
-export function runQuickFix(view: EditorView, report: (message: string) => void = () => {}): boolean {
+export function runQuickFix(
+  view: EditorView,
+  report: (message: string) => void = () => {},
+): boolean {
   const actions = actionsAt(view);
   if (actions.length === 0) {
     report("Nenhuma correção rápida aqui.");

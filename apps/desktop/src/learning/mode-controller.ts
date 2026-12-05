@@ -1,4 +1,4 @@
-import type { LearningMode } from "./learning-mode";
+import type { LearningMode } from "./learning-mode.ts";
 
 export interface LearningModeTab {
   language: string;
@@ -28,10 +28,12 @@ export function createLearningModeController(dependencies: LearningModeControlle
     const availableMode = mode;
     dependencies.setMode(availableMode);
     dependencies.setSelectorValue(availableMode);
-    if (persist) dependencies.persist(availableMode, dependencies.activeTab()?.workspacePreferenceKey);
+    if (persist)
+      dependencies.persist(availableMode, dependencies.activeTab()?.workspacePreferenceKey);
     if (dependencies.panelVisible()) dependencies.renderPanel();
 
-    const bridgeEnabled = availableMode === "bridge" && dependencies.activeTab()?.language === "ferro-rust";
+    const bridgeEnabled =
+      availableMode === "bridge" && dependencies.activeTab()?.language === "ferro-rust";
     dependencies.setPreviewHidden?.(!bridgeEnabled);
     dependencies.renderMappingGutter?.();
     dependencies.setBridgePressed(bridgeEnabled);

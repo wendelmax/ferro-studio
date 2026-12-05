@@ -1,6 +1,6 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import test from "node:test";
 import { createTabsView } from "../src/state/tabs-view.ts";
 
 class FakeElement {
@@ -12,15 +12,25 @@ class FakeElement {
   onclick = null;
   onauxclick = null;
 
-  constructor(tagName) { this.tagName = tagName; }
+  constructor(tagName) {
+    this.tagName = tagName;
+  }
   append(...children) {
     this.children.push(...children);
     this.textContent += children.filter((child) => typeof child === "string").join("");
   }
-  prepend(...children) { this.children.unshift(...children); }
-  replaceChildren(...children) { this.children = children; }
-  setAttribute(name, value) { this.attributes.set(name, String(value)); }
-  getAttribute(name) { return this.attributes.get(name) ?? null; }
+  prepend(...children) {
+    this.children.unshift(...children);
+  }
+  replaceChildren(...children) {
+    this.children = children;
+  }
+  setAttribute(name, value) {
+    this.attributes.set(name, String(value));
+  }
+  getAttribute(name) {
+    return this.attributes.get(name) ?? null;
+  }
 }
 
 function fixture() {
@@ -35,7 +45,7 @@ function fixture() {
     { id: 2, path: null, exampleName: "exemplo.fer", dirty: false },
   ];
   let activeId = 1;
-  let helpOpen = true;
+  const helpOpen = true;
   const view = createTabsView({
     container,
     document: doc,
@@ -52,12 +62,24 @@ function fixture() {
       element.setAttribute("data-icon-name", name);
       return element;
     },
-    activate: (id) => { activeId = id; events.push(["activate", id]); },
+    activate: (id) => {
+      activeId = id;
+      events.push(["activate", id]);
+    },
     newTab: () => events.push(["new"]),
     closeTab: (id) => events.push(["close", id]),
     closeHome: () => events.push(["close-home"]),
   });
-  return { doc, container, events, tabs, view, setActiveId: (id) => { activeId = id; } };
+  return {
+    doc,
+    container,
+    events,
+    tabs,
+    view,
+    setActiveId: (id) => {
+      activeId = id;
+    },
+  };
 }
 
 test("tab strip renders home, help, file tabs, and new-file action", () => {
@@ -65,9 +87,10 @@ test("tab strip renders home, help, file tabs, and new-file action", () => {
 
   view.render();
 
-  assert.deepEqual(container.children.map((element) => element.className), [
-    "file-tab tab home-tab", "file-tab tab", "file-tab tab active", "file-tab tab", "tab add-tab",
-  ]);
+  assert.deepEqual(
+    container.children.map((element) => element.className),
+    ["file-tab tab home-tab", "file-tab tab", "file-tab tab active", "file-tab tab", "tab add-tab"],
+  );
   assert.equal(container.children[1].children[0].textContent, "Ajuda");
   assert.equal(container.children[2].children[0].textContent, "aula.fer");
   assert.equal(container.children[2].children[0].className, "dirty");
@@ -89,7 +112,13 @@ test("tab strip routes navigation, closing, and new-file actions to the shell", 
   container.children[2].children[1].onclick({ stopPropagation() {} });
   container.children.at(-1).onclick();
 
-  assert.deepEqual(events, [["activate", 0], ["activate", -1], ["close", -1], ["close", 1], ["new"]]);
+  assert.deepEqual(events, [
+    ["activate", 0],
+    ["activate", -1],
+    ["close", -1],
+    ["close", 1],
+    ["new"],
+  ]);
 });
 
 test("home tab exposes an accessible close action", () => {

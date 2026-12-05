@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import { test } from "node:test";
 import { statusBarState } from "../src/shell/status-bar-state.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -29,22 +29,51 @@ test("does not report clean diagnostics until the active document revision was a
 });
 
 test("counts current errors and warnings, including runtime compiler diagnostics", () => {
-  const state = statusBarState(tab({
-    diagnosticsAnalysis: { source: "fonte", status: "complete" },
-    diagnostics: [{ severity: "error" }, { severity: "warning" }, { severity: "note" }],
-    runtimeCompileDiagnostics: [{ severity: "error" }],
-  }), "fonte", "beginner", false, 4);
+  const state = statusBarState(
+    tab({
+      diagnosticsAnalysis: { source: "fonte", status: "complete" },
+      diagnostics: [{ severity: "error" }, { severity: "warning" }, { severity: "note" }],
+      runtimeCompileDiagnostics: [{ severity: "error" }],
+    }),
+    "fonte",
+    "beginner",
+    false,
+    4,
+  );
 
-  assert.deepEqual(state.diagnostics, { state: "ready", errors: 2, warnings: 1, label: "2 erros · 1 aviso" });
+  assert.deepEqual(state.diagnostics, {
+    state: "ready",
+    errors: 2,
+    warnings: 1,
+    label: "2 erros · 1 aviso",
+  });
 });
 
 test("reports no errors only after a successful analysis of the current document", () => {
-  const ready = statusBarState(tab({ diagnosticsAnalysis: { source: "fonte", status: "complete" } }), "fonte", "rust", false, 4);
-  const unavailable = statusBarState(tab({ diagnosticsAnalysis: { source: "fonte", status: "unavailable" } }), "fonte", "rust", false, 4);
-  const partial = statusBarState(tab({
-    diagnosticsAnalysis: { source: "fonte", status: "unavailable" },
-    runtimeCompileDiagnostics: [{ severity: "error" }],
-  }), "fonte", "rust", false, 4);
+  const ready = statusBarState(
+    tab({ diagnosticsAnalysis: { source: "fonte", status: "complete" } }),
+    "fonte",
+    "rust",
+    false,
+    4,
+  );
+  const unavailable = statusBarState(
+    tab({ diagnosticsAnalysis: { source: "fonte", status: "unavailable" } }),
+    "fonte",
+    "rust",
+    false,
+    4,
+  );
+  const partial = statusBarState(
+    tab({
+      diagnosticsAnalysis: { source: "fonte", status: "unavailable" },
+      runtimeCompileDiagnostics: [{ severity: "error" }],
+    }),
+    "fonte",
+    "rust",
+    false,
+    4,
+  );
 
   assert.equal(ready.diagnostics.label, "Sem erros");
   assert.equal(unavailable.diagnostics.state, "unavailable");
@@ -57,7 +86,11 @@ test("presents file language, learning mode, execution engines, indentation and 
 
   assert.equal(state.language, "Ferro");
   assert.equal(state.mode, "Prévia Rust aberta");
-  assert.equal(statusBarState(tab(), "fonte", "beginner", true, 4).mode, "", "sem a prévia, a linguagem já basta");
+  assert.equal(
+    statusBarState(tab(), "fonte", "beginner", true, 4).mode,
+    "",
+    "sem a prévia, a linguagem já basta",
+  );
   assert.equal(state.engines, "VM Ferro");
   assert.equal(state.indentation, "4 espaços");
   assert.equal(state.encoding, "UTF-8 ao salvar");

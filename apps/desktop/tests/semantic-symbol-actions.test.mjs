@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { semanticSymbolLanguage } from "../src/language/semantic-symbol-actions.ts";
 
 test("semantic symbol commands are available for Ferro", () => {

@@ -446,15 +446,24 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://127.0.0.1");
   if (req.method === "POST" && url.pathname === "/__e2e_report") {
     let body = "";
-    req.on("data", (chunk) => { body += chunk; });
+    req.on("data", (chunk) => {
+      body += chunk;
+    });
     req.on("end", () => {
       res.writeHead(204);
       res.end();
       let report;
-      try { report = JSON.parse(body); } catch (error) { report = { error: String(error), checks: [] }; }
+      try {
+        report = JSON.parse(body);
+      } catch (error) {
+        report = { error: String(error), checks: [] };
+      }
       const resolve = pendingReports.get(report.runId);
       if (resolve) resolve(report);
-      else console.error(`Relatório E2E ignorado (sem espera ativa para runId=${report.runId ?? "desconhecido"})`);
+      else
+        console.error(
+          `Relatório E2E ignorado (sem espera ativa para runId=${report.runId ?? "desconhecido"})`,
+        );
     });
     return;
   }
@@ -469,7 +478,8 @@ const server = http.createServer((req, res) => {
   const ext = path.extname(filePath);
   res.writeHead(200, { "content-type": MIME[ext] ?? "application/octet-stream" });
   if (relPath === "index.html" && (url.searchParams.has("e2e") || url.searchParams.has("shot"))) {
-    const scenario = url.searchParams.get("e2e") || url.searchParams.get("shot") || "editor-bridge-verify";
+    const scenario =
+      url.searchParams.get("e2e") || url.searchParams.get("shot") || "editor-bridge-verify";
     const width = Number(url.searchParams.get("w") || "1536");
     const height = Number(url.searchParams.get("h") || "960");
     const runId = url.searchParams.get("rid") || "sem-rid";
@@ -489,7 +499,10 @@ function detectBrowser() {
     : ["google-chrome", "chromium", "chromium-browser", "firefox"];
   for (const bin of candidates) {
     try {
-      const resolved = execFileSync("which", [bin], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+      const resolved = execFileSync("which", [bin], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      }).trim();
       if (resolved) {
         return { bin: resolved, engine: bin.includes("firefox") ? "firefox" : "chromium" };
       }
@@ -497,7 +510,9 @@ function detectBrowser() {
       // Tentar próximo navegador instalado.
     }
   }
-  throw new Error("Nenhum navegador headless encontrado (esperado google-chrome, chromium ou firefox).");
+  throw new Error(
+    "Nenhum navegador headless encontrado (esperado google-chrome, chromium ou firefox).",
+  );
 }
 
 const browser = detectBrowser();
@@ -519,7 +534,8 @@ function browserArgs(profileDir, width, height, url, screenshotFile) {
   const flags = [
     "--headless",
     "--no-remote",
-    "--profile", profileDir,
+    "--profile",
+    profileDir,
     `--window-size=${width},${height}`,
   ];
   if (screenshotFile) flags.push("--screenshot", screenshotFile);
@@ -531,7 +547,9 @@ class BrowserLifecycleError extends Error {}
 
 function tailFrom(stream) {
   let tail = "";
-  stream.on("data", (chunk) => { tail = (tail + chunk.toString()).slice(-4000); });
+  stream.on("data", (chunk) => {
+    tail = (tail + chunk.toString()).slice(-4000);
+  });
   return () => tail;
 }
 
@@ -558,22 +576,38 @@ async function runViewportAttempt({ scenario, width, height, screenshotName, run
   };
   const reportPromise = new Promise((resolve, reject) => {
     rejectReport = reject;
-    timer = setTimeout(() => finish(() => reject(new Error(
-      `Timeout aguardando relatório E2E (${scenario} ${width}x${height}) após ${REPORT_TIMEOUT_MS}ms.` +
-      `\nNavegador pid=${child?.pid ?? "?"} código=${child?.exitCode ?? "?"} sinal=${child?.signalCode ?? "?"}` +
-      `\nstderr: ${stderrTail() || "(vazio)"}`,
-    ))), REPORT_TIMEOUT_MS);
+    timer = setTimeout(
+      () =>
+        finish(() =>
+          reject(
+            new Error(
+              `Timeout aguardando relatório E2E (${scenario} ${width}x${height}) após ${REPORT_TIMEOUT_MS}ms.` +
+                `\nNavegador pid=${child?.pid ?? "?"} código=${child?.exitCode ?? "?"} sinal=${child?.signalCode ?? "?"}` +
+                `\nstderr: ${stderrTail() || "(vazio)"}`,
+            ),
+          ),
+        ),
+      REPORT_TIMEOUT_MS,
+    );
     heartbeat = setInterval(() => {
       const tail = stderrTail();
-      console.log(`Aguardando relatório E2E (${scenario} ${width}x${height}, ${runId})...${tail ? `\nstderr: ${tail}` : ""}`);
+      console.log(
+        `Aguardando relatório E2E (${scenario} ${width}x${height}, ${runId})...${tail ? `\nstderr: ${tail}` : ""}`,
+      );
     }, 10_000);
-    pendingReports.set(runId, (report) => finish(() => {
-      if (report.scenario !== scenario || report.width !== width || report.height !== height) {
-        reject(new Error(`Relatório E2E de outro cenário: ${JSON.stringify({ scenario: report.scenario, width: report.width, height: report.height })}`));
-        return;
-      }
-      resolve(report);
-    }));
+    pendingReports.set(runId, (report) =>
+      finish(() => {
+        if (report.scenario !== scenario || report.width !== width || report.height !== height) {
+          reject(
+            new Error(
+              `Relatório E2E de outro cenário: ${JSON.stringify({ scenario: report.scenario, width: report.width, height: report.height })}`,
+            ),
+          );
+          return;
+        }
+        resolve(report);
+      }),
+    );
   });
 
   try {
@@ -583,23 +617,38 @@ async function runViewportAttempt({ scenario, width, height, screenshotName, run
     });
     stderrTail = tailFrom(child.stderr);
     tailFrom(child.stdout);
-    child.once("error", (error) => finish(() => rejectReport(new BrowserLifecycleError(`Falha ao iniciar navegador: ${error.message}`))));
+    child.once("error", (error) =>
+      finish(() =>
+        rejectReport(new BrowserLifecycleError(`Falha ao iniciar navegador: ${error.message}`)),
+      ),
+    );
     child.once("exit", (code, signal) => {
       // Um relatório já em trânsito pode chegar logo após o exit: dá esse
       // pequeno grace antes de considerar a falha como ciclo de vida.
-      exitGrace = setTimeout(() => finish(() => rejectReport(new BrowserLifecycleError(
-        `Navegador encerrado antes do relatório (código=${code}, sinal=${signal})\nstderr: ${stderrTail() || "(vazio)"}`,
-      ))), 500);
+      exitGrace = setTimeout(
+        () =>
+          finish(() =>
+            rejectReport(
+              new BrowserLifecycleError(
+                `Navegador encerrado antes do relatório (código=${code}, sinal=${signal})\nstderr: ${stderrTail() || "(vazio)"}`,
+              ),
+            ),
+          ),
+        500,
+      );
     });
 
     const report = await reportPromise;
     assert.equal(report.error, undefined, `Erro no cenário ${scenario}: ${report.error}`);
-    assert.ok(Array.isArray(report.checks) && report.checks.length > 0, "Relatório E2E sem verificações");
+    assert.ok(
+      Array.isArray(report.checks) && report.checks.length > 0,
+      "Relatório E2E sem verificações",
+    );
     const failed = report.checks.filter((c) => !c.pass);
     if (failed.length > 0) {
       throw new Error(
         `Falhas E2E em ${scenario} (${width}x${height}):\n` +
-        failed.map((c) => `  - ${c.name}: ${c.detail}`).join("\n"),
+          failed.map((c) => `  - ${c.name}: ${c.detail}`).join("\n"),
       );
     }
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGTERM");
@@ -614,19 +663,29 @@ async function runViewportAttempt({ scenario, width, height, screenshotName, run
       const shotUrl = `http://127.0.0.1:${address.port}/?shot=${encodeURIComponent(scenario)}&w=${width}&h=${height}`;
       try {
         await new Promise((resolve, reject) => {
-          const shotProc = spawn(browser.bin, browserArgs(shotProfile, width, height, shotUrl, shotFile), {
-            env: { ...process.env, MOZ_HEADLESS: "1" },
-            stdio: ["ignore", "ignore", "ignore"],
-          });
-          shotProc.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`Screenshot falhou (code ${code})`))));
+          const shotProc = spawn(
+            browser.bin,
+            browserArgs(shotProfile, width, height, shotUrl, shotFile),
+            {
+              env: { ...process.env, MOZ_HEADLESS: "1" },
+              stdio: ["ignore", "ignore", "ignore"],
+            },
+          );
+          shotProc.on("close", (code) =>
+            code === 0 ? resolve() : reject(new Error(`Screenshot falhou (code ${code})`)),
+          );
         });
         assert.ok(existsSync(shotFile), `Screenshot esperado não gerado: ${shotFile}`);
       } finally {
         rmSync(shotProfile, { recursive: true, force: true });
       }
-      console.log(`✔ E2E [${browser.engine}] ${scenario} @ ${width}x${height} (${report.checks.length} verificações OK) → ${shotFile}`);
+      console.log(
+        `✔ E2E [${browser.engine}] ${scenario} @ ${width}x${height} (${report.checks.length} verificações OK) → ${shotFile}`,
+      );
     } else {
-      console.log(`✔ E2E [${browser.engine}] ${scenario} @ ${width}x${height} (${report.checks.length} verificações OK)`);
+      console.log(
+        `✔ E2E [${browser.engine}] ${scenario} @ ${width}x${height} (${report.checks.length} verificações OK)`,
+      );
     }
   } finally {
     if (child && child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
@@ -643,16 +702,33 @@ async function runViewport(options) {
       return;
     } catch (error) {
       if (attempt === 2 || !(error instanceof BrowserLifecycleError)) throw error;
-      console.log(`Navegador falhou antes do relatório (${options.scenario}); repetindo uma vez. ${error.message}`);
+      console.log(
+        `Navegador falhou antes do relatório (${options.scenario}); repetindo uma vez. ${error.message}`,
+      );
     }
   }
 }
 
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  await runViewport({ scenario: "editor-bridge-verify", width: 1536, height: 960, screenshotName: "ide-1536x960.png" });
-  await runViewport({ scenario: "editor-bridge-verify", width: 1280, height: 800, screenshotName: "ide-1280x800.png" });
-  await runViewport({ scenario: "home-dark", width: 1536, height: 960, screenshotName: "home-dark-1536x960.png" });
+  await runViewport({
+    scenario: "editor-bridge-verify",
+    width: 1536,
+    height: 960,
+    screenshotName: "ide-1536x960.png",
+  });
+  await runViewport({
+    scenario: "editor-bridge-verify",
+    width: 1280,
+    height: 800,
+    screenshotName: "ide-1280x800.png",
+  });
+  await runViewport({
+    scenario: "home-dark",
+    width: 1536,
+    height: 960,
+    screenshotName: "home-dark-1536x960.png",
+  });
   console.log("Todos os cenários E2E e verificações visuais passaram.");
 } finally {
   server.close();

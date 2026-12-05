@@ -1,4 +1,4 @@
-import type { DiagnosticInfo, FerroRustCompileDiagnostic, SourceMapInfo } from "../api";
+import type { DiagnosticInfo, FerroRustCompileDiagnostic, SourceMapInfo } from "../api/index.ts";
 
 export interface SourceMapLink {
   sourceLine: number;
@@ -11,18 +11,32 @@ export interface SourceMapLink {
 export function sourceMapLinks(mappings: SourceMapInfo[]): SourceMapLink[] {
   const byLines = new Map<string, SourceMapLink>();
   const candidates = mappings
-    .filter((mapping) => mapping.sourceStart && mapping.sourceEnd && mapping.quality !== "generated_only")
-    .map((mapping) => ({ mapping, from: mapping.generatedStart.offset, to: mapping.generatedEnd.offset }))
-    .filter(({ mapping, from, to }) =>
-      mapping.sourceStart!.line > 0 && mapping.generatedStart.line > 0
-      && mapping.sourceStart!.offset >= 0 && from >= 0 && to > from,
+    .filter(
+      (mapping) => mapping.sourceStart && mapping.sourceEnd && mapping.quality !== "generated_only",
     )
-    .sort((left, right) => (left.to - left.from) - (right.to - right.from)
-      || Number(left.mapping.quality !== "exact") - Number(right.mapping.quality !== "exact")
-      || left.from - right.from);
+    .map((mapping) => ({
+      mapping,
+      from: mapping.generatedStart.offset,
+      to: mapping.generatedEnd.offset,
+    }))
+    .filter(
+      ({ mapping, from, to }) =>
+        mapping.sourceStart!.line > 0 &&
+        mapping.generatedStart.line > 0 &&
+        mapping.sourceStart!.offset >= 0 &&
+        from >= 0 &&
+        to > from,
+    )
+    .sort(
+      (left, right) =>
+        left.to - left.from - (right.to - right.from) ||
+        Number(left.mapping.quality !== "exact") - Number(right.mapping.quality !== "exact") ||
+        left.from - right.from,
+    );
   const selected: typeof candidates = [];
   for (const candidate of candidates) {
-    if (selected.some((segment) => candidate.from < segment.to && candidate.to > segment.from)) continue;
+    if (selected.some((segment) => candidate.from < segment.to && candidate.to > segment.from))
+      continue;
     selected.push(candidate);
   }
   for (const { mapping } of selected) {
@@ -43,8 +57,8 @@ export function sourceMapLinks(mappings: SourceMapInfo[]): SourceMapLink[] {
       byLines.set(key, link);
     }
   }
-  return [...byLines.values()].sort((left, right) =>
-    left.sourceLine - right.sourceLine || left.generatedLine - right.generatedLine,
+  return [...byLines.values()].sort(
+    (left, right) => left.sourceLine - right.sourceLine || left.generatedLine - right.generatedLine,
   );
 }
 
@@ -63,7 +77,9 @@ export function sourceDiagnostic(diagnostic: FerroRustCompileDiagnostic): Diagno
 
 export function mappedPreviewSegments(code: string, mappings: SourceMapInfo[]) {
   const candidates = mappings
-    .filter((mapping) => mapping.sourceStart && mapping.sourceEnd && mapping.quality !== "generated_only")
+    .filter(
+      (mapping) => mapping.sourceStart && mapping.sourceEnd && mapping.quality !== "generated_only",
+    )
     .map((mapping) => ({
       from: Math.min(code.length, mapping.generatedStart.offset),
       to: Math.min(code.length, mapping.generatedEnd.offset),
@@ -74,14 +90,16 @@ export function mappedPreviewSegments(code: string, mappings: SourceMapInfo[]) {
       quality: mapping.quality,
     }))
     .filter(({ from, to }) => to > from)
-    .sort((a, b) =>
-      (a.to - a.from) - (b.to - b.from)
-      || Number(a.quality !== "exact") - Number(b.quality !== "exact")
-      || a.from - b.from,
+    .sort(
+      (a, b) =>
+        a.to - a.from - (b.to - b.from) ||
+        Number(a.quality !== "exact") - Number(b.quality !== "exact") ||
+        a.from - b.from,
     );
   const selected: typeof candidates = [];
   for (const candidate of candidates) {
-    if (selected.some((segment) => candidate.from < segment.to && candidate.to > segment.from)) continue;
+    if (selected.some((segment) => candidate.from < segment.to && candidate.to > segment.from))
+      continue;
     selected.push(candidate);
   }
   return selected.sort((a, b) => a.from - b.from);
@@ -93,7 +111,9 @@ export function activeGeneratedMappings<T extends { sourceOffset: number; source
 ): (T & { active: boolean })[] {
   return mappings.map((mapping) => ({
     ...mapping,
-    active: mapping.sourceEnd !== undefined
-      && mapping.sourceOffset <= sourceOffset && sourceOffset < mapping.sourceEnd,
+    active:
+      mapping.sourceEnd !== undefined &&
+      mapping.sourceOffset <= sourceOffset &&
+      sourceOffset < mapping.sourceEnd,
   }));
 }

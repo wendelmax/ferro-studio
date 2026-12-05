@@ -1,10 +1,10 @@
 // Estado e decorações do editor ligados à execução: linha do erro de
 // execução, pontos de parada e linha onde o depurador está parado.
 
-import { RangeSet, StateEffect, StateField, type EditorState } from "@codemirror/state";
-import { Decoration, EditorView, GutterMarker, gutter, type DecorationSet } from "@codemirror/view";
 import type { Diagnostic } from "@codemirror/lint";
-import type { DiagnosticInfo } from "../api";
+import { type EditorState, RangeSet, StateEffect, StateField } from "@codemirror/state";
+import { Decoration, type DecorationSet, EditorView, GutterMarker, gutter } from "@codemirror/view";
+import type { DiagnosticInfo } from "../api/index.ts";
 import { quickFixActions } from "./quick-fix.ts";
 
 /** Destaque da linha onde ocorreu o erro de execução. */
@@ -55,7 +55,10 @@ export function breakpointLines(state: EditorState): number[] {
  * Margem clicável dos pontos de parada. `onToggle` recebe o novo estado;
  * `markerIcon` cria o ícone de cada marcador.
  */
-export function createBreakpointGutter(onToggle: (state: EditorState) => void, markerIcon: () => HTMLElement) {
+export function createBreakpointGutter(
+  onToggle: (state: EditorState) => void,
+  markerIcon: () => HTMLElement,
+) {
   const breakpointMarker = new (class extends GutterMarker {
     toDOM() {
       const dot = markerIcon();

@@ -1,10 +1,10 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FERRO_STDLIB_CATALOG } from "../src/language/ferro-stdlib-catalog.ts";
-import { FERRO_HELP_LIBRARIES, FERRO_HELP_TOPICS } from "../src/help/ferro-help.ts";
-import { FERRO_TEMPLATE } from "../src/state/tabs.ts";
+import test from "node:test";
 import { PLAYGROUND_EXAMPLES } from "../../web-playground/playground-core.mjs";
+import { FERRO_HELP_LIBRARIES, FERRO_HELP_TOPICS } from "../src/help/ferro-help.ts";
+import { FERRO_STDLIB_CATALOG } from "../src/language/ferro-stdlib-catalog.ts";
+import { FERRO_TEMPLATE } from "../src/state/tabs.ts";
 
 const repoRoot = new URL("../../../", import.meta.url);
 const allowlistUrl = new URL("tests/fixtures/ferro-migration-allowlist.json", repoRoot);
@@ -159,7 +159,7 @@ function embeddedSources() {
     // 13 exemplos duas vezes sob caminhos sintéticos diferentes.
     ...FERRO_HELP_LIBRARIES.filter((library) => !FERRO_STDLIB_CATALOG.includes(library)).map(
       (library) => ({
-      path: `apps/desktop/src/help/ferro-help.ts#biblioteca:${library.module}.example`,
+        path: `apps/desktop/src/help/ferro-help.ts#biblioteca:${library.module}.example`,
         source: library.example.source,
       }),
     ),
@@ -189,7 +189,10 @@ test("RFC 007 and RFC 008 warn about main and avoid invalid interpolation", () =
     "2026-11-27-rfc-008-coalescencia-e-navegacao-segura",
   ]) {
     const source = readText(`docs/superpowers/specs/${name}.md`);
-    assert.ok(source.includes("não executam no `main`"), `${name}: falta aviso de não execução no main`);
+    assert.ok(
+      source.includes("não executam no `main`"),
+      `${name}: falta aviso de não execução no main`,
+    );
     for (const placeholder of ["{valor}", "{numero}", "{erro}"]) {
       assert.ok(!source.includes(placeholder), `${name}: interpolação inválida ${placeholder}`);
     }

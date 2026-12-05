@@ -1,9 +1,7 @@
 // Acesso a arquivos .fer locais: File System Access API quando disponível,
 // com fallback de <input type="file"> e download por Blob.
 
-const FERRO_TYPES = [
-  { description: "Arquivos Ferro", accept: { "text/plain": [".fer"] } },
-];
+const FERRO_TYPES = [{ description: "Arquivos Ferro", accept: { "text/plain": [".fer"] } }];
 
 function context(host = {}) {
   const isWindow =
@@ -38,7 +36,8 @@ export async function openFerFile(host) {
     return { name: file.name, content: await file.text(), handle };
   }
 
-  if (!doc?.createElement) throw new Error("Não há seletor de arquivos disponível neste navegador.");
+  if (!doc?.createElement)
+    throw new Error("Não há seletor de arquivos disponível neste navegador.");
   return new Promise((resolve, reject) => {
     const input = doc.createElement("input");
     const parent = doc.body ?? doc.documentElement;

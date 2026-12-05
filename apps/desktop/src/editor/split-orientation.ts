@@ -8,11 +8,14 @@ export function createSplitOrientation() {
       orientation = orientation === "side-by-side" ? "stacked" : "side-by-side";
       return orientation;
     },
-    reset: () => { orientation = "side-by-side"; },
+    reset: () => {
+      orientation = "side-by-side";
+    },
   };
 }
 
 export function splitOrientationButtonState(orientation: SplitOrientation) {
-  const label = orientation === "side-by-side" ? "Empilhar editores" : "Colocar editores lado a lado";
+  const label =
+    orientation === "side-by-side" ? "Empilhar editores" : "Colocar editores lado a lado";
   return { label, title: label, pressed: orientation === "stacked" };
 }

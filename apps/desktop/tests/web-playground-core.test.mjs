@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { LESSON_SOLUTIONS } from "../../web-playground/lessons.mjs";
 import {
-  MAX_SHARED_CODE_BYTES,
-  PLAYGROUND_EXAMPLES,
   createPlaygroundRuntime,
   decodeSharedCode,
   encodeSharedCode,
   loadPlaygroundRuntime,
+  MAX_SHARED_CODE_BYTES,
+  PLAYGROUND_EXAMPLES,
 } from "../../web-playground/playground-core.mjs";
-import { LESSON_SOLUTIONS } from "../../web-playground/lessons.mjs";
 
 function createFakeElement(tag) {
   const listeners = new Map();
@@ -224,7 +224,18 @@ test("encodeSharedCode e decodeSharedCode preservam UTF-8, acentos e emojis em b
 });
 
 test("decodeSharedCode rejeita hashes inválidos, base64url corrompido e UTF-8 inválido", () => {
-  for (const invalid of [null, undefined, 42, "", "   ", "#", "#outro=123", "#code=", "#code=abc!@#", "abc!@#"]) {
+  for (const invalid of [
+    null,
+    undefined,
+    42,
+    "",
+    "   ",
+    "#",
+    "#outro=123",
+    "#code=",
+    "#code=abc!@#",
+    "abc!@#",
+  ]) {
     assert.equal(decodeSharedCode(invalid), null);
   }
   // 0xff 0xfe em base64url: __4
@@ -257,7 +268,7 @@ test("createPlaygroundRuntime valida exports obrigatórios e sanitiza orçamento
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   let nextPtr = 1024;
-  let resultPtr = 2048;
+  const resultPtr = 2048;
   let resultLen = 0;
   let lastBudget = null;
 
@@ -375,7 +386,10 @@ test("carregar a página com #code=... restaura o código compartilhado e execut
     await h.load();
     assert.equal(h.get("pg-active-file").textContent, "compartilhado.fer");
     assert.equal(h.get("pg-editor").value, sharedSource);
-    assert.equal(h.runCalls.some((call) => call.source === sharedSource), true);
+    assert.equal(
+      h.runCalls.some((call) => call.source === sharedSource),
+      true,
+    );
   } finally {
     h.restore();
   }

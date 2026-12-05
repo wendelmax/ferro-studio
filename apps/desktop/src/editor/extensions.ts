@@ -1,18 +1,32 @@
-import { runQuickFix } from "./quick-fix.ts";
-import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import {
-  EditorView, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars,
-  drawSelection, keymap, lineNumbers, type KeyBinding, type ViewUpdate,
-} from "@codemirror/view";
+  acceptCompletion,
+  autocompletion,
+  clearSnippet,
+  closeBrackets,
+  closeBracketsKeymap,
+  completionKeymap,
+  nextSnippetField,
+  prevSnippetField,
+  snippetKeymap,
+} from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { bracketMatching, foldGutter, foldKeymap, indentOnInput } from "@codemirror/language";
-import { highlightSelectionMatches } from "@codemirror/search";
-import {
-  acceptCompletion, autocompletion, clearSnippet, closeBrackets, closeBracketsKeymap,
-  completionKeymap, nextSnippetField, prevSnippetField, snippetKeymap,
-} from "@codemirror/autocomplete";
 import { lintGutter } from "@codemirror/lint";
-import type { SourceLanguage } from "../files/document-language";
+import { highlightSelectionMatches } from "@codemirror/search";
+import { type Compartment, EditorState, type Extension } from "@codemirror/state";
+import {
+  drawSelection,
+  EditorView,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  highlightSpecialChars,
+  type KeyBinding,
+  keymap,
+  lineNumbers,
+  type ViewUpdate,
+} from "@codemirror/view";
+import type { SourceLanguage } from "../files/document-language.ts";
+import { runQuickFix } from "./quick-fix.ts";
 
 export interface EditorExtensionDependencies {
   sourceLanguage: Compartment;
@@ -45,14 +59,14 @@ export function createEditorExtensionFactory(dependencies: EditorExtensionDepend
     const isRust = language === "rust";
     const isMarkup = language === "markup";
     const tools = isRust
-      ? dependencies.rustExtensions?.() ?? []
+      ? (dependencies.rustExtensions?.() ?? [])
       : isMarkup
-        ? dependencies.markupExtensions?.() ?? []
+        ? (dependencies.markupExtensions?.() ?? [])
         : dependencies.ferroExtensions();
     const languageExtension = isRust
-      ? dependencies.rustLanguage?.() ?? []
+      ? (dependencies.rustLanguage?.() ?? [])
       : isMarkup
-        ? dependencies.markupLanguage?.() ?? []
+        ? (dependencies.markupLanguage?.() ?? [])
         : dependencies.ferroRustLanguage();
 
     return [
@@ -66,7 +80,11 @@ export function createEditorExtensionFactory(dependencies: EditorExtensionDepend
       closeBrackets(),
       autocompletion({ maxRenderedOptions: 12 }),
       snippetKeymap.of([
-        { key: "Tab", run: (view) => acceptCompletion(view) || nextSnippetField(view), shift: prevSnippetField },
+        {
+          key: "Tab",
+          run: (view) => acceptCompletion(view) || nextSnippetField(view),
+          shift: prevSnippetField,
+        },
         { key: "Escape", run: clearSnippet },
       ]),
       highlightActiveLine(),
@@ -78,13 +96,15 @@ export function createEditorExtensionFactory(dependencies: EditorExtensionDepend
         : EditorState.tabSize.of(4),
       dependencies.sourceLanguage.of(languageExtension),
       dependencies.ferroTools.of(tools),
-      foldGutter({ markerDOM: (open) => {
-        const marker = document.createElement("span");
-        marker.textContent = open ? "−" : "+";
-        marker.title = open ? "Recolher bloco" : "Expandir bloco";
-        marker.setAttribute("aria-label", marker.title);
-        return marker;
-      }}),
+      foldGutter({
+        markerDOM: (open) => {
+          const marker = document.createElement("span");
+          marker.textContent = open ? "−" : "+";
+          marker.title = open ? "Recolher bloco" : "Expandir bloco";
+          marker.setAttribute("aria-label", marker.title);
+          return marker;
+        },
+      }),
       dependencies.editorColors,
       dependencies.theme.of(dependencies.editorTheme()),
       lintGutter(),
@@ -92,8 +112,12 @@ export function createEditorExtensionFactory(dependencies: EditorExtensionDepend
       keymap.of([
         { key: "F12", run: dependencies.onGoToDeclaration },
         { key: "Mod-.", run: (view) => runQuickFix(view, dependencies.reportStatus) },
-        ...closeBracketsKeymap, ...defaultKeymap, ...dependencies.editorSearchKeys,
-        ...historyKeymap, ...completionKeymap, ...foldKeymap,
+        ...closeBracketsKeymap,
+        ...defaultKeymap,
+        ...dependencies.editorSearchKeys,
+        ...historyKeymap,
+        ...completionKeymap,
+        ...foldKeymap,
         { key: "Tab", run: acceptCompletion },
         indentWithTab,
       ]),

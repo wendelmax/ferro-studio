@@ -42,7 +42,9 @@ export function stackIndex(
   elementCount: number,
 ): number {
   for (const child of children) {
-    const middle = horizontal ? child.rect.x + child.rect.width / 2 : child.rect.y + child.rect.height / 2;
+    const middle = horizontal
+      ? child.rect.x + child.rect.width / 2
+      : child.rect.y + child.rect.height / 2;
     if ((horizontal ? point.x : point.y) < middle) return child.index;
   }
   return elementCount;
@@ -111,18 +113,23 @@ export function resizeRect(rect: Rect, handle: Handle, delta: Point, snapping = 
  * Caminho do elemento depois de `move` (mesma regra do núcleo: `parent` e
  * `index` lidos antes da mudança).
  */
-export function pathAfterMove(path: readonly number[], parent: readonly number[], index: number): number[] {
+export function pathAfterMove(
+  path: readonly number[],
+  parent: readonly number[],
+  index: number,
+): number[] {
   const last = path[path.length - 1];
   const sourceParent = path.slice(0, -1);
   const target = [...parent];
   let position = index;
-  const sameParent = sourceParent.length === target.length && sourceParent.every((value, i) => value === target[i]);
+  const sameParent =
+    sourceParent.length === target.length && sourceParent.every((value, i) => value === target[i]);
   if (sameParent) {
     if (last < position) position -= 1;
   } else if (
-    target.length > sourceParent.length
-    && sourceParent.every((value, i) => value === target[i])
-    && target[sourceParent.length] > last
+    target.length > sourceParent.length &&
+    sourceParent.every((value, i) => value === target[i]) &&
+    target[sourceParent.length] > last
   ) {
     target[sourceParent.length] -= 1;
   }

@@ -1,10 +1,13 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import test from "node:test";
 
 test("debugger shell composes command and pause controllers through injected state", async () => {
   const shell = await readFile(new URL("../src/run/debugger-shell.ts", import.meta.url), "utf8");
-  const presentation = await readFile(new URL("../src/run/execution-presentation.ts", import.meta.url), "utf8");
+  const presentation = await readFile(
+    new URL("../src/run/execution-presentation.ts", import.meta.url),
+    "utf8",
+  );
   const runShell = await readFile(new URL("../src/run/run-shell.ts", import.meta.url), "utf8");
   const main = await readFile(new URL("../src/main.ts", import.meta.url), "utf8");
 

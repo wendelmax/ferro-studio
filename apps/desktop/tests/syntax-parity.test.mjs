@@ -1,6 +1,6 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
 import { FERRO_STDLIB_CATALOG } from "../src/language/ferro-stdlib-catalog.ts";
 
 const ferroLanguageTs = readFileSync(
@@ -33,7 +33,9 @@ const telasRefHtml = readFileSync(
 );
 
 function extractStringArray(source, constName) {
-  const match = source.match(new RegExp(`const\\s+${constName}\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*as\\s+const`, "m"));
+  const match = source.match(
+    new RegExp(`const\\s+${constName}\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*as\\s+const`, "m"),
+  );
   assert.ok(match, `Não foi possível localizar ${constName} em ferro-language.ts`);
   return [...match[1].matchAll(/"([a-zA-Z0-9_]+)"/g)].map((m) => m[1]);
 }
@@ -113,8 +115,7 @@ test("FERRO_KEYWORDS e FERRO_TOKEN_RE batem com as keywords suportadas pelo pars
   }
 
   const allPlaygroundTokens = new Set(
-    [...tokenReSource.matchAll(/\(\?:([^)]+)\)/g)]
-      .flatMap((m) => m[1].split("|")),
+    [...tokenReSource.matchAll(/\(\?:([^)]+)\)/g)].flatMap((m) => m[1].split("|")),
   );
   for (const legacy of ["senao_se", "faca_enquanto", "nulo", "e", "ou", "nao"]) {
     assert.equal(
@@ -139,7 +140,11 @@ test("nenhuma assinatura em ferro-stdlib-catalog.ts usa -> vazio", () => {
 
 test("todos os 31 componentes de schema.rs aparecem em telas-referencia.html", () => {
   const componentNames = [...schemaRs.matchAll(/^\s*name:\s*"([^"]+)"/gm)].map((m) => m[1]);
-  assert.equal(componentNames.length, 31, `Esperava 31 componentes em schema.rs, encontrou ${componentNames.length}`);
+  assert.equal(
+    componentNames.length,
+    31,
+    `Esperava 31 componentes em schema.rs, encontrou ${componentNames.length}`,
+  );
 
   for (const component of componentNames) {
     assert.ok(
@@ -150,7 +155,9 @@ test("todos os 31 componentes de schema.rs aparecem em telas-referencia.html", (
 });
 
 test("os 5 tipos escalares e palavras-chave de controle têm entrada em FERRO_TOP_LEVEL_DOCS", () => {
-  const docsMatch = ferroLanguageTs.match(/const\s+FERRO_TOP_LEVEL_DOCS:\s*Record<string,\s*FerroDocEntry>\s*=\s*\{([\s\S]*?)\n\};/);
+  const docsMatch = ferroLanguageTs.match(
+    /const\s+FERRO_TOP_LEVEL_DOCS:\s*Record<string,\s*FerroDocEntry>\s*=\s*\{([\s\S]*?)\n\};/,
+  );
   assert.ok(docsMatch, "FERRO_TOP_LEVEL_DOCS não encontrado em ferro-language.ts");
   const docKeys = new Set(
     [...docsMatch[1].matchAll(/^\s{2}([A-Za-z0-9_]+):\s*\{/gm)].map((m) => m[1]),
@@ -178,7 +185,10 @@ test("os 5 tipos escalares e palavras-chave de controle têm entrada em FERRO_TO
   ];
 
   for (const scalar of scalarTypes) {
-    assert.ok(docKeys.has(scalar), `Tipo escalar '${scalar}' deve ter entrada em FERRO_TOP_LEVEL_DOCS`);
+    assert.ok(
+      docKeys.has(scalar),
+      `Tipo escalar '${scalar}' deve ter entrada em FERRO_TOP_LEVEL_DOCS`,
+    );
   }
   for (const kw of controlKeywords) {
     assert.ok(docKeys.has(kw), `Palavra-chave '${kw}' deve ter entrada em FERRO_TOP_LEVEL_DOCS`);

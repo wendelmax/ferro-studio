@@ -1,4 +1,4 @@
-import type { Tab } from "./tab";
+import type { Tab } from "./tab.ts";
 
 type Ordered = Pick<Tab, "id" | "pinned">;
 
@@ -11,7 +11,12 @@ export function withPinnedFirst<T extends Ordered>(tabs: readonly T[]): T[] {
  * Move a aba `id` para antes (ou depois) de `targetId`. Uma aba não atravessa
  * a fronteira entre fixadas e não fixadas: ela para na ponta do próprio grupo.
  */
-export function moveTab<T extends Ordered>(tabs: readonly T[], id: number, targetId: number, after: boolean): T[] {
+export function moveTab<T extends Ordered>(
+  tabs: readonly T[],
+  id: number,
+  targetId: number,
+  after: boolean,
+): T[] {
   const moving = tabs.find((tab) => tab.id === id);
   if (!moving || id === targetId || !tabs.some((tab) => tab.id === targetId)) return [...tabs];
   const rest = tabs.filter((tab) => tab.id !== id);
@@ -30,12 +35,13 @@ export function tabsToClose<T extends Ordered>(
   isDirty: (tab: T) => boolean,
 ): number[] {
   const index = tabs.findIndex((tab) => tab.id === id);
-  const candidates = scope === "others"
-    ? tabs.filter((tab) => tab.id !== id)
-    : scope === "right"
-      ? tabs.slice(index + 1)
-      : scope === "saved"
-        ? tabs.filter((tab) => !isDirty(tab))
-        : [...tabs];
+  const candidates =
+    scope === "others"
+      ? tabs.filter((tab) => tab.id !== id)
+      : scope === "right"
+        ? tabs.slice(index + 1)
+        : scope === "saved"
+          ? tabs.filter((tab) => !isDirty(tab))
+          : [...tabs];
   return candidates.filter((tab) => !tab.pinned).map((tab) => tab.id);
 }

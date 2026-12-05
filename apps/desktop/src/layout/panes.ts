@@ -2,23 +2,23 @@
 // modo de editor expandido. Os tamanhos são frações do espaço disponível,
 // salvas por workspace.
 
-import { $ } from "../dom";
-import { setIcon } from "../icons";
+import { $ } from "../dom.ts";
+import { setIcon } from "../icons.ts";
 import {
   calculateSidePaneMinimums,
-  DEFAULT_PANEL_PLACEMENT,
-  loadPanelPlacement,
-  savePanelPlacement,
-  type PanelPlacement,
   clampPaneSize,
   DEFAULT_PANE_LAYOUT,
+  DEFAULT_PANEL_PLACEMENT,
   loadPaneLayout,
+  loadPanelPlacement,
   normalizePaneLayout,
+  type PaneLayout,
+  type PanelPlacement,
   resetPaneLayout,
   resizePaneForKey,
   savePaneLayout,
-  type PaneLayout,
-} from "./pane-layout";
+  savePanelPlacement,
+} from "./pane-layout.ts";
 
 type Orientation = "horizontal" | "vertical";
 type Bounds = { minimum: number; maximum: number; available: number };
@@ -39,7 +39,11 @@ function loadSavedPaneLayout(preferenceKey?: string): PaneLayout {
   }
 }
 
-function setSeparatorValue(separator: HTMLElement, value: number, bounds: { minimum: number; maximum: number }) {
+function setSeparatorValue(
+  separator: HTMLElement,
+  value: number,
+  bounds: { minimum: number; maximum: number },
+) {
   separator.setAttribute("aria-valuemin", String(Math.round(bounds.minimum)));
   separator.setAttribute("aria-valuemax", String(Math.round(bounds.maximum)));
   separator.setAttribute("aria-valuenow", String(Math.round(value)));
@@ -120,7 +124,8 @@ export function mountPaneLayout(options: PaneLayoutOptions) {
   const panelRight = () => placement.position === "right";
 
   function paneChromeWidth() {
-    const rail = $("code").querySelector<HTMLElement>(".activity-rail")?.getBoundingClientRect().width || 56;
+    const rail =
+      $("code").querySelector<HTMLElement>(".activity-rail")?.getBoundingClientRect().width || 56;
     const editorMinimum = 100;
     return rail + editorMinimum;
   }
@@ -140,9 +145,18 @@ export function mountPaneLayout(options: PaneLayoutOptions) {
     const available = Math.max(1, $("code").clientWidth || window.innerWidth);
     const minimum = sideMinimums(available).explorer;
     const utilitiesWidth = utilities.hidden ? 0 : utilities.getBoundingClientRect().width;
-    const maximum = Math.max(minimum, Math.min(420, available * 0.42, available - paneChromeWidth()
-      - (explorer.hidden ? 0 : explorerSplitter.offsetWidth)
-      - (utilities.hidden ? 0 : utilitiesSplitter.offsetWidth) - utilitiesWidth));
+    const maximum = Math.max(
+      minimum,
+      Math.min(
+        420,
+        available * 0.42,
+        available -
+          paneChromeWidth() -
+          (explorer.hidden ? 0 : explorerSplitter.offsetWidth) -
+          (utilities.hidden ? 0 : utilitiesSplitter.offsetWidth) -
+          utilitiesWidth,
+      ),
+    );
     return { minimum, maximum, available };
   }
 
@@ -157,9 +171,18 @@ export function mountPaneLayout(options: PaneLayoutOptions) {
     const available = Math.max(1, $("code").clientWidth || window.innerWidth);
     const minimum = sideMinimums(available).utilities;
     const explorerWidth = explorer.hidden ? 0 : explorer.getBoundingClientRect().width;
-    const maximum = Math.max(minimum, Math.min(available * 0.55, 720, available - paneChromeWidth()
-      - (explorer.hidden ? 0 : explorerSplitter.offsetWidth)
-      - (utilities.hidden ? 0 : utilitiesSplitter.offsetWidth) - explorerWidth));
+    const maximum = Math.max(
+      minimum,
+      Math.min(
+        available * 0.55,
+        720,
+        available -
+          paneChromeWidth() -
+          (explorer.hidden ? 0 : explorerSplitter.offsetWidth) -
+          (utilities.hidden ? 0 : utilitiesSplitter.offsetWidth) -
+          explorerWidth,
+      ),
+    );
     return { minimum, maximum, available };
   }
 
@@ -249,8 +272,14 @@ export function mountPaneLayout(options: PaneLayoutOptions) {
     panel.hidden = hidden;
     bottomSplitter.hidden = hidden || maximized;
     bottomSplitter.setAttribute("aria-orientation", right ? "vertical" : "horizontal");
-    bottomSplitter.setAttribute("aria-keyshortcuts", right ? "ArrowLeft ArrowRight Home End" : "ArrowUp ArrowDown Home End");
-    bottomSplitter.setAttribute("aria-label", right ? "Redimensionar painel lateral" : "Redimensionar painel inferior");
+    bottomSplitter.setAttribute(
+      "aria-keyshortcuts",
+      right ? "ArrowLeft ArrowRight Home End" : "ArrowUp ArrowDown Home End",
+    );
+    bottomSplitter.setAttribute(
+      "aria-label",
+      right ? "Redimensionar painel lateral" : "Redimensionar painel inferior",
+    );
     if (!right) workspace.style.removeProperty("--panel-side-width");
 
     const position = document.getElementById("panel-position");
@@ -327,20 +356,38 @@ export function mountPaneLayout(options: PaneLayoutOptions) {
     } else if (!utilities.hidden) applyUtilities();
   }
 
-  installPaneResize(explorerSplitter, "vertical", () => explorer.getBoundingClientRect().width, applyExplorer, "explorer", 1);
+  installPaneResize(
+    explorerSplitter,
+    "vertical",
+    () => explorer.getBoundingClientRect().width,
+    applyExplorer,
+    "explorer",
+    1,
+  );
   // A mesma divisória serve o painel embaixo (altura) e à direita (largura).
   {
     const commit = (size: number, available: number) => {
-      layout = normalizePaneLayout({ ...layout, [panelRight() ? "side" : "bottom"]: size / available });
+      layout = normalizePaneLayout({
+        ...layout,
+        [panelRight() ? "side" : "bottom"]: size / available,
+      });
       persist();
     };
-    const orientation = (): Orientation => panelRight() ? "vertical" : "horizontal";
-    const readSize = () => panelRight() ? panel.getBoundingClientRect().width : panel.getBoundingClientRect().height;
-    const apply = (size: number) => panelRight() ? applySide(size) : applyBottom(size);
+    const orientation = (): Orientation => (panelRight() ? "vertical" : "horizontal");
+    const readSize = () =>
+      panelRight() ? panel.getBoundingClientRect().width : panel.getBoundingClientRect().height;
+    const apply = (size: number) => (panelRight() ? applySide(size) : applyBottom(size));
     installPointerResize(bottomSplitter, orientation, readSize, apply, commit, -1);
     installKeyboardResize(bottomSplitter, orientation, readSize, apply, commit, -1);
   }
-  installPaneResize(utilitiesSplitter, "vertical", () => utilities.getBoundingClientRect().width, applyUtilities, "utilities", -1);
+  installPaneResize(
+    utilitiesSplitter,
+    "vertical",
+    () => utilities.getBoundingClientRect().width,
+    applyUtilities,
+    "utilities",
+    -1,
+  );
   applyPlacement();
   window.addEventListener("resize", applyAll);
   document.getElementById("panel-close")?.addEventListener("click", () => setPanelVisible(false));

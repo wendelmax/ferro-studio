@@ -1,9 +1,9 @@
-import * as api from "../api";
-import { setDebugLine, setRuntimeError } from "../editor/decorations";
-import { $ } from "../dom";
 import type { EditorView } from "@codemirror/view";
-import { createRunEventsController, type RunEventsDependencies } from "./run-events";
-import type { ExecutionState } from "./execution-state";
+import * as api from "../api/index.ts";
+import { $ } from "../dom.ts";
+import { setDebugLine, setRuntimeError } from "../editor/decorations.ts";
+import type { ExecutionState } from "./execution-state.ts";
+import { createRunEventsController, type RunEventsDependencies } from "./run-events.ts";
 
 export interface RunEventsShellDependencies {
   state: ExecutionState;
@@ -26,23 +26,39 @@ export function mountRunEventsShell(dependencies: RunEventsShellDependencies) {
   const { state } = dependencies;
   const { handlers } = createRunEventsController({
     runId: () => state.runId,
-    setRunId: (id) => { state.runId = id; },
+    setRunId: (id) => {
+      state.runId = id;
+    },
     runTabId: () => state.runTabId,
-    setRunTabId: (id) => { state.runTabId = id; },
+    setRunTabId: (id) => {
+      state.runTabId = id;
+    },
     activeTabId: dependencies.activeTabId,
     pendingEvents: () => state.pendingEvents,
-    setPaused: (info) => { state.paused = info; },
+    setPaused: (info) => {
+      state.paused = info;
+    },
     setPausedInfo: dependencies.setPausedInfo,
     setRunning: dependencies.setRunning,
     setDebugLine: (line) => dependencies.view.dispatch({ effects: setDebugLine.of(line) }),
     setRuntimeError: (range) => dependencies.view.dispatch({ effects: setRuntimeError.of(range) }),
     appendConsole: dependencies.appendConsole,
     clearConsole: dependencies.clearConsole,
-    setInputHint: (text) => { $("console-hint").textContent = text; },
-    showInput: () => { dependencies.inputForm.hidden = false; },
-    clearInput: () => { dependencies.inputField.value = ""; },
-    focusInput: () => { if (dependencies.activeTab()) dependencies.inputField.focus(); },
-    scrollConsole: () => { dependencies.consoleBox.scrollTop = dependencies.consoleBox.scrollHeight; },
+    setInputHint: (text) => {
+      $("console-hint").textContent = text;
+    },
+    showInput: () => {
+      dependencies.inputForm.hidden = false;
+    },
+    clearInput: () => {
+      dependencies.inputField.value = "";
+    },
+    focusInput: () => {
+      if (dependencies.activeTab()) dependencies.inputField.focus();
+    },
+    scrollConsole: () => {
+      dependencies.consoleBox.scrollTop = dependencies.consoleBox.scrollHeight;
+    },
     setStatus: dependencies.setStatus,
     goTo: dependencies.goTo,
   });

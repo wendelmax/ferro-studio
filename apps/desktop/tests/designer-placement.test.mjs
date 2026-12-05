@@ -1,5 +1,12 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  dockInsertIndex,
+  planInsert,
+  planInsertComponent,
+  planMove,
+} from "../src/designer/drop-edits.ts";
+import { insertPlan, keyboardTarget } from "../src/designer/interactions.ts";
 import {
   dockSide,
   freePosition,
@@ -11,9 +18,7 @@ import {
   snap,
   stackIndex,
 } from "../src/designer/placement.ts";
-import { dockInsertIndex, planInsert, planInsertComponent, planMove } from "../src/designer/drop-edits.ts";
 import { toolboxGroups } from "../src/designer/toolbox.ts";
-import { keyboardTarget, insertPlan } from "../src/designer/interactions.ts";
 
 function node(tag, path, attributes = {}, children = []) {
   return {
@@ -66,9 +71,19 @@ test("borda do encaixe mais próxima", () => {
 
 test("alças redimensionam com snap e tamanho mínimo", () => {
   const rect = { x: 16, y: 16, width: 100, height: 32 };
-  assert.deepEqual(resizeRect(rect, "se", { x: 21, y: 9 }), { x: 16, y: 16, width: 120, height: 40 });
+  assert.deepEqual(resizeRect(rect, "se", { x: 21, y: 9 }), {
+    x: 16,
+    y: 16,
+    width: 120,
+    height: 40,
+  });
   assert.deepEqual(resizeRect(rect, "w", { x: -9, y: 0 }), { x: 8, y: 16, width: 108, height: 32 });
-  assert.deepEqual(resizeRect(rect, "n", { x: 0, y: 100 }), { x: 16, y: 40, width: 100, height: 8 });
+  assert.deepEqual(resizeRect(rect, "n", { x: 0, y: 100 }), {
+    x: 16,
+    y: 40,
+    width: 100,
+    height: 8,
+  });
   assert.deepEqual(resizeRect(rect, "e", { x: -500, y: 0 }).width, 8);
 });
 
@@ -84,15 +99,37 @@ test("caminho depois de mover segue a regra do núcleo", () => {
 
 test("soltar da caixa gera Insert com os atributos do contêiner", () => {
   assert.deepEqual(planInsert("Botao", { kind: "free", parent: [], index: 2, x: 16, y: 24 }), {
-    edits: [{ kind: "insert", parent: [], index: 2, tag: "Botao", attributes: [["X", "16"], ["Y", "24"]] }],
+    edits: [
+      {
+        kind: "insert",
+        parent: [],
+        index: 2,
+        tag: "Botao",
+        attributes: [
+          ["X", "16"],
+          ["Y", "24"],
+        ],
+      },
+    ],
     select: [2],
   });
-  assert.deepEqual(planInsert("Rotulo", { kind: "grid", parent: [0], index: 3, row: 1, column: 0 }).edits[0].attributes, [
-    ["Linha", "1"],
-    ["Coluna", "0"],
-  ]);
-  assert.deepEqual(planInsert("Rotulo", { kind: "dock", parent: [0], index: 1, side: "Baixo" }).edits[0].attributes, [["Encaixar", "Baixo"]]);
-  assert.deepEqual(planInsert("Rotulo", { kind: "stack", parent: [0], index: 0 }).edits[0].attributes, []);
+  assert.deepEqual(
+    planInsert("Rotulo", { kind: "grid", parent: [0], index: 3, row: 1, column: 0 }).edits[0]
+      .attributes,
+    [
+      ["Linha", "1"],
+      ["Coluna", "0"],
+    ],
+  );
+  assert.deepEqual(
+    planInsert("Rotulo", { kind: "dock", parent: [0], index: 1, side: "Baixo" }).edits[0]
+      .attributes,
+    [["Encaixar", "Baixo"]],
+  );
+  assert.deepEqual(
+    planInsert("Rotulo", { kind: "stack", parent: [0], index: 0 }).edits[0].attributes,
+    [],
+  );
   const root = node("Janela", [], {}, [node("Botao", [0])]);
   assert.deepEqual(planInsertComponent("Temporizador", root), {
     edits: [{ kind: "insert", parent: [], index: 1, tag: "Temporizador" }],
@@ -120,8 +157,16 @@ test("mover no mesmo contêiner muda só a posição; em outro, move e posiciona
     ],
     select: [2],
   });
-  assert.equal(planMove([1], { kind: "stack", parent: [1, 0], index: 0 }), null, "não entra em si mesmo");
-  assert.equal(planMove([], { kind: "stack", parent: [0], index: 0 }), null, "a janela não se move");
+  assert.equal(
+    planMove([1], { kind: "stack", parent: [1, 0], index: 0 }),
+    null,
+    "não entra em si mesmo",
+  );
+  assert.equal(
+    planMove([], { kind: "stack", parent: [0], index: 0 }),
+    null,
+    "a janela não se move",
+  );
 });
 
 test("no encaixe, o controle entra antes do centro", () => {
@@ -141,10 +186,22 @@ test("inserir pelo teclado usa o contêiner selecionado, ou o pai do controle se
     node("Pilha", [1], {}, [node("Rotulo", [1, 0])]),
     node("Grade", [2]),
   ]);
-  assert.deepEqual(keyboardTarget(tree, null), { kind: "free", parent: [], index: 3, x: 32, y: 32 });
+  assert.deepEqual(keyboardTarget(tree, null), {
+    kind: "free",
+    parent: [],
+    index: 3,
+    x: 32,
+    y: 32,
+  });
   assert.deepEqual(keyboardTarget(tree, "1"), { kind: "stack", parent: [1], index: 1 });
   assert.deepEqual(keyboardTarget(tree, "1.0"), { kind: "stack", parent: [1], index: 1 });
-  assert.deepEqual(keyboardTarget(tree, "2"), { kind: "grid", parent: [2], index: 0, row: 0, column: 0 });
+  assert.deepEqual(keyboardTarget(tree, "2"), {
+    kind: "grid",
+    parent: [2],
+    index: 0,
+    row: 0,
+    column: 0,
+  });
   assert.deepEqual(keyboardTarget(tree, "0").parent, []);
   assert.equal(insertPlan(tree, "Botao", null), null);
   assert.equal(insertPlan(tree, "DialogoArquivo", null).edits[0].index, 3);
@@ -161,8 +218,14 @@ test("caixa de ferramentas agrupa por categoria e deixa a Janela de fora", () =>
     ],
   };
   const groups = toolboxGroups(schema);
-  assert.deepEqual(groups.map((group) => group.title), ["Controles comuns", "Contêineres", "Componentes"]);
-  assert.deepEqual(groups[0].tools.map((tool) => tool.name), ["Botao", "Rotulo"]);
+  assert.deepEqual(
+    groups.map((group) => group.title),
+    ["Controles comuns", "Contêineres", "Componentes"],
+  );
+  assert.deepEqual(
+    groups[0].tools.map((tool) => tool.name),
+    ["Botao", "Rotulo"],
+  );
 });
 
 test("caixa de ferramentas: grupos do Windows Forms, ícone em cada controle e busca sem acento", async () => {
@@ -181,12 +244,16 @@ test("caixa de ferramentas: grupos do Windows Forms, ícone em cada controle e b
     ],
   };
   const groups = toolboxGroups(schema);
-  assert.deepEqual(groups.map((group) => [group.title, group.tools.map((tool) => tool.name)]), [
-    ["Controles comuns", ["Botao", "Deslizante", "Rotulo"]],
-    ["Contêineres", ["Pilha"]],
-    ["Componentes", ["Temporizador"]],
-    ["Diálogos", ["DialogoArquivo"]],
-  ], "um controle novo do esquema entra no grupo da categoria dele");
+  assert.deepEqual(
+    groups.map((group) => [group.title, group.tools.map((tool) => tool.name)]),
+    [
+      ["Controles comuns", ["Botao", "Deslizante", "Rotulo"]],
+      ["Contêineres", ["Pilha"]],
+      ["Componentes", ["Temporizador"]],
+      ["Diálogos", ["DialogoArquivo"]],
+    ],
+    "um controle novo do esquema entra no grupo da categoria dele",
+  );
   assert.ok(toolMatches(schema.elements[1], "botao"));
   assert.ok(toolMatches(schema.elements[4], "DIALOGO"));
   assert.ok(!toolMatches(schema.elements[0], "lista"));

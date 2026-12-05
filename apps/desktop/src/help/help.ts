@@ -1,37 +1,63 @@
+import { parseFerroSignature } from "../language/ferro-stdlib-catalog.ts";
 import {
   FERRO_HELP_DEFAULT_TOPIC,
   FERRO_HELP_LIBRARIES,
   FERRO_HELP_PROGRAM_ASSETS,
   FERRO_HELP_TOPICS,
-  filterFerroHelp,
   type FerroHelpLibrary,
-} from "./ferro-help";
-import { parseFerroSignature } from "../language/ferro-stdlib-catalog";
+  filterFerroHelp,
+} from "./ferro-help.ts";
 import {
   buildSyntaxTopicTree,
   createHelpHistory,
+  type HelpTreeNode,
   parseInlineCodeRuns,
   tokenizeFerroCode,
-  type HelpTreeNode,
-} from "./help-navigation";
+} from "./help-navigation.ts";
 
 const html = import.meta.glob<string>("../help-assets/topicos/**/*.html", {
-  eager: true, query: "?raw", import: "default",
+  eager: true,
+  query: "?raw",
+  import: "default",
 });
 const examples = import.meta.glob<string>("../help-assets/recursos/exemplos-ferro/**/*.fer", {
-  eager: true, query: "?raw", import: "default",
+  eager: true,
+  query: "?raw",
+  import: "default",
 });
 const images = import.meta.glob<string>("../help-assets/recursos/imagens/**/*.png", {
-  eager: true, query: "?url", import: "default",
+  eager: true,
+  query: "?url",
+  import: "default",
 });
 
 const parser = new DOMParser();
 const allowedTags = new Set([
-  "a", "b", "code", "div", "h1", "h2", "hr", "img", "li", "p", "span", "table", "tbody", "td", "th", "thead", "tr", "ul",
+  "a",
+  "b",
+  "code",
+  "div",
+  "h1",
+  "h2",
+  "hr",
+  "img",
+  "li",
+  "p",
+  "span",
+  "table",
+  "tbody",
+  "td",
+  "th",
+  "thead",
+  "tr",
+  "ul",
 ]);
 
 function normalize(value: string) {
-  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("pt-BR");
 }
 
 function appendRichText(target: HTMLElement, text: string) {
@@ -75,10 +101,11 @@ export interface MountHelpOptions {
   runExample?: (source: string, file: string) => void;
 }
 
-export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, file: string) => void)) {
-  const options: MountHelpOptions = typeof optionsOrOpen === "function"
-    ? { openExample: optionsOrOpen }
-    : optionsOrOpen;
+export function mountHelp(
+  optionsOrOpen: MountHelpOptions | ((source: string, file: string) => void),
+) {
+  const options: MountHelpOptions =
+    typeof optionsOrOpen === "function" ? { openExample: optionsOrOpen } : optionsOrOpen;
   const search = document.querySelector<HTMLInputElement>("#help-search")!;
   const searchClear = document.querySelector<HTMLButtonElement>("#help-search-clear");
   const searchCount = document.querySelector<HTMLElement>("#help-search-count");
@@ -116,7 +143,12 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     if (forwardButton) forwardButton.disabled = !history.canForward();
   }
 
-  function buildCodeBlock(titleText: string, source: string, fileName?: string, executable = false) {
+  function buildCodeBlock(
+    titleText: string,
+    source: string,
+    fileName?: string,
+    executable = false,
+  ) {
     const block = document.createElement("section");
     block.className = "help-code-block";
     const header = document.createElement("div");
@@ -130,10 +162,15 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     copyBtn.type = "button";
     copyBtn.textContent = "Copiar";
     copyBtn.onclick = () => {
-      void navigator.clipboard?.writeText(source).then(() => {
-        copyBtn.textContent = "Copiado!";
-        window.setTimeout(() => { copyBtn.textContent = "Copiar"; }, 1400);
-      }).catch(() => {});
+      void navigator.clipboard
+        ?.writeText(source)
+        .then(() => {
+          copyBtn.textContent = "Copiado!";
+          window.setTimeout(() => {
+            copyBtn.textContent = "Copiar";
+          }, 1400);
+        })
+        .catch(() => {});
     };
     actions.append(copyBtn);
 
@@ -177,7 +214,9 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     if (!breadcrumbs) return;
     breadcrumbs.replaceChildren();
     const current = selectedId();
-    const crumbs: { label: string; id?: string }[] = [{ label: "Ajuda", id: FERRO_HELP_DEFAULT_TOPIC }];
+    const crumbs: { label: string; id?: string }[] = [
+      { label: "Ajuda", id: FERRO_HELP_DEFAULT_TOPIC },
+    ];
 
     const ferroTopic = FERRO_HELP_TOPICS.find(({ id }) => id === current);
     if (ferroTopic) {
@@ -192,7 +231,9 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
       const [libraryId, member] = current.split(".");
       const lib = FERRO_HELP_LIBRARIES.find(({ id }) => id === libraryId);
       if (lib) {
-        crumbs.push({ label: lib.group === "standard" ? "Bibliotecas padrão" : "Telas e multimídia" });
+        crumbs.push({
+          label: lib.group === "standard" ? "Bibliotecas padrão" : "Telas e multimídia",
+        });
         const shortName = lib.name;
         if (member) {
           crumbs.push({ label: shortName, id: lib.id });
@@ -244,7 +285,8 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.textContent ?? "");
     if (!(node instanceof Element) || !allowedTags.has(node.localName)) return null;
 
-    const asset = (path: string) => decodeURI(new URL(path, "https://ajuda.invalid/" + topic).pathname.slice(1));
+    const asset = (path: string) =>
+      decodeURI(new URL(path, "https://ajuda.invalid/" + topic).pathname.slice(1));
     const example = node.getAttribute("data-file");
     const dataType = node.getAttribute("data-type");
     if (node.classList.contains("codigo-ferro") && (example || dataType === "sintaxe")) {
@@ -381,12 +423,15 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
 
     const meta = document.createElement("p");
     meta.className = "help-lib-meta";
-    meta.textContent = `${lib.group === "standard" ? "Biblioteca padrão" : "Telas e multimídia"} · ${functions.length} função(ões)`
-      + (constants.length ? ` · ${constants.length} constante(s)` : "");
+    meta.textContent =
+      `${lib.group === "standard" ? "Biblioteca padrão" : "Telas e multimídia"} · ${functions.length} função(ões)` +
+      (constants.length ? ` · ${constants.length} constante(s)` : "");
     article.append(meta, paragraph(lib.description));
 
     if (lib.example) {
-      article.append(buildCodeBlock(lib.example.title, lib.example.source, lib.example.fileName, true));
+      article.append(
+        buildCodeBlock(lib.example.title, lib.example.source, lib.example.fileName, true),
+      );
     }
 
     const filterInput = document.createElement("input");
@@ -401,7 +446,8 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
 
     const groups: { title: string; items: readonly FerroHelpLibrary["items"][number][] }[] = [];
     if (functions.length) groups.push({ title: `Funções (${functions.length})`, items: functions });
-    if (constants.length) groups.push({ title: `Constantes (${constants.length})`, items: constants });
+    if (constants.length)
+      groups.push({ title: `Constantes (${constants.length})`, items: constants });
 
     const renderedGroups: { wrapper: HTMLElement; cards: HTMLElement[] }[] = [];
     for (const group of groups) {
@@ -454,7 +500,14 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
         article.append(paragraph(text));
       }
       if (ferroTopic.example) {
-        article.append(buildCodeBlock(ferroTopic.example.title, ferroTopic.example.source, ferroTopic.example.fileName, true));
+        article.append(
+          buildCodeBlock(
+            ferroTopic.example.title,
+            ferroTopic.example.source,
+            ferroTopic.example.fileName,
+            true,
+          ),
+        );
       }
       refreshTheme();
       article.scrollTop = 0;
@@ -492,7 +545,9 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
 
   function revealActiveInTree() {
     const current = selectedId();
-    const active = navigation.querySelector<HTMLButtonElement>(`button[data-topic="${CSS.escape(current)}"]`);
+    const active = navigation.querySelector<HTMLButtonElement>(
+      `button[data-topic="${CSS.escape(current)}"]`,
+    );
     if (!active) return;
     let parent = active.parentElement;
     while (parent && parent !== navigation) {
@@ -551,7 +606,11 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     for (const lib of libs) {
       const shortName = lib.name;
       const matchingItems = query
-        ? lib.items.filter((item) => normalize(`${shortName} ${item.name} ${item.signature} ${item.description}`).includes(query))
+        ? lib.items.filter((item) =>
+            normalize(`${shortName} ${item.name} ${item.signature} ${item.description}`).includes(
+              query,
+            ),
+          )
         : lib.items;
 
       const details = document.createElement("details");
@@ -584,7 +643,11 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     return matches;
   }
 
-  function buildGroup(label: string, entries: DocumentFragment, openByDefault: boolean): HTMLDetailsElement {
+  function buildGroup(
+    label: string,
+    entries: DocumentFragment,
+    openByDefault: boolean,
+  ): HTMLDetailsElement {
     const group = document.createElement("details");
     group.className = "help-group";
     group.open = openByDefault;
@@ -672,7 +735,8 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
 
   function refreshTheme() {
     const theme = document.documentElement.dataset.theme;
-    const dark = theme === "dark" || (!theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    const dark =
+      theme === "dark" || (!theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
     for (const image of article.querySelectorAll<HTMLImageElement>("img[data-help-dark]")) {
       const src = dark ? image.dataset.helpDark : image.dataset.helpLight;
       if (src) image.src = src;

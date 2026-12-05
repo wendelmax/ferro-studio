@@ -1,11 +1,11 @@
 import type { EditorView as EditorViewType } from "@codemirror/view";
-import type { RenameChange, RenameTarget, SymbolRenameUI } from "./symbol-rename";
-import type { SemanticSymbolLanguage } from "../language/semantic-symbol-actions";
-import type { SourceLanguage } from "../files/document-language";
-import type { SymbolLocation } from "../api";
-import type { Tab } from "../state/tab";
-import { createSymbolNavigator } from "./symbol-navigation";
-import { createSymbolRenamer } from "./symbol-rename";
+import type { SymbolLocation } from "../api/index.ts";
+import type { SourceLanguage } from "../files/document-language.ts";
+import type { SemanticSymbolLanguage } from "../language/semantic-symbol-actions.ts";
+import type { Tab } from "../state/tab.ts";
+import { createSymbolNavigator } from "./symbol-navigation.ts";
+import type { RenameChange, RenameTarget, SymbolRenameUI } from "./symbol-rename.ts";
+import { createSymbolRenamer } from "./symbol-rename.ts";
 
 export interface SymbolEditorActionsDependencies {
   activeTab: () => Tab | undefined;
@@ -29,7 +29,8 @@ export function createSymbolEditorActions(dependencies: SymbolEditorActionsDepen
     activeTab: dependencies.activeTab,
     currentDocument: () => dependencies.view.state.doc,
     isRunning: (tab) => dependencies.runTabId() === tab.id && dependencies.runId() !== null,
-    isCurrent: (tab, doc) => dependencies.activeTab() === tab && dependencies.view.state.doc === doc,
+    isCurrent: (tab, doc) =>
+      dependencies.activeTab() === tab && dependencies.view.state.doc === doc,
     hasOpenDialog: dependencies.hasOpenDialog,
     semanticSymbolLanguage: dependencies.semanticSymbolLanguage,
     renameTargetFerroRust: dependencies.renameTargetFerroRust,
@@ -48,6 +49,7 @@ export function createSymbolEditorActions(dependencies: SymbolEditorActionsDepen
 
   return {
     renameAt: (offset: number) => renamer.openAt(offset),
-    goToDeclarationAt: (offset: number, quiet = false) => navigator.goToDeclarationAt(offset, quiet),
+    goToDeclarationAt: (offset: number, quiet = false) =>
+      navigator.goToDeclarationAt(offset, quiet),
   };
 }

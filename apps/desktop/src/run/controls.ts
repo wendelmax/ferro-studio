@@ -1,4 +1,4 @@
-import type { SourceLanguage } from "../files/document-language";
+import type { SourceLanguage } from "../files/document-language.ts";
 
 export interface RunControlsDependencies {
   activeLanguage: () => SourceLanguage | undefined;
@@ -22,7 +22,9 @@ export function createRunControls(dependencies: RunControlsDependencies) {
   function setRunning(running: boolean) {
     const language = dependencies.activeLanguage();
     const screen = dependencies.isScreen?.() ?? false;
-    const canRun = screen || (language !== undefined && dependencies.canRun(language, dependencies.rustcAvailable()));
+    const canRun =
+      screen ||
+      (language !== undefined && dependencies.canRun(language, dependencies.rustcAvailable()));
     const canDebug = !screen && language !== undefined && dependencies.canDebug(language);
     const canPause = dependencies.canPause ? dependencies.canPause() : true;
     const paused = dependencies.paused();
@@ -30,9 +32,15 @@ export function createRunControls(dependencies: RunControlsDependencies) {
     dependencies.setButtonDisabled("btn-run", !canRun || isBusy);
     dependencies.setButtonDisabled("btn-debug", !canDebug || isBusy);
     dependencies.setButtonDisabled("btn-stop", !running || dependencies.runId() === null);
-    dependencies.setButtonDisabled("btn-debug-pause", !canDebug || !canPause || !running || paused !== null);
+    dependencies.setButtonDisabled(
+      "btn-debug-pause",
+      !canDebug || !canPause || !running || paused !== null,
+    );
     for (const id of [
-      "btn-debug-continue", "btn-debug-step-over", "btn-debug-step-into", "btn-debug-step-out",
+      "btn-debug-continue",
+      "btn-debug-step-over",
+      "btn-debug-step-into",
+      "btn-debug-step-out",
     ]) {
       dependencies.setButtonDisabled(id, !canDebug || paused === null);
     }
@@ -40,9 +48,9 @@ export function createRunControls(dependencies: RunControlsDependencies) {
     const debugVarsHidden = paused === null || paused.variables.length === 0;
     dependencies.setDebugVarsHidden(debugVarsHidden);
     dependencies.setInspectorEmptyHidden(!debugVarsHidden);
-    dependencies.setInspectorText(paused
-      ? "Nenhuma variável neste ponto."
-      : "Pause a execução para inspecionar as variáveis.");
+    dependencies.setInspectorText(
+      paused ? "Nenhuma variável neste ponto." : "Pause a execução para inspecionar as variáveis.",
+    );
   }
 
   return { setRunning };

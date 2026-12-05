@@ -1,8 +1,8 @@
 // Preferências do editor (quebra de linha e recuo), salvas entre sessões.
 
+import { indentUnit } from "@codemirror/language";
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { indentUnit } from "@codemirror/language";
 
 export const TAB_SIZE_OPTIONS = [2, 4, 8] as const;
 export type TabSizeOption = (typeof TAB_SIZE_OPTIONS)[number];
@@ -27,7 +27,9 @@ export function normalizeTabSize(value: unknown): TabSizeOption {
     : DEFAULT_EDITOR_PREFERENCES.tabSize;
 }
 
-export function loadEditorPreferences(storage: ReadableStorage | null | undefined): EditorPreferences {
+export function loadEditorPreferences(
+  storage: ReadableStorage | null | undefined,
+): EditorPreferences {
   try {
     return {
       wordWrap: storage?.getItem(EDITOR_WRAP_KEY) === "true",
@@ -38,7 +40,10 @@ export function loadEditorPreferences(storage: ReadableStorage | null | undefine
   }
 }
 
-export function saveEditorPreferences(storage: WritableStorage | null | undefined, preferences: EditorPreferences) {
+export function saveEditorPreferences(
+  storage: WritableStorage | null | undefined,
+  preferences: EditorPreferences,
+) {
   try {
     storage?.setItem(EDITOR_WRAP_KEY, String(preferences.wordWrap));
     storage?.setItem(EDITOR_TAB_SIZE_KEY, String(preferences.tabSize));

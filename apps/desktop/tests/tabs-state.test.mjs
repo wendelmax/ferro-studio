@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { EditorState } from "@codemirror/state";
 import { createTabFactory, isTabDirty, tabName } from "../src/state/tabs.ts";
 
@@ -26,15 +26,24 @@ test("tab factory assigns unique ids, detects Ferro language, and activates each
 
 test("tab factory rejects standalone Rust files", () => {
   const factory = createTabFactory({ extensions: () => [], addTab() {}, activate() {} });
-  assert.throws(() => factory.create({ text: "fn main() {}", path: "main.rs" }), /Arquivos \.rs não são suportados/);
-  assert.throws(() => factory.create({ text: "fn main() {}", path: null, explicitLanguage: "rust" }), /Arquivos \.rs não são suportados/);
+  assert.throws(
+    () => factory.create({ text: "fn main() {}", path: "main.rs" }),
+    /Arquivos \.rs não são suportados/,
+  );
+  assert.throws(
+    () => factory.create({ text: "fn main() {}", path: null, explicitLanguage: "rust" }),
+    /Arquivos \.rs não são suportados/,
+  );
 });
 
 test("tab factory keeps workspace and exercise metadata for Ferro documents", () => {
   const factory = createTabFactory({ extensions: () => [], addTab() {}, activate() {} });
   const exercise = { id: "EX-1" };
   const tab = factory.create({
-    text: "funcao principal() {}", path: null, exampleName: "Exemplo FER", exercise,
+    text: "funcao principal() {}",
+    path: null,
+    exampleName: "Exemplo FER",
+    exercise,
     workspaceFile: { id: "workspace", path: "src/main.fer", preferenceKey: "ws" },
   });
 
@@ -49,7 +58,12 @@ test("tab factory keeps workspace and exercise metadata for Ferro documents", ()
 });
 
 test("tab utilities derive names and dirty state from the active buffer", () => {
-  const tab = { id: 1, path: "src/aula.fer", saved: "salvo", state: { doc: { toString: () => "rascunho" } } };
+  const tab = {
+    id: 1,
+    path: "src/aula.fer",
+    saved: "salvo",
+    state: { doc: { toString: () => "rascunho" } },
+  };
 
   assert.equal(tabName(tab), "aula.fer");
   assert.equal(tabName({ id: 2, path: null, exampleName: "Exemplo" }), "Exemplo");

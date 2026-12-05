@@ -1,14 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FERRO_SYNTAX_ENTRIES, completeFerro, wordRangeAt } from "../../web-playground/ferro-language.mjs";
-import { EditorState } from "@codemirror/state";
 import { CompletionContext } from "@codemirror/autocomplete";
+import { EditorState } from "@codemirror/state";
+import {
+  completeFerro,
+  FERRO_SYNTAX_ENTRIES,
+  wordRangeAt,
+} from "../../web-playground/ferro-language.mjs";
 import { ferroRust } from "../src/language/ferro-language.ts";
 import * as workspace from "../src/workspace/workspace-explorer.ts";
 
 test("nomes para completar vêm das bibliotecas alcançáveis pelo projeto da aba", () => {
   const library = (name, references = [], constants = []) => ({
-    key: name, kind: "library", references, namespace: { name, functions: [], constants },
+    key: name,
+    kind: "library",
+    references,
+    namespace: { name, functions: [], constants },
   });
   const projects = [
     { key: "Jogo", kind: "game", references: ["Componentes"] },
@@ -16,7 +23,10 @@ test("nomes para completar vêm das bibliotecas alcançáveis pelo projeto da ab
     library("Sprites", [], ["jogador"]),
     library("NaoReferenciada"),
   ];
-  assert.deepEqual(workspace.programaNamespaces({ projects }, "Jogo").map(({ name }) => name), ["Componentes", "Sprites"]);
+  assert.deepEqual(
+    workspace.programaNamespaces({ projects }, "Jogo").map(({ name }) => name),
+    ["Componentes", "Sprites"],
+  );
   assert.deepEqual(workspace.programaNamespaces({ projects }, "Nenhum"), []);
 });
 
@@ -32,7 +42,10 @@ test("CodeMirror completa membros das bibliotecas do programa aberto sem sobrepo
     const [source] = state.languageDataAt("autocomplete", doc.length);
     return source(new CompletionContext(state, doc.length, false));
   };
-  assert.deepEqual(complete("Sprites.")?.options.map(({ label, type }) => [label, type]), [["jogador", "constant"]]);
+  assert.deepEqual(
+    complete("Sprites.")?.options.map(({ label, type }) => [label, type]),
+    [["jogador", "constant"]],
+  );
   assert.equal(complete("Regras.ca").from, "Regras.".length);
   assert.equal(complete("Regras.ca").options[0].apply, "calcular(");
   assert.ok(complete("Texto.").options.some(({ label }) => label === "dividir"));
@@ -43,12 +56,14 @@ test("CodeMirror completa membros das bibliotecas do programa aberto sem sobrepo
 });
 
 test("CodeMirror completa os campos tipados dos objetos de uma cena", () => {
-  const language = ferroRust(() => [{
-    name: "Fase1",
-    functions: [],
-    constants: ["jogador"],
-    members: { jogador: ["x", "y", "largura", "imagem", "vida"] },
-  }]);
+  const language = ferroRust(() => [
+    {
+      name: "Fase1",
+      functions: [],
+      constants: ["jogador"],
+      members: { jogador: ["x", "y", "largura", "imagem", "vida"] },
+    },
+  ]);
   const doc = "Fase1.jogador.";
   const state = EditorState.create({ doc, extensions: [language] });
   const [source] = state.languageDataAt("autocomplete", doc.length);
@@ -114,7 +129,9 @@ test("syntax entries cover every reference group and carry examples", () => {
   }
   assert.ok(FERRO_SYNTAX_ENTRIES.some((e) => e.group === "Estrutura" && e.label === "funcao"));
   assert.ok(FERRO_SYNTAX_ENTRIES.some((e) => e.group === "Controle" && e.label === "enquanto"));
-  assert.ok(FERRO_SYNTAX_ENTRIES.some((e) => e.group === "Entrada e saída" && e.label === "escreval"));
+  assert.ok(
+    FERRO_SYNTAX_ENTRIES.some((e) => e.group === "Entrada e saída" && e.label === "escreval"),
+  );
   assert.ok(FERRO_SYNTAX_ENTRIES.some((e) => e.group === "Operadores" && e.label === "?"));
   for (const entry of FERRO_SYNTAX_ENTRIES) {
     assert.ok(entry.signature.length > 0, entry.label);

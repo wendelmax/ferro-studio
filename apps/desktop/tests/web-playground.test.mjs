@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { PLAYGROUND_EXAMPLES, createPlaygroundRuntime } from "../../web-playground/playground-core.mjs";
 import { LESSON_SOLUTIONS } from "../../web-playground/lessons.mjs";
+import {
+  createPlaygroundRuntime,
+  PLAYGROUND_EXAMPLES,
+} from "../../web-playground/playground-core.mjs";
 
 test("web playground ships ten curated .fer examples without innerHTML", () => {
   assert.equal(PLAYGROUND_EXAMPLES.length, 10);
@@ -18,7 +21,10 @@ test("web playground ships ten curated .fer examples without innerHTML", () => {
     [...new Set(PLAYGROUND_EXAMPLES.map((example) => example.group))],
     ["Fundamentos", "Controle e Funções", "Coleções e Tipos", "Erros e Bibliotecas"],
   );
-  assert.equal(PLAYGROUND_EXAMPLES.some((example) => example.id === "exercicio"), false);
+  assert.equal(
+    PLAYGROUND_EXAMPLES.some((example) => example.id === "exercicio"),
+    false,
+  );
   const byId = Object.fromEntries(PLAYGROUND_EXAMPLES.map((example) => [example.id, example]));
   assert.equal(byId.ola.file, "ola.fer");
   assert.match(byId.ola.source, /escreval\(".*\{nome\}.*"\)/);
@@ -34,8 +40,12 @@ test("web playground ships ten curated .fer examples without innerHTML", () => {
   assert.match(byId.bibliotecas.source, /\?;/);
 
   for (const file of [
-    "index.html", "app.mjs", "playground-core.mjs", "ferro-language.mjs",
-    "file-system.mjs", "lessons.mjs",
+    "index.html",
+    "app.mjs",
+    "playground-core.mjs",
+    "ferro-language.mjs",
+    "file-system.mjs",
+    "lessons.mjs",
   ]) {
     const content = readFileSync(new URL(`../../web-playground/${file}`, import.meta.url), "utf8");
     assert.ok(!/\.innerHTML\b/.test(content), `${file} não deve usar innerHTML`);
@@ -52,29 +62,65 @@ test("web playground ships a searchable Ferro syntax reference panel", () => {
 
 test("web playground is organized as an editor shell with sidebar, tabs and bottom panels", () => {
   const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
-  for (const id of ["pg-validate", "pg-format", "pg-run-ui", "pg-export-rust", "pg-output", "pg-example"]) {
+  for (const id of [
+    "pg-validate",
+    "pg-format",
+    "pg-run-ui",
+    "pg-export-rust",
+    "pg-output",
+    "pg-example",
+  ]) {
     assert.doesNotMatch(html, new RegExp(`id="${id}"`), `${id} não deve existir`);
   }
   for (const id of [
-    "pg-sidebar", "pg-file-list", "pg-example-list", "pg-lesson-list",
-    "pg-tabs", "pg-active-file", "pg-panel-tabs", "pg-panel-terminal",
-    "pg-reference-drawer", "pg-reference-toggle", "pg-reference-close", "pg-new-file",
-    "pg-open-file", "pg-save-file", "pg-lesson-check", "pg-lesson-progress",
-    "pg-lesson-title", "pg-lesson-prompt", "pg-lesson-hint", "pg-lesson-bar",
-    "pg-run", "pg-terminal-history", "pg-stdin",
+    "pg-sidebar",
+    "pg-file-list",
+    "pg-example-list",
+    "pg-lesson-list",
+    "pg-tabs",
+    "pg-active-file",
+    "pg-panel-tabs",
+    "pg-panel-terminal",
+    "pg-reference-drawer",
+    "pg-reference-toggle",
+    "pg-reference-close",
+    "pg-new-file",
+    "pg-open-file",
+    "pg-save-file",
+    "pg-lesson-check",
+    "pg-lesson-progress",
+    "pg-lesson-title",
+    "pg-lesson-prompt",
+    "pg-lesson-hint",
+    "pg-lesson-bar",
+    "pg-run",
+    "pg-terminal-history",
+    "pg-stdin",
   ]) {
     assert.match(html, new RegExp(`id="${id}"`), `id ${id} ausente`);
   }
   for (const id of [
-    "pg-menu-file", "pg-menu-edit", "pg-menu-run", "pg-menu-view", "pg-menu-help",
-    "pg-menu-file-panel", "pg-menu-edit-panel", "pg-menu-run-panel",
-    "pg-menu-view-panel", "pg-menu-help-panel",
+    "pg-menu-file",
+    "pg-menu-edit",
+    "pg-menu-run",
+    "pg-menu-view",
+    "pg-menu-help",
+    "pg-menu-file-panel",
+    "pg-menu-edit-panel",
+    "pg-menu-run-panel",
+    "pg-menu-view-panel",
+    "pg-menu-help-panel",
   ]) {
     assert.match(html, new RegExp(`id="${id}"`), `id ${id} ausente`);
   }
   for (const menu of ["file", "edit", "run", "view", "help"]) {
     assert.match(html, new RegExp(`id="pg-menu-${menu}"[^>]*aria-haspopup="menu"`));
-    assert.match(html, new RegExp(`id="pg-menu-${menu}-panel"[^>]*role="menu"[^>]*aria-labelledby="pg-menu-${menu}"`));
+    assert.match(
+      html,
+      new RegExp(
+        `id="pg-menu-${menu}-panel"[^>]*role="menu"[^>]*aria-labelledby="pg-menu-${menu}"`,
+      ),
+    );
     assert.match(html, new RegExp(`id="pg-menu-${menu}-panel"[^>]*role="menu"[^>]*hidden`));
   }
   const app = readFileSync(new URL("../../web-playground/app.mjs", import.meta.url), "utf8");
@@ -112,12 +158,27 @@ test("web playground shell is a viewport-height workbench", () => {
   assert.match(html, /<main class="pg-workspace">/);
   assert.match(html, /<footer class="pg-statusbar">/);
   assert.match(html, /class="pg-statusbar"[\s\S]*id="pg-status"/);
-  assert.match(html, /<button id="pg-tab-terminal"[^>]*role="tab"[^>]*aria-controls="pg-panel-terminal"/);
+  assert.match(
+    html,
+    /<button id="pg-tab-terminal"[^>]*role="tab"[^>]*aria-controls="pg-panel-terminal"/,
+  );
   assert.match(html, /<button id="pg-tab-tela"[^>]*role="tab"[^>]*aria-controls="pg-panel-tela"/);
-  assert.match(html, /<aside id="pg-reference-drawer"[^>]*class="pg-reference-pane"[^>]*aria-label="Referência de sintaxe"/);
-  assert.match(html, /<button id="pg-reference-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="pg-reference-drawer"/);
-  assert.match(html, /<section id="pg-panel-terminal"[^>]*role="tabpanel"[^>]*aria-labelledby="pg-tab-terminal"/);
-  assert.match(html, /<section id="pg-panel-tela"[^>]*role="tabpanel"[^>]*aria-labelledby="pg-tab-tela"/);
+  assert.match(
+    html,
+    /<aside id="pg-reference-drawer"[^>]*class="pg-reference-pane"[^>]*aria-label="Referência de sintaxe"/,
+  );
+  assert.match(
+    html,
+    /<button id="pg-reference-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="pg-reference-drawer"/,
+  );
+  assert.match(
+    html,
+    /<section id="pg-panel-terminal"[^>]*role="tabpanel"[^>]*aria-labelledby="pg-tab-terminal"/,
+  );
+  assert.match(
+    html,
+    /<section id="pg-panel-tela"[^>]*role="tabpanel"[^>]*aria-labelledby="pg-tab-tela"/,
+  );
   assert.match(css, /@media \(max-width: 1024px\)[\s\S]*\.pg-reference-pane/);
 
   assert.match(css, /\.pg-app\s*\{[^}]*grid-template-rows:/);
@@ -143,7 +204,10 @@ test("web playground keeps responsive and accessibility fallbacks", () => {
   assert.match(css, /@media \(max-width: 980px\)[\s\S]*\.pg-workspace/);
   assert.match(css, /@media \(max-width: 720px\)[\s\S]*\.pg-sidebar/);
   assert.match(css, /@media \(max-width: 420px\)[\s\S]*\.pg-toolbar/);
-  assert.match(css, /@media \(forced-colors: active\)[\s\S]*\.pg-highlight\s*\{[^}]*display:\s*none/);
+  assert.match(
+    css,
+    /@media \(forced-colors: active\)[\s\S]*\.pg-highlight\s*\{[^}]*display:\s*none/,
+  );
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(readme, /Arquivo.*Editar.*Executar.*Exibir.*Ajuda/s);
   assert.match(readme, /Ctrl\/Cmd\+Enter/);
@@ -212,7 +276,10 @@ test("web playground theme control is a sliding sun and moon switch", () => {
   assert.match(rule(':root[data-theme="dark"] .pg-theme-thumb'), /transform:\s*translateX/);
   assert.match(rule(".pg-theme-icon-moon"), /display:\s*none/);
   assert.match(rule(':root[data-theme="dark"] .pg-theme-icon-sun'), /display:\s*none/);
-  assert.match(rule(':root[data-theme="dark"] .pg-theme-icon-moon'), /display:\s*(block|grid|inline)/);
+  assert.match(
+    rule(':root[data-theme="dark"] .pg-theme-icon-moon'),
+    /display:\s*(block|grid|inline)/,
+  );
 
   const reducedMotion = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reducedMotion, /\.pg-theme-thumb/);
@@ -296,7 +363,10 @@ test("web playground tabs show a close icon and an add button", () => {
   const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
   const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
 
-  assert.match(html, /<button id="pg-add-tab"[^>]*aria-label="Nova aba"[^>]*>\s*<svg[^>]*pg-toolbar-icon/);
+  assert.match(
+    html,
+    /<button id="pg-add-tab"[^>]*aria-label="Nova aba"[^>]*>\s*<svg[^>]*pg-toolbar-icon/,
+  );
 
   const rule = (selector) => {
     const start = css.indexOf(`${selector} {`);
@@ -333,8 +403,14 @@ test("web playground panel header exposes height controls", () => {
   const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
 
   assert.match(html, /<div id="pg-bottom" class="pg-bottom">/);
-  assert.match(html, /<button id="pg-panel-smaller"[^>]*aria-label="Diminuir painel inferior"[^>]*>−<\/button>/);
-  assert.match(html, /<button id="pg-panel-larger"[^>]*aria-label="Aumentar painel inferior"[^>]*>\+<\/button>/);
+  assert.match(
+    html,
+    /<button id="pg-panel-smaller"[^>]*aria-label="Diminuir painel inferior"[^>]*>−<\/button>/,
+  );
+  assert.match(
+    html,
+    /<button id="pg-panel-larger"[^>]*aria-label="Aumentar painel inferior"[^>]*>\+<\/button>/,
+  );
 
   const rule = (selector) => {
     const start = css.indexOf(`${selector} {`);
@@ -382,7 +458,9 @@ test("web playground sidebar sections expose collapse controls", () => {
   ]) {
     assert.match(
       html,
-      new RegExp(`id="pg-section-${key}-toggle"[^>]*aria-expanded="true"[^>]*aria-controls="${listId}"`),
+      new RegExp(
+        `id="pg-section-${key}-toggle"[^>]*aria-expanded="true"[^>]*aria-controls="${listId}"`,
+      ),
     );
     assert.match(html, new RegExp(`id="pg-section-${key}"[^>]*data-collapsed="false"`));
   }
@@ -394,7 +472,10 @@ test("web playground sidebar sections expose collapse controls", () => {
   };
 
   assert.match(rule(".pg-section-toggle"), /display:\s*flex/);
-  assert.match(rule('.pg-sidebar-section[data-collapsed="true"] .pg-section-chevron'), /rotate\(-90deg\)/);
+  assert.match(
+    rule('.pg-sidebar-section[data-collapsed="true"] .pg-section-chevron'),
+    /rotate\(-90deg\)/,
+  );
 });
 
 test("sidebar section toggle hides and restores its list", async () => {
@@ -480,7 +561,11 @@ test("playground runtime encodes/decodes UTF-8 across linear memory for validate
     },
     ferro_export_rust(ptr, len) {
       const src = readUtf8(ptr, len);
-      return writeResponse({ ok: true, code: `fn main() { /* ${src.length} */ }`, diagnostics: [] });
+      return writeResponse({
+        ok: true,
+        code: `fn main() { /* ${src.length} */ }`,
+        diagnostics: [],
+      });
     },
     ferro_run(srcPtr, srcLen, inPtr, inLen) {
       const src = readUtf8(srcPtr, srcLen);
@@ -544,9 +629,12 @@ class FakeElement {
 function collectTokenClasses(root) {
   const classes = [];
   const visit = (node) => {
-    const className = typeof node.className === "string" ? node.className : node.getAttribute?.("class") ?? "";
+    const className =
+      typeof node.className === "string" ? node.className : (node.getAttribute?.("class") ?? "");
     if (className.startsWith("pg-tok-")) classes.push(className);
-    for (const child of node.children ?? []) { if (child && typeof child === "object") visit(child); }
+    for (const child of node.children ?? []) {
+      if (child && typeof child === "object") visit(child);
+    }
   };
   visit(root);
   return classes;
@@ -555,8 +643,11 @@ function collectTokenClasses(root) {
 function collectTokenTexts(root, className) {
   const texts = [];
   const visit = (node) => {
-    if (node.className === className || node.getAttribute?.("class") === className) texts.push(node.textContent);
-    for (const child of node.children ?? []) { if (child && typeof child === "object") visit(child); }
+    if (node.className === className || node.getAttribute?.("class") === className)
+      texts.push(node.textContent);
+    for (const child of node.children ?? []) {
+      if (child && typeof child === "object") visit(child);
+    }
   };
   visit(root);
   return texts;
@@ -602,10 +693,7 @@ test("web playground highlights interpolated strings and escreval builtins", asy
       classes.includes("pg-tok-interpolation"),
       `esperava pg-tok-interpolation no realce: ${classes}`,
     );
-    assert.ok(
-      classes.includes("pg-tok-builtin"),
-      `esperava pg-tok-builtin no realce: ${classes}`,
-    );
+    assert.ok(classes.includes("pg-tok-builtin"), `esperava pg-tok-builtin no realce: ${classes}`);
 
     for (const doc of ['escreval("\\{nome}");', 'escreval("{}");', 'escreval("abri {");']) {
       render(doc);
@@ -628,7 +716,10 @@ test("web playground highlights interpolated strings and escreval builtins", asy
       assert.equal(highlightEl.textContent, editorEl.value);
     }
 
-    const appSource = readFileSync(new URL("../../web-playground/app.mjs", import.meta.url), "utf8");
+    const appSource = readFileSync(
+      new URL("../../web-playground/app.mjs", import.meta.url),
+      "utf8",
+    );
     assert.ok(!appSource.includes(".innerHTML"));
   } finally {
     globalThis.document = previousDocument;
@@ -652,8 +743,12 @@ test("web playground autocomplete suggests Ferro words and supports keyboard sel
     selectionStart = 0;
     selectionEnd = 0;
     isFragment = false;
-    constructor(tag) { this.tag = tag; }
-    append(...nodes) { this.children.push(...nodes); }
+    constructor(tag) {
+      this.tag = tag;
+    }
+    append(...nodes) {
+      this.children.push(...nodes);
+    }
     replaceChildren(...nodes) {
       this.children = [];
       for (const node of nodes) {
@@ -661,8 +756,12 @@ test("web playground autocomplete suggests Ferro words and supports keyboard sel
         else this.children.push(node);
       }
     }
-    setAttribute(key, value) { this.attributes.set(key, String(value)); }
-    removeAttribute(key) { this.attributes.delete(key); }
+    setAttribute(key, value) {
+      this.attributes.set(key, String(value));
+    }
+    removeAttribute(key) {
+      this.attributes.delete(key);
+    }
     addEventListener(type, fn) {
       if (!this.listeners.has(type)) this.listeners.set(type, []);
       this.listeners.get(type).push(fn);
@@ -675,7 +774,9 @@ test("web playground autocomplete suggests Ferro words and supports keyboard sel
       if (this._text !== null) return this._text;
       return this.children.map((child) => child.textContent).join("");
     }
-    set textContent(text) { this._text = String(text); }
+    set textContent(text) {
+      this._text = String(text);
+    }
   }
 
   const elements = new Map();
@@ -724,7 +825,12 @@ test("web playground autocomplete suggests Ferro words and supports keyboard sel
     assert.equal(editor.attributes.get("aria-activedescendant"), "pg-completion-0");
     assert.equal(list.children[0].id, "pg-completion-0");
 
-    editor.fire("keydown", { key: "ArrowDown", ctrlKey: false, metaKey: false, preventDefault() {} });
+    editor.fire("keydown", {
+      key: "ArrowDown",
+      ctrlKey: false,
+      metaKey: false,
+      preventDefault() {},
+    });
     if (list.children.length > 1) {
       assert.equal(editor.attributes.get("aria-activedescendant"), "pg-completion-1");
     }
@@ -740,7 +846,11 @@ test("web playground autocomplete suggests Ferro words and supports keyboard sel
     const item = list.children.find((child) => child.textContent === "escreval");
     assert.ok(item, "escreval deve estar na lista");
     let defaultPrevented = false;
-    item.fire("mousedown", { preventDefault() { defaultPrevented = true; } });
+    item.fire("mousedown", {
+      preventDefault() {
+        defaultPrevented = true;
+      },
+    });
     if (!defaultPrevented) editor.fire("blur");
     item.fire("click");
     assert.equal(editor.value, "escreval");
@@ -774,8 +884,12 @@ test("web playground syntax panel filters entries and inserts the selected snipp
     selectionStart = 0;
     selectionEnd = 0;
     isFragment = false;
-    constructor(tag) { this.tag = tag; }
-    append(...nodes) { this.children.push(...nodes); }
+    constructor(tag) {
+      this.tag = tag;
+    }
+    append(...nodes) {
+      this.children.push(...nodes);
+    }
     replaceChildren(...nodes) {
       this.children = [];
       for (const node of nodes) {
@@ -783,8 +897,12 @@ test("web playground syntax panel filters entries and inserts the selected snipp
         else this.children.push(node);
       }
     }
-    setAttribute(key, value) { this.attributes.set(key, String(value)); }
-    removeAttribute(key) { this.attributes.delete(key); }
+    setAttribute(key, value) {
+      this.attributes.set(key, String(value));
+    }
+    removeAttribute(key) {
+      this.attributes.delete(key);
+    }
     addEventListener(type, fn) {
       if (!this.listeners.has(type)) this.listeners.set(type, []);
       this.listeners.get(type).push(fn);
@@ -797,7 +915,9 @@ test("web playground syntax panel filters entries and inserts the selected snipp
       if (this._text !== null) return this._text;
       return this.children.map((child) => child.textContent).join("");
     }
-    set textContent(text) { this._text = String(text); }
+    set textContent(text) {
+      this._text = String(text);
+    }
   }
 
   const elements = new Map();
@@ -807,8 +927,11 @@ test("web playground syntax panel filters entries and inserts the selected snipp
   };
   const findInsertButton = (node) => {
     if (node.className === "pg-syntax-card" && node.textContent.includes("escreval")) {
-      return (node.children ?? []).flatMap((child) => [child, ...(child.children ?? [])])
-        .find((child) => child.className === "pg-syntax-insert") ?? null;
+      return (
+        (node.children ?? [])
+          .flatMap((child) => [child, ...(child.children ?? [])])
+          .find((child) => child.className === "pg-syntax-insert") ?? null
+      );
     }
     for (const child of node.children ?? []) {
       const found = findInsertButton(child);
@@ -898,8 +1021,12 @@ test("web playground terminal shows stdin history and literal stdout with the ac
     selectionStart = 0;
     selectionEnd = 0;
     isFragment = false;
-    constructor(tag) { this.tag = tag; }
-    append(...nodes) { this.children.push(...nodes); }
+    constructor(tag) {
+      this.tag = tag;
+    }
+    append(...nodes) {
+      this.children.push(...nodes);
+    }
     replaceChildren(...nodes) {
       this.children = [];
       for (const node of nodes) {
@@ -907,8 +1034,12 @@ test("web playground terminal shows stdin history and literal stdout with the ac
         else this.children.push(node);
       }
     }
-    setAttribute(key, value) { this.attributes.set(key, String(value)); }
-    removeAttribute(key) { this.attributes.delete(key); }
+    setAttribute(key, value) {
+      this.attributes.set(key, String(value));
+    }
+    removeAttribute(key) {
+      this.attributes.delete(key);
+    }
     addEventListener(type, fn) {
       if (!this.listeners.has(type)) this.listeners.set(type, []);
       this.listeners.get(type).push(fn);
@@ -921,7 +1052,9 @@ test("web playground terminal shows stdin history and literal stdout with the ac
       if (this._text !== null) return this._text;
       return this.children.map((child) => child.textContent).join("");
     }
-    set textContent(text) { this._text = String(text); }
+    set textContent(text) {
+      this._text = String(text);
+    }
   }
 
   const elements = new Map();
@@ -943,18 +1076,23 @@ test("web playground terminal shows stdin history and literal stdout with the ac
   };
   const exports = {
     memory,
-    ferro_alloc(len) { const ptr = nextPtr; nextPtr += len; return ptr; },
+    ferro_alloc(len) {
+      const ptr = nextPtr;
+      nextPtr += len;
+      return ptr;
+    },
     ferro_dealloc() {},
     ferro_result_ptr: () => resultPtr,
     ferro_result_len: () => resultLen,
     ferro_validate: () => writeResult({ ok: true, diagnostics: [] }),
     ferro_format: () => writeResult({ ok: true, changed: false, formatted: "" }),
     ferro_export_rust: () => writeResult({ ok: true, code: "", diagnostics: [] }),
-    ferro_run: () => writeResult({
-      ok: true,
-      stdout: "Olá\n<script>x</script>\n",
-      diagnostics: [],
-    }),
+    ferro_run: () =>
+      writeResult({
+        ok: true,
+        stdout: "Olá\n<script>x</script>\n",
+        diagnostics: [],
+      }),
   };
   const previous = {
     document: Object.getOwnPropertyDescriptor(globalThis, "document"),
@@ -982,11 +1120,18 @@ test("web playground terminal shows stdin history and literal stdout with the ac
   };
   globalThis.CSS = { escape: (value) => value };
   globalThis.localStorage = { getItem: () => null, setItem() {} };
-  Object.defineProperty(globalThis, "navigator", { value: { clipboard: { writeText: async () => {} } }, configurable: true });
+  Object.defineProperty(globalThis, "navigator", {
+    value: { clipboard: { writeText: async () => {} } },
+    configurable: true,
+  });
   globalThis.fetch = async () => ({
     ok: true,
-    clone() { throw new Error("stream indisponível no teste"); },
-    async arrayBuffer() { return new ArrayBuffer(8); },
+    clone() {
+      throw new Error("stream indisponível no teste");
+    },
+    async arrayBuffer() {
+      return new ArrayBuffer(8);
+    },
   });
   Object.defineProperty(WebAssembly, "instantiate", {
     value: async () => ({ instance: { exports } }),
@@ -1046,8 +1191,12 @@ class EditorFakeElement {
   selectionStart = 0;
   selectionEnd = 0;
   isFragment = false;
-  constructor(tag) { this.tag = tag; }
-  append(...nodes) { this.children.push(...nodes); }
+  constructor(tag) {
+    this.tag = tag;
+  }
+  append(...nodes) {
+    this.children.push(...nodes);
+  }
   replaceChildren(...nodes) {
     this.children = [];
     for (const node of nodes) {
@@ -1059,24 +1208,32 @@ class EditorFakeElement {
     this.attributes.set(key, String(value));
     if (key === "class") this.className = String(value);
   }
-  getAttribute(key) { return this.attributes.get(key) ?? (this.className || null); }
+  getAttribute(key) {
+    return this.attributes.get(key) ?? (this.className || null);
+  }
   addEventListener(type, fn) {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(fn);
   }
-  remove() { this.removed = true; }
+  remove() {
+    this.removed = true;
+  }
   fire(type, event = {}) {
     for (const fn of this.listeners.get(type) ?? []) {
       fn({ preventDefault() {}, stopPropagation() {}, ...event });
     }
   }
-  click() { this.fire("click"); }
+  click() {
+    this.fire("click");
+  }
   focus() {}
   get textContent() {
     if (this._text !== null) return this._text;
     return this.children.map((child) => child.textContent).join("");
   }
-  set textContent(text) { this._text = String(text); }
+  set textContent(text) {
+    this._text = String(text);
+  }
 }
 
 function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
@@ -1093,7 +1250,12 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
     const found = [];
     const visit = (node) => {
       if (!node || typeof node !== "object") return;
-      if (predicate(node) || (node.getAttribute?.("class") && predicate({ ...node, className: node.getAttribute("class") }))) found.push(node);
+      if (
+        predicate(node) ||
+        (node.getAttribute?.("class") &&
+          predicate({ ...node, className: node.getAttribute("class") }))
+      )
+        found.push(node);
       for (const child of node.children ?? []) visit(child);
     };
     visit(root);
@@ -1120,7 +1282,11 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
   const readUtf8 = (ptr, len) => decoder.decode(new Uint8Array(memory.buffer, ptr, len));
   const exports = {
     memory,
-    ferro_alloc(len) { const ptr = nextPtr; nextPtr += len; return ptr; },
+    ferro_alloc(len) {
+      const ptr = nextPtr;
+      nextPtr += len;
+      return ptr;
+    },
     ferro_dealloc() {},
     ferro_result_ptr: () => resultPtr,
     ferro_result_len: () => resultLen,
@@ -1189,8 +1355,7 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
       const visit = (node) => {
         if (node.tag === "#text" || node._text !== null) {
           textNodes.push(node.tag === "#text" ? node : { tag: "#text", textContent: node._text });
-        }
-        else for (const child of node.children ?? []) if (typeof child === "object") visit(child);
+        } else for (const child of node.children ?? []) if (typeof child === "object") visit(child);
       };
       visit(root);
       let index = 0;
@@ -1198,9 +1363,13 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
     },
     createRange() {
       return {
-        setStart(node, offset) { this.startContainer = node; this.startOffset = offset; },
+        setStart(node, offset) {
+          this.startContainer = node;
+          this.startOffset = offset;
+        },
         setEnd(node, offset) {
-          if (offset < 0 || offset > node.textContent.length) throw new RangeError("Range offset outside text node");
+          if (offset < 0 || offset > node.textContent.length)
+            throw new RangeError("Range offset outside text node");
           this.endContainer = node;
           this.endOffset = offset;
         },
@@ -1212,14 +1381,17 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
   globalThis.CSS = { escape: (value) => value, highlights };
   globalThis.NodeFilter = { SHOW_TEXT: 4 };
   globalThis.Highlight = class Highlight {
-    constructor(...ranges) { this.ranges = ranges; }
+    constructor(...ranges) {
+      this.ranges = ranges;
+    }
   };
   globalThis.localStorage = {
     getItem: (key) => storage.get(key) ?? null,
     setItem: (key, value) => storage.set(key, String(value)),
   };
   Object.defineProperty(globalThis, "navigator", {
-    value: { clipboard: { writeText: async () => {} } }, configurable: true,
+    value: { clipboard: { writeText: async () => {} } },
+    configurable: true,
   });
   globalThis.window = {};
   URL.createObjectURL = () => "blob:fer";
@@ -1227,12 +1399,18 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
   globalThis.fetch = wasm
     ? async () => ({
         ok: true,
-        clone() { throw new Error("stream indisponível no teste"); },
-        async arrayBuffer() { return new ArrayBuffer(8); },
+        clone() {
+          throw new Error("stream indisponível no teste");
+        },
+        async arrayBuffer() {
+          return new ArrayBuffer(8);
+        },
       })
     : async () => ({ ok: false, status: 404 });
   Object.defineProperty(WebAssembly, "instantiate", {
-    value: async () => ({ instance: { exports } }), configurable: true, writable: true,
+    value: async () => ({ instance: { exports } }),
+    configurable: true,
+    writable: true,
   });
 
   return {
@@ -1251,11 +1429,12 @@ function createEditorHarness(query, { wasm = false, lessons = null } = {}) {
     },
     restore() {
       for (const [key, descriptor] of Object.entries(previous)) {
-        const target = key === "instantiate"
-          ? WebAssembly
-          : ["createObjectURL", "revokeObjectURL"].includes(key)
-            ? URL
-            : globalThis;
+        const target =
+          key === "instantiate"
+            ? WebAssembly
+            : ["createObjectURL", "revokeObjectURL"].includes(key)
+              ? URL
+              : globalThis;
         if (descriptor) Object.defineProperty(target, key, descriptor);
         else delete target[key];
       }
@@ -1390,12 +1569,16 @@ test("playground activates an open file and closes tabs", async () => {
     h.findByDataset(h.get("pg-file-list"), "fileTabId", "ola.fer").fire("click");
     assert.equal(h.get("pg-active-file").textContent, "ola.fer");
     assert.equal(
-      h.findByDataset(h.get("pg-file-list"), "fileTabId", "ola.fer").attributes.get("aria-selected"),
+      h
+        .findByDataset(h.get("pg-file-list"), "fileTabId", "ola.fer")
+        .attributes.get("aria-selected"),
       "true",
     );
 
     h.findByDataset(h.get("pg-tabs"), "closeTabId", "vetores.fer").fire("click");
-    const ids = h.findAll(h.get("pg-tabs"), (node) => node.dataset.tabId).map((node) => node.dataset.tabId);
+    const ids = h
+      .findAll(h.get("pg-tabs"), (node) => node.dataset.tabId)
+      .map((node) => node.dataset.tabId);
     assert.deepEqual(ids, ["ola.fer"]);
   } finally {
     h.restore();
@@ -1416,7 +1599,8 @@ test("playground lesson locks stdin and records progress after a check", async (
     h.get("pg-lesson-check").fire("click");
     assert.deepEqual(JSON.parse(h.storage.get("pg-lessons")), ["variaveis"]);
     assert.equal(
-      h.findAll(h.get("pg-lesson-list"), (node) => node.className === "pg-semantic-icon").length > 0,
+      h.findAll(h.get("pg-lesson-list"), (node) => node.className === "pg-semantic-icon").length >
+        0,
       true,
     );
 
@@ -1482,10 +1666,7 @@ test("playground save button downloads the active buffer and clears the dirty ma
     assert.equal(anchors.length, 1);
     assert.equal(anchors[0].download, "ola.fer");
     assert.match(h.get("pg-status-text").textContent, /baixado|salvo/i);
-    assert.doesNotMatch(
-      h.findByDataset(h.get("pg-tabs"), "tabId", "ola.fer").textContent,
-      /\*/,
-    );
+    assert.doesNotMatch(h.findByDataset(h.get("pg-tabs"), "tabId", "ola.fer").textContent, /\*/);
   } finally {
     h.restore();
   }
@@ -1541,7 +1722,9 @@ test("playground executes the accepted autocomplete suggestion and marks both li
       true,
     );
     assert.equal(
-      h.findByDataset(h.get("pg-file-list"), "fileTabId", "ola.fer").children.some((node) => node === "*"),
+      h
+        .findByDataset(h.get("pg-file-list"), "fileTabId", "ola.fer")
+        .children.some((node) => node === "*"),
       true,
     );
   } finally {
@@ -1564,11 +1747,17 @@ test("playground reports a failed lesson check instead of throwing", async () =>
 
 test("web playground ships screen examples with .design and code tabs and a Tela panel", async () => {
   const { PLAYGROUND_SCREEN_EXAMPLES } = await import("../../web-playground/playground-core.mjs");
-  assert.deepEqual(PLAYGROUND_SCREEN_EXAMPLES.map((example) => example.id), ["tela-contador"]);
+  assert.deepEqual(
+    PLAYGROUND_SCREEN_EXAMPLES.map((example) => example.id),
+    ["tela-contador"],
+  );
   for (const example of PLAYGROUND_SCREEN_EXAMPLES) {
     assert.equal(example.group, "Telas (prévia da IDE)");
     const names = example.files.map((file) => file.file);
-    assert.ok(names.includes(`${example.start}.design`), `${example.id}: falta ${example.start}.design`);
+    assert.ok(
+      names.includes(`${example.start}.design`),
+      `${example.id}: falta ${example.start}.design`,
+    );
     for (const name of names) assert.match(name, /\.(design|fer)$/);
   }
   const html = readFileSync(new URL("../../web-playground/index.html", import.meta.url), "utf8");
@@ -1577,7 +1766,10 @@ test("web playground ships screen examples with .design and code tabs and a Tela
   assert.match(html, /pg-screen-empty-cta/);
   const css = readFileSync(new URL("../../web-playground/style.css", import.meta.url), "utf8");
   assert.match(css, /\.pg-screen-stage\s*\{[^}]*min-height:\s*240px/);
-  const build = readFileSync(new URL("../../../scripts/build-web-playground.sh", import.meta.url), "utf8");
+  const build = readFileSync(
+    new URL("../../../scripts/build-web-playground.sh", import.meta.url),
+    "utf8",
+  );
   assert.match(build, /strip-designer-modules\.mjs/);
 });
 

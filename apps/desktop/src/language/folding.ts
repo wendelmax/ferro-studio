@@ -15,7 +15,8 @@ function foldRanges(doc: Text): Map<number, Fold> {
   const ranges = new Map<number, Fold>();
   const braces: number[] = [];
   const source = doc.toString();
-  const tokens = /\/\*[^]*?(?:\*\/|$)|\/\/[^\n]*|"(?:\\[^\n]|[^"\\\n])*"?|'(?:\\[^\n]|[^'\\\n])*'?|[{}]/g;
+  const tokens =
+    /\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*|"(?:\\[^\n]|[^"\\\n])*"?|'(?:\\[^\n]|[^'\\\n])*'?|[{}]/g;
   for (const match of source.matchAll(tokens)) {
     const [token] = match;
     const position = match.index!;
@@ -62,6 +63,6 @@ function foldRanges(doc: Text): Map<number, Fold> {
   return ranges;
 }
 
-export const ferroFolding = foldService.of((state, from) =>
-  foldRanges(state.doc).get(from) ?? null,
+export const ferroFolding = foldService.of(
+  (state, from) => foldRanges(state.doc).get(from) ?? null,
 );

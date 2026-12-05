@@ -6,8 +6,14 @@ const moduleUrl = new URL("../src/learning/trail.ts", import.meta.url);
 
 test("learning trail catalog is versioned and maps examples to FERRO exercises", async () => {
   const { LEARNING_TRAIL_VERSION, LEARNING_TRAIL } = await import(moduleUrl.href);
-  const exampleDirectory = new URL("../../../crates/ferro-service/assets/exemplos-ferro/", import.meta.url);
-  const exerciseDirectory = new URL("../../../crates/ferro-service/assets/exercicios/", import.meta.url);
+  const exampleDirectory = new URL(
+    "../../../crates/ferro-service/assets/exemplos-ferro/",
+    import.meta.url,
+  );
+  const exerciseDirectory = new URL(
+    "../../../crates/ferro-service/assets/exercicios/",
+    import.meta.url,
+  );
   const examples = new Set([
     ...(await readdir(exampleDirectory)),
     ...(await readdir(new URL("graficos/", exampleDirectory))),
@@ -18,11 +24,15 @@ test("learning trail catalog is versioned and maps examples to FERRO exercises",
   assert.ok(LEARNING_TRAIL.length > 0);
   for (const stage of LEARNING_TRAIL) {
     const hasGuidedProjects = (stage.projectExamples?.length ?? 0) > 0;
-    assert.ok(stage.examplePaths.length > 0 || hasGuidedProjects, `${stage.id} must include a FERRO example or project`);
+    assert.ok(
+      stage.examplePaths.length > 0 || hasGuidedProjects,
+      `${stage.id} must include a FERRO example or project`,
+    );
     if (!hasGuidedProjects) {
       assert.ok(stage.exercises.length > 0, `${stage.id} must include a FERRO exercise`);
     }
-    for (const path of stage.examplePaths) assert.ok(examples.has(path), `Missing FERRO example ${path}`);
+    for (const path of stage.examplePaths)
+      assert.ok(examples.has(path), `Missing FERRO example ${path}`);
     for (const exercise of stage.exercises) {
       const filename = `${exercise.id.slice("ferro-".length)}.licao`;
       assert.ok(exerciseFiles.has(filename), `Missing FERRO exercise ${filename}`);
@@ -58,13 +68,16 @@ test("the composite-data stage keeps its exercise IDs without claiming ownership
 
   assert.ok(stage);
   assert.equal(stage.title, "Valores e dados compostos");
-  assert.deepEqual(stage.exercises.map(({ id }) => id), [
-    "ferro-16-copiar-cadeia",
-    "ferro-13-registro-ponto",
-    "ferro-14-enum-semaforo",
-    "ferro-19-registro-enum-pedido",
-    "ferro-10-somar-lista-json",
-  ]);
+  assert.deepEqual(
+    stage.exercises.map(({ id }) => id),
+    [
+      "ferro-16-copiar-cadeia",
+      "ferro-13-registro-ponto",
+      "ferro-14-enum-semaforo",
+      "ferro-19-registro-enum-pedido",
+      "ferro-10-somar-lista-json",
+    ],
+  );
 });
 
 test("soma-ate-n appears after loops are introduced in estruturas", async () => {
@@ -119,7 +132,9 @@ test("a stage completes only when all its exercises pass and next action names t
 
 test("learning trail reports a clear completed state after all catalog exercises pass", async () => {
   const { LEARNING_TRAIL, learningTrailProgress } = await import(moduleUrl.href);
-  const all = new Set(LEARNING_TRAIL.flatMap(({ exercises }) => exercises.map(({ id }) => `ferro:${id}`)));
+  const all = new Set(
+    LEARNING_TRAIL.flatMap(({ exercises }) => exercises.map(({ id }) => `ferro:${id}`)),
+  );
   const progress = learningTrailProgress(LEARNING_TRAIL, (identity) => all.has(identity));
 
   const exerciseStages = LEARNING_TRAIL.filter(({ exercises }) => exercises.length > 0);

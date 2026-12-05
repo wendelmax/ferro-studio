@@ -23,12 +23,16 @@ export function workspaceRelativeImagePath(root: string, selected: string): stri
   const prefix = compareRoot.endsWith("/") ? compareRoot : `${compareRoot}/`;
   if (!compareSelected.startsWith(prefix)) return null;
   const relative = normalizedSelected.slice(prefix.length);
-  if (!relative || relative.split("/").some((part) => !part || part === "." || part === "..")) return null;
+  if (!relative || relative.split("/").some((part) => !part || part === "." || part === ".."))
+    return null;
   return isImageResourcePath(relative) ? relative : null;
 }
 
 /** Aplicar escolha só quando o diálogo devolve um caminho (cancelar é um no-op). */
-export async function chooseImageResource(pick: () => Promise<string | null>, apply: (path: string) => void): Promise<string | null> {
+export async function chooseImageResource(
+  pick: () => Promise<string | null>,
+  apply: (path: string) => void,
+): Promise<string | null> {
   const selected = await pick();
   if (selected !== null) apply(selected);
   return selected;

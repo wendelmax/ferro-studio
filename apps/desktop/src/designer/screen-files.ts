@@ -8,8 +8,8 @@
 import type { Inspection } from "../api.ts";
 import { fileKind } from "../files/file-formats.ts";
 import type { Tab } from "../state/tab.ts";
-import { codeBehindCandidates, designPathForCode } from "./designer-shell.ts";
 import { screenOfFolder } from "../workspace/workspace-explorer.ts";
+import { codeBehindCandidates, designPathForCode } from "./designer-shell.ts";
 
 export interface ScreenFilesHost {
   tabs: () => Tab[];
@@ -23,13 +23,28 @@ export interface ScreenFilesHost {
 
 export interface ScreenInspectors {
   inspectFerroRust: (source: string) => Promise<Inspection>;
-  inspectCodeBehind: (source: string, designSource: string, manifestSource: string | null) => Promise<Inspection>;
-  inspectMarkup: (source: string, path: string, checkCode?: boolean, codeSource?: string | null) => Promise<Inspection>;
+  inspectCodeBehind: (
+    source: string,
+    designSource: string,
+    manifestSource: string | null,
+  ) => Promise<Inspection>;
+  inspectMarkup: (
+    source: string,
+    path: string,
+    checkCode?: boolean,
+    codeSource?: string | null,
+  ) => Promise<Inspection>;
 }
 
 /** Texto de um arquivo da tela: a aba aberta ganha do disco; `null` se ele não existe. */
-export async function screenFileSource(host: ScreenFilesHost, workspaceId: string, path: string): Promise<string | null> {
-  const open = host.tabs().find((tab) => tab.workspaceId === workspaceId && tab.workspacePath === path);
+export async function screenFileSource(
+  host: ScreenFilesHost,
+  workspaceId: string,
+  path: string,
+): Promise<string | null> {
+  const open = host
+    .tabs()
+    .find((tab) => tab.workspaceId === workspaceId && tab.workspacePath === path);
   if (open) return host.tabSource(open);
   if (!host.hasFile(workspaceId, path)) return null;
   return host.readFile(workspaceId, path).catch(() => null);
@@ -45,13 +60,20 @@ export function screenDesignFor(host: ScreenFilesHost, tab: Tab | undefined): st
 /** Code-behind existente de um `.design` (`.fer`, ou `.fer` antigo). */
 export function screenCodeFor(host: ScreenFilesHost, tab: Tab): string | null {
   if (!tab.workspaceId || !tab.workspacePath) return null;
-  return codeBehindCandidates(tab.workspacePath).find((path) => host.hasFile(tab.workspaceId, path)) ?? null;
+  return (
+    codeBehindCandidates(tab.workspacePath).find((path) => host.hasFile(tab.workspaceId, path)) ??
+    null
+  );
 }
 
 /** Se a aba é um dos arquivos de uma tela (o `.design` ou o code-behind dele). */
 export function isScreenFile(host: ScreenFilesHost, tab: Tab | undefined): boolean {
   if (!tab?.workspaceId || !tab.workspacePath) return false;
-  return fileKind(tab.workspacePath) === "design" || fileKind(tab.workspacePath) === "scene" || screenDesignFor(host, tab) !== null;
+  return (
+    fileKind(tab.workspacePath) === "design" ||
+    fileKind(tab.workspacePath) === "scene" ||
+    screenDesignFor(host, tab) !== null
+  );
 }
 
 /**
@@ -68,9 +90,16 @@ export function projectFolderOf(path: string): string {
 }
 
 /** Texto do `.projeto` do projeto de um arquivo, se houver (o primeiro em ordem alfabética). */
-export async function projectManifestFor(host: ScreenFilesHost, workspaceId: string, path: string): Promise<string | null> {
+export async function projectManifestFor(
+  host: ScreenFilesHost,
+  workspaceId: string,
+  path: string,
+): Promise<string | null> {
   const folder = projectFolderOf(path);
-  const manifest = host.filesIn(workspaceId, folder).filter((file) => file.toLowerCase().endsWith(".projeto")).sort()[0];
+  const manifest = host
+    .filesIn(workspaceId, folder)
+    .filter((file) => file.toLowerCase().endsWith(".projeto"))
+    .sort()[0];
   return manifest ? screenFileSource(host, workspaceId, manifest) : null;
 }
 
@@ -78,7 +107,12 @@ export async function projectManifestFor(host: ScreenFilesHost, workspaceId: str
  * Inspeção de código-fonte: o code-behind de uma tela usa os tipos do
  * `.design` e, num projeto, confere as permissões do `.projeto`.
  */
-export async function inspectSource(host: ScreenFilesHost, inspectors: ScreenInspectors, source: string, tab: Tab | undefined): Promise<Inspection> {
+export async function inspectSource(
+  host: ScreenFilesHost,
+  inspectors: ScreenInspectors,
+  source: string,
+  tab: Tab | undefined,
+): Promise<Inspection> {
   const design = screenDesignFor(host, tab);
   if (tab?.workspaceId && design) {
     const designSource = await screenFileSource(host, tab.workspaceId, design);
@@ -91,7 +125,12 @@ export async function inspectSource(host: ScreenFilesHost, inspectors: ScreenIns
 }
 
 /** Inspeção de marcação: um `.design` de workspace confere os eventos com o code-behind. */
-export async function inspectMarkupFile(host: ScreenFilesHost, inspectors: ScreenInspectors, source: string, tab: Tab | undefined): Promise<Inspection> {
+export async function inspectMarkupFile(
+  host: ScreenFilesHost,
+  inspectors: ScreenInspectors,
+  source: string,
+  tab: Tab | undefined,
+): Promise<Inspection> {
   const path = tab?.workspacePath ?? tab?.path ?? "tela.design";
   if (!tab?.workspaceId || !tab.workspacePath || fileKind(tab.workspacePath) !== "design") {
     return inspectors.inspectMarkup(source, path);

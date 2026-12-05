@@ -1,6 +1,6 @@
+import type { FerroExerciseSummary } from "../api.ts";
 import { ferroExerciseDocument } from "./exercise-opening.ts";
 import type { ExerciseDocument } from "./exercises.ts";
-import type { FerroExerciseSummary } from "../api.ts";
 
 export interface LessonAuthorCaseDraft {
   name: string;
@@ -223,15 +223,18 @@ export function mountLessonAuthor(dependencies: LessonAuthorDependencies) {
   }
 
   function readDraft(): LessonAuthorDraft {
-    const hints = Array.from(hintsContainer.querySelectorAll<HTMLInputElement>(".lesson-author-hint-input"))
-      .map((input) => input.value);
-    const cases = Array.from(casesContainer.querySelectorAll<HTMLElement>(".lesson-author-case-row"))
-      .map((row) => ({
-        name: row.querySelector<HTMLInputElement>(".lesson-author-case-name")?.value ?? "",
-        input: row.querySelector<HTMLTextAreaElement>(".lesson-author-case-input")?.value ?? "",
-        expectedOutput: row.querySelector<HTMLTextAreaElement>(".lesson-author-case-output")?.value ?? "",
-        hidden: row.querySelector<HTMLInputElement>(".lesson-author-case-hidden")?.checked ?? false,
-      }));
+    const hints = Array.from(
+      hintsContainer.querySelectorAll<HTMLInputElement>(".lesson-author-hint-input"),
+    ).map((input) => input.value);
+    const cases = Array.from(
+      casesContainer.querySelectorAll<HTMLElement>(".lesson-author-case-row"),
+    ).map((row) => ({
+      name: row.querySelector<HTMLInputElement>(".lesson-author-case-name")?.value ?? "",
+      input: row.querySelector<HTMLTextAreaElement>(".lesson-author-case-input")?.value ?? "",
+      expectedOutput:
+        row.querySelector<HTMLTextAreaElement>(".lesson-author-case-output")?.value ?? "",
+      hidden: row.querySelector<HTMLInputElement>(".lesson-author-case-hidden")?.checked ?? false,
+    }));
     return {
       id: idInput.value,
       title: titleInput.value,

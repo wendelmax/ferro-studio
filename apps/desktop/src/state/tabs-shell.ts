@@ -1,13 +1,18 @@
-import type { Extension, EditorState } from "@codemirror/state";
+import type { EditorState, Extension } from "@codemirror/state";
 import type { SourceLanguage } from "../files/document-language.ts";
 import type { ExerciseDocument } from "../learning/exercises.ts";
-import { createTabFactory, isTabDirty, FERRO_TEMPLATE, tabName } from "./tabs.ts";
-import { createTabCollection } from "./tab-collection.ts";
-import { createTabCloser } from "./tab-closer.ts";
-import { createTabsView } from "./tabs-view.ts";
-import type { Tab } from "./tab.ts";
-import { moveTab as reorderTab, tabsToClose, withPinnedFirst, type CloseScope } from "./tab-order.ts";
 import type { ContextMenuEntry } from "../shell/context-menu.ts";
+import type { Tab } from "./tab.ts";
+import { createTabCloser } from "./tab-closer.ts";
+import { createTabCollection } from "./tab-collection.ts";
+import {
+  type CloseScope,
+  moveTab as reorderTab,
+  tabsToClose,
+  withPinnedFirst,
+} from "./tab-order.ts";
+import { createTabFactory, FERRO_TEMPLATE, isTabDirty, tabName } from "./tabs.ts";
+import { createTabsView } from "./tabs-view.ts";
 
 export interface TabsShellDependencies {
   homeId: number;
@@ -43,7 +48,8 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
   const tabCollection = createTabCollection(dependencies.homeId);
   const activeTab = () => tabCollection.activeTab();
   let homeOpen = true;
-  const isDirty = (tab: Tab) => isTabDirty(tab, tabCollection.activeId(), dependencies.currentDocumentText());
+  const isDirty = (tab: Tab) =>
+    isTabDirty(tab, tabCollection.activeId(), dependencies.currentDocumentText());
   const tabFactory = createTabFactory({
     extensions: dependencies.extensions,
     addTab: (tab) => tabCollection.add(tab),
@@ -57,9 +63,17 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     examplePath?: string,
     exercise?: ExerciseDocument,
     explicitLanguage?: SourceLanguage,
-    workspaceFile?: import("./tab").WorkspaceFileRef,
+    workspaceFile?: import("./tab.ts").WorkspaceFileRef,
   ): Tab {
-    return tabFactory.create({ text, path, exampleName, examplePath, exercise, explicitLanguage, workspaceFile });
+    return tabFactory.create({
+      text,
+      path,
+      exampleName,
+      examplePath,
+      exercise,
+      explicitLanguage,
+      workspaceFile,
+    });
   }
 
   let tabsView: ReturnType<typeof createTabsView>;
@@ -92,7 +106,8 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     dependencies.setHomeVisible?.(false);
     renderTabs();
     const tabs = tabCollection.tabs();
-    if (tabCollection.activeId() === dependencies.homeId && tabs.length) dependencies.activate(tabs[tabs.length - 1].id);
+    if (tabCollection.activeId() === dependencies.homeId && tabs.length)
+      dependencies.activate(tabs[tabs.length - 1].id);
   }
 
   function openHome() {
@@ -145,24 +160,55 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     const closable = (scope: CloseScope) => tabsToClose(tabs, tab.id, scope, isDirty).length > 0;
     return [
       { label: "Fechar", shortcut: "Ctrl+Q", action: () => closeTab(tab.id) },
-      { label: "Fechar outras", disabled: !closable("others"), action: () => closeScope(tab.id, "others") },
-      { label: "Fechar à direita", disabled: index < 0 || !closable("right"), action: () => closeScope(tab.id, "right") },
-      { label: "Fechar salvas", disabled: !closable("saved"), action: () => closeScope(tab.id, "saved") },
-      { label: "Fechar todas", disabled: !closable("all"), action: () => closeScope(tab.id, "all") },
+      {
+        label: "Fechar outras",
+        disabled: !closable("others"),
+        action: () => closeScope(tab.id, "others"),
+      },
+      {
+        label: "Fechar à direita",
+        disabled: index < 0 || !closable("right"),
+        action: () => closeScope(tab.id, "right"),
+      },
+      {
+        label: "Fechar salvas",
+        disabled: !closable("saved"),
+        action: () => closeScope(tab.id, "saved"),
+      },
+      {
+        label: "Fechar todas",
+        disabled: !closable("all"),
+        action: () => closeScope(tab.id, "all"),
+      },
       "separator",
       { label: tab.pinned ? "Desafixar" : "Fixar", action: () => togglePin(tab.id) },
       ...(dependencies.openToSide
-        ? [{ label: "Abrir ao lado", shortcut: "Ctrl+\\", disabled: tabs.length < 2, action: () => dependencies.openToSide?.(tab) }]
+        ? [
+            {
+              label: "Abrir ao lado",
+              shortcut: "Ctrl+\\",
+              disabled: tabs.length < 2,
+              action: () => dependencies.openToSide?.(tab),
+            },
+          ]
         : []),
       ...(tab.preview ? [{ label: "Manter aberta", action: () => keepTab(tab.id) }] : []),
       "separator",
-      { label: "Copiar caminho", disabled: !tab.path || !dependencies.copyText, action: () => copy(tab.path ?? "", "Caminho") },
+      {
+        label: "Copiar caminho",
+        disabled: !tab.path || !dependencies.copyText,
+        action: () => copy(tab.path ?? "", "Caminho"),
+      },
       {
         label: "Copiar caminho relativo",
         disabled: !tab.workspacePath || !dependencies.copyText,
         action: () => copy(tab.workspacePath ?? "", "Caminho relativo"),
       },
-      { label: "Revelar no Explorador", disabled: !tab.workspacePath || !dependencies.reveal, action: () => dependencies.reveal?.(tab) },
+      {
+        label: "Revelar no Explorador",
+        disabled: !tab.workspacePath || !dependencies.reveal,
+        action: () => dependencies.reveal?.(tab),
+      },
     ];
   }
 
@@ -181,7 +227,9 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     isDirty,
     icon: dependencies.icon,
     activate: dependencies.activate,
-    newTab: () => { newTab(); },
+    newTab: () => {
+      newTab();
+    },
     closeTab,
     moveTab,
     togglePin,
@@ -199,5 +247,19 @@ export function createTabsShell(dependencies: TabsShellDependencies) {
     dependencies.setCursorText(`Linha ${line.number}, coluna ${head - line.from + 1}`);
   }
 
-  return { tabCollection, activeTab, isDirty, newTab, closeTab, openHome, closeHome, homeOpen: () => homeOpen, renderTabs, renderCursor, menuFor, togglePin, moveTab };
+  return {
+    tabCollection,
+    activeTab,
+    isDirty,
+    newTab,
+    closeTab,
+    openHome,
+    closeHome,
+    homeOpen: () => homeOpen,
+    renderTabs,
+    renderCursor,
+    menuFor,
+    togglePin,
+    moveTab,
+  };
 }

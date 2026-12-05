@@ -10,7 +10,9 @@ export function loadRecentFiles(storage: RecentStorage | null): string[] {
   try {
     const saved: unknown = JSON.parse(storage?.getItem(RECENT_KEY) ?? "[]");
     if (Array.isArray(saved)) {
-      return saved.filter((path): path is string => typeof path === "string").slice(0, RECENT_LIMIT);
+      return saved
+        .filter((path): path is string => typeof path === "string")
+        .slice(0, RECENT_LIMIT);
     }
   } catch {
     // A lista continua funcionando nesta sessão quando o armazenamento está indisponível.
@@ -24,8 +26,15 @@ export function withRecentFile(list: readonly string[], path: string): string[] 
 }
 
 /** Troca `oldPath` por `newPath` (arquivo renomeado), mantendo-o no topo. */
-export function withRenamedRecentFile(list: readonly string[], oldPath: string, newPath: string): string[] {
-  return [newPath, ...list.filter((path) => path !== oldPath && path !== newPath)].slice(0, RECENT_LIMIT);
+export function withRenamedRecentFile(
+  list: readonly string[],
+  oldPath: string,
+  newPath: string,
+): string[] {
+  return [newPath, ...list.filter((path) => path !== oldPath && path !== newPath)].slice(
+    0,
+    RECENT_LIMIT,
+  );
 }
 
 export function withoutRecentFile(list: readonly string[], path: string): string[] {
@@ -36,7 +45,10 @@ export function withoutRecentFile(list: readonly string[], path: string): string
  * Estado da lista de recentes. Cada alteração é salva e notificada; se o
  * armazenamento falhar, a lista em memória continua valendo.
  */
-export function createRecentFiles(storage: RecentStorage | null, onChange: (list: readonly string[]) => void) {
+export function createRecentFiles(
+  storage: RecentStorage | null,
+  onChange: (list: readonly string[]) => void,
+) {
   let list = loadRecentFiles(storage);
   const update = (next: string[]) => {
     list = next;
@@ -50,7 +62,8 @@ export function createRecentFiles(storage: RecentStorage | null, onChange: (list
   return {
     list: (): readonly string[] => list,
     remember: (path: string) => update(withRecentFile(list, path)),
-    rename: (oldPath: string, newPath: string) => update(withRenamedRecentFile(list, oldPath, newPath)),
+    rename: (oldPath: string, newPath: string) =>
+      update(withRenamedRecentFile(list, oldPath, newPath)),
     forget: (path: string) => update(withoutRecentFile(list, path)),
   };
 }

@@ -15,10 +15,13 @@ export function createAutoSave(dependencies: AutoSaveDependencies) {
     revisions.set(tabId, (revisions.get(tabId) ?? 0) + 1);
     const previous = timers.get(tabId);
     if (previous) clearTimeout(previous);
-    timers.set(tabId, setTimeout(() => {
-      timers.delete(tabId);
-      void save(tabId);
-    }, dependencies.delayMs));
+    timers.set(
+      tabId,
+      setTimeout(() => {
+        timers.delete(tabId);
+        void save(tabId);
+      }, dependencies.delayMs),
+    );
   }
 
   async function save(tabId: number): Promise<boolean> {
@@ -35,7 +38,8 @@ export function createAutoSave(dependencies: AutoSaveDependencies) {
     inFlight.set(tabId, pending);
     const result = await pending;
     if (inFlight.get(tabId) === pending) inFlight.delete(tabId);
-    if (!cancelled.has(tabId) && revision !== (revisions.get(tabId) ?? 0) && !timers.has(tabId)) schedule(tabId);
+    if (!cancelled.has(tabId) && revision !== (revisions.get(tabId) ?? 0) && !timers.has(tabId))
+      schedule(tabId);
     cancelled.delete(tabId);
     return result;
   }

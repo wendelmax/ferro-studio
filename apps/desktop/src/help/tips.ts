@@ -2,12 +2,7 @@ import { tokenizeFerroCode } from "./help-navigation.ts";
 import { TIP_IDS_BY_CATEGORY, TIP_ITEMS, TIP_SNIPPETS } from "./syntax-tips.ts";
 import type { TipCategory, TipItem } from "./tips-catalog.ts";
 import type { TipsStateV1 } from "./tips-selection.ts";
-import {
-  loadTipsState,
-  pickRandomTip,
-  saveTipsState,
-  setTipsCategory,
-} from "./tips-selection.ts";
+import { loadTipsState, pickRandomTip, saveTipsState, setTipsCategory } from "./tips-selection.ts";
 
 const startupKey = "ferro.tips.showOnStartup";
 const stateKey = "ferro.tips.state.v1";
@@ -65,7 +60,14 @@ function renderTipVisual(kind: string): SVGSVGElement {
       el("circle", { cx: "48", cy: "156", r: "6", class: "tip-dot-accent" }),
       el("text", { x: "64", y: "160", class: "tip-code" }, "3. Opcao e Resultado"),
       el("text", { x: "296", y: "74", class: "tip-label" }, "Painel Testes"),
-      el("rect", { x: "296", y: "92", width: "220", height: "28", rx: "6", class: "tip-highlight" }),
+      el("rect", {
+        x: "296",
+        y: "92",
+        width: "220",
+        height: "28",
+        rx: "6",
+        class: "tip-highlight",
+      }),
       el("text", { x: "308", y: "110", class: "tip-code" }, "3/3 casos aprovados"),
       el("text", { x: "296", y: "146", class: "tip-label" }, "Progresso validado por execução"),
     );
@@ -75,8 +77,8 @@ function renderTipVisual(kind: string): SVGSVGElement {
       el("rect", { x: "302", y: "52", width: "230", height: "132", rx: "8", class: "tip-card" }),
       el("text", { x: "42", y: "74", class: "tip-label" }, "JanelaPrincipal.design"),
       el("text", { x: "42", y: "102", class: "tip-code" }, "<Pilha>"),
-      el("text", { x: "56", y: "122", class: "tip-code" }, "<Rotulo Texto=\"{dados.n}\" />"),
-      el("text", { x: "56", y: "142", class: "tip-code" }, "<Botao Texto=\"+1\" />"),
+      el("text", { x: "56", y: "122", class: "tip-code" }, '<Rotulo Texto="{dados.n}" />'),
+      el("text", { x: "56", y: "142", class: "tip-code" }, '<Botao Texto="+1" />'),
       el("text", { x: "42", y: "162", class: "tip-code" }, "</Pilha>"),
       el("text", { x: "318", y: "74", class: "tip-label-accent" }, "Tela em execução"),
       el("text", { x: "354", y: "114", class: "tip-title-sm" }, "Contagem: 3"),
@@ -100,11 +102,30 @@ function renderTipVisual(kind: string): SVGSVGElement {
   } else if (kind === "palette") {
     svg.append(
       el("rect", { x: "90", y: "48", width: "380", height: "138", rx: "10", class: "tip-card" }),
-      el("rect", { x: "106", y: "62", width: "348", height: "28", rx: "6", class: "tip-highlight" }),
+      el("rect", {
+        x: "106",
+        y: "62",
+        width: "348",
+        height: "28",
+        rx: "6",
+        class: "tip-highlight",
+      }),
       el("text", { x: "118", y: "80", class: "tip-code" }, "> Formatar código-fonte"),
-      el("text", { x: "118", y: "112", class: "tip-code" }, "Executar programa                   Shift+F6"),
-      el("text", { x: "118", y: "136", class: "tip-code" }, "Renomear símbolo                      Ctrl+R"),
-      el("text", { x: "118", y: "160", class: "tip-code" }, "Configurações                         Ctrl+,"),
+      el(
+        "text",
+        { x: "118", y: "112", class: "tip-code" },
+        "Executar programa                   Shift+F6",
+      ),
+      el(
+        "text",
+        { x: "118", y: "136", class: "tip-code" },
+        "Renomear símbolo                      Ctrl+R",
+      ),
+      el(
+        "text",
+        { x: "118", y: "160", class: "tip-code" },
+        "Configurações                         Ctrl+,",
+      ),
     );
   } else if (kind === "themes") {
     svg.append(
@@ -115,10 +136,31 @@ function renderTipVisual(kind: string): SVGSVGElement {
       el("rect", { x: "42", y: "92", width: "128", height: "14", rx: "4", class: "tip-pill" }),
       el("rect", { x: "42", y: "114", width: "92", height: "10", rx: "3", class: "tip-highlight" }),
       el("text", { x: "216", y: "76", class: "tip-label" }, "GitHub / Dracula"),
-      el("rect", { x: "216", y: "92", width: "128", height: "14", rx: "4", class: "tip-highlight" }),
-      el("rect", { x: "216", y: "114", width: "100", height: "10", rx: "3", class: "tip-highlight" }),
+      el("rect", {
+        x: "216",
+        y: "92",
+        width: "128",
+        height: "14",
+        rx: "4",
+        class: "tip-highlight",
+      }),
+      el("rect", {
+        x: "216",
+        y: "114",
+        width: "100",
+        height: "10",
+        rx: "3",
+        class: "tip-highlight",
+      }),
       el("text", { x: "390", y: "76", class: "tip-label" }, "Alto contraste"),
-      el("rect", { x: "390", y: "92", width: "128", height: "14", rx: "4", class: "tip-highlight" }),
+      el("rect", {
+        x: "390",
+        y: "92",
+        width: "128",
+        height: "14",
+        rx: "4",
+        class: "tip-highlight",
+      }),
       el("text", { x: "390", y: "146", class: "tip-code" }, "WCAG AA"),
     );
   } else {
@@ -127,8 +169,8 @@ function renderTipVisual(kind: string): SVGSVGElement {
       el("rect", { x: "28", y: "52", width: "504", height: "132", rx: "8", class: "tip-card" }),
       el("text", { x: "44", y: "76", class: "tip-label-accent" }, "ola.fer — Ferro"),
       el("text", { x: "44", y: "104", class: "tip-code" }, "funcao inicio() {"),
-      el("text", { x: "60", y: "126", class: "tip-code" }, "seja nome = \"Ferro\";"),
-      el("text", { x: "60", y: "148", class: "tip-code" }, "escreva(\"Olá, \", nome, \"!\");"),
+      el("text", { x: "60", y: "126", class: "tip-code" }, 'seja nome = "Ferro";'),
+      el("text", { x: "60", y: "148", class: "tip-code" }, 'escreva("Olá, ", nome, "!");'),
       el("text", { x: "44", y: "170", class: "tip-code" }, "}"),
       el("rect", { x: "386", y: "146", width: "130", height: "26", rx: "6", class: "tip-pill" }),
       el("text", { x: "400", y: "163", class: "tip-pill-text" }, "VM nativa pronta"),
@@ -229,16 +271,16 @@ export function mountTips(
       openHelp?.(tip.helpTopic);
     };
     for (const tab of tabs) {
-      tab.setAttribute(
-        "aria-selected",
-        String(tab.dataset.tipsCategory === state.category),
-      );
+      tab.setAttribute("aria-selected", String(tab.dataset.tipsCategory === state.category));
     }
   }
 
   function showPicked(tip: TipItem) {
     const items = categoryItems();
-    index = Math.max(0, items.findIndex((item) => item.id === tip.id));
+    index = Math.max(
+      0,
+      items.findIndex((item) => item.id === tip.id),
+    );
     renderTip(tip, index, items.length);
   }
 
@@ -254,9 +296,8 @@ export function mountTips(
     index = (index + offset + items.length) % items.length;
     const tip = items[index];
     const nextTipState = { ...state[tip.category], lastId: tip.id };
-    state = tip.category === "ide"
-      ? { ...state, ide: nextTipState }
-      : { ...state, syntax: nextTipState };
+    state =
+      tip.category === "ide" ? { ...state, ide: nextTipState } : { ...state, syntax: nextTipState };
     renderTip(tip, index, items.length);
     persist();
   }

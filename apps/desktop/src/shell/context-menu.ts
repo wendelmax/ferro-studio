@@ -9,7 +9,8 @@ export type ContextMenuEntry =
 
 let open: { element: HTMLElement; restore: HTMLElement | null; dispose: () => void } | null = null;
 
-const EDITABLE_CONTEXT_TARGETS = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
+const EDITABLE_CONTEXT_TARGETS =
+  "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 
 /** Preserva copiar/colar e ações nativas de campos editáveis. */
 export function isEditableContextTarget(target: EventTarget | null): boolean {
@@ -33,7 +34,12 @@ export function closeContextMenu(): void {
   restore?.focus();
 }
 
-export function showContextMenu(entries: readonly ContextMenuEntry[], x: number, y: number, label = "Menu de contexto"): void {
+export function showContextMenu(
+  entries: readonly ContextMenuEntry[],
+  x: number,
+  y: number,
+  label = "Menu de contexto",
+): void {
   closeContextMenu();
   const restore = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const menu = document.createElement("div");

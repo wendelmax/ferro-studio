@@ -1,5 +1,5 @@
+import type { ExerciseDocument } from "../learning/exercises.ts";
 import { describeExtensions, fileKind, isProgramKind, isRetiredFile } from "./file-formats.ts";
-import type { ExerciseDocument } from "../learning/exercises";
 
 export interface IncomingFileDependencies {
   readExercise: (path: string) => Promise<ExerciseDocument>;
@@ -9,7 +9,8 @@ export interface IncomingFileDependencies {
 }
 
 const OPENABLE = describeExtensions(["source", "lesson"], "ou");
-const UNSUPPORTED_RUST_MESSAGE = "Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.";
+const UNSUPPORTED_RUST_MESSAGE =
+  "Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.";
 
 /** Abre arquivos recebidos pelo sistema ou por arrastar e soltar. */
 export function createIncomingFileOpener(dependencies: IncomingFileDependencies) {
@@ -32,7 +33,10 @@ export function createIncomingFileOpener(dependencies: IncomingFileDependencies)
           sawLegacy = true;
         }
       } catch (error) {
-        dependencies.setStatus(typeof error === "string" ? error : "Não foi possível abrir o arquivo.", "error");
+        dependencies.setStatus(
+          typeof error === "string" ? error : "Não foi possível abrir o arquivo.",
+          "error",
+        );
       }
     }
     if (sawRust) dependencies.setStatus(UNSUPPORTED_RUST_MESSAGE, "error");
@@ -41,8 +45,8 @@ export function createIncomingFileOpener(dependencies: IncomingFileDependencies)
         sawRust
           ? UNSUPPORTED_RUST_MESSAGE
           : sawLegacy
-          ? `Arquivos legados .por e .pex não são suportados no Ferro Studio. Escolha um arquivo ${OPENABLE}.`
-          : `Escolha um arquivo ${OPENABLE}.`,
+            ? `Arquivos legados .por e .pex não são suportados no Ferro Studio. Escolha um arquivo ${OPENABLE}.`
+            : `Escolha um arquivo ${OPENABLE}.`,
         "error",
       );
     }

@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createIncomingFileOpener } from "../src/files/system-files.ts";
 
 function fixture(overrides = {}) {
@@ -20,8 +20,13 @@ test("opens Ferro and lesson files, and rejects standalone Rust files", async ()
   await openIncomingFiles(["a.licao", "b.POR", "c.fer", "d.zzz", "e.rs", "f.pex"], true);
 
   assert.deepEqual(events, [
-    ["exercise", "a.licao"], ["file", "c.fer"],
-    ["status", "Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.", "error"],
+    ["exercise", "a.licao"],
+    ["file", "c.fer"],
+    [
+      "status",
+      "Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.",
+      "error",
+    ],
   ]);
 });
 
@@ -35,7 +40,11 @@ test("warns when requested and no incoming path has a supported extension", asyn
 
   assert.deepEqual(events, [
     ["status", "Escolha um arquivo .fer ou .licao.", "error"],
-    ["status", "Arquivos legados .por e .pex não são suportados no Ferro Studio. Escolha um arquivo .fer ou .licao.", "error"],
+    [
+      "status",
+      "Arquivos legados .por e .pex não são suportados no Ferro Studio. Escolha um arquivo .fer ou .licao.",
+      "error",
+    ],
     ["file", "programa.fer"],
   ]);
 });
@@ -50,5 +59,8 @@ test("reports a failed path and continues opening remaining files", async () => 
 
   await openIncomingFiles(["falha.fer", "ok.fer"]);
 
-  assert.deepEqual(events, [["status", "falha ao abrir", "error"], ["file", "ok.fer"]]);
+  assert.deepEqual(events, [
+    ["status", "falha ao abrir", "error"],
+    ["file", "ok.fer"],
+  ]);
 });

@@ -3,7 +3,13 @@
  * com controles de verdade — botões, campos, caixas de seleção e listas — que
  * avisam os eventos para a VM. Só `createElement` e `textContent`.
  */
-import { tableCells, type CanvasBox, type CanvasModel, type MenuEntry, type TextRun } from "./canvas-model.ts";
+import {
+  type CanvasBox,
+  type CanvasModel,
+  type MenuEntry,
+  type TextRun,
+  tableCells,
+} from "./canvas-model.ts";
 
 /** Espaço invisível do tamanho do conteúdo da `Rolagem`, para as barras aparecerem. */
 export function scrollSpace([width, height]: [number | null, number | null]): HTMLElement {
@@ -108,7 +114,9 @@ function control(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement 
       input.type = box.kind;
       input.value = box.stamp?.iso ?? "";
       input.disabled = box.disabled;
-      input.addEventListener("change", () => { if (input.value) send("AoAlterar", input.value); });
+      input.addEventListener("change", () => {
+        if (input.value) send("AoAlterar", input.value);
+      });
       return input;
     }
     case "table": {
@@ -131,9 +139,13 @@ function control(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement 
           td.textContent = cell;
           tr.append(td);
         }
-        const choose = () => { if (!box.disabled) send("AoSelecionar", index); };
+        const choose = () => {
+          if (!box.disabled) send("AoSelecionar", index);
+        };
         tr.addEventListener("click", choose);
-        tr.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") choose(); });
+        tr.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") choose();
+        });
         body.append(tr);
       });
       table.append(thead, body);
@@ -177,12 +189,30 @@ function control(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement 
 }
 
 const CONTROLS = new Set([
-  "button", "textbox", "checkbox", "radio", "combo", "list", "label", "image",
-  "slider", "spinbox", "switch", "progress", "spinner", "table", "date", "time",
+  "button",
+  "textbox",
+  "checkbox",
+  "radio",
+  "combo",
+  "list",
+  "label",
+  "image",
+  "slider",
+  "spinbox",
+  "switch",
+  "progress",
+  "spinner",
+  "table",
+  "date",
+  "time",
 ]);
 
 /** Lista de opções de um menu, para a barra e para o menu de contexto. */
-function menuList(entries: readonly MenuEntry[], emit: (event: LiveEvent) => void, close: () => void): HTMLElement {
+function menuList(
+  entries: readonly MenuEntry[],
+  emit: (event: LiveEvent) => void,
+  close: () => void,
+): HTMLElement {
   const list = document.createElement("div");
   list.className = "live-menu";
   list.setAttribute("role", "menu");
@@ -225,7 +255,12 @@ function closePopup() {
 }
 
 /** Abre um menu solto (o de contexto, ou um da barra) na posição dada. */
-function popup(entries: readonly MenuEntry[], x: number, y: number, emit: (event: LiveEvent) => void) {
+function popup(
+  entries: readonly MenuEntry[],
+  x: number,
+  y: number,
+  emit: (event: LiveEvent) => void,
+) {
   closePopup();
   const menu = menuList(entries, emit, closePopup);
   menu.classList.add("live-menu-popup");
@@ -245,7 +280,11 @@ function popup(entries: readonly MenuEntry[], x: number, y: number, emit: (event
   document.addEventListener("keydown", dismiss, true);
 }
 
-function build(box: CanvasBox, emit: (event: LiveEvent) => void, menus: CanvasModel["contextMenus"] = []): HTMLElement {
+function build(
+  box: CanvasBox,
+  emit: (event: LiveEvent) => void,
+  menus: CanvasModel["contextMenus"] = [],
+): HTMLElement {
   const element = document.createElement("div");
   const contextMenu = box.name ? menus.find((menu) => menu.target === box.name) : undefined;
   if (contextMenu) {
@@ -274,7 +313,8 @@ function build(box: CanvasBox, emit: (event: LiveEvent) => void, menus: CanvasMo
       tab.className = index === box.selected ? "is-current" : "";
       runs(tab, page.title);
       tab.addEventListener("click", () => {
-        if (box.name && index !== box.selected) emit({ control: box.name, event: "AoSelecionar", value: index });
+        if (box.name && index !== box.selected)
+          emit({ control: box.name, event: "AoSelecionar", value: index });
       });
       strip.append(tab);
     });
@@ -322,12 +362,19 @@ export function renderLive(model: CanvasModel, emit: (event: LiveEvent) => void)
 }
 
 /** Foco e cursor do controle focado, para não perder a digitação ao redesenhar. */
-export function captureFocus(root: ParentNode): { name: string; start: number | null; end: number | null } | null {
+export function captureFocus(
+  root: ParentNode,
+): { name: string; start: number | null; end: number | null } | null {
   const active = document.activeElement as HTMLElement | null;
   const holder = active?.closest<HTMLElement>("[data-name]");
   if (!active || !holder || !root.contains(active)) return null;
-  const input = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ? active : null;
-  return { name: holder.dataset.name ?? "", start: input?.selectionStart ?? null, end: input?.selectionEnd ?? null };
+  const input =
+    active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ? active : null;
+  return {
+    name: holder.dataset.name ?? "",
+    start: input?.selectionStart ?? null,
+    end: input?.selectionEnd ?? null,
+  };
 }
 
 export function restoreFocus(root: ParentNode, focus: ReturnType<typeof captureFocus>): void {
@@ -336,7 +383,9 @@ export function restoreFocus(root: ParentNode, focus: ReturnType<typeof captureF
   const target = holder?.querySelector<HTMLElement>("input, button, select, textarea");
   if (!target) return;
   target.focus();
-  const typed = (target instanceof HTMLInputElement && target.type === "text") || target instanceof HTMLTextAreaElement;
+  const typed =
+    (target instanceof HTMLInputElement && target.type === "text") ||
+    target instanceof HTMLTextAreaElement;
   if (typed && focus.start !== null) {
     target.setSelectionRange(focus.start, focus.end ?? focus.start);
   }

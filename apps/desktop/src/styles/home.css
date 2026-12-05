@@ -173,7 +173,11 @@
   justify-content: center;
   gap: var(--space-3);
   padding: clamp(var(--space-4), 3vw, 40px);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), var(--surface));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 7%, var(--surface)),
+    var(--surface)
+  );
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
@@ -367,7 +371,6 @@
   background: var(--surface);
   border-color: var(--border);
 }
-
 
 /* Aprender */
 .home-learn {

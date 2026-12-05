@@ -1,7 +1,17 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { codeBehindTemplate, handlerName, handlerStub, placeHandler } from "../src/designer/handlers.ts";
-import { inspectMarkupFile, inspectSource, isScreenFile, screenFileSource } from "../src/designer/screen-files.ts";
+import test from "node:test";
+import {
+  codeBehindTemplate,
+  handlerName,
+  handlerStub,
+  placeHandler,
+} from "../src/designer/handlers.ts";
+import {
+  inspectMarkupFile,
+  inspectSource,
+  isScreenFile,
+  screenFileSource,
+} from "../src/designer/screen-files.ts";
 
 test("nome do handler: o ligado ou o sugerido", () => {
   assert.equal(handlerName(undefined, "btnOk", "AoClicar"), "btnOk_clicar");
@@ -11,7 +21,10 @@ test("nome do handler: o ligado ou o sugerido", () => {
 
 test("função do evento com o cursor no meio do corpo", () => {
   const stub = handlerStub("btnOk_clicar", "J");
-  assert.equal(stub.text, "funcao btnOk_clicar(tela: J) -> J {\n    seja mutavel t: J = tela;\n    \n    retorne t;\n}\n");
+  assert.equal(
+    stub.text,
+    "funcao btnOk_clicar(tela: J) -> J {\n    seja mutavel t: J = tela;\n    \n    retorne t;\n}\n",
+  );
   assert.equal(stub.text.slice(stub.cursor, stub.cursor + 1), "\n");
   assert.equal(stub.text.slice(0, stub.cursor).endsWith("tela;\n    "), true);
 });
@@ -45,7 +58,8 @@ function host({ tabs = [], files = [], disk = {} } = {}) {
     tabs: () => tabs,
     tabSource: (tab) => tab.text,
     hasFile: (_ws, path) => files.includes(path),
-    filesIn: (_ws, folder) => files.filter((path) => path.slice(0, Math.max(0, path.lastIndexOf("/"))) === folder),
+    filesIn: (_ws, folder) =>
+      files.filter((path) => path.slice(0, Math.max(0, path.lastIndexOf("/"))) === folder),
     readFile: async (_ws, path) => disk[path],
   };
 }
@@ -62,16 +76,37 @@ test("texto do irmão vem da aba aberta antes do disco", async () => {
 test("code-behind usa os tipos do .design; programa solto continua comum", async () => {
   const calls = [];
   const inspectors = {
-    inspectFerroRust: async (source) => (calls.push(["ferro", source]), { diagnostics: [], symbols: [] }),
-    inspectCodeBehind: async (source, design, manifest) => (calls.push(["tela", source, design, manifest]), { diagnostics: [], symbols: [] }),
-    inspectMarkup: async (...args) => (calls.push(["marcacao", ...args]), { diagnostics: [], symbols: [] }),
+    inspectFerroRust: async (source) => (
+      calls.push(["ferro", source]), { diagnostics: [], symbols: [] }
+    ),
+    inspectCodeBehind: async (source, design, manifest) => (
+      calls.push(["tela", source, design, manifest]), { diagnostics: [], symbols: [] }
+    ),
+    inspectMarkup: async (...args) => (
+      calls.push(["marcacao", ...args]), { diagnostics: [], symbols: [] }
+    ),
   };
-  const h = host({ files: ["App/J.design", "App/J.fer"], disk: { "App/J.design": "<Janela />", "App/J.fer": "codigo" } });
+  const h = host({
+    files: ["App/J.design", "App/J.fer"],
+    disk: { "App/J.design": "<Janela />", "App/J.fer": "codigo" },
+  });
   const code = { id: 2, workspaceId: "w", workspacePath: "App/J.fer" };
   await inspectSource(h, inspectors, "codigo", code);
-  await inspectSource(h, inspectors, "solto", { id: 3, workspaceId: "w", workspacePath: "App/outro.fer" });
-  await inspectMarkupFile(h, inspectors, "<Janela />", { id: 4, workspaceId: "w", workspacePath: "App/J.design" });
-  await inspectMarkupFile(h, inspectors, "<Projeto />", { id: 5, workspaceId: "w", workspacePath: "App/app.projeto" });
+  await inspectSource(h, inspectors, "solto", {
+    id: 3,
+    workspaceId: "w",
+    workspacePath: "App/outro.fer",
+  });
+  await inspectMarkupFile(h, inspectors, "<Janela />", {
+    id: 4,
+    workspaceId: "w",
+    workspacePath: "App/J.design",
+  });
+  await inspectMarkupFile(h, inspectors, "<Projeto />", {
+    id: 5,
+    workspaceId: "w",
+    workspacePath: "App/app.projeto",
+  });
   assert.deepEqual(calls, [
     ["tela", "codigo", "<Janela />", null],
     ["ferro", "solto"],
@@ -90,7 +125,11 @@ test("tela sem code-behind confere os eventos como ausentes", async () => {
     inspectMarkup: async (...args) => (calls.push(args), { diagnostics: [], symbols: [] }),
   };
   const h = host({ files: ["App/J.design"] });
-  await inspectMarkupFile(h, inspectors, "<Janela />", { id: 4, workspaceId: "w", workspacePath: "App/J.design" });
+  await inspectMarkupFile(h, inspectors, "<Janela />", {
+    id: 4,
+    workspaceId: "w",
+    workspacePath: "App/J.design",
+  });
   assert.deepEqual(calls, [["<Janela />", "App/J.design", true, null]]);
 });
 
@@ -102,10 +141,22 @@ test("formatar o código de uma tela usa o .design; programa solto usa o formata
     formatCodeBehind: async (source, design) => (calls.push(["tela", source, design]), []),
   };
   const h = host({ files: ["App/J.design", "App/J.fer"], disk: { "App/J.design": "<Janela />" } });
-  await formatSource(h, formatters, "codigo", { id: 1, workspaceId: "w", workspacePath: "App/J.fer" });
-  await formatSource(h, formatters, "solto", { id: 2, workspaceId: "w", workspacePath: "App/outro.fer" });
+  await formatSource(h, formatters, "codigo", {
+    id: 1,
+    workspaceId: "w",
+    workspacePath: "App/J.fer",
+  });
+  await formatSource(h, formatters, "solto", {
+    id: 2,
+    workspaceId: "w",
+    workspacePath: "App/outro.fer",
+  });
   await formatSource(h, formatters, "sem aba", undefined);
-  assert.deepEqual(calls, [["tela", "codigo", "<Janela />"], ["comum", "solto"], ["comum", "sem aba"]]);
+  assert.deepEqual(calls, [
+    ["tela", "codigo", "<Janela />"],
+    ["comum", "solto"],
+    ["comum", "sem aba"],
+  ]);
 });
 
 test("code-behind num projeto leva o .projeto da pasta", async () => {
@@ -116,9 +167,16 @@ test("code-behind num projeto leva o .projeto da pasta", async () => {
     inspectMarkup: async () => ({ diagnostics: [], symbols: [] }),
   };
   const files = ["App/J.design", "App/J.fer", "App/b.projeto", "App/a.projeto", "outro.projeto"];
-  const disk = { "App/J.design": "<Janela />", "App/a.projeto": "<Projeto Permissoes=\"Dialogo\" />" };
-  await inspectSource(host({ files, disk }), inspectors, "codigo", { id: 2, workspaceId: "w", workspacePath: "App/J.fer" });
-  assert.deepEqual(calls, [["codigo", "<Janela />", "<Projeto Permissoes=\"Dialogo\" />"]]);
+  const disk = {
+    "App/J.design": "<Janela />",
+    "App/a.projeto": '<Projeto Permissoes="Dialogo" />',
+  };
+  await inspectSource(host({ files, disk }), inspectors, "codigo", {
+    id: 2,
+    workspaceId: "w",
+    workspacePath: "App/J.fer",
+  });
+  assert.deepEqual(calls, [["codigo", "<Janela />", '<Projeto Permissoes="Dialogo" />']]);
 });
 
 test("o projeto de uma tela em pasta é a pasta de cima (Emenda 6)", async () => {

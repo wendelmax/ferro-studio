@@ -1,4 +1,4 @@
-import type { Tab } from "./tab";
+import type { Tab } from "./tab.ts";
 
 export interface TabsViewDependencies {
   container: HTMLElement;
@@ -41,7 +41,8 @@ export function createTabsView(dependencies: TabsViewDependencies) {
     home.setAttribute("aria-current", String(activeId === dependencies.homeId));
     home.onclick = () => dependencies.activate(dependencies.homeId);
     const homeTab = document.createElement("div");
-    homeTab.className = "file-tab tab home-tab" + (activeId === dependencies.homeId ? " active" : "");
+    homeTab.className =
+      "file-tab tab home-tab" + (activeId === dependencies.homeId ? " active" : "");
     homeTab.append(home);
     if (dependencies.homeOpen?.() !== false) {
       const closeHome = document.createElement("button");
@@ -77,13 +78,15 @@ export function createTabsView(dependencies: TabsViewDependencies) {
       ...(dependencies.helpOpen() ? [helpTab] : []),
       ...dependencies.tabs().map((tab) => {
         const element = document.createElement("div");
-        element.className = "file-tab tab"
-          + (tab.id === activeId ? " active" : "")
-          + (tab.pinned ? " pinned" : "")
-          + (tab.preview ? " preview" : "")
-          + (tab.id === dependencies.splitTabId?.() ? " in-split" : "");
-        element.title = (tab.path ?? "Arquivo ainda não salvo")
-          + (tab.preview ? " · visualização: dois cliques mantêm a aba aberta" : "");
+        element.className =
+          "file-tab tab" +
+          (tab.id === activeId ? " active" : "") +
+          (tab.pinned ? " pinned" : "") +
+          (tab.preview ? " preview" : "") +
+          (tab.id === dependencies.splitTabId?.() ? " in-split" : "");
+        element.title =
+          (tab.path ?? "Arquivo ainda não salvo") +
+          (tab.preview ? " · visualização: dois cliques mantêm a aba aberta" : "");
         const name = document.createElement("button");
         name.setAttribute("aria-current", String(tab.id === activeId));
         name.textContent = dependencies.tabName(tab);

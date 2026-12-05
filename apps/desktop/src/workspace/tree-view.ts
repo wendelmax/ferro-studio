@@ -1,11 +1,13 @@
 // Renderização e navegação por teclado da árvore do Explorador de workspace.
 
-import type * as api from "../api";
-import type { ContextualHelpLevel } from "../help/contextual-guidance";
-import { $ } from "../dom";
+import type * as api from "../api/index.ts";
+import { $ } from "../dom.ts";
 import { ALL_FILE_KINDS, describeExtensions } from "../files/file-formats.ts";
+import type { ContextualHelpLevel } from "../help/contextual-guidance.ts";
 import { icon } from "../icons.ts";
 import {
+  type ExplorerEntry,
+  type ExplorerView,
   explorerFolderTree,
   explorerIconName,
   explorerIconTone,
@@ -14,15 +16,13 @@ import {
   isExplorerBranch,
   PROGRAMA_ROOT_PATH,
   PROJECT_ROOT_PATH,
-  screensContaining,
-  workspaceCloseScope,
-  workspaceProjectBadge,
-  type ExplorerEntry,
-  type ExplorerView,
   type ProgramaInfo,
   type ScreenEntry,
+  screensContaining,
   type WorkspaceEntry,
-} from "./workspace-explorer";
+  workspaceCloseScope,
+  workspaceProjectBadge,
+} from "./workspace-explorer.ts";
 
 type WorkspaceFile = Extract<WorkspaceEntry, { kind: "file" }>;
 
@@ -41,7 +41,11 @@ export interface WorkspaceTreeRenderOptions {
     isDismissed(id: string): boolean;
   };
   renderExpandIcon: (isExpanded: boolean) => HTMLElement;
-  onBindContextMenu: (button: HTMLButtonElement, entry: ExplorerEntry, tree: HTMLUListElement) => void;
+  onBindContextMenu: (
+    button: HTMLButtonElement,
+    entry: ExplorerEntry,
+    tree: HTMLUListElement,
+  ) => void;
   onSelectScreen: (screen: ScreenEntry) => void;
   onToggleRoot: (path: string, tree: HTMLUListElement) => void;
   onToggleBranch: (entry: ExplorerEntry, tree: HTMLUListElement) => void;
@@ -93,17 +97,25 @@ export function renderWorkspaceTree(options: WorkspaceTreeRenderOptions) {
   const tree = $<HTMLUListElement>("workspace-tree");
   const message = $("workspace-tree-state");
   const name = $("workspace-name");
-  const openButtons = [$<HTMLButtonElement>("home-open-project"), $<HTMLButtonElement>("home-open-folder"), $<HTMLButtonElement>("workspace-open-folder")];
-  openButtons.forEach((button) => { button.disabled = workspaceLoading; });
+  const openButtons = [
+    $<HTMLButtonElement>("home-open-project"),
+    $<HTMLButtonElement>("home-open-folder"),
+    $<HTMLButtonElement>("workspace-open-folder"),
+  ];
+  openButtons.forEach((button) => {
+    button.disabled = workspaceLoading;
+  });
   $<HTMLButtonElement>("workspace-refresh").disabled = !workspaceState || workspaceLoading;
-  $<HTMLButtonElement>("workspace-export").disabled = !workspaceState || workspaceLoading || workspaceExportPending;
+  $<HTMLButtonElement>("workspace-export").disabled =
+    !workspaceState || workspaceLoading || workspaceExportPending;
   $<HTMLButtonElement>("workspace-new-file").disabled = !workspaceState || workspaceLoading;
   $<HTMLButtonElement>("workspace-new-screen").disabled = !workspaceState || workspaceLoading;
   $<HTMLButtonElement>("workspace-library").disabled = !workspaceState || workspaceLoading;
   name.hidden = !workspaceState;
   name.textContent = workspaceState?.name ?? "";
   const titlebarWorkspaceName = document.querySelector<HTMLElement>("#titlebar-workspace-name");
-  if (titlebarWorkspaceName) titlebarWorkspaceName.textContent = workspaceState?.name ?? "Sem projeto";
+  if (titlebarWorkspaceName)
+    titlebarWorkspaceName.textContent = workspaceState?.name ?? "Sem projeto";
   const titlebarWorkspaceBtn = document.querySelector<HTMLButtonElement>("#titlebar-workspace");
   if (titlebarWorkspaceBtn) {
     titlebarWorkspaceBtn.title = workspaceState
@@ -115,17 +127,22 @@ export function renderWorkspaceTree(options: WorkspaceTreeRenderOptions) {
   $("workspace-view").hidden = !workspaceState;
   $("workspace-view-programa").setAttribute("aria-pressed", String(explorerView === "programa"));
   $("workspace-view-pastas").setAttribute("aria-pressed", String(explorerView === "pastas"));
-  const explorerEntries = explorerView === "pastas"
-    ? explorerFolderTree(workspaceState?.entries ?? [])
-    : explorerTree(workspaceState?.name ?? "", workspaceState?.entries ?? [], programa);
+  const explorerEntries =
+    explorerView === "pastas"
+      ? explorerFolderTree(workspaceState?.entries ?? [])
+      : explorerTree(workspaceState?.name ?? "", workspaceState?.entries ?? [], programa);
   if (selectedWorkspacePath) {
-    for (const screen of screensContaining(explorerEntries, selectedWorkspacePath)) expandedWorkspaceFolders.add(screen);
+    for (const screen of screensContaining(explorerEntries, selectedWorkspacePath))
+      expandedWorkspaceFolders.add(screen);
   }
   // O nó do projeto da pasta aberta começa aberto, como no Visual Studio.
   const expanded = new Set(expandedWorkspaceFolders);
   if (!rootProjectCollapsed) expanded.add(programa ? PROGRAMA_ROOT_PATH : PROJECT_ROOT_PATH);
   const rows = flattenWorkspaceEntries(explorerEntries, expanded);
-  tree.setAttribute("aria-label", workspaceState ? `Arquivos em ${workspaceState.name}` : "Arquivos do projeto");
+  tree.setAttribute(
+    "aria-label",
+    workspaceState ? `Arquivos em ${workspaceState.name}` : "Arquivos do projeto",
+  );
 
   const items = rows.map(({ entry, depth, position, setSize }) => {
     const item = document.createElement("li");
@@ -134,8 +151,12 @@ export function renderWorkspaceTree(options: WorkspaceTreeRenderOptions) {
     const isScreen = entry.kind === "screen";
     const isFolder = isExplorerBranch(entry);
     const isExpanded = isFolder && expanded.has(entry.path);
-    const project = entry.kind === "folder" || entry.kind === "project" ? entry.project
-      : entry.kind === "programa" ? entry.manifest : undefined;
+    const project =
+      entry.kind === "folder" || entry.kind === "project"
+        ? entry.project
+        : entry.kind === "programa"
+          ? entry.manifest
+          : undefined;
     const marker = document.createElement("span");
     marker.className = "workspace-tree-marker";
     marker.setAttribute("aria-hidden", "true");
@@ -154,15 +175,23 @@ export function renderWorkspaceTree(options: WorkspaceTreeRenderOptions) {
     button.setAttribute("aria-level", String(depth + 1));
     button.setAttribute("aria-posinset", String(position));
     button.setAttribute("aria-setsize", String(setSize));
-    button.setAttribute("aria-selected", String(
-      isScreen ? selectedWorkspacePath === entry.design.path : !isFolder && selectedWorkspacePath === entry.path,
-    ));
+    button.setAttribute(
+      "aria-selected",
+      String(
+        isScreen
+          ? selectedWorkspacePath === entry.design.path
+          : !isFolder && selectedWorkspacePath === entry.path,
+      ),
+    );
     button.style.paddingInlineStart = "8px";
     if (entry.kind === "screen") {
       // Nó de tela: abre o desenho e mostra o .design e o .fer dentro dele.
       const screen = entry;
       button.setAttribute("aria-expanded", String(isExpanded));
-      button.setAttribute("aria-label", `${screen.name}, tela${screen.code ? " com código" : " sem código"}${isExpanded ? ", expandida" : ", recolhida"}`);
+      button.setAttribute(
+        "aria-label",
+        `${screen.name}, tela${screen.code ? " com código" : " sem código"}${isExpanded ? ", expandida" : ", recolhida"}`,
+      );
       button.title = screen.code
         ? `Tela ${screen.name}: ${screen.design.name} (desenho) e ${screen.code.name} (código)`
         : `Tela ${screen.name}: ${screen.design.name} (desenho); o código é criado no primeiro evento`;
@@ -170,9 +199,20 @@ export function renderWorkspaceTree(options: WorkspaceTreeRenderOptions) {
       button.onclick = () => options.onSelectScreen(screen);
     } else if (isFolder) {
       button.setAttribute("aria-expanded", String(isExpanded));
-      const labelKind = entry.kind === "programa" ? "programa" : entry.kind === "references" ? "referências" : project ? "projeto" : "pasta";
-      button.setAttribute("aria-label", `${entry.name}, ${labelKind}${isExpanded ? ", expandido" : ", recolhido"}`);
-      if (entry.kind === "project") button.title = `${entry.info.displayName} (${entry.info.manifestPath})`;
+      const labelKind =
+        entry.kind === "programa"
+          ? "programa"
+          : entry.kind === "references"
+            ? "referências"
+            : project
+              ? "projeto"
+              : "pasta";
+      button.setAttribute(
+        "aria-label",
+        `${entry.name}, ${labelKind}${isExpanded ? ", expandido" : ", recolhido"}`,
+      );
+      if (entry.kind === "project")
+        button.title = `${entry.info.displayName} (${entry.info.manifestPath})`;
       else if (project) button.title = `${labelKind} ${entry.name} (${project.name})`;
       button.onclick = () => {
         if (entry.path === PROJECT_ROOT_PATH || entry.path === PROGRAMA_ROOT_PATH) {
@@ -189,19 +229,27 @@ export function renderWorkspaceTree(options: WorkspaceTreeRenderOptions) {
       button.onclick = () => options.onSelectFile(entry);
     }
     // Clique simples abre em visualização; dois cliques mantêm a aba (VS Code).
-    const keepPath = entry.kind === "screen" ? entry.design.path : entry.kind === "file" ? entry.path : null;
+    const keepPath =
+      entry.kind === "screen" ? entry.design.path : entry.kind === "file" ? entry.path : null;
     if (keepPath) button.ondblclick = () => options.onKeepOpen(keepPath);
     options.onBindContextMenu(button, entry, tree);
     button.append(marker, glyph, label);
     if (isScreen || project) {
       const badge = document.createElement("span");
       badge.className = "workspace-tree-badge";
-      badge.textContent = entry.kind === "programa" ? "programa"
-        : entry.kind === "project" ? workspaceProjectBadge(entry.info) : project ? "projeto" : "tela";
+      badge.textContent =
+        entry.kind === "programa"
+          ? "programa"
+          : entry.kind === "project"
+            ? workspaceProjectBadge(entry.info)
+            : project
+              ? "projeto"
+              : "tela";
       badge.setAttribute("aria-hidden", "true");
       button.append(badge);
     }
-    if (project) button.setAttribute("aria-selected", String(selectedWorkspacePath === project.path));
+    if (project)
+      button.setAttribute("aria-selected", String(selectedWorkspacePath === project.path));
     const row = document.createElement("div");
     row.className = "workspace-tree-row";
     let projectActions: HTMLDivElement | null = null;
@@ -220,10 +268,19 @@ export function renderWorkspaceTree(options: WorkspaceTreeRenderOptions) {
         options.onOpenProperties(project);
       };
       actions.append(properties);
-      if (entry.kind === "project") actions.append(treeAction("×", workspaceCloseScope(true, entry.info.key),
-        () => options.onCloseProject(entry.info.key)));
-      if (entry.kind === "programa" && programa?.projects.some((p) => p.isInitial && p.kind === "game")) {
-        actions.append(treeAction("↗", "Exportar jogo para WebAssembly", options.onExportProgramaWeb));
+      if (entry.kind === "project")
+        actions.append(
+          treeAction("×", workspaceCloseScope(true, entry.info.key), () =>
+            options.onCloseProject(entry.info.key),
+          ),
+        );
+      if (
+        entry.kind === "programa" &&
+        programa?.projects.some((p) => p.isInitial && p.kind === "game")
+      ) {
+        actions.append(
+          treeAction("↗", "Exportar jogo para WebAssembly", options.onExportProgramaWeb),
+        );
       }
       projectActions = actions;
     }
@@ -233,9 +290,15 @@ export function renderWorkspaceTree(options: WorkspaceTreeRenderOptions) {
     if (entry.kind === "references" || entry.kind === "reference") {
       const actions = document.createElement("div");
       actions.className = "workspace-file-actions";
-      actions.append(entry.kind === "references"
-        ? treeAction("＋", `Adicionar referência a ${entry.projectKey}`, () => options.onAddReference(entry.projectKey))
-        : treeAction("−", `Remover referência a ${entry.name}`, () => options.onRemoveReference(entry.projectKey, entry.name)));
+      actions.append(
+        entry.kind === "references"
+          ? treeAction("＋", `Adicionar referência a ${entry.projectKey}`, () =>
+              options.onAddReference(entry.projectKey),
+            )
+          : treeAction("−", `Remover referência a ${entry.name}`, () =>
+              options.onRemoveReference(entry.projectKey, entry.name),
+            ),
+      );
       row.append(actions);
     }
     if (entry.kind === "screen") {
@@ -256,7 +319,9 @@ export function renderWorkspaceTree(options: WorkspaceTreeRenderOptions) {
     }
     if (entry.kind === "screen" && !entry.folder) {
       // Tela solta (antes da Emenda 6): oferece pôr os dois arquivos na pasta Nome.tela.
-      const actions = row.querySelector<HTMLDivElement>(".workspace-file-actions") ?? document.createElement("div");
+      const actions =
+        row.querySelector<HTMLDivElement>(".workspace-file-actions") ??
+        document.createElement("div");
       actions.className = "workspace-file-actions";
       const convert = document.createElement("button");
       convert.type = "button";
@@ -324,12 +389,17 @@ export function renderWorkspaceTree(options: WorkspaceTreeRenderOptions) {
 
   const guidance = $("workspace-tree-guidance");
   const guidanceLevel = contextualGuidance.level();
-  const showGuidance = !workspaceLoading && !workspaceError && !workspaceState &&
-    guidanceLevel !== "off" && !contextualGuidance.isDismissed("explorer-empty");
+  const showGuidance =
+    !workspaceLoading &&
+    !workspaceError &&
+    !workspaceState &&
+    guidanceLevel !== "off" &&
+    !contextualGuidance.isDismissed("explorer-empty");
   guidance.hidden = !showGuidance;
-  $("workspace-tree-guidance-summary").textContent = guidanceLevel === "complete"
-    ? "Abra uma pasta para ver os arquivos e as telas do projeto aqui."
-    : "Abra uma pasta para ver os arquivos do projeto.";
+  $("workspace-tree-guidance-summary").textContent =
+    guidanceLevel === "complete"
+      ? "Abra uma pasta para ver os arquivos e as telas do projeto aqui."
+      : "Abra uma pasta para ver os arquivos do projeto.";
   $("workspace-tree-guidance-tip").hidden = !showGuidance || guidanceLevel !== "complete";
 }
 
@@ -377,7 +447,12 @@ export function bindWorkspaceTreeKeyboard(
         tree.querySelector<HTMLButtonElement>(`[data-path="${CSS.escape(path)}"]`)?.focus();
       } else {
         const depth = Number(current.dataset.depth);
-        focus(items.slice(0, index).reverse().find((item) => Number(item.dataset.depth) === depth - 1));
+        focus(
+          items
+            .slice(0, index)
+            .reverse()
+            .find((item) => Number(item.dataset.depth) === depth - 1),
+        );
       }
     }
   });

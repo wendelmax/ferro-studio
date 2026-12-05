@@ -12,18 +12,54 @@ test("Beginner, Ferro, Bridge e Rust mantêm o catálogo didático em Ferro", as
   const bridge = conceptsForMode("bridge");
   const rust = conceptsForMode("rust");
 
-  assert.deepEqual(beginner.map(({ id }) => id), ["variables", "conditionals", "loops"]);
-  assert.deepEqual(ferro.map(({ id }) => id), ["variables", "conditionals", "loops", "mutability", "ownership", "borrowing", "functions", "option-result", "collections", "records-enums"]);
+  assert.deepEqual(
+    beginner.map(({ id }) => id),
+    ["variables", "conditionals", "loops"],
+  );
+  assert.deepEqual(
+    ferro.map(({ id }) => id),
+    [
+      "variables",
+      "conditionals",
+      "loops",
+      "mutability",
+      "ownership",
+      "borrowing",
+      "functions",
+      "option-result",
+      "collections",
+      "records-enums",
+    ],
+  );
   assert.deepEqual(
     bridge.map(({ id }) => id),
-    ["variables", "conditionals", "loops", "mutability", "ownership", "borrowing", "functions", "option-result", "collections", "records-enums"],
+    [
+      "variables",
+      "conditionals",
+      "loops",
+      "mutability",
+      "ownership",
+      "borrowing",
+      "functions",
+      "option-result",
+      "collections",
+      "records-enums",
+    ],
   );
-  assert.deepEqual(rust.map(({ id }) => id), ferro.map(({ id }) => id));
+  assert.deepEqual(
+    rust.map(({ id }) => id),
+    ferro.map(({ id }) => id),
+  );
 });
 
 test("conceitos apontam para exercícios .fer existentes", async () => {
   const { conceptsForMode } = await import(moduleUrl.href);
-  const concepts = new Map(conceptsForMode("bridge").map(({ id, practiceFerroExerciseId }) => [id, practiceFerroExerciseId]));
+  const concepts = new Map(
+    conceptsForMode("bridge").map(({ id, practiceFerroExerciseId }) => [
+      id,
+      practiceFerroExerciseId,
+    ]),
+  );
 
   assert.equal(concepts.get("variables"), "ferro-12-saudacao-cadeia");
   assert.equal(concepts.get("conditionals"), "ferro-11-par-ou-impar");
@@ -55,12 +91,24 @@ test("cada prompt de prática combina com o enunciado real do exercício .fer as
     const definition = JSON.parse(readFileSync(new URL(file, exercisesDir), "utf8"));
     assert.equal(definition.id, concept.practiceFerroExerciseId);
     const term = expectedTerms.get(concept.id);
-    assert.ok(term?.test(concept.practice), `${concept.id}: o prompt de prática trata do mesmo conceito`);
-    assert.ok(term?.test(definition.statement), `${concept.id}: o exercício .fer real trata do mesmo conceito`);
+    assert.ok(
+      term?.test(concept.practice),
+      `${concept.id}: o prompt de prática trata do mesmo conceito`,
+    );
+    assert.ok(
+      term?.test(definition.statement),
+      `${concept.id}: o exercício .fer real trata do mesmo conceito`,
+    );
   }
 
-  const exercisesTs = readFileSync(new URL("../src/learning/exercises.ts", import.meta.url), "utf8");
-  assert.ok(!exercisesTs.includes("pseudocódigo clássico (.por)"), "diálogo de exercícios não deve listar grupo legado .por");
+  const exercisesTs = readFileSync(
+    new URL("../src/learning/exercises.ts", import.meta.url),
+    "utf8",
+  );
+  assert.ok(
+    !exercisesTs.includes("pseudocódigo clássico (.por)"),
+    "diálogo de exercícios não deve listar grupo legado .por",
+  );
 });
 
 test("cada conceito em todos os modos tem explicação e exemplo exclusivamente em Ferro", async () => {
@@ -75,8 +123,18 @@ test("cada conceito em todos os modos tem explicação e exemplo exclusivamente 
       assert.equal(concept.provenance, "manual-selection");
       assert.ok(concept.ferroExample.code.trim(), `${mode}/${concept.id}: exemplo Ferro`);
       assert.equal("rustExample" in concept, false, `${mode}/${concept.id}: sem exemplo Rust`);
-      const text = [concept.title, concept.definition, concept.whatChanged, concept.whyItMatters, concept.practice].join(" ");
-      assert.doesNotMatch(text, /\bRust\b|\blet mut\b|\bVec</i, `${mode}/${concept.id}: sem comparação com Rust`);
+      const text = [
+        concept.title,
+        concept.definition,
+        concept.whatChanged,
+        concept.whyItMatters,
+        concept.practice,
+      ].join(" ");
+      assert.doesNotMatch(
+        text,
+        /\bRust\b|\blet mut\b|\bVec</i,
+        `${mode}/${concept.id}: sem comparação com Rust`,
+      );
     }
   }
 });
@@ -128,7 +186,10 @@ test("inspector Aprender oferece exemplos somente em Ferro e não sugere compara
   assert.match(main, /\$\("learning-inspector-slot"\)\.append\(\$\("learning-panel"\)\)/);
   assert.match(html, /Conceito selecionado manualmente/);
   assert.doesNotMatch(html, /id="learning-rust-example"|id="learning-rust-peek"|Ver em Rust/);
-  assert.doesNotMatch(main, /learningContextAtSelection|rustSnippet|Rust aparece como próximo passo|Compare os conceitos.*Rust/);
+  assert.doesNotMatch(
+    main,
+    /learningContextAtSelection|rustSnippet|Rust aparece como próximo passo|Compare os conceitos.*Rust/,
+  );
   assert.match(html, /Estudar um conceito não registra progresso/);
 });
 
@@ -137,18 +198,22 @@ test("inspetor oferece pin acessível por aba sem confundir escolha manual com c
   const main = ideSource();
   assert.match(html, /id="learning-pin"[^>]*aria-pressed="false"[^>]*disabled>Fixar tópico/);
   assert.match(main, /learningPins\?: LearningPins/);
-  assert.match(main, /learningPinForMode\(tab\?\.learningPins, learningMode/);
+  assert.match(main, /learningPinForMode\(\s*tab\?\.learningPins,\s*learningMode/);
   assert.match(main, /Tópico fixado — escolha manual nesta aba/);
   assert.match(main, /\$<HTMLButtonElement>\("learning-pin"\)\.onclick/);
   assert.match(main, /if \(tab && learningPinForMode\(tab\.learningPins, learningMode/);
 });
 
 test("todas as abas resolvem para o ID real de seu painel", async () => {
-  const { panelContentId } = await import(new URL("../src/layout/panel-tabs.ts", import.meta.url).href);
-  assert.deepEqual(
-    ["console", "messages", "debug", "learning"].map(panelContentId),
-    ["console", "messages", "debug", "learning-panel"],
+  const { panelContentId } = await import(
+    new URL("../src/layout/panel-tabs.ts", import.meta.url).href
   );
+  assert.deepEqual(["console", "messages", "debug", "learning"].map(panelContentId), [
+    "console",
+    "messages",
+    "debug",
+    "learning-panel",
+  ]);
 });
 
 test("botão de exercício no painel Aprender funciona mesmo sem aba de código aberta", () => {

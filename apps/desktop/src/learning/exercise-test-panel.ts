@@ -1,4 +1,4 @@
-import type { Exercise } from "../api";
+import type { Exercise } from "../api/index.ts";
 
 export interface ExerciseTestResult {
   total: number;
@@ -45,26 +45,31 @@ export function isCurrentExerciseTestRequest(
   current: ExerciseTestRequest,
   tabExists: boolean,
 ): boolean {
-  return tabExists
-    && request.tabId === current.tabId
-    && request.document === current.document
-    && request.generation === current.generation;
+  return (
+    tabExists &&
+    request.tabId === current.tabId &&
+    request.document === current.document &&
+    request.generation === current.generation
+  );
 }
 
-export function exerciseTestStatus(
-  state: ExerciseTestPanelState,
-  language?: "ferro-rust",
-): string {
+export function exerciseTestStatus(state: ExerciseTestPanelState, language?: "ferro-rust"): string {
   const tag = language === "ferro-rust" ? " (.fer)" : "";
   switch (state.kind) {
-    case "empty": return "Nenhum teste configurado para este arquivo.";
-    case "no-cases": return "Este exercício não possui casos de execução configurados.";
-    case "ready": return `${state.cases} casos configurados para este exercício${tag}.`;
-    case "running": return `Executando ${state.cases} casos desta revisão${tag}…`;
-    case "completed": return state.result.completed
-      ? `${state.result.passed} de ${state.result.total} casos aprovados${tag}. Exercício concluído nesta revisão.`
-      : `${state.result.passed} de ${state.result.total} casos aprovados${tag}.`;
-    case "error": return state.message;
+    case "empty":
+      return "Nenhum teste configurado para este arquivo.";
+    case "no-cases":
+      return "Este exercício não possui casos de execução configurados.";
+    case "ready":
+      return `${state.cases} casos configurados para este exercício${tag}.`;
+    case "running":
+      return `Executando ${state.cases} casos desta revisão${tag}…`;
+    case "completed":
+      return state.result.completed
+        ? `${state.result.passed} de ${state.result.total} casos aprovados${tag}. Exercício concluído nesta revisão.`
+        : `${state.result.passed} de ${state.result.total} casos aprovados${tag}.`;
+    case "error":
+      return state.message;
   }
 }
 
@@ -100,9 +105,12 @@ export function cargoTestPanelState(
 
 export function cargoTestStatus(state: CargoTestPanelState): string {
   switch (state.kind) {
-    case "ready": return "Projeto Cargo pronto para executar testes (`cargo test`).";
-    case "running": return "Executando `cargo test` para esta revisão…";
-    case "error": return state.message;
+    case "ready":
+      return "Projeto Cargo pronto para executar testes (`cargo test`).";
+    case "running":
+      return "Executando `cargo test` para esta revisão…";
+    case "error":
+      return state.message;
     case "completed": {
       const { status, passed, failed, ignored, reason } = state.result;
       if (status === "cancelled") return "Execução de `cargo test` cancelada.";

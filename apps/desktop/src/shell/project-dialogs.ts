@@ -1,8 +1,8 @@
 // Diálogos sobre o projeto: Sobre, verificação de atualizações, alertas
 // publicados, relato de problema e página para contribuir.
 
-import * as api from "../api";
-import { $ } from "../dom";
+import * as api from "../api/index.ts";
+import { $ } from "../dom.ts";
 
 export function mountProjectDialogs(info: { version: string; license: string }) {
   const aboutDialog = $<HTMLDialogElement>("about");
@@ -42,7 +42,8 @@ export function mountProjectDialogs(info: { version: string; license: string }) 
       }
     } catch (message) {
       if (request === updateRequest) {
-        updateStatus.textContent = typeof message === "string" ? message : "Não foi possível verificar atualizações.";
+        updateStatus.textContent =
+          typeof message === "string" ? message : "Não foi possível verificar atualizações.";
       }
     }
   };
@@ -88,7 +89,8 @@ export function mountProjectDialogs(info: { version: string; license: string }) 
       list.hidden = false;
     } catch (message) {
       if (request === alertRequest) {
-        status.textContent = typeof message === "string" ? message : "Não foi possível consultar os alertas.";
+        status.textContent =
+          typeof message === "string" ? message : "Não foi possível consultar os alertas.";
       }
     }
   };
@@ -107,7 +109,8 @@ export function mountProjectDialogs(info: { version: string; license: string }) 
     try {
       await api.openProjectPage("contribute");
     } catch {
-      error.textContent = "Não foi possível abrir o navegador. Consulte github.com/wendelmax/ferro-studio/blob/main/CONTRIBUTING.md para contribuir.";
+      error.textContent =
+        "Não foi possível abrir o navegador. Consulte github.com/wendelmax/ferro-studio/blob/main/CONTRIBUTING.md para contribuir.";
       error.hidden = false;
     } finally {
       button.disabled = false;
@@ -122,7 +125,8 @@ export function mountProjectDialogs(info: { version: string; license: string }) 
       await api.openProjectPage("bug_report");
       reportDialog.close();
     } catch {
-      reportError.textContent = "Não foi possível abrir o navegador. Use github.com/wendelmax/ferro-studio/issues/new.";
+      reportError.textContent =
+        "Não foi possível abrir o navegador. Use github.com/wendelmax/ferro-studio/issues/new.";
       reportError.hidden = false;
     } finally {
       button.disabled = false;

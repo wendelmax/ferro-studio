@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { StringStream } from "@codemirror/language";
 import { markupStreamParser } from "../src/editor/markup-language.ts";
 
@@ -38,5 +38,9 @@ test("escaped braces and entities are not bindings", () => {
 
 test("comments and closing tags", () => {
   assert.deepEqual(tokens("<!-- nota -->"), [["<!-- nota -->", "comment"]]);
-  assert.deepEqual(tokens("</Pilha>"), [["</", "angleBracket"], ["Pilha", "tagName"], [">", "angleBracket"]]);
+  assert.deepEqual(tokens("</Pilha>"), [
+    ["</", "angleBracket"],
+    ["Pilha", "tagName"],
+    [">", "angleBracket"],
+  ]);
 });

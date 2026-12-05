@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createDebuggerCommands } from "../src/run/debugger-commands.ts";
 
 function fixture(overrides = {}) {
@@ -16,7 +16,10 @@ function fixture(overrides = {}) {
     setBreakpoints: async (...args) => events.push(["breakpoints", ...args]),
     setDebugLine: (line) => events.push(["debugLine", line]),
     paused: () => paused,
-    setPaused: (value) => { paused = value; events.push(["paused", value]); },
+    setPaused: (value) => {
+      paused = value;
+      events.push(["paused", value]);
+    },
     setRunning: (value) => events.push(["running", value]),
     setStatus: (...args) => events.push(["status", ...args]),
     runLanguage: () => "ferro",
@@ -25,10 +28,17 @@ function fixture(overrides = {}) {
     ...overrides,
   };
   return {
-    commands: createDebuggerCommands(dependencies), events,
-    setRunId: (value) => { id = value; },
-    setRunTab: (value) => { runTab = value; },
-    setActiveTab: (value) => { activeTab = value; },
+    commands: createDebuggerCommands(dependencies),
+    events,
+    setRunId: (value) => {
+      id = value;
+    },
+    setRunTab: (value) => {
+      runTab = value;
+    },
+    setActiveTab: (value) => {
+      activeTab = value;
+    },
     getPaused: () => paused,
   };
 }
@@ -51,9 +61,18 @@ test("debug command resumes a paused run and ignores a finished run", async () =
   setRunId(null);
   await commands.debugCommand(async (id) => events.push(["step", id]));
 
-  assert.equal(events.some(([name, value]) => name === "debugLine" && value === null), true);
-  assert.equal(events.some(([name, value]) => name === "paused" && value === null), true);
-  assert.equal(events.some(([name, id]) => name === "step" && id === 42), true);
+  assert.equal(
+    events.some(([name, value]) => name === "debugLine" && value === null),
+    true,
+  );
+  assert.equal(
+    events.some(([name, value]) => name === "paused" && value === null),
+    true,
+  );
+  assert.equal(
+    events.some(([name, id]) => name === "step" && id === 42),
+    true,
+  );
   assert.equal(events.filter(([name]) => name === "step").length, 1);
 });
 
@@ -65,5 +84,9 @@ test("stop reports completion only when the same run is still active", async () 
   setActiveTab(8);
   await commands.stopProgram();
 
-  assert.equal(events.filter(([name, message]) => name === "status" && message === "Interrupção solicitada…").length, 1);
+  assert.equal(
+    events.filter(([name, message]) => name === "status" && message === "Interrupção solicitada…")
+      .length,
+    1,
+  );
 });

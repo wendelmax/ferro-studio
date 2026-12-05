@@ -2,7 +2,7 @@
 // do IntelliJ: cada exercício é uma lição com desafio, e ao concluir segue-se
 // para a próxima.
 
-import type { LearningTrailStage } from "./trail";
+import type { LearningTrailStage } from "./trail.ts";
 
 export interface Lesson {
   id: string;
@@ -18,13 +18,22 @@ export function flatLessons(stages: readonly LearningTrailStage[]): Lesson[] {
   const lessons: Lesson[] = [];
   for (const stage of stages) {
     stage.exercises.forEach((exercise, stageIndex) => {
-      lessons.push({ id: exercise.id, title: exercise.title, stage, index: lessons.length, stageIndex });
+      lessons.push({
+        id: exercise.id,
+        title: exercise.title,
+        stage,
+        index: lessons.length,
+        stageIndex,
+      });
     });
   }
   return lessons;
 }
 
-export function findLesson(lessons: readonly Lesson[], id: string | null | undefined): Lesson | undefined {
+export function findLesson(
+  lessons: readonly Lesson[],
+  id: string | null | undefined,
+): Lesson | undefined {
   return id ? lessons.find((lesson) => lesson.id === id) : undefined;
 }
 
@@ -45,8 +54,10 @@ export function continueLesson(
   const saved = findLesson(lessons, current);
   if (saved && !passed(saved.id)) return saved;
   const start = saved ? saved.index + 1 : 0;
-  return lessons.slice(start).find((lesson) => !passed(lesson.id))
-    ?? lessons.find((lesson) => !passed(lesson.id));
+  return (
+    lessons.slice(start).find((lesson) => !passed(lesson.id)) ??
+    lessons.find((lesson) => !passed(lesson.id))
+  );
 }
 
 export function lessonLabel(lesson: Lesson, total: number): string {

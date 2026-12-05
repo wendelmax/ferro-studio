@@ -1,9 +1,9 @@
-import { isPaletteCommandAvailable, type PaletteContext } from "./command-palette";
-import { $ } from "../dom";
-import { mountCommandPalette } from "./palette";
-import { createIdeShortcuts, type IdeShortcutActions } from "./ide-shortcuts";
-import { mountKeyboardShortcutDispatch } from "./keyboard-dispatch";
-import { renderShortcutList } from "./shortcuts";
+import { $ } from "../dom.ts";
+import { isPaletteCommandAvailable, type PaletteContext } from "./command-palette.ts";
+import { createIdeShortcuts, type IdeShortcutActions } from "./ide-shortcuts.ts";
+import { mountKeyboardShortcutDispatch } from "./keyboard-dispatch.ts";
+import { mountCommandPalette } from "./palette.ts";
+import { renderShortcutList } from "./shortcuts.ts";
 
 export interface IdeCommandShellDependencies {
   actions: Omit<IdeShortcutActions, "showShortcuts" | "commandPalette">;
@@ -20,7 +20,9 @@ export function mountIdeCommandShell(dependencies: IdeCommandShellDependencies):
 
   let shortcuts: ReturnType<typeof createIdeShortcuts> = [];
   const commandPalette = mountCommandPalette(() =>
-    shortcuts.filter(({ command }) => isPaletteCommandAvailable(command, dependencies.paletteContext())),
+    shortcuts.filter(({ command }) =>
+      isPaletteCommandAvailable(command, dependencies.paletteContext()),
+    ),
   );
   shortcuts = createIdeShortcuts({
     ...dependencies.actions,
@@ -34,9 +36,15 @@ export function mountIdeCommandShell(dependencies: IdeCommandShellDependencies):
     target: window,
     hasOpenDialog: () => document.querySelector("dialog[open]") !== null,
     optionMenus: dependencies.optionMenus.map((menu) => ({
-      get open() { return menu.open; },
-      set open(value: boolean) { menu.open = value; },
-      focusSummary: () => { menu.querySelector("summary")?.focus(); },
+      get open() {
+        return menu.open;
+      },
+      set open(value: boolean) {
+        menu.open = value;
+      },
+      focusSummary: () => {
+        menu.querySelector("summary")?.focus();
+      },
     })),
     shortcuts: () => shortcuts,
   });

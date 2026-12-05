@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import {
   cargoTestPanelState,
   cargoTestStatus,
@@ -28,17 +28,30 @@ test("exercise with no configured cases does not offer execution", () => {
   const state = exerciseTestPanelState({ ...exercise, cases: 0 }, {}, undefined);
 
   assert.deepEqual(state, { kind: "no-cases" });
-  assert.equal(exerciseTestStatus(state), "Este exercício não possui casos de execução configurados.");
+  assert.equal(
+    exerciseTestStatus(state),
+    "Este exercício não possui casos de execução configurados.",
+  );
 });
 
 test("exercise test result is shown only for the exact document revision", () => {
   const source = {};
   const staleSource = {};
-  const run = { source, status: "completed", result: { total: 2, passed: 1, failures: ["Caso 2. saída diferente"] } };
+  const run = {
+    source,
+    status: "completed",
+    result: { total: 2, passed: 1, failures: ["Caso 2. saída diferente"] },
+  };
 
-  assert.deepEqual(exerciseTestPanelState(exercise, source, run), { kind: "completed", result: run.result });
+  assert.deepEqual(exerciseTestPanelState(exercise, source, run), {
+    kind: "completed",
+    result: run.result,
+  });
   assert.deepEqual(exerciseTestPanelState(exercise, staleSource, run), { kind: "ready", cases: 2 });
-  assert.equal(exerciseTestStatus({ kind: "completed", result: run.result }), "1 de 2 casos aprovados.");
+  assert.equal(
+    exerciseTestStatus({ kind: "completed", result: run.result }),
+    "1 de 2 casos aprovados.",
+  );
 });
 
 test("pending test response is discarded when its tab, document, or request changes", () => {
@@ -53,21 +66,33 @@ test("pending test response is discarded when its tab, document, or request chan
 });
 
 test("running and failed case evaluation have explicit status messages", () => {
-  assert.equal(exerciseTestStatus({ kind: "running", cases: 2 }), "Executando 2 casos desta revisão…");
-  assert.equal(exerciseTestStatus({ kind: "error", message: "Falha no corretor." }), "Falha no corretor.");
-  assert.equal(exerciseTestStatus({
-    kind: "completed",
-    result: { total: 2, passed: 2, failures: [], completed: true },
-  }), "2 de 2 casos aprovados. Exercício concluído nesta revisão.");
+  assert.equal(
+    exerciseTestStatus({ kind: "running", cases: 2 }),
+    "Executando 2 casos desta revisão…",
+  );
+  assert.equal(
+    exerciseTestStatus({ kind: "error", message: "Falha no corretor." }),
+    "Falha no corretor.",
+  );
+  assert.equal(
+    exerciseTestStatus({
+      kind: "completed",
+      result: { total: 2, passed: 2, failures: [], completed: true },
+    }),
+    "2 de 2 casos aprovados. Exercício concluído nesta revisão.",
+  );
   assert.equal(
     exerciseTestStatus({ kind: "ready", cases: 4 }, "ferro-rust"),
     "4 casos configurados para este exercício (.fer).",
   );
   assert.equal(
-    exerciseTestStatus({
-      kind: "completed",
-      result: { total: 4, passed: 4, failures: [], completed: true },
-    }, "ferro-rust"),
+    exerciseTestStatus(
+      {
+        kind: "completed",
+        result: { total: 4, passed: 4, failures: [], completed: true },
+      },
+      "ferro-rust",
+    ),
     "4 de 4 casos aprovados (.fer). Exercício concluído nesta revisão.",
   );
 });
@@ -76,13 +101,22 @@ test("cargo test panel tracks revision-scoped cargo test states honestly", () =>
   const doc = {};
   const stale = {};
   assert.deepEqual(cargoTestPanelState(doc, undefined), { kind: "ready" });
-  assert.equal(cargoTestStatus({ kind: "ready" }), "Projeto Cargo pronto para executar testes (`cargo test`).");
+  assert.equal(
+    cargoTestStatus({ kind: "ready" }),
+    "Projeto Cargo pronto para executar testes (`cargo test`).",
+  );
   assert.equal(cargoTestStatus({ kind: "running" }), "Executando `cargo test` para esta revisão…");
 
   const run = {
     source: doc,
     status: "completed",
-    result: { status: "failed", passed: 2, failed: 1, ignored: 1, failures: ["Teste falhou: soma"] },
+    result: {
+      status: "failed",
+      passed: 2,
+      failed: 1,
+      ignored: 1,
+      failures: ["Teste falhou: soma"],
+    },
   };
   assert.deepEqual(cargoTestPanelState(doc, run), { kind: "completed", result: run.result });
   assert.deepEqual(cargoTestPanelState(stale, run), { kind: "ready" });

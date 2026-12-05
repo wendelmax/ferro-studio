@@ -1,6 +1,6 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import test from "node:test";
 import * as helpCatalog from "../src/help/ferro-help.ts";
 import {
   buildSyntaxTopicTree,
@@ -47,24 +47,37 @@ test("buildSyntaxTopicTree orders language sections pedagogically with nested di
     { id: "topicos/linguagem_ferro/declaracoes/constante.html", title: "Declaração de Constante" },
   ]);
 
-  assert.deepEqual(tree.map((node) => node.title), [
-    "Linguagem Ferro",
-    "Tipos de Dados",
-    "Declarações",
-    "Bibliotecas",
-  ]);
-  assert.deepEqual(tree[1].children.map((node) => node.title), ["Tipo Inteiro", "Tipo Real"]);
-  assert.deepEqual(tree[2].children.map((node) => node.title), ["Declaração de Variáveis", "Declaração de Constante"]);
+  assert.deepEqual(
+    tree.map((node) => node.title),
+    ["Linguagem Ferro", "Tipos de Dados", "Declarações", "Bibliotecas"],
+  );
+  assert.deepEqual(
+    tree[1].children.map((node) => node.title),
+    ["Tipo Inteiro", "Tipo Real"],
+  );
+  assert.deepEqual(
+    tree[2].children.map((node) => node.title),
+    ["Declaração de Variáveis", "Declaração de Constante"],
+  );
 });
 
 test("resolveHelpTopicForEditor resolves modules, members, enums, keywords, and builtins under cursor", () => {
   const doc = `funcao inicio() {\n    seja texto: cadeia = Texto.dividir("a,b", ",")[0];\n    seja r: Opcao<inteiro> = Opcao::Algum(1);\n    escreva(texto, r);\n}`;
 
-  assert.equal(resolveHelpTopicForEditor(doc, doc.indexOf("dividir") + 2), "ferro-lib:Texto.dividir");
+  assert.equal(
+    resolveHelpTopicForEditor(doc, doc.indexOf("dividir") + 2),
+    "ferro-lib:Texto.dividir",
+  );
   assert.equal(resolveHelpTopicForEditor(doc, doc.indexOf("Texto.") + 2), "ferro-lib:Texto");
   assert.equal(resolveHelpTopicForEditor(doc, doc.indexOf("Algum") + 2), "ferro:opcao-resultado");
-  assert.equal(resolveHelpTopicForEditor(doc, doc.indexOf("seja") + 1), "topicos/linguagem_ferro/declaracoes/variavel.html");
-  assert.equal(resolveHelpTopicForEditor(doc, doc.indexOf("escreva") + 2), "topicos/linguagem_ferro/entrada_saida/escreva.html");
+  assert.equal(
+    resolveHelpTopicForEditor(doc, doc.indexOf("seja") + 1),
+    "topicos/linguagem_ferro/declaracoes/variavel.html",
+  );
+  assert.equal(
+    resolveHelpTopicForEditor(doc, doc.indexOf("escreva") + 2),
+    "topicos/linguagem_ferro/entrada_saida/escreva.html",
+  );
   assert.equal(resolveHelpTopicForEditor(doc, doc.indexOf("funcao") + 2), "ferro:funcoes");
 });
 
@@ -86,7 +99,9 @@ test("parseInlineCodeRuns formats backtick spans safely without losing text", ()
     { code: true, text: "Opcao<T>" },
     { code: false, text: "." },
   ]);
-  assert.deepEqual(parseInlineCodeRuns("Texto sem crase"), [{ code: false, text: "Texto sem crase" }]);
+  assert.deepEqual(parseInlineCodeRuns("Texto sem crase"), [
+    { code: false, text: "Texto sem crase" },
+  ]);
 });
 
 test("F1 abre ajuda de manifestos e distingue recursos do programa de bibliotecas padrão", () => {
@@ -107,12 +122,26 @@ test("F1 abre ajuda de manifestos e distingue recursos do programa de biblioteca
       { name: "Regras", functions: ["pontos"], constants: [] },
       { name: "Texto", functions: [], constants: ["dividir"] },
     ];
-    assert.equal(resolveHelpTopicForEditor(source, source.indexOf(token) + 1, namespaces), topic, source);
+    assert.equal(
+      resolveHelpTopicForEditor(source, source.indexOf(token) + 1, namespaces),
+      topic,
+      source,
+    );
   }
 });
 
 test("todos os IDs da ajuda de projetos e programas resolvem para artigos HTML", () => {
-  const ids = ["arquivo-ferro-avulso", "programa", "projeto", "referencia", "bibliotecas", "constante-recurso", "jogos-e-cli", "telas-referencia", "cenas"];
+  const ids = [
+    "arquivo-ferro-avulso",
+    "programa",
+    "projeto",
+    "referencia",
+    "bibliotecas",
+    "constante-recurso",
+    "jogos-e-cli",
+    "telas-referencia",
+    "cenas",
+  ];
   const assets = helpCatalog.FERRO_HELP_PROGRAM_ASSETS;
   assert.ok(assets, "catálogo de artigos de projetos ausente");
   assert.deepEqual(Object.keys(assets).sort(), ids.map((id) => `ferro:${id}`).sort());

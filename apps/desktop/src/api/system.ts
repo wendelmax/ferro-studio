@@ -13,8 +13,7 @@ import type {
 export const openProjectPage = (page: "bug_report" | "releases" | "contribute") =>
   invoke<void>("open_project_page", { page });
 
-export const projectAlerts = () =>
-  invoke<{ title: string; message: string }[]>("project_alerts");
+export const projectAlerts = () => invoke<{ title: string; message: string }[]>("project_alerts");
 
 export const checkUpdates = () => invoke<UpdateInfo>("check_updates");
 
@@ -39,4 +38,5 @@ export const inspectFerroExercise = (rawJson: string) =>
 
 /** Progresso de aprendizado em `aprendizado.json` (pasta de configuração da IDE). */
 export const loadLearningProgress = () => invoke<string | null>("learning_progress_load");
-export const saveLearningProgress = (contents: string) => invoke<void>("learning_progress_save", { contents });
+export const saveLearningProgress = (contents: string) =>
+  invoke<void>("learning_progress_save", { contents });

@@ -3,11 +3,17 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 test("the ownership concept routes learners to its Ferro exercise instead of a Rust simulator", () => {
-  const learningContent = readFileSync(new URL("../src/learning/learning-content.ts", import.meta.url), "utf8");
+  const learningContent = readFileSync(
+    new URL("../src/learning/learning-content.ts", import.meta.url),
+    "utf8",
+  );
   const learningPanel = readFileSync(new URL("../src/learning/panel.ts", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
-  assert.match(learningContent, /id: "ownership"[\s\S]*?practiceFerroExerciseId: "ferro-16-copiar-cadeia"/);
+  assert.match(
+    learningContent,
+    /id: "ownership"[\s\S]*?practiceFerroExerciseId: "ferro-16-copiar-cadeia"/,
+  );
   assert.match(learningPanel, /learning-practice-open/);
   assert.doesNotMatch(learningPanel, /mountOwnershipLab|OwnershipLabHost|ownership-lab/);
   assert.doesNotMatch(html, /id="ownership-lab"|ownership-rustc|ownership-check-rustc/);

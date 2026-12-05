@@ -1,15 +1,15 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
 import {
+  buildDesktopExampleFolder,
   buildFerroExampleCatalog,
   buildFerroExampleCatalogFolder,
-  buildDesktopExampleFolder,
   buildGameExampleFolder,
+  FERRO_EXAMPLE_PREFIX,
   formatFerroExerciseOptionValue,
   formatFerroExerciseOutcome,
   parseFerroExerciseOptionValue,
-  FERRO_EXAMPLE_PREFIX,
 } from "../src/language/ferro-catalog.ts";
 
 test("constrói árvore aninhada para categorias com separador e mantém a tela inicial somente em FERRO", () => {
@@ -44,7 +44,7 @@ test("constrói árvore aninhada para categorias com separador e mantém a tela 
   assert.equal(tree[0].entries[0].entries[0].entries.length, 2);
 
   const examplesTs = readFileSync(new URL("../src/learning/examples.ts", import.meta.url), "utf8");
-  assert.match(examplesTs, /api\.listFerroExamples\(\)/);
+  assert.match(examplesTs, /api\s*\.listFerroExamples\(\)/);
   assert.doesNotMatch(examplesTs, /api\.exampleCatalog\(/);
   assert.doesNotMatch(examplesTs, /api\.openExample\(/);
   assert.doesNotMatch(examplesTs, /exemplo\.por/);
@@ -157,32 +157,60 @@ test("converte resultados de avaliação .fer em falhas e dicas legíveis", () =
 });
 
 test("projetos desktop de exemplo viram a pasta Projetos desktop", async () => {
-  const { buildDesktopExampleFolder, DESKTOP_EXAMPLE_PREFIX } = await import("../src/language/ferro-catalog.ts");
+  const { buildDesktopExampleFolder, DESKTOP_EXAMPLE_PREFIX } = await import(
+    "../src/language/ferro-catalog.ts"
+  );
   assert.deepEqual(buildDesktopExampleFolder([]), []);
-  const folders = buildDesktopExampleFolder([{ id: "contador", name: "Contador", description: "Soma 1.", difficulty: "Iniciante" }]);
+  const folders = buildDesktopExampleFolder([
+    { id: "contador", name: "Contador", description: "Soma 1.", difficulty: "Iniciante" },
+  ]);
   assert.equal(folders[0].name, "Iniciante");
   assert.equal(folders[0].entries[0].name, "Projetos desktop");
   assert.equal(folders[0].entries[0].entries[0].file, `${DESKTOP_EXAMPLE_PREFIX}contador`);
   assert.equal(folders[0].entries[0].entries[0].name, "Contador");
-  assert.match(folders[0].entries[0].entries[0].description, /tela e o código prontos para explorar/);
+  assert.match(
+    folders[0].entries[0].entries[0].description,
+    /tela e o código prontos para explorar/,
+  );
 });
 
 test("separa os projetos de exemplo em Jogos e Projetos desktop", () => {
   const projetos = [
-    { id: "contador", name: "Contador", description: "Soma 1.", difficulty: "Iniciante", kind: "janelas" },
-    { id: "minhoca", name: "Minhoca", description: "Coma as frutas.", difficulty: "Avançado", kind: "jogo" },
+    {
+      id: "contador",
+      name: "Contador",
+      description: "Soma 1.",
+      difficulty: "Iniciante",
+      kind: "janelas",
+    },
+    {
+      id: "minhoca",
+      name: "Minhoca",
+      description: "Coma as frutas.",
+      difficulty: "Avançado",
+      kind: "jogo",
+    },
   ];
   const jogos = buildGameExampleFolder(projetos);
   assert.equal(jogos[0].name, "Avançado");
   assert.equal(jogos[0].entries[0].name, "Jogos");
-  assert.deepEqual(jogos[0].entries[0].entries.map((entry) => entry.name), ["Minhoca"]);
+  assert.deepEqual(
+    jogos[0].entries[0].entries.map((entry) => entry.name),
+    ["Minhoca"],
+  );
   assert.match(jogos[0].entries[0].entries[0].description, /projeto de jogo 2D/);
   const desktop = buildDesktopExampleFolder(projetos);
-  assert.deepEqual(desktop[0].entries[0].entries.map((entry) => entry.name), ["Contador"]);
+  assert.deepEqual(
+    desktop[0].entries[0].entries.map((entry) => entry.name),
+    ["Contador"],
+  );
   assert.deepEqual(buildGameExampleFolder([projetos[0]]), []);
 });
 
 test("ferro-stdlib-catalog não usa -> vazio em assinaturas", () => {
-  const catalog = readFileSync(new URL("../src/language/ferro-stdlib-catalog.ts", import.meta.url), "utf8");
+  const catalog = readFileSync(
+    new URL("../src/language/ferro-stdlib-catalog.ts", import.meta.url),
+    "utf8",
+  );
   assert.doesNotMatch(catalog, /->\s*vazio\b/);
 });

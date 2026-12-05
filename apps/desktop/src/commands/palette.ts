@@ -1,7 +1,7 @@
 // Paleta de comandos (Ctrl+Shift+P): busca, navegação por teclado e execução.
 
-import { filterCommands, nextCommandIndex, type CommandSearchItem } from "./command-palette";
-import { $ } from "../dom";
+import { $ } from "../dom.ts";
+import { type CommandSearchItem, filterCommands, nextCommandIndex } from "./command-palette.ts";
 
 export interface PaletteCommand extends CommandSearchItem {
   action: () => unknown;
@@ -19,7 +19,10 @@ export function mountCommandPalette<T extends PaletteCommand>(availableCommands:
 
   function renderCommandPalette() {
     paletteCommands = filterCommands(availableCommands(), commandSearch.value);
-    selectedCommandIndex = paletteCommands.length > 0 ? Math.min(Math.max(selectedCommandIndex, 0), paletteCommands.length - 1) : -1;
+    selectedCommandIndex =
+      paletteCommands.length > 0
+        ? Math.min(Math.max(selectedCommandIndex, 0), paletteCommands.length - 1)
+        : -1;
     commandResults.replaceChildren();
     commandEmpty.hidden = paletteCommands.length > 0;
     commandSearch.setAttribute("aria-expanded", String(paletteCommands.length > 0));
@@ -72,7 +75,8 @@ export function mountCommandPalette<T extends PaletteCommand>(availableCommands:
 
   function showCommandPalette() {
     if (commandPalette.open) return;
-    paletteReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    paletteReturnFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     commandSearch.value = "";
     selectedCommandIndex = 0;
     renderCommandPalette();
@@ -87,7 +91,11 @@ export function mountCommandPalette<T extends PaletteCommand>(availableCommands:
   commandSearch.addEventListener("keydown", (event) => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      selectedCommandIndex = nextCommandIndex(paletteCommands.length, selectedCommandIndex, event.key);
+      selectedCommandIndex = nextCommandIndex(
+        paletteCommands.length,
+        selectedCommandIndex,
+        event.key,
+      );
       updateSelectedPaletteCommand();
     } else if (event.key === "Enter") {
       event.preventDefault();

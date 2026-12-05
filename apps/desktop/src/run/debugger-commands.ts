@@ -1,6 +1,6 @@
 import type { EditorState } from "@codemirror/state";
-import type { DebugInfo } from "../api";
-import type { SourceLanguage } from "../files/document-language";
+import type { DebugInfo } from "../api/index.ts";
+import type { SourceLanguage } from "../files/document-language.ts";
 
 export interface DebuggerCommandDependencies {
   runId: () => number | null;
@@ -22,7 +22,9 @@ export function createDebuggerCommands(dependencies: DebuggerCommandDependencies
   function syncBreakpoints(state: EditorState) {
     const id = dependencies.runId();
     if (id === null || dependencies.activeTabId() !== dependencies.runTabId()) return;
-    void dependencies.setBreakpoints(id, state.doc.toString(), dependencies.breakpointLines(state)).catch(() => {});
+    void dependencies
+      .setBreakpoints(id, state.doc.toString(), dependencies.breakpointLines(state))
+      .catch(() => {});
   }
 
   async function debugCommand(command: (id: number) => Promise<void>) {
@@ -31,7 +33,9 @@ export function createDebuggerCommands(dependencies: DebuggerCommandDependencies
     dependencies.setDebugLine(null);
     dependencies.setPaused(null);
     dependencies.setRunning(true);
-    dependencies.setStatus(dependencies.runLanguage() === "ferro-rust" ? "VM Ferro executando…" : "Executando…");
+    dependencies.setStatus(
+      dependencies.runLanguage() === "ferro-rust" ? "VM Ferro executando…" : "Executando…",
+    );
     try {
       await command(id);
     } catch {
@@ -44,7 +48,11 @@ export function createDebuggerCommands(dependencies: DebuggerCommandDependencies
     if (id === null) return;
     try {
       const accepted = await dependencies.stop(id);
-      if (accepted && dependencies.runId() === id && dependencies.activeTabId() === dependencies.runTabId()) {
+      if (
+        accepted &&
+        dependencies.runId() === id &&
+        dependencies.activeTabId() === dependencies.runTabId()
+      ) {
         dependencies.setStatus("Interrupção solicitada…");
       }
     } catch (error) {

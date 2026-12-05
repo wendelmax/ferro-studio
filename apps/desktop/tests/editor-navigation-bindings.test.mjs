@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 
 import { createEditorNavigationBindings } from "../src/editor/navigation-bindings.ts";
 
@@ -8,7 +8,9 @@ function fixture(language = "ferro", offset = 42, cursor = 84) {
   const bindings = createEditorNavigationBindings({
     activeLanguage: () => language,
     selectionHead: () => cursor,
-    goToDeclarationAt: async (...args) => { calls.push(args); },
+    goToDeclarationAt: async (...args) => {
+      calls.push(args);
+    },
   });
   const editor = { posAtCoords: () => offset };
   return { bindings, calls, editor };

@@ -51,7 +51,9 @@ export function decodeLearningFile(raw: string | null | undefined): LearningFile
 export function browserLearningBackend(storage: StorageLike | null): LearningBackend {
   return {
     load: async () => storage?.getItem(BROWSER_KEY) ?? null,
-    save: async (contents) => { storage?.setItem(BROWSER_KEY, contents); },
+    save: async (contents) => {
+      storage?.setItem(BROWSER_KEY, contents);
+    },
   };
 }
 
@@ -75,7 +77,9 @@ export function createLearningStore(backend: LearningBackend, legacy: StorageLik
     const contents = `${JSON.stringify(file, null, 2)}\n`;
     saving = saving
       .then(() => backend.save(contents))
-      .catch((error) => onError(`Não foi possível salvar o progresso de aprendizado: ${String(error)}`));
+      .catch((error) =>
+        onError(`Não foi possível salvar o progresso de aprendizado: ${String(error)}`),
+      );
     return saving;
   }
 

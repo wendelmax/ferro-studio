@@ -1,13 +1,13 @@
+import type { ContextualHelpLevel } from "../help/contextual-guidance.ts";
 import type {
   CargoTestPanelState,
   CargoTestRun,
   ExerciseTestPanelState,
   ExerciseTestRequest,
   ExerciseTestRun,
-} from "../learning/exercise-test-panel";
-import type { ExerciseDocument, ExerciseGrade } from "../learning/exercises";
-import type { Tab } from "../state/tab";
-import type { ContextualHelpLevel } from "../help/contextual-guidance";
+} from "../learning/exercise-test-panel.ts";
+import type { ExerciseDocument, ExerciseGrade } from "../learning/exercises.ts";
+import type { Tab } from "../state/tab.ts";
 
 export interface TestsPanelView {
   clearResults: () => void;
@@ -36,7 +36,10 @@ export interface TestsPanelDependencies {
     source: string,
     isCurrent: () => boolean,
   ) => Promise<ExerciseGrade>;
-  cargoTestPanelState: (currentDocument: object, run: CargoTestRun | undefined) => CargoTestPanelState;
+  cargoTestPanelState: (
+    currentDocument: object,
+    run: CargoTestRun | undefined,
+  ) => CargoTestPanelState;
   cargoTestStatus: (state: CargoTestPanelState) => string;
   exerciseTestPanelState: (
     exercise: ExerciseDocument["exercise"] | undefined,
@@ -64,25 +67,35 @@ export function createTestsPanelController(dependencies: TestsPanelDependencies)
 
     if (!tab?.exercise && tab?.language === "rust" && tab.cargoProject === true) {
       view.setEmptyGuidance?.("off", false, false);
-      const state = dependencies.cargoTestPanelState(dependencies.currentDocument(), tab.cargoTestRun);
+      const state = dependencies.cargoTestPanelState(
+        dependencies.currentDocument(),
+        tab.cargoTestRun,
+      );
       view.setTitle(`Testes Cargo — ${dependencies.tabName(tab)}`);
       view.setStatus(dependencies.cargoTestStatus(state));
       view.setRunHidden(false);
       view.setRunDisabled(
-        state.kind === "running"
-        || dependencies.cargoAvailable() !== true
-        || dependencies.runId() !== null
-        || dependencies.runPending(),
+        state.kind === "running" ||
+          dependencies.cargoAvailable() !== true ||
+          dependencies.runId() !== null ||
+          dependencies.runPending(),
       );
       view.setRunText(state.kind === "running" ? "Executando…" : "Executar testes");
       if (state.kind === "completed") {
         for (const failure of state.result.failures) view.appendResult(failure);
       }
-      view.setResultsHidden(state.kind !== "completed" || state.kind === "completed" && state.result.failures.length === 0);
+      view.setResultsHidden(
+        state.kind !== "completed" ||
+          (state.kind === "completed" && state.result.failures.length === 0),
+      );
       return;
     }
 
-    const state = dependencies.exerciseTestPanelState(tab?.exercise?.exercise, dependencies.currentDocument(), tab?.exerciseTestRun);
+    const state = dependencies.exerciseTestPanelState(
+      tab?.exercise?.exercise,
+      dependencies.currentDocument(),
+      tab?.exerciseTestRun,
+    );
     view.setEmptyGuidance?.(
       dependencies.contextualHelpLevel?.() ?? "complete",
       state.kind === "empty",
@@ -125,17 +138,26 @@ export function createTestsPanelController(dependencies: TestsPanelDependencies)
     tab.exerciseTestRun = { source: document, status: "running" };
     render();
     const isCurrent = () => {
-      const currentDocument = tab.id === dependencies.activeId()
-        ? dependencies.currentDocument()
-        : dependencies.documentForTab(tab);
-      return dependencies.isCurrentExerciseTestRequest(request, {
-        tabId: tab.id,
-        document: currentDocument,
-        generation: tab.exerciseTestGeneration ?? 0,
-      }, dependencies.tabs().includes(tab));
+      const currentDocument =
+        tab.id === dependencies.activeId()
+          ? dependencies.currentDocument()
+          : dependencies.documentForTab(tab);
+      return dependencies.isCurrentExerciseTestRequest(
+        request,
+        {
+          tabId: tab.id,
+          document: currentDocument,
+          generation: tab.exerciseTestGeneration ?? 0,
+        },
+        dependencies.tabs().includes(tab),
+      );
     };
     try {
-      const grade = await dependencies.evaluateExercise(tab.exercise, document.toString(), isCurrent);
+      const grade = await dependencies.evaluateExercise(
+        tab.exercise,
+        document.toString(),
+        isCurrent,
+      );
       if (!isCurrent()) return;
       if (!grade.current) {
         tab.exerciseTestRun = {
@@ -161,7 +183,10 @@ export function createTestsPanelController(dependencies: TestsPanelDependencies)
         tab.exerciseTestRun = {
           source: document,
           status: "error",
-          message: typeof message === "string" ? message : "Não foi possível executar os casos do exercício.",
+          message:
+            typeof message === "string"
+              ? message
+              : "Não foi possível executar os casos do exercício.",
         };
       }
     } finally {

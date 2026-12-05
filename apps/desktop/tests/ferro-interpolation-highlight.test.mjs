@@ -1,7 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorState } from "@codemirror/state";
+import test from "node:test";
 import { syntaxTree } from "@codemirror/language";
+import { EditorState } from "@codemirror/state";
 import { ferroRust } from "../src/language/ferro-language.ts";
 
 function tokens(doc) {
@@ -30,7 +30,10 @@ test("FERRO highlights interpolated parts with exact UTF-8 spans", () => {
 
 test("FERRO keeps escaped and malformed braces as literal string", () => {
   for (const doc of [String.raw`escreval("\{nome}");`, 'escreval("{}");', 'escreval("abri {");']) {
-    assert.ok(tokens(doc).every(([name]) => name !== "interpolation"), doc);
+    assert.ok(
+      tokens(doc).every(([name]) => name !== "interpolation"),
+      doc,
+    );
   }
 });
 
@@ -45,6 +48,9 @@ test("FERRO treats the first unescaped brace as interpolation even across nested
       expected,
       doc,
     );
-    assert.ok(found.some(([name]) => name === "interpolation"), doc);
+    assert.ok(
+      found.some(([name]) => name === "interpolation"),
+      doc,
+    );
   }
 });

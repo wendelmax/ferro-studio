@@ -1,14 +1,14 @@
+import { completeFerro, FERRO_SYNTAX_ENTRIES, wordRangeAt } from "./ferro-language.mjs";
+import { openFerFile, saveFerFile } from "./file-system.mjs";
+import { icon } from "./icons.mjs";
+import { checkLesson, LESSONS } from "./lessons.mjs";
 import {
-  PLAYGROUND_EXAMPLES,
-  PLAYGROUND_SCREEN_EXAMPLES,
   decodeSharedCode,
   encodeSharedCode,
   loadPlaygroundRuntime,
+  PLAYGROUND_EXAMPLES,
+  PLAYGROUND_SCREEN_EXAMPLES,
 } from "./playground-core.mjs";
-import { FERRO_SYNTAX_ENTRIES, completeFerro, wordRangeAt } from "./ferro-language.mjs";
-import { openFerFile, saveFerFile } from "./file-system.mjs";
-import { LESSONS, checkLesson } from "./lessons.mjs";
-import { icon } from "./icons.mjs";
 
 const byId = (id) => document.getElementById(id);
 
@@ -75,7 +75,11 @@ const FERRO_TOKEN_RE =
 function completedLessonIds() {
   try {
     const stored = JSON.parse(localStorage.getItem(LESSONS_STORAGE_KEY) ?? "[]");
-    return new Set(Array.isArray(stored) ? stored.filter((id) => LESSONS.some((lesson) => lesson.id === id)) : []);
+    return new Set(
+      Array.isArray(stored)
+        ? stored.filter((id) => LESSONS.some((lesson) => lesson.id === id))
+        : [],
+    );
   } catch {
     return new Set();
   }
@@ -172,9 +176,14 @@ function renderHighlight(source) {
 const EDITOR_SELECTION_HIGHLIGHT = "pg-editor-selection";
 
 function supportsEditorSelectionHighlight() {
-  return typeof CSS !== "undefined" && CSS.highlights
-    && typeof CSS.highlights.set === "function" && typeof CSS.highlights.delete === "function"
-    && typeof Highlight === "function" && typeof document.createTreeWalker === "function";
+  return (
+    typeof CSS !== "undefined" &&
+    CSS.highlights &&
+    typeof CSS.highlights.set === "function" &&
+    typeof CSS.highlights.delete === "function" &&
+    typeof Highlight === "function" &&
+    typeof document.createTreeWalker === "function"
+  );
 }
 
 function clearEditorSelectionHighlight() {
@@ -274,7 +283,9 @@ function applyCompletion(index) {
   if (!entry) return;
   const { start, end } = state.range;
   const caret = start + entry.insertText.length;
-  setEditorValue(`${editorEl.value.slice(0, start)}${entry.insertText}${editorEl.value.slice(end)}`);
+  setEditorValue(
+    `${editorEl.value.slice(0, start)}${entry.insertText}${editorEl.value.slice(end)}`,
+  );
   editorEl.selectionStart = editorEl.selectionEnd = caret;
   commitEditorChange();
   closeCompletions();
@@ -305,7 +316,9 @@ function insertSyntaxEntry(entry) {
   const caret = editorEl.selectionStart ?? editorEl.value.length;
   const { start, end } = wordRangeAt(editorEl.value, caret);
   const nextCaret = start + entry.insertText.length;
-  setEditorValue(`${editorEl.value.slice(0, start)}${entry.insertText}${editorEl.value.slice(end)}`);
+  setEditorValue(
+    `${editorEl.value.slice(0, start)}${entry.insertText}${editorEl.value.slice(end)}`,
+  );
   editorEl.selectionStart = editorEl.selectionEnd = nextCaret;
   commitEditorChange();
   closeCompletions();
@@ -406,7 +419,8 @@ function renderTerminal(stdin, stdout, diagnostics) {
     terminalHistoryEl.append(line);
   }
   const count = diagnostics?.length ?? 0;
-  terminalBadgeEl.textContent = count > 0 ? `${count} diagnóstico${count === 1 ? "" : "s"}` : "Terminal";
+  terminalBadgeEl.textContent =
+    count > 0 ? `${count} diagnóstico${count === 1 ? "" : "s"}` : "Terminal";
   terminalBadgeEl.dataset.tone = count > 0 ? "error" : "info";
 }
 
@@ -447,7 +461,16 @@ function activeTab() {
   return tabs.find((tab) => tab.id === activeTabId) ?? null;
 }
 
-function createTab({ id, name, source, stdin = "", mode = "console", handle = null, lessonId = null, dirty = false }) {
+function createTab({
+  id,
+  name,
+  source,
+  stdin = "",
+  mode = "console",
+  handle = null,
+  lessonId = null,
+  dirty = false,
+}) {
   return { id, name, source, stdin, mode, handle, lessonId, dirty };
 }
 
@@ -640,25 +663,29 @@ function openExample(id) {
   }
   const example = PLAYGROUND_EXAMPLES.find((item) => item.id === id) ?? PLAYGROUND_EXAMPLES[0];
   if (!example) return;
-  openTab(createTab({
-    id: example.file,
-    name: example.file,
-    source: example.source,
-    stdin: example.input,
-    mode: example.mode,
-  }));
+  openTab(
+    createTab({
+      id: example.file,
+      name: example.file,
+      source: example.source,
+      stdin: example.input,
+      mode: example.mode,
+    }),
+  );
 }
 
 async function openFile() {
   try {
     const opened = await openFerFile(window);
     if (!opened) return;
-    openTab(createTab({
-      id: opened.name,
-      name: opened.name,
-      source: opened.content,
-      handle: opened.handle,
-    }));
+    openTab(
+      createTab({
+        id: opened.name,
+        name: opened.name,
+        source: opened.content,
+        handle: opened.handle,
+      }),
+    );
     setStatus(`Arquivo ${opened.name} aberto.`, "ok");
   } catch (error) {
     setStatus(`Falha ao abrir: ${error instanceof Error ? error.message : String(error)}`, "error");
@@ -676,7 +703,11 @@ async function saveFile() {
   const tab = activeTab();
   if (!tab) return;
   try {
-    const saved = await saveFerFile(window, { name: tab.name, content: editorEl.value, handle: tab.handle });
+    const saved = await saveFerFile(window, {
+      name: tab.name,
+      content: editorEl.value,
+      handle: tab.handle,
+    });
     if (!saved) return;
     tab.name = saved.name;
     tab.handle = saved.handle;
@@ -686,7 +717,10 @@ async function saveFile() {
     renderFileList();
     setStatus(saved.downloaded ? `${saved.name} baixado.` : `${saved.name} salvo.`, "ok");
   } catch (error) {
-    setStatus(`Falha ao salvar: ${error instanceof Error ? error.message : String(error)}`, "error");
+    setStatus(
+      `Falha ao salvar: ${error instanceof Error ? error.message : String(error)}`,
+      "error",
+    );
   }
 }
 
@@ -696,7 +730,10 @@ async function shareCode() {
   try {
     encoded = encodeSharedCode(source);
   } catch (error) {
-    setStatus(`Falha ao compartilhar: ${error instanceof Error ? error.message : String(error)}`, "error");
+    setStatus(
+      `Falha ao compartilhar: ${error instanceof Error ? error.message : String(error)}`,
+      "error",
+    );
     return;
   }
   const nextHash = `#code=${encoded}`;
@@ -737,7 +774,9 @@ function startLesson(id) {
   const lesson = LESSONS.find((item) => item.id === id);
   if (!lesson) return;
   const file = `licao-${id}.fer`;
-  openTab(createTab({ id: file, name: file, source: lesson.starter, stdin: lesson.stdin, lessonId: id }));
+  openTab(
+    createTab({ id: file, name: file, source: lesson.starter, stdin: lesson.stdin, lessonId: id }),
+  );
   setStatus(`${lesson.title}: ${lesson.prompt}`);
 }
 
@@ -750,7 +789,10 @@ function checkCurrentLesson() {
   try {
     result = checkLesson(runtime, lesson, editorEl.value);
   } catch (error) {
-    setStatus(`Falha ao verificar: ${error instanceof Error ? error.message : String(error)}`, "error");
+    setStatus(
+      `Falha ao verificar: ${error instanceof Error ? error.message : String(error)}`,
+      "error",
+    );
     return;
   }
   renderTerminal(tab.stdin, result.actual.join("\n"), result.diagnostics);
@@ -887,7 +929,10 @@ function stopScreens() {
 function pushScreen(opened) {
   const entry = { session: opened.session, tree: opened.tree, snapshot: null, timers: null };
   entry.timers = designer.createTimers(
-    { setInterval: (callback, ms) => window.setInterval(callback, ms), clearInterval: (handle) => window.clearInterval(handle) },
+    {
+      setInterval: (callback, ms) => window.setInterval(callback, ms),
+      clearInterval: (handle) => window.clearInterval(handle),
+    },
     (name) => Promise.resolve(dispatchScreen(entry, { control: name, event: "AoDisparar" })),
   );
   screenStack.push(entry);
@@ -902,7 +947,9 @@ function handleScreenStep(entry, step) {
     const name = step.open.screen;
     const design = tabSource(`${name}.design`);
     if (design === null) {
-      screenError(`\`Telas.abrir("${name}")\`: abra a aba ${name}.design (e ${name}.fer) para a outra tela.`);
+      screenError(
+        `\`Telas.abrir("${name}")\`: abra a aba ${name}.design (e ${name}.fer) para a outra tela.`,
+      );
       return;
     }
     const opened = runtime.screens.open(entry.session, design, tabSource(`${name}.fer`) ?? "");
@@ -982,13 +1029,22 @@ function renderScreens() {
     const body = document.createElement("div");
     body.className = "pg-screen-body";
     const live = designer.applySnapshot(entry.tree, entry.snapshot);
-    body.append(designer.renderLive(designer.buildCanvasModel(live, {}, false), (event) => dispatchScreen(entry, event)));
+    body.append(
+      designer.renderLive(designer.buildCanvasModel(live, {}, false), (event) =>
+        dispatchScreen(entry, event),
+      ),
+    );
     frame.append(title, body);
     screenStageEl.append(frame);
     entry.timers.sync(designer.timerSpecs(entry.tree, entry.snapshot));
   });
   // As janelas ficam por posição absoluta: o palco cresce para caber a maior.
-  const height = Math.max(240, ...screenStack.map((entry, index) => index * 24 + (Number(entry.snapshot?.janela?.altura) || 200) + 64));
+  const height = Math.max(
+    240,
+    ...screenStack.map(
+      (entry, index) => index * 24 + (Number(entry.snapshot?.janela?.altura) || 200) + 64,
+    ),
+  );
   screenStageEl.style.minHeight = `${height}px`;
   designer.restoreFocus(screenStageEl, focus);
   renderTerminal("", screenOutput, screenErrors);
@@ -1004,14 +1060,20 @@ async function runScreen(name) {
   try {
     await loadDesigner();
   } catch (error) {
-    setStatus(`Não foi possível carregar o desenho das telas (${error instanceof Error ? error.message : String(error)}).`, "error");
+    setStatus(
+      `Não foi possível carregar o desenho das telas (${error instanceof Error ? error.message : String(error)}).`,
+      "error",
+    );
     return;
   }
   stopScreens();
   screenOutput = "";
   screenErrors = [];
   activatePanel("tela");
-  const started = runtime.screens.start(tabSource(`${name}.design`) ?? "", tabSource(`${name}.fer`) ?? "");
+  const started = runtime.screens.start(
+    tabSource(`${name}.design`) ?? "",
+    tabSource(`${name}.fer`) ?? "",
+  );
   if (!started.ok) {
     screenError(started.error);
     activatePanel("terminal");
@@ -1029,7 +1091,8 @@ const panelViewportHeight = () => {
   const candidate = globalThis.window?.innerHeight;
   return Number.isFinite(candidate) ? candidate : 900;
 };
-const panelHeightMax = () => Math.min(480, Math.max(PANEL_HEIGHT_MIN + 40, panelViewportHeight() - 280));
+const panelHeightMax = () =>
+  Math.min(480, Math.max(PANEL_HEIGHT_MIN + 40, panelViewportHeight() - 280));
 
 function measuredPanelHeight() {
   const rect = bottomEl?.getBoundingClientRect?.();
@@ -1119,16 +1182,28 @@ syntaxSearchEl.addEventListener("input", () => renderSyntaxPanel(syntaxSearchEl.
 
 newFileButton.addEventListener("click", newFile);
 addTabButton.addEventListener("click", newFile);
-openFileButton.addEventListener("click", () => { void openFile(); });
-saveFileButton.addEventListener("click", () => { void saveFile(); });
-shareButton?.addEventListener("click", () => { void shareCode(); });
+openFileButton.addEventListener("click", () => {
+  void openFile();
+});
+saveFileButton.addEventListener("click", () => {
+  void saveFile();
+});
+shareButton?.addEventListener("click", () => {
+  void shareCode();
+});
 lessonCheckButton.addEventListener("click", checkCurrentLesson);
 btnRun.addEventListener("click", runActive);
 const ACTIONS = {
   new: newFile,
-  open: () => { void openFile(); },
-  save: () => { void saveFile(); },
-  share: () => { void shareCode(); },
+  open: () => {
+    void openFile();
+  },
+  save: () => {
+    void saveFile();
+  },
+  share: () => {
+    void shareCode();
+  },
   "download-ide": () => {},
   validate: runValidate,
   format: runFormat,
@@ -1153,7 +1228,11 @@ const MENU_DEFINITIONS = [
       { label: "Abrir .fer…", action: "open" },
       { label: "Salvar", action: "save" },
       { label: "Compartilhar", action: "share" },
-      { label: "Baixar IDE desktop", action: "download-ide", href: "https://github.com/wendelmax/ferro-studio/releases/latest" },
+      {
+        label: "Baixar IDE desktop",
+        action: "download-ide",
+        href: "https://github.com/wendelmax/ferro-studio/releases/latest",
+      },
     ],
   },
   {
@@ -1321,7 +1400,11 @@ function setupMenus() {
         }
         return;
       }
-      if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && document.activeElement !== editorEl) {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key === "Enter" &&
+        document.activeElement !== editorEl
+      ) {
         event.preventDefault?.();
         closeCompletions();
         closeMenus();

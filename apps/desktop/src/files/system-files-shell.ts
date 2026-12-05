@@ -1,9 +1,12 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import * as api from "../api";
-import { createIncomingFileOpener, type IncomingFileDependencies } from "./system-files";
-import { mountSystemFileEvents } from "./system-file-events";
+import * as api from "../api/index.ts";
+import { mountSystemFileEvents } from "./system-file-events.ts";
+import { createIncomingFileOpener, type IncomingFileDependencies } from "./system-files.ts";
 
-export type SystemFilesShellDependencies = Pick<IncomingFileDependencies, "readExercise" | "openExercise" | "openFile" | "setStatus">;
+export type SystemFilesShellDependencies = Pick<
+  IncomingFileDependencies,
+  "readExercise" | "openExercise" | "openFile" | "setStatus"
+>;
 
 /** Compõe abertura recebida do sistema, eventos da plataforma e drag-and-drop. */
 export function mountSystemFilesShell(dependencies: SystemFilesShellDependencies): void {
@@ -11,7 +14,8 @@ export function mountSystemFilesShell(dependencies: SystemFilesShellDependencies
   mountSystemFileEvents({
     pendingFiles: api.pendingFiles,
     listenForFiles: api.onSystemFiles,
-    listenForDrop: (listener) => getCurrentWindow().onDragDropEvent(({ payload }) => listener(payload)),
+    listenForDrop: (listener) =>
+      getCurrentWindow().onDragDropEvent(({ payload }) => listener(payload)),
     openFiles,
     setStatus: (message) => dependencies.setStatus(message, "error"),
   });

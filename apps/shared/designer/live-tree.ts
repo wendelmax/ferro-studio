@@ -55,7 +55,10 @@ export function resolveBindings(raw: string, data: unknown): string {
         out += raw.slice(index);
         break;
       }
-      const path = raw.slice(index + 1, end).trim().split(".");
+      const path = raw
+        .slice(index + 1, end)
+        .trim()
+        .split(".");
       out += dataValue(data, path) ?? "";
       index = end;
     } else {
@@ -67,9 +70,14 @@ export function resolveBindings(raw: string, data: unknown): string {
 
 const hasBinding = (raw: string) => /(^|[^\\])\{/.test(raw);
 
-function withAttributes(node: DesignNode, values: Record<string, unknown>, data: unknown): DesignNode {
+function withAttributes(
+  node: DesignNode,
+  values: Record<string, unknown>,
+  data: unknown,
+): DesignNode {
   const attributes = node.attributes.map((attribute) => {
-    if (hasBinding(attribute.value)) return { ...attribute, value: resolveBindings(attribute.value, data) };
+    if (hasBinding(attribute.value))
+      return { ...attribute, value: resolveBindings(attribute.value, data) };
     return attribute;
   });
   for (const [field, value] of Object.entries(values)) {
@@ -91,21 +99,27 @@ function withAttributes(node: DesignNode, values: Record<string, unknown>, data:
 export function applySnapshot(root: DesignNode, snapshot: ScreenSnapshot): DesignNode {
   const visit = (node: DesignNode, isRoot: boolean): DesignNode => {
     const name = attributeOf(node, "Nome");
-    const values = isRoot ? snapshot.janela : name !== undefined ? snapshot.controles[name] : undefined;
+    const values = isRoot
+      ? snapshot.janela
+      : name !== undefined
+        ? snapshot.controles[name]
+        : undefined;
     let next = values ? withAttributes(node, values, snapshot.dados) : { ...node };
     let children = node.children.map((child) => visit(child, false));
     const items = values?.itens;
     if (Array.isArray(items)) {
       const others = children.filter((child) => child.tag !== "Item");
-      const itemNodes = items.map((text, index): DesignNode => ({
-        tag: "Item",
-        path: [...node.path, others.length + index],
-        attributes: [],
-        text: String(text),
-        from: 0,
-        to: 0,
-        children: [],
-      }));
+      const itemNodes = items.map(
+        (text, index): DesignNode => ({
+          tag: "Item",
+          path: [...node.path, others.length + index],
+          attributes: [],
+          text: String(text),
+          from: 0,
+          to: 0,
+          children: [],
+        }),
+      );
       children = [...others, ...itemNodes];
     }
     next = { ...next, children };

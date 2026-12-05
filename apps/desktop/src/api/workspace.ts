@@ -33,10 +33,30 @@ export const openPrograma = () =>
   invoke<{ workspace: WorkspaceListing; manifestPath: string } | null>("workspace_open_programa");
 export const workspaceProgramaInfo = (workspaceId: string) =>
   invoke<ProgramaInfo | null>("workspace_programa_info", { workspaceId });
-export const addProgramaReference = (workspaceId: string, projectKey: string, reference: string, manifestPath: string) =>
-  invoke<{ info: ProgramaInfo; source: string }>("workspace_add_reference", { workspaceId, projectKey, reference, manifestPath });
-export const removeProgramaReference = (workspaceId: string, projectKey: string, reference: string, manifestPath: string) =>
-  invoke<{ info: ProgramaInfo; source: string }>("workspace_remove_reference", { workspaceId, projectKey, reference, manifestPath });
+export const addProgramaReference = (
+  workspaceId: string,
+  projectKey: string,
+  reference: string,
+  manifestPath: string,
+) =>
+  invoke<{ info: ProgramaInfo; source: string }>("workspace_add_reference", {
+    workspaceId,
+    projectKey,
+    reference,
+    manifestPath,
+  });
+export const removeProgramaReference = (
+  workspaceId: string,
+  projectKey: string,
+  reference: string,
+  manifestPath: string,
+) =>
+  invoke<{ info: ProgramaInfo; source: string }>("workspace_remove_reference", {
+    workspaceId,
+    projectKey,
+    reference,
+    manifestPath,
+  });
 export const setProgramaInitial = (workspaceId: string, projectKey: string) =>
   invoke<ProgramaInfo>("workspace_set_initial", { workspaceId, projectKey });
 export const closeProgramaProject = (workspaceId: string, projectKey: string) =>
@@ -48,14 +68,25 @@ export const showProgramaProject = (workspaceId: string, projectKey: string) =>
  * Pede o local ao usuário e cria o projeto; `null` se a escolha for cancelada.
  * Com `example`, cria a partir de um projeto de exemplo (sempre com janelas).
  */
-export const createDesktopProject = (name: string, example: string | null = null, kind: ProjectKind = "janelas", programa?: ProgramaTemplateOptions) =>
-  invoke<DesktopProjectCreated | null>("workspace_create_desktop_project", { name, example, kind, programa });
+export const createDesktopProject = (
+  name: string,
+  example: string | null = null,
+  kind: ProjectKind = "janelas",
+  programa?: ProgramaTemplateOptions,
+) =>
+  invoke<DesktopProjectCreated | null>("workspace_create_desktop_project", {
+    name,
+    example,
+    kind,
+    programa,
+  });
 
 export const refreshWorkspace = (workspaceId: string) =>
   invoke<WorkspaceListing>("workspace_refresh", { workspaceId });
 export const restoreWorkspace = () => invoke<WorkspaceListing | null>("workspace_restore");
 /** Fecha a raiz de trabalho e impede sua restauração automática na próxima inicialização. */
-export const closeWorkspace = (workspaceId: string) => invoke<void>("workspace_close", { workspaceId });
+export const closeWorkspace = (workspaceId: string) =>
+  invoke<void>("workspace_close", { workspaceId });
 export const readWorkspaceFile = (workspaceId: string, relativePath: string) =>
   invoke<WorkspaceFile>("workspace_read_file", { workspaceId, relativePath });
 /** Prévia de imagem relativa ao workspace, validada contra caminhos externos. */
@@ -75,12 +106,29 @@ export const createWorkspaceScreen = (workspaceId: string, name: string, folder:
   invoke<WorkspaceScreenResult>("workspace_create_screen", { workspaceId, name, folder });
 /** Renomeia uma tela; `changed` são arquivos que só mudaram de texto (outras telas, `.projeto`). */
 export const renameWorkspaceScreen = (workspaceId: string, designPath: string, newName: string) =>
-  invoke<WorkspaceScreenResult & { changed: string[] }>("workspace_rename_screen", { workspaceId, designPath, newName });
+  invoke<WorkspaceScreenResult & { changed: string[] }>("workspace_rename_screen", {
+    workspaceId,
+    designPath,
+    newName,
+  });
 /** Correção rápida: acrescenta o serviço em `Permissoes` no `.projeto` do projeto da tela. */
 export const workspacePermissionTarget = (workspaceId: string, designPath: string) =>
-  invoke<{ path: string; relativePath: string }>("workspace_permission_target", { workspaceId, designPath });
-export const addWorkspacePermission = (workspaceId: string, designPath: string, module: string, manifestPath: string) =>
-  invoke<{ manifestPath: string; source: string }>("workspace_add_permission", { workspaceId, designPath, module, manifestPath });
+  invoke<{ path: string; relativePath: string }>("workspace_permission_target", {
+    workspaceId,
+    designPath,
+  });
+export const addWorkspacePermission = (
+  workspaceId: string,
+  designPath: string,
+  module: string,
+  manifestPath: string,
+) =>
+  invoke<{ manifestPath: string; source: string }>("workspace_add_permission", {
+    workspaceId,
+    designPath,
+    module,
+    manifestPath,
+  });
 /** Põe uma tela solta na pasta `Nome.tela`. */
 export const convertWorkspaceScreen = (workspaceId: string, designPath: string) =>
   invoke<WorkspaceScreenResult>("workspace_convert_screen", { workspaceId, designPath });
@@ -99,8 +147,28 @@ export const addLibraryItems = (workspaceId: string, paths: string[]) =>
 export const importLocalResources = (workspaceId: string, paths: string[]) =>
   invoke<string[]>("library_import_files", { workspaceId, paths });
 /** Copia os itens para `recursos/` da biblioteca de recursos e cadastra um `<Recurso>` para cada um. */
-export const addLibraryItemsToPrograma = (workspaceId: string, libraryKey: string, paths: string[], usedBy: string | null) =>
-  invoke<LibraryProgramaAdded>("library_add_to_programa", { workspaceId, libraryKey, paths, usedBy });
+export const addLibraryItemsToPrograma = (
+  workspaceId: string,
+  libraryKey: string,
+  paths: string[],
+  usedBy: string | null,
+) =>
+  invoke<LibraryProgramaAdded>("library_add_to_programa", {
+    workspaceId,
+    libraryKey,
+    paths,
+    usedBy,
+  });
 /** Importa arquivos locais e cadastra recursos numa Biblioteca de Recursos do programa. */
-export const importLocalResourcesToPrograma = (workspaceId: string, libraryKey: string, paths: string[], usedBy: string | null) =>
-  invoke<LibraryProgramaAdded>("library_import_files_to_programa", { workspaceId, libraryKey, paths, usedBy });
+export const importLocalResourcesToPrograma = (
+  workspaceId: string,
+  libraryKey: string,
+  paths: string[],
+  usedBy: string | null,
+) =>
+  invoke<LibraryProgramaAdded>("library_import_files_to_programa", {
+    workspaceId,
+    libraryKey,
+    paths,
+    usedBy,
+  });

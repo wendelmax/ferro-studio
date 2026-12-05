@@ -1,4 +1,4 @@
-import type { SourceLanguage } from "../files/document-language";
+import type { SourceLanguage } from "../files/document-language.ts";
 import { canDebugSource } from "./runtime-capabilities.ts";
 
 export interface RunToolbarDependencies {
@@ -26,19 +26,33 @@ export interface RunToolbarDependencies {
 
 /** Binds execution, debugger, console, and panel controls to the run services. */
 export function mountRunToolbar(dependencies: RunToolbarDependencies) {
-  dependencies.button("btn-run").onclick = () => { void dependencies.runOrContinue(); };
-  dependencies.button("btn-debug").onclick = () => { void dependencies.stepDebugOrStart(); };
-  dependencies.button("btn-stop").onclick = () => { void dependencies.stop(); };
+  dependencies.button("btn-run").onclick = () => {
+    void dependencies.runOrContinue();
+  };
+  dependencies.button("btn-debug").onclick = () => {
+    void dependencies.stepDebugOrStart();
+  };
+  dependencies.button("btn-stop").onclick = () => {
+    void dependencies.stop();
+  };
   dependencies.button("btn-debug-pause").onclick = () => {
     const language = dependencies.activeLanguage();
     if (language === null || language === undefined || !canDebugSource(language)) return;
     const id = dependencies.runId();
     if (id !== null) void dependencies.pause(id);
   };
-  dependencies.button("btn-debug-continue").onclick = () => { void dependencies.continueDebug(); };
-  dependencies.button("btn-debug-step-over").onclick = () => { void dependencies.stepOver(); };
-  dependencies.button("btn-debug-step-into").onclick = () => { void dependencies.stepInto(); };
-  dependencies.button("btn-debug-step-out").onclick = () => { void dependencies.stepOut(); };
+  dependencies.button("btn-debug-continue").onclick = () => {
+    void dependencies.continueDebug();
+  };
+  dependencies.button("btn-debug-step-over").onclick = () => {
+    void dependencies.stepOver();
+  };
+  dependencies.button("btn-debug-step-into").onclick = () => {
+    void dependencies.stepInto();
+  };
+  dependencies.button("btn-debug-step-out").onclick = () => {
+    void dependencies.stepOut();
+  };
   dependencies.button("btn-clear").onclick = dependencies.clearConsole;
   dependencies.button("btn-copy").onclick = async () => {
     try {

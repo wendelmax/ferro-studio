@@ -1,10 +1,11 @@
 import { EditorState, type Extension } from "@codemirror/state";
-import type { Tab } from "./tab";
-import type { SourceLanguage } from "../files/document-language";
+import type { SourceLanguage } from "../files/document-language.ts";
 import { detectSourceLanguage } from "../files/document-language.ts";
-import type { ExerciseDocument } from "../learning/exercises";
+import type { ExerciseDocument } from "../learning/exercises.ts";
+import type { Tab } from "./tab.ts";
 
-export const FERRO_TEMPLATE = "funcao inicio() {\n    seja mutavel idade = 16;\n    idade += 1;\n    escreva(idade);\n}\n";
+export const FERRO_TEMPLATE =
+  "funcao inicio() {\n    seja mutavel idade = 16;\n    idade += 1;\n    escreva(idade);\n}\n";
 
 export interface NewTabOptions {
   text?: string;
@@ -13,7 +14,7 @@ export interface NewTabOptions {
   examplePath?: string;
   exercise?: ExerciseDocument;
   explicitLanguage?: SourceLanguage;
-  workspaceFile?: import("./tab").WorkspaceFileRef;
+  workspaceFile?: import("./tab.ts").WorkspaceFileRef;
 }
 
 export function createTabFactory(dependencies: {
@@ -33,10 +34,15 @@ export function createTabFactory(dependencies: {
       explicitLanguage,
       workspaceFile,
     } = options;
-    if (explicitLanguage === "rust" || path?.toLowerCase().endsWith(".rs") || exampleName?.toLowerCase().endsWith(".rs")) {
+    if (
+      explicitLanguage === "rust" ||
+      path?.toLowerCase().endsWith(".rs") ||
+      exampleName?.toLowerCase().endsWith(".rs")
+    ) {
       throw new Error("Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.");
     }
-    const language = explicitLanguage ?? detectSourceLanguage(path ?? exampleName ?? "programa.fer");
+    const language =
+      explicitLanguage ?? detectSourceLanguage(path ?? exampleName ?? "programa.fer");
     const tab: Tab = {
       id: nextId++,
       path,

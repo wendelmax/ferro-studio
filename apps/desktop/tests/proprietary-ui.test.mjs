@@ -5,7 +5,9 @@ import { ICON_NAMES, resolveIconName } from "../src/icons.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const homeCss = readFileSync(new URL("../src/styles/home.css", import.meta.url), "utf8");
-const tipsJson = JSON.parse(readFileSync(new URL("../src/assets/tips/index.json", import.meta.url), "utf8"));
+const tipsJson = JSON.parse(
+  readFileSync(new URL("../src/assets/tips/index.json", import.meta.url), "utf8"),
+);
 
 test("interface proprietária não mantém ícones PNG nem capturas da IDE Java antiga", () => {
   assert.equal(existsSync(new URL("../src/ui-assets", import.meta.url)), false);
@@ -13,11 +15,20 @@ test("interface proprietária não mantém ícones PNG nem capturas da IDE Java 
   const tipsUrl = new URL("../src/assets/tips", import.meta.url);
   const tipFiles = readdirSync(tipsUrl).sort();
   assert.deepEqual(tipFiles, ["index.json", "snippets", "syntax.json"]);
-  assert.ok(tipFiles.every((name) => !/\.(png|jpe?g|gif|bmp|webp)$/i.test(name)), "dicas não podem conter imagens");
+  assert.ok(
+    tipFiles.every((name) => !/\.(png|jpe?g|gif|bmp|webp)$/i.test(name)),
+    "dicas não podem conter imagens",
+  );
 
   const snippetFiles = readdirSync(new URL("snippets/", `${tipsUrl.href}/`), { recursive: true });
-  assert.ok(snippetFiles.length >= 91, `esperava ao menos 91 snippets, encontrado ${snippetFiles.length}`);
-  assert.ok(snippetFiles.every((name) => name.endsWith(".fer")), "snippets devem conter apenas arquivos .fer");
+  assert.ok(
+    snippetFiles.length >= 91,
+    `esperava ao menos 91 snippets, encontrado ${snippetFiles.length}`,
+  );
+  assert.ok(
+    snippetFiles.every((name) => name.endsWith(".fer")),
+    "snippets devem conter apenas arquivos .fer",
+  );
 });
 
 test("todos os data-icon do HTML resolvem para ícones vetoriais SVG próprios", () => {
@@ -38,10 +49,17 @@ test("dicas da IDE são proprietárias de Ferro sem imagens legadas nem fluxos R
     assert.notEqual(tip.id, "ponte-rust");
     assert.notEqual(tip.visual, "rust-bridge");
     const text = `${tip.title} ${tip.shortcut} ${tip.description}`;
-    assert.doesNotMatch(text, /Botão Rust|\.rs\b|projetos Cargo|rode Cargo/i, `${tip.id}: referência obsoleta`);
+    assert.doesNotMatch(
+      text,
+      /Botão Rust|\.rs\b|projetos Cargo|rode Cargo/i,
+      `${tip.id}: referência obsoleta`,
+    );
   }
   const tipsSource = readFileSync(new URL("../src/help/tips.ts", import.meta.url), "utf8");
-  assert.doesNotMatch(tipsSource, /rust-bridge|Rust gerado|Cargo\.toml|src\/main\.rs|Cargo & Rust nativo/);
+  assert.doesNotMatch(
+    tipsSource,
+    /rust-bridge|Rust gerado|Cargo\.toml|src\/main\.rs|Cargo & Rust nativo/,
+  );
   assert.match(html, /id="tips-visual"/);
   assert.doesNotMatch(html, /id="tips-image"/);
 });

@@ -1,8 +1,8 @@
 // Pilha de chamadas e variáveis exibidas quando o depurador pausa.
 
+import type { DebugInfo, SourceMapInfo } from "../api/index.ts";
 import { $ } from "../dom.ts";
-import type { DebugInfo, SourceMapInfo } from "../api";
-import { sourceMapLinks, type SourceMapLink } from "../language/source-map-ui.ts";
+import { type SourceMapLink, sourceMapLinks } from "../language/source-map-ui.ts";
 
 type StackFrame = DebugInfo["stack"][number];
 
@@ -14,8 +14,11 @@ export function debugMappingText(info: DebugInfo, links: SourceMapLink[]): strin
   const end = mapping.hirEnd.offset;
   const link = links
     .filter((candidate) => candidate.sourceOffset <= start)
-    .reduce<SourceMapLink | null>((best, candidate) =>
-      best === null || candidate.sourceOffset > best.sourceOffset ? candidate : best, null);
+    .reduce<SourceMapLink | null>(
+      (best, candidate) =>
+        best === null || candidate.sourceOffset > best.sourceOffset ? candidate : best,
+      null,
+    );
   const line = link?.generatedLine ?? "—";
   return `HIR ${mapping.hirNode}@${start}..${end} · bytecode ${mapping.bytecodeOffset} · Rust linha ${line}`;
 }
@@ -35,27 +38,31 @@ export function renderDebugInfo(
     mappingElement.hidden = false;
     mappingElement.textContent = mappingText;
   }
-  $("debug-stack").replaceChildren(...info.stack.map((frame, index) => {
-    const li = document.createElement("li");
-    if (index === 0) li.className = "current";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "debug-frame-btn";
-    button.textContent = `${frame.function} — linha ${frame.position.line}:${frame.position.column}`;
-    button.onclick = () => onSelectFrame(frame);
-    li.append(button);
-    return li;
-  }));
+  $("debug-stack").replaceChildren(
+    ...info.stack.map((frame, index) => {
+      const li = document.createElement("li");
+      if (index === 0) li.className = "current";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "debug-frame-btn";
+      button.textContent = `${frame.function} — linha ${frame.position.line}:${frame.position.column}`;
+      button.onclick = () => onSelectFrame(frame);
+      li.append(button);
+      return li;
+    }),
+  );
   const body = document.querySelector<HTMLTableSectionElement>("#debug-vars tbody")!;
-  body.replaceChildren(...info.variables.map((variable) => {
-    const row = document.createElement("tr");
-    for (const text of [variable.name, variable.ty, variable.value, variable.scope]) {
-      const cell = document.createElement("td");
-      cell.textContent = text;
-      row.append(cell);
-    }
-    return row;
-  }));
+  body.replaceChildren(
+    ...info.variables.map((variable) => {
+      const row = document.createElement("tr");
+      for (const text of [variable.name, variable.ty, variable.value, variable.scope]) {
+        const cell = document.createElement("td");
+        cell.textContent = text;
+        row.append(cell);
+      }
+      return row;
+    }),
+  );
 }
 
 /** Remove os dados da última pausa quando não há sessão pausada. */

@@ -1,10 +1,10 @@
-import { Compartment } from "@codemirror/state";
 import { linter } from "@codemirror/lint";
-import type { Inspection, SymbolInfo } from "../api";
-import type { Tab } from "../state/tab";
-import { createCenterSourceController } from "./center-source";
-import { createBreakpointGutter, toCodeMirror } from "./decorations";
-import { createFerroLintSourceCheck } from "./ferro-linter";
+import { Compartment } from "@codemirror/state";
+import type { Inspection, SymbolInfo } from "../api/index.ts";
+import type { Tab } from "../state/tab.ts";
+import { createCenterSourceController } from "./center-source.ts";
+import { createBreakpointGutter, toCodeMirror } from "./decorations.ts";
+import { createFerroLintSourceCheck } from "./ferro-linter.ts";
 
 export interface EditorSetupDependencies {
   storage: () => Pick<Storage, "getItem" | "setItem"> | null;
@@ -44,25 +44,31 @@ export function createEditorSetup(dependencies: EditorSetupDependencies) {
     dependencies.bugIcon,
   );
 
-  const ferroLinter = linter(createFerroLintSourceCheck({
-    activeTab: dependencies.activeTab,
-    inspectFerroRust: dependencies.inspectFerroRust,
-    renderMessages: dependencies.renderMessages,
-    showOutline: dependencies.showOutline,
-    updateLibraryButtons: dependencies.updateLibraryButtons,
-    toCodeMirror,
-  }), { delay: 350 });
+  const ferroLinter = linter(
+    createFerroLintSourceCheck({
+      activeTab: dependencies.activeTab,
+      inspectFerroRust: dependencies.inspectFerroRust,
+      renderMessages: dependencies.renderMessages,
+      showOutline: dependencies.showOutline,
+      updateLibraryButtons: dependencies.updateLibraryButtons,
+      toCodeMirror,
+    }),
+    { delay: 350 },
+  );
 
-  const markupLinter = linter(createFerroLintSourceCheck({
-    activeTab: dependencies.activeTab,
-    language: "markup",
-    inspectFerroRust: (source, tab) =>
-      dependencies.inspectMarkup(source, tab?.workspacePath ?? tab?.path ?? "tela.design", tab),
-    renderMessages: dependencies.renderMessages,
-    showOutline: dependencies.showOutline,
-    updateLibraryButtons: dependencies.updateLibraryButtons,
-    toCodeMirror,
-  }), { delay: 350 });
+  const markupLinter = linter(
+    createFerroLintSourceCheck({
+      activeTab: dependencies.activeTab,
+      language: "markup",
+      inspectFerroRust: (source, tab) =>
+        dependencies.inspectMarkup(source, tab?.workspacePath ?? tab?.path ?? "tela.design", tab),
+      renderMessages: dependencies.renderMessages,
+      showOutline: dependencies.showOutline,
+      updateLibraryButtons: dependencies.updateLibraryButtons,
+      toCodeMirror,
+    }),
+    { delay: 350 },
+  );
 
   return {
     theme,

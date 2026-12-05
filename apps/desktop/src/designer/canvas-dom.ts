@@ -5,7 +5,12 @@
  * `span`), não com `button` ou `input` reais: no designer, clicar seleciona o
  * controle em vez de acioná-lo.
  */
-import { tableCells, type CanvasBox, type CanvasModel, type TextRun } from "../../../shared/designer/canvas-model.ts";
+import {
+  type CanvasBox,
+  type CanvasModel,
+  type TextRun,
+  tableCells,
+} from "../../../shared/designer/canvas-model.ts";
 import { scrollSpace } from "../../../shared/designer/live-dom.ts";
 
 const LABELS: Record<string, string> = {
@@ -52,7 +57,8 @@ function content(element: HTMLElement, box: CanvasBox): void {
       const mark = document.createElement("span");
       mark.className = "design-check-mark";
       mark.setAttribute("aria-hidden", "true");
-      mark.textContent = box.kind === "checkbox" ? (box.checked ? "☑" : "☐") : box.checked ? "◉" : "○";
+      mark.textContent =
+        box.kind === "checkbox" ? (box.checked ? "☑" : "☐") : box.checked ? "◉" : "○";
       element.append(mark);
       if (box.text) runs(element, box.text);
       break;
@@ -212,7 +218,8 @@ function describe(box: CanvasBox): string {
 function build(box: CanvasBox): HTMLElement {
   const element = document.createElement("div");
   element.className = `design-el design-${box.kind}${box.disabled ? " is-disabled" : ""}`;
-  for (const [property, value] of Object.entries(box.style)) element.style.setProperty(property, value);
+  for (const [property, value] of Object.entries(box.style))
+    element.style.setProperty(property, value);
   if (box.path !== null) {
     element.dataset.path = box.path;
     element.title = describe(box);
@@ -246,7 +253,10 @@ export function renderCanvas(model: CanvasModel): HTMLElement {
       item.dataset.path = entry.path;
       item.textContent = entry.title || "(sem texto)";
       item.title = entry.children.length
-        ? `${entry.title}: ${entry.children.filter((child) => !child.separator).map((child) => child.title).join(", ")}`
+        ? `${entry.title}: ${entry.children
+            .filter((child) => !child.separator)
+            .map((child) => child.title)
+            .join(", ")}`
         : entry.title;
       bar.append(item);
     }
@@ -273,8 +283,12 @@ export function renderCanvas(model: CanvasModel): HTMLElement {
 
 /** Destaca o elemento selecionado no canvas. */
 export function markSelection(frame: HTMLElement, path: string | null): void {
-  for (const selected of frame.querySelectorAll(".is-selected")) selected.classList.remove("is-selected");
+  for (const selected of frame.querySelectorAll(".is-selected"))
+    selected.classList.remove("is-selected");
   if (path === null) return;
-  const target = path === "" ? frame.querySelector(".design-window") : frame.querySelector(`[data-path="${CSS.escape(path)}"]`);
+  const target =
+    path === ""
+      ? frame.querySelector(".design-window")
+      : frame.querySelector(`[data-path="${CSS.escape(path)}"]`);
   target?.classList.add("is-selected");
 }

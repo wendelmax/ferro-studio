@@ -97,7 +97,14 @@ export interface DebugInfo {
   mapping?: DebugMapping | null;
 }
 
-export type SymbolKind = "library" | "function" | "constant" | "variable" | "parameter" | "array" | "matrix";
+export type SymbolKind =
+  | "library"
+  | "function"
+  | "constant"
+  | "variable"
+  | "parameter"
+  | "array"
+  | "matrix";
 
 export interface SymbolInfo {
   name: string;
@@ -165,14 +172,32 @@ export type DesignNode = {
 export type DesignEdit =
   | { kind: "setAttribute"; path: number[]; name: string; value: string }
   | { kind: "removeAttribute"; path: number[]; name: string }
-  | { kind: "insert"; parent: number[]; index: number; tag: string; attributes?: [string, string][] }
+  | {
+      kind: "insert";
+      parent: number[];
+      index: number;
+      tag: string;
+      attributes?: [string, string][];
+    }
   | { kind: "remove"; path: number[] }
   | { kind: "move"; path: number[]; parent: number[]; index: number };
 
 export type DesignAttributeInfo = {
   name: string;
   description: string;
-  type: "integer" | "text" | "bool" | "event" | "type" | "name" | "choice" | "anchors" | "thickness" | "tracks" | "path" | "names";
+  type:
+    | "integer"
+    | "text"
+    | "bool"
+    | "event"
+    | "type"
+    | "name"
+    | "choice"
+    | "anchors"
+    | "thickness"
+    | "tracks"
+    | "path"
+    | "names";
   min: number | null;
   max: number | null;
   choices: string[];
@@ -290,7 +315,11 @@ export type RustSourceRunResult =
   | { status: "runtime_limit"; stdout: string; stderr: string; reason: "time" | "output" }
   | { status: "cancelled"; phase: "compilation" | "runtime"; stdout: string; stderr: string };
 
-export type ProgramaVmContext = { workspaceId: string; manifestPath: string; relativeSource: string };
+export type ProgramaVmContext = {
+  workspaceId: string;
+  manifestPath: string;
+  relativeSource: string;
+};
 
 export interface WorkspaceListing {
   id: string;
@@ -342,7 +371,13 @@ export interface DesktopProjectCreated {
 export type ProjectKind = "programa" | "console" | "janelas" | "jogo" | "biblioteca";
 
 /** Programa do aplicativo ou do jogo: as bibliotecas e o nome (vazio usa o do projeto). */
-export type ProgramaTemplateOptions = { game: boolean; console?: boolean; logic: boolean; resources: boolean; programaName?: string };
+export type ProgramaTemplateOptions = {
+  game: boolean;
+  console?: boolean;
+  logic: boolean;
+  resources: boolean;
+  programaName?: string;
+};
 
 export type ExampleDifficulty = "Iniciante" | "Intermediário" | "Avançado";
 

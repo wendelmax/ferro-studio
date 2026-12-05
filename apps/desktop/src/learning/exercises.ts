@@ -1,28 +1,28 @@
-import { describeExtensions, fileFormat, isRetiredFile } from "../files/file-formats.ts";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import {
   checkFerroExercise,
-  inspectFerroExercise,
-  listFerroExercises,
-  readFile,
   type Exercise,
   type ExerciseCheckResult,
   type FerroExerciseSummary,
-} from "../api";
-import { createFerroExerciseOpener, ferroExerciseDocument } from "./exercise-opening";
-import {
-  createExerciseProgress,
-  createValidatedExerciseGrader,
-  exerciseOptionLabel,
-  exerciseResultSummary,
-  exerciseRevisionStatus,
-  type ExerciseProgressOutcome,
-} from "./exercise-progress";
+  inspectFerroExercise,
+  listFerroExercises,
+  readFile,
+} from "../api/index.ts";
+import { describeExtensions, fileFormat, isRetiredFile } from "../files/file-formats.ts";
 import {
   formatFerroExerciseOptionValue,
   formatFerroExerciseOutcome,
   parseFerroExerciseOptionValue,
-} from "../language/ferro-catalog";
+} from "../language/ferro-catalog.ts";
+import { createFerroExerciseOpener, ferroExerciseDocument } from "./exercise-opening.ts";
+import {
+  createExerciseProgress,
+  createValidatedExerciseGrader,
+  type ExerciseProgressOutcome,
+  exerciseOptionLabel,
+  exerciseResultSummary,
+  exerciseRevisionStatus,
+} from "./exercise-progress.ts";
 
 export interface ExerciseDocument {
   exercise: Exercise;
@@ -91,7 +91,8 @@ export function mountExercises(
 
   function showExercise() {
     const ferroId = parseFerroExerciseOptionValue(list.value);
-    const ferroExercise = ferroId !== null ? ferroCatalog.find(({ id }) => id === ferroId) : undefined;
+    const ferroExercise =
+      ferroId !== null ? ferroCatalog.find(({ id }) => id === ferroId) : undefined;
     statement.textContent = ferroExercise
       ? `${ferroExercise.statement}\n\nCasos de teste: ${ferroExercise.cases}`
       : "";
@@ -120,7 +121,8 @@ export function mountExercises(
   list.onchange = showExercise;
   solve.onclick = () => {
     const ferroId = parseFerroExerciseOptionValue(list.value);
-    const ferroExercise = ferroId !== null ? ferroCatalog.find(({ id }) => id === ferroId) : undefined;
+    const ferroExercise =
+      ferroId !== null ? ferroCatalog.find(({ id }) => id === ferroId) : undefined;
     if (!ferroExercise) return;
     chooser.close();
     openSource(ferroExerciseDocument(ferroExercise));
@@ -132,7 +134,10 @@ export function mountExercises(
     try {
       const path = await openDialog({
         filters: [
-          { name: `${fileFormat("lesson").label} (${describeExtensions(["lesson"])})`, extensions: ["licao"] },
+          {
+            name: `${fileFormat("lesson").label} (${describeExtensions(["lesson"])})`,
+            extensions: ["licao"],
+          },
         ],
       });
       if (typeof path !== "string" || !chooser.open) return;
@@ -141,7 +146,8 @@ export function mountExercises(
       chooser.close();
       openSource(document);
     } catch (message) {
-      loadError.textContent = typeof message === "string" ? message : "Não foi possível abrir o exercício.";
+      loadError.textContent =
+        typeof message === "string" ? message : "Não foi possível abrir o exercício.";
       loadError.hidden = false;
     } finally {
       open.disabled = false;
@@ -195,7 +201,11 @@ export function mountExercises(
     }
   }
 
-  async function grade(exerciseDocument: ExerciseDocument, source: string, isCurrent: () => boolean = () => true) {
+  async function grade(
+    exerciseDocument: ExerciseDocument,
+    source: string,
+    isCurrent: () => boolean = () => true,
+  ) {
     const { name } = exerciseDocument;
     const id = ++modalAttempt;
     summary.textContent = `Corrigindo ${name}…`;
@@ -205,11 +215,11 @@ export function mountExercises(
     hintItems.replaceChildren();
     results.showModal();
     try {
-      const { evaluation: result, progress: progressResult, current } = await evaluate(
-        exerciseDocument,
-        source,
-        () => id === modalAttempt && isCurrent(),
-      );
+      const {
+        evaluation: result,
+        progress: progressResult,
+        current,
+      } = await evaluate(exerciseDocument, source, () => id === modalAttempt && isCurrent());
       if (!current) return;
       summary.textContent = exerciseResultSummary(result, progressResult);
       revisionStatus.textContent = exerciseRevisionStatus(progressResult);
@@ -227,7 +237,8 @@ export function mountExercises(
       return { evaluation: result, progress: progressResult, current };
     } catch (message) {
       if (id === modalAttempt && isCurrent()) {
-        summary.textContent = typeof message === "string" ? message : "Não foi possível corrigir a solução.";
+        summary.textContent =
+          typeof message === "string" ? message : "Não foi possível corrigir a solução.";
         revisionStatus.textContent = "A correção não terminou; o progresso não foi alterado.";
       }
     }

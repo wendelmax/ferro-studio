@@ -2,25 +2,25 @@
 // snippets, autocompletar e documentação de hover.
 
 import {
-  StreamLanguage,
-  LanguageSupport,
-  indentUnit,
-  type StreamParser,
-  type StringStream,
-} from "@codemirror/language";
-import {
   type Completion,
   type CompletionContext,
   type CompletionResult,
   snippetCompletion,
 } from "@codemirror/autocomplete";
+import {
+  indentUnit,
+  LanguageSupport,
+  StreamLanguage,
+  type StreamParser,
+  type StringStream,
+} from "@codemirror/language";
 import { hoverTooltip, type Tooltip } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
-import { FERRO_STDLIB_CATALOG, FERRO_STDLIB_MODULES } from "./ferro-stdlib-catalog.ts";
-import { resolveHelpTopicForEditor } from "../help/help-navigation.ts";
-import type { ProgramaNamespace } from "../workspace/workspace-explorer.ts";
 import type { DesignNode, DesignSchema } from "../api.ts";
 import { screenDeclarationsField } from "../designer/codebehind-declarations.ts";
+import { resolveHelpTopicForEditor } from "../help/help-navigation.ts";
+import type { ProgramaNamespace } from "../workspace/workspace-explorer.ts";
+import { FERRO_STDLIB_CATALOG, FERRO_STDLIB_MODULES } from "./ferro-stdlib-catalog.ts";
 
 export interface FerroDocEntry {
   readonly label: string;
@@ -38,16 +38,46 @@ export interface FerroHoverInfo {
 }
 
 const FERRO_KEYWORDS = [
-  "funcao", "inicio", "seja", "mutavel", "se", "senao",
-  "enquanto", "faca", "para", "pare", "continue", "retorne",
-  "registro", "enum", "contrato", "implemente", "escolha", "caso",
+  "funcao",
+  "inicio",
+  "seja",
+  "mutavel",
+  "se",
+  "senao",
+  "enquanto",
+  "faca",
+  "para",
+  "pare",
+  "continue",
+  "retorne",
+  "registro",
+  "enum",
+  "contrato",
+  "implemente",
+  "escolha",
+  "caso",
 ] as const;
 
 const FERRO_TYPES = [
-  "inteiro", "real", "logico", "cadeia", "caracter", "vetor", "Opcao", "Resultado",
+  "inteiro",
+  "real",
+  "logico",
+  "cadeia",
+  "caracter",
+  "vetor",
+  "Opcao",
+  "Resultado",
 ] as const;
 
-const FERRO_BUILTINS = ["escreva", "escreval", "leia", "tamanho", "adicionar", "remover", "obter"] as const;
+const FERRO_BUILTINS = [
+  "escreva",
+  "escreval",
+  "leia",
+  "tamanho",
+  "adicionar",
+  "remover",
+  "obter",
+] as const;
 
 export const FERRO_MODULES = FERRO_STDLIB_MODULES;
 
@@ -65,64 +95,360 @@ const FERRO_MODULE_MEMBERS = new Map<string, readonly FerroDocEntry[]>(
 
 const FERRO_BUILTIN_VARIANTS: Record<"Opcao" | "Resultado", readonly FerroDocEntry[]> = {
   Opcao: [
-    { label: "Algum", kind: "enum", signature: "Opcao::Algum(valor: T) -> Opcao<T>", description: "Representa a presença de um valor dentro de `Opcao<T>` (equivale a `Option::Some` em Rust)." },
-    { label: "Nenhum", kind: "enum", signature: "Opcao::Nenhum -> Opcao<T>", description: "Representa a ausência de valor em `Opcao<T>` (equivale a `Option::None` em Rust)." },
+    {
+      label: "Algum",
+      kind: "enum",
+      signature: "Opcao::Algum(valor: T) -> Opcao<T>",
+      description:
+        "Representa a presença de um valor dentro de `Opcao<T>` (equivale a `Option::Some` em Rust).",
+    },
+    {
+      label: "Nenhum",
+      kind: "enum",
+      signature: "Opcao::Nenhum -> Opcao<T>",
+      description:
+        "Representa a ausência de valor em `Opcao<T>` (equivale a `Option::None` em Rust).",
+    },
   ],
   Resultado: [
-    { label: "Ok", kind: "enum", signature: "Resultado::Ok(valor: T) -> Resultado<T, E>", description: "Representa o resultado bem-sucedido de uma operação falível (equivale a `Result::Ok` em Rust)." },
-    { label: "Erro", kind: "enum", signature: "Resultado::Erro(erro: E) -> Resultado<T, E>", description: "Representa uma falha tipada que pode ser tratada com `escolha` ou propagada com `?` (equivale a `Result::Err` em Rust)." },
+    {
+      label: "Ok",
+      kind: "enum",
+      signature: "Resultado::Ok(valor: T) -> Resultado<T, E>",
+      description:
+        "Representa o resultado bem-sucedido de uma operação falível (equivale a `Result::Ok` em Rust).",
+    },
+    {
+      label: "Erro",
+      kind: "enum",
+      signature: "Resultado::Erro(erro: E) -> Resultado<T, E>",
+      description:
+        "Representa uma falha tipada que pode ser tratada com `escolha` ou propagada com `?` (equivale a `Result::Err` em Rust).",
+    },
   ],
 };
 
 const FERRO_TOP_LEVEL_DOCS: Record<string, FerroDocEntry> = {
-  inteiro: { label: "inteiro", kind: "type", signature: "inteiro", description: "Tipo inteiro com sinal (32 bits) e verificação de overflow em tempo de execução." },
-  real: { label: "real", kind: "type", signature: "real", description: "Tipo numérico de ponto flutuante de precisão dupla para valores com casas decimais." },
-  logico: { label: "logico", kind: "type", signature: "logico", description: "Tipo booleano com dois valores possíveis: `verdadeiro` e `falso`." },
-  cadeia: { label: "cadeia", kind: "type", signature: "cadeia", description: "Texto Unicode imutável com suporte a interpolação `\"{expressao}\"`." },
-  caracter: { label: "caracter", kind: "type", signature: "caracter", description: "Um único caractere Unicode delimitado por aspas simples (ex.: `'A'`)." },
-  Opcao: { label: "Opcao", kind: "type", signature: "Opcao<T> { Algum(T), Nenhum }", description: "Tipo opcional nativo do Ferro, mapeado diretamente para `Option<T>` em Rust. Aceita `escolha` exaustivo e propagação com `?`." },
-  Resultado: { label: "Resultado", kind: "type", signature: "Resultado<T, E> { Ok(T), Erro(E) }", description: "Tipo de resultado falível nativo do Ferro, mapeado diretamente para `Result<T, E>` em Rust. Aceita `escolha` exaustivo e propagação com `?`." },
-  vetor: { label: "vetor", kind: "type", signature: "vetor<T>", description: "Coleção homogênea tipada com cópia por valor e verificação de limites em tempo de execução." },
-  tamanho: { label: "tamanho", kind: "function", signature: "tamanho(v: vetor<T>) -> inteiro", description: "Retorna a quantidade de elementos de um vetor tipado." },
-  adicionar: { label: "adicionar", kind: "function", signature: "adicionar(v: mutavel vetor<T>, valor: T)", description: "Insere `valor` ao final de um vetor mutável (equivale a `Vec::push` em Rust)." },
-  remover: { label: "remover", kind: "function", signature: "remover(v: mutavel vetor<T>) -> Opcao<T>", description: "Remove e retorna o último elemento de um vetor mutável como `Opcao<T>` (equivale a `Vec::pop`)." },
-  obter: { label: "obter", kind: "function", signature: "obter(v: vetor<T>, indice: inteiro) -> Opcao<T>", description: "Lê um elemento do vetor com segurança retornando `Opcao<T>` sem encerrar o programa fora dos limites." },
-  escreva: { label: "escreva", kind: "function", signature: "escreva(valor, ...)", description: "Função embutida que escreve um ou mais valores escalares na saída padrão sem quebra automática; continua válido para prompts e saídas sem quebra final. Para acrescentar a quebra, use `escreval`." },
-  escreval: { label: "escreval", kind: "function", signature: "escreval(valor, ...)", description: "Função embutida (nunca palavra reservada) que escreve os valores na saída padrão com quebra de linha ao final; equivale a `escreva(valor, ..., \"\\n\")`." },
-  leia: { label: "leia", kind: "function", signature: "leia() | leia(variavel_mutavel)", description: "`leia()` é uma expressão: lê uma linha e converte implicitamente ao tipo esperado pelo contexto (`seja n: inteiro = leia();`, `n = leia();`); sem contexto tipado devolve `cadeia`. `leia(variavel_mutavel)` continua válido e converte ao tipo da variável, sendo útil em laços com leitura repetida." },
-  funcao: { label: "funcao", kind: "keyword", signature: "funcao nome(parametro: Tipo) -> Tipo { ... }", description: "Declara uma função nomeada com parâmetros tipados e tipo de retorno opcional." },
-  seja: { label: "seja", kind: "keyword", signature: "seja [mutavel] nome[: Tipo] = valor;", description: "Declara um binding imutável por padrão (ou mutável com `seja mutavel`), equivalente a `let` / `let mut` em Rust. O tipo é inferido do valor inicial quando omitido; mantenha a anotação quando necessário." },
-  mutavel: { label: "mutavel", kind: "keyword", signature: "seja mutavel nome[: Tipo] = valor;", description: "Permite reatribuição e mutação de campos ou índices do binding." },
-  se: { label: "se", kind: "keyword", signature: "se (condicao) { ... }", description: "Executa o bloco quando a condição lógica avalia para `verdadeiro`." },
-  senao: { label: "senao", kind: "keyword", signature: "senao { ... } | senao se (condicao) { ... }", description: "Ramificação alternativa quando a condição do `se` anterior é `falso`; use `senao se` para encadear novas condições." },
-  enquanto: { label: "enquanto", kind: "keyword", signature: "enquanto (condicao) { ... }", description: "Laço de repetição pré-testado: executa o bloco enquanto a condição for `verdadeiro`." },
-  faca: { label: "faca", kind: "keyword", signature: "faca { ... } enquanto (condicao);", description: "Laço de repetição pós-testado: executa o bloco ao menos uma vez e repete enquanto a condição for `verdadeiro`." },
-  para: { label: "para", kind: "keyword", signature: "para (inicializacao; condicao; atualizacao) { ... }", description: "Laço contado com inicialização, condição de parada e atualização em um cabeçalho." },
-  pare: { label: "pare", kind: "keyword", signature: "pare;", description: "Interrompe imediatamente a execução do laço mais interno." },
-  continue: { label: "continue", kind: "keyword", signature: "continue;", description: "Avança diretamente para a próxima iteração do laço mais interno." },
-  retorne: { label: "retorne", kind: "keyword", signature: "retorne [expressao];", description: "Encerra a função atual e devolve o valor da expressão quando há tipo de retorno." },
-  registro: { label: "registro", kind: "keyword", signature: "registro Nome { campo: Tipo }", description: "Declara um tipo composto nominal com campos tipados (equivale a `struct` em Rust)." },
-  enum: { label: "enum", kind: "keyword", signature: "enum Nome { Variante, ComPayload(Tipo) }", description: "Declara uma enumeração nominal com variantes simples ou com payload tipado (equivale a `enum` em Rust)." },
-  contrato: { label: "contrato", kind: "keyword", signature: "contrato Nome { funcao operacao(...); }", description: "Declara operações que um registro deve oferecer. Uma função genérica pode exigir que seu tipo T implemente este contrato." },
-  implemente: { label: "implemente", kind: "keyword", signature: "implemente Contrato para Registro { ... }", description: "Associa as operações de um contrato a um registro. Cada operação recebe o próprio registro pelo parâmetro `este`." },
-  escolha: { label: "escolha", kind: "keyword", signature: "escolha valor { caso Tipo::Variante => { ... } }", description: "Despacho exaustivo sobre variantes de um `enum`, `Opcao<T>` ou `Resultado<T, E>` (equivale a `match` em Rust)." },
-  caso: { label: "caso", kind: "keyword", signature: "caso padrao => { ... }", description: "Define um braço de correspondência dentro de um bloco `escolha` (use `caso _` como ramo curinga)." },
-  Matematica: { label: "Matematica", kind: "namespace", signature: "modulo Matematica", description: "Constantes (`PI`, `E`) e funções matemáticas tipadas de Ferro." },
-  Texto: { label: "Texto", kind: "namespace", signature: "modulo Texto", description: "Manipulação segura de cadeias Unicode (`char`), busca opcional (`Opcao`), fatiamento (`Resultado`) e orçamento de memória." },
-  Tipos: { label: "Tipos", kind: "namespace", signature: "modulo Tipos", description: "Conversões explícitas e validação entre tipos, com `Resultado<T, cadeia>` para conversões falíveis." },
-  Util: { label: "Util", kind: "namespace", signature: "modulo Util", description: "Utilitários determinísticos e seguros (`Util.sorteia`, `Util.definir_semente`, `Util.tempo_decorrido`, `Util.aguarde`)." },
-  Calendario: { label: "Calendario", kind: "namespace", signature: "modulo Calendario", description: "Data e hora UTC determinísticas, constantes de dias/meses e cálculos gregorianos." },
-  Arquivos: { label: "Arquivos", kind: "namespace", signature: "modulo Arquivos", description: "Leitura e escrita de arquivos UTF-8 confinada ao workspace, com limite de 2 MiB e tratamento via `Resultado<T, cadeia>`." },
-  Dialogo: { label: "Dialogo", kind: "namespace", signature: "modulo Dialogo", description: "Caixas do sistema para as telas desktop: aviso, confirmação e escolha de arquivo para abrir ou salvar (com o `<DialogoArquivo>` da tela)." },
-  AreaTransferencia: { label: "AreaTransferencia", kind: "namespace", signature: "modulo AreaTransferencia", description: "Copiar e colar texto pela área de transferência do sistema, nas telas desktop." },
-  Notificacao: { label: "Notificacao", kind: "namespace", signature: "modulo Notificacao", description: "Avisos do sistema, fora da janela, para as telas desktop." },
-  Telas: { label: "Telas", kind: "namespace", signature: "modulo Telas", description: "Abrir outra tela do projeto por cima da atual (`Telas.abrir`) e fechar a tela atual com resposta (`Telas.concluir`) ou sem (`Telas.fechar`)." },
-  Json: { label: "Json", kind: "namespace", signature: "modulo Json", description: "Validação, consulta, formatação e construção imutável de JSON (RFC 8259) zero-dependência com `Resultado<T, cadeia>`." },
-  Internet: { label: "Internet", kind: "namespace", signature: "modulo Internet", description: "Requisições HTTP/HTTPS seguras com consentimento explícito, timeout/cancelamento e limite de 1 MiB." },
-  Graficos: { label: "Graficos", kind: "namespace", signature: "modulo Graficos", description: "Janela gráfica nativa, formas, texto, imagens e GIFs com ponte tipada para o host da VM." },
-  Teclado: { label: "Teclado", kind: "namespace", signature: "modulo Teclado", description: "Leitura e consulta tipada de teclas na janela gráfica (`Resultado<inteiro, cadeia>` para espera bloqueante)." },
-  Mouse: { label: "Mouse", kind: "namespace", signature: "modulo Mouse", description: "Consulta de botões, posição e cursor do mouse na janela gráfica." },
-  Sons: { label: "Sons", kind: "namespace", signature: "modulo Sons", description: "Carregamento confinado ao workspace e controle de reprodução de áudio no host nativo da VM." },
+  inteiro: {
+    label: "inteiro",
+    kind: "type",
+    signature: "inteiro",
+    description: "Tipo inteiro com sinal (32 bits) e verificação de overflow em tempo de execução.",
+  },
+  real: {
+    label: "real",
+    kind: "type",
+    signature: "real",
+    description:
+      "Tipo numérico de ponto flutuante de precisão dupla para valores com casas decimais.",
+  },
+  logico: {
+    label: "logico",
+    kind: "type",
+    signature: "logico",
+    description: "Tipo booleano com dois valores possíveis: `verdadeiro` e `falso`.",
+  },
+  cadeia: {
+    label: "cadeia",
+    kind: "type",
+    signature: "cadeia",
+    description: 'Texto Unicode imutável com suporte a interpolação `"{expressao}"`.',
+  },
+  caracter: {
+    label: "caracter",
+    kind: "type",
+    signature: "caracter",
+    description: "Um único caractere Unicode delimitado por aspas simples (ex.: `'A'`).",
+  },
+  Opcao: {
+    label: "Opcao",
+    kind: "type",
+    signature: "Opcao<T> { Algum(T), Nenhum }",
+    description:
+      "Tipo opcional nativo do Ferro, mapeado diretamente para `Option<T>` em Rust. Aceita `escolha` exaustivo e propagação com `?`.",
+  },
+  Resultado: {
+    label: "Resultado",
+    kind: "type",
+    signature: "Resultado<T, E> { Ok(T), Erro(E) }",
+    description:
+      "Tipo de resultado falível nativo do Ferro, mapeado diretamente para `Result<T, E>` em Rust. Aceita `escolha` exaustivo e propagação com `?`.",
+  },
+  vetor: {
+    label: "vetor",
+    kind: "type",
+    signature: "vetor<T>",
+    description:
+      "Coleção homogênea tipada com cópia por valor e verificação de limites em tempo de execução.",
+  },
+  tamanho: {
+    label: "tamanho",
+    kind: "function",
+    signature: "tamanho(v: vetor<T>) -> inteiro",
+    description: "Retorna a quantidade de elementos de um vetor tipado.",
+  },
+  adicionar: {
+    label: "adicionar",
+    kind: "function",
+    signature: "adicionar(v: mutavel vetor<T>, valor: T)",
+    description: "Insere `valor` ao final de um vetor mutável (equivale a `Vec::push` em Rust).",
+  },
+  remover: {
+    label: "remover",
+    kind: "function",
+    signature: "remover(v: mutavel vetor<T>) -> Opcao<T>",
+    description:
+      "Remove e retorna o último elemento de um vetor mutável como `Opcao<T>` (equivale a `Vec::pop`).",
+  },
+  obter: {
+    label: "obter",
+    kind: "function",
+    signature: "obter(v: vetor<T>, indice: inteiro) -> Opcao<T>",
+    description:
+      "Lê um elemento do vetor com segurança retornando `Opcao<T>` sem encerrar o programa fora dos limites.",
+  },
+  escreva: {
+    label: "escreva",
+    kind: "function",
+    signature: "escreva(valor, ...)",
+    description:
+      "Função embutida que escreve um ou mais valores escalares na saída padrão sem quebra automática; continua válido para prompts e saídas sem quebra final. Para acrescentar a quebra, use `escreval`.",
+  },
+  escreval: {
+    label: "escreval",
+    kind: "function",
+    signature: "escreval(valor, ...)",
+    description:
+      'Função embutida (nunca palavra reservada) que escreve os valores na saída padrão com quebra de linha ao final; equivale a `escreva(valor, ..., "\\n")`.',
+  },
+  leia: {
+    label: "leia",
+    kind: "function",
+    signature: "leia() | leia(variavel_mutavel)",
+    description:
+      "`leia()` é uma expressão: lê uma linha e converte implicitamente ao tipo esperado pelo contexto (`seja n: inteiro = leia();`, `n = leia();`); sem contexto tipado devolve `cadeia`. `leia(variavel_mutavel)` continua válido e converte ao tipo da variável, sendo útil em laços com leitura repetida.",
+  },
+  funcao: {
+    label: "funcao",
+    kind: "keyword",
+    signature: "funcao nome(parametro: Tipo) -> Tipo { ... }",
+    description: "Declara uma função nomeada com parâmetros tipados e tipo de retorno opcional.",
+  },
+  seja: {
+    label: "seja",
+    kind: "keyword",
+    signature: "seja [mutavel] nome[: Tipo] = valor;",
+    description:
+      "Declara um binding imutável por padrão (ou mutável com `seja mutavel`), equivalente a `let` / `let mut` em Rust. O tipo é inferido do valor inicial quando omitido; mantenha a anotação quando necessário.",
+  },
+  mutavel: {
+    label: "mutavel",
+    kind: "keyword",
+    signature: "seja mutavel nome[: Tipo] = valor;",
+    description: "Permite reatribuição e mutação de campos ou índices do binding.",
+  },
+  se: {
+    label: "se",
+    kind: "keyword",
+    signature: "se (condicao) { ... }",
+    description: "Executa o bloco quando a condição lógica avalia para `verdadeiro`.",
+  },
+  senao: {
+    label: "senao",
+    kind: "keyword",
+    signature: "senao { ... } | senao se (condicao) { ... }",
+    description:
+      "Ramificação alternativa quando a condição do `se` anterior é `falso`; use `senao se` para encadear novas condições.",
+  },
+  enquanto: {
+    label: "enquanto",
+    kind: "keyword",
+    signature: "enquanto (condicao) { ... }",
+    description:
+      "Laço de repetição pré-testado: executa o bloco enquanto a condição for `verdadeiro`.",
+  },
+  faca: {
+    label: "faca",
+    kind: "keyword",
+    signature: "faca { ... } enquanto (condicao);",
+    description:
+      "Laço de repetição pós-testado: executa o bloco ao menos uma vez e repete enquanto a condição for `verdadeiro`.",
+  },
+  para: {
+    label: "para",
+    kind: "keyword",
+    signature: "para (inicializacao; condicao; atualizacao) { ... }",
+    description:
+      "Laço contado com inicialização, condição de parada e atualização em um cabeçalho.",
+  },
+  pare: {
+    label: "pare",
+    kind: "keyword",
+    signature: "pare;",
+    description: "Interrompe imediatamente a execução do laço mais interno.",
+  },
+  continue: {
+    label: "continue",
+    kind: "keyword",
+    signature: "continue;",
+    description: "Avança diretamente para a próxima iteração do laço mais interno.",
+  },
+  retorne: {
+    label: "retorne",
+    kind: "keyword",
+    signature: "retorne [expressao];",
+    description: "Encerra a função atual e devolve o valor da expressão quando há tipo de retorno.",
+  },
+  registro: {
+    label: "registro",
+    kind: "keyword",
+    signature: "registro Nome { campo: Tipo }",
+    description:
+      "Declara um tipo composto nominal com campos tipados (equivale a `struct` em Rust).",
+  },
+  enum: {
+    label: "enum",
+    kind: "keyword",
+    signature: "enum Nome { Variante, ComPayload(Tipo) }",
+    description:
+      "Declara uma enumeração nominal com variantes simples ou com payload tipado (equivale a `enum` em Rust).",
+  },
+  contrato: {
+    label: "contrato",
+    kind: "keyword",
+    signature: "contrato Nome { funcao operacao(...); }",
+    description:
+      "Declara operações que um registro deve oferecer. Uma função genérica pode exigir que seu tipo T implemente este contrato.",
+  },
+  implemente: {
+    label: "implemente",
+    kind: "keyword",
+    signature: "implemente Contrato para Registro { ... }",
+    description:
+      "Associa as operações de um contrato a um registro. Cada operação recebe o próprio registro pelo parâmetro `este`.",
+  },
+  escolha: {
+    label: "escolha",
+    kind: "keyword",
+    signature: "escolha valor { caso Tipo::Variante => { ... } }",
+    description:
+      "Despacho exaustivo sobre variantes de um `enum`, `Opcao<T>` ou `Resultado<T, E>` (equivale a `match` em Rust).",
+  },
+  caso: {
+    label: "caso",
+    kind: "keyword",
+    signature: "caso padrao => { ... }",
+    description:
+      "Define um braço de correspondência dentro de um bloco `escolha` (use `caso _` como ramo curinga).",
+  },
+  Matematica: {
+    label: "Matematica",
+    kind: "namespace",
+    signature: "modulo Matematica",
+    description: "Constantes (`PI`, `E`) e funções matemáticas tipadas de Ferro.",
+  },
+  Texto: {
+    label: "Texto",
+    kind: "namespace",
+    signature: "modulo Texto",
+    description:
+      "Manipulação segura de cadeias Unicode (`char`), busca opcional (`Opcao`), fatiamento (`Resultado`) e orçamento de memória.",
+  },
+  Tipos: {
+    label: "Tipos",
+    kind: "namespace",
+    signature: "modulo Tipos",
+    description:
+      "Conversões explícitas e validação entre tipos, com `Resultado<T, cadeia>` para conversões falíveis.",
+  },
+  Util: {
+    label: "Util",
+    kind: "namespace",
+    signature: "modulo Util",
+    description:
+      "Utilitários determinísticos e seguros (`Util.sorteia`, `Util.definir_semente`, `Util.tempo_decorrido`, `Util.aguarde`).",
+  },
+  Calendario: {
+    label: "Calendario",
+    kind: "namespace",
+    signature: "modulo Calendario",
+    description:
+      "Data e hora UTC determinísticas, constantes de dias/meses e cálculos gregorianos.",
+  },
+  Arquivos: {
+    label: "Arquivos",
+    kind: "namespace",
+    signature: "modulo Arquivos",
+    description:
+      "Leitura e escrita de arquivos UTF-8 confinada ao workspace, com limite de 2 MiB e tratamento via `Resultado<T, cadeia>`.",
+  },
+  Dialogo: {
+    label: "Dialogo",
+    kind: "namespace",
+    signature: "modulo Dialogo",
+    description:
+      "Caixas do sistema para as telas desktop: aviso, confirmação e escolha de arquivo para abrir ou salvar (com o `<DialogoArquivo>` da tela).",
+  },
+  AreaTransferencia: {
+    label: "AreaTransferencia",
+    kind: "namespace",
+    signature: "modulo AreaTransferencia",
+    description: "Copiar e colar texto pela área de transferência do sistema, nas telas desktop.",
+  },
+  Notificacao: {
+    label: "Notificacao",
+    kind: "namespace",
+    signature: "modulo Notificacao",
+    description: "Avisos do sistema, fora da janela, para as telas desktop.",
+  },
+  Telas: {
+    label: "Telas",
+    kind: "namespace",
+    signature: "modulo Telas",
+    description:
+      "Abrir outra tela do projeto por cima da atual (`Telas.abrir`) e fechar a tela atual com resposta (`Telas.concluir`) ou sem (`Telas.fechar`).",
+  },
+  Json: {
+    label: "Json",
+    kind: "namespace",
+    signature: "modulo Json",
+    description:
+      "Validação, consulta, formatação e construção imutável de JSON (RFC 8259) zero-dependência com `Resultado<T, cadeia>`.",
+  },
+  Internet: {
+    label: "Internet",
+    kind: "namespace",
+    signature: "modulo Internet",
+    description:
+      "Requisições HTTP/HTTPS seguras com consentimento explícito, timeout/cancelamento e limite de 1 MiB.",
+  },
+  Graficos: {
+    label: "Graficos",
+    kind: "namespace",
+    signature: "modulo Graficos",
+    description:
+      "Janela gráfica nativa, formas, texto, imagens e GIFs com ponte tipada para o host da VM.",
+  },
+  Teclado: {
+    label: "Teclado",
+    kind: "namespace",
+    signature: "modulo Teclado",
+    description:
+      "Leitura e consulta tipada de teclas na janela gráfica (`Resultado<inteiro, cadeia>` para espera bloqueante).",
+  },
+  Mouse: {
+    label: "Mouse",
+    kind: "namespace",
+    signature: "modulo Mouse",
+    description: "Consulta de botões, posição e cursor do mouse na janela gráfica.",
+  },
+  Sons: {
+    label: "Sons",
+    kind: "namespace",
+    signature: "modulo Sons",
+    description:
+      "Carregamento confinado ao workspace e controle de reprodução de áudio no host nativo da VM.",
+  },
 };
 
 export const FERRO_SNIPPETS: Completion[] = [
@@ -151,11 +477,14 @@ export const FERRO_SNIPPETS: Completion[] = [
     detail: "condicional se/senao",
     type: "keyword",
   }),
-  snippetCompletion("se (${condicao1}) {\n    ${}\n} senao se (${condicao2}) {\n    ${}\n} senao {\n    ${}\n}", {
-    label: "se senao se",
-    detail: "condicionais se/senao se encadeadas",
-    type: "keyword",
-  }),
+  snippetCompletion(
+    "se (${condicao1}) {\n    ${}\n} senao se (${condicao2}) {\n    ${}\n} senao {\n    ${}\n}",
+    {
+      label: "se senao se",
+      detail: "condicionais se/senao se encadeadas",
+      type: "keyword",
+    },
+  ),
   snippetCompletion("enquanto (${condicao}) {\n    ${}\n}", {
     label: "enquanto",
     detail: "laço enquanto",
@@ -176,16 +505,22 @@ export const FERRO_SNIPPETS: Completion[] = [
     detail: "declaração de enum",
     type: "keyword",
   }),
-  snippetCompletion("contrato ${Nome} {\n    funcao ${operacao}(${parametro}: ${Tipo}) -> ${Resultado};\n}", {
-    label: "contrato",
-    detail: "declaração de contrato",
-    type: "keyword",
-  }),
-  snippetCompletion("implemente ${Contrato} para ${Registro} {\n    funcao ${operacao}(este: ${Registro}) -> ${Resultado} {\n        ${}\n    }\n}", {
-    label: "implemente",
-    detail: "implementação de contrato para um registro",
-    type: "keyword",
-  }),
+  snippetCompletion(
+    "contrato ${Nome} {\n    funcao ${operacao}(${parametro}: ${Tipo}) -> ${Resultado};\n}",
+    {
+      label: "contrato",
+      detail: "declaração de contrato",
+      type: "keyword",
+    },
+  ),
+  snippetCompletion(
+    "implemente ${Contrato} para ${Registro} {\n    funcao ${operacao}(este: ${Registro}) -> ${Resultado} {\n        ${}\n    }\n}",
+    {
+      label: "implemente",
+      detail: "implementação de contrato para um registro",
+      type: "keyword",
+    },
+  ),
   snippetCompletion(
     "escolha ${valor} {\n    caso ${Opcao::Algum(v)} => {\n        ${}\n    }\n    caso ${Opcao::Nenhum} => {\n        \n    }\n}",
     {
@@ -201,14 +536,20 @@ const FERRO_WORDS: Completion[] = [
     label,
     type: "keyword",
     ...(FERRO_TOP_LEVEL_DOCS[label]
-      ? { detail: FERRO_TOP_LEVEL_DOCS[label].signature, info: FERRO_TOP_LEVEL_DOCS[label].description }
+      ? {
+          detail: FERRO_TOP_LEVEL_DOCS[label].signature,
+          info: FERRO_TOP_LEVEL_DOCS[label].description,
+        }
       : {}),
   })),
   ...FERRO_TYPES.map((label) => ({
     label,
     type: "type",
     ...(FERRO_TOP_LEVEL_DOCS[label]
-      ? { detail: FERRO_TOP_LEVEL_DOCS[label].signature, info: FERRO_TOP_LEVEL_DOCS[label].description }
+      ? {
+          detail: FERRO_TOP_LEVEL_DOCS[label].signature,
+          info: FERRO_TOP_LEVEL_DOCS[label].description,
+        }
       : {}),
   })),
   ...FERRO_MODULES.map((label) => ({
@@ -453,11 +794,11 @@ function ferroDeclaredSymbols(text: string): Completion[] {
   const symbols: Completion[] = [];
   const add = (label: string, type: string) => {
     if (
-      seen.has(label)
-      || ferroKeywords.has(label)
-      || ferroTypes.has(label)
-      || ferroBuiltins.has(label)
-      || ferroModules.has(label)
+      seen.has(label) ||
+      ferroKeywords.has(label) ||
+      ferroTypes.has(label) ||
+      ferroBuiltins.has(label) ||
+      ferroModules.has(label)
     ) {
       return;
     }
@@ -465,8 +806,10 @@ function ferroDeclaredSymbols(text: string): Completion[] {
     symbols.push({ label, type });
   };
   for (const match of text.matchAll(/\bfuncao\s+([A-Za-z_]\w*)/g)) add(match[1], "function");
-  for (const match of text.matchAll(/\b(?:registro|enum|contrato)\s+([A-Za-z_]\w*)/g)) add(match[1], "type");
-  for (const match of text.matchAll(/\bseja\s+(?:mutavel\s+)?([A-Za-z_]\w*)/g)) add(match[1], "variable");
+  for (const match of text.matchAll(/\b(?:registro|enum|contrato)\s+([A-Za-z_]\w*)/g))
+    add(match[1], "type");
+  for (const match of text.matchAll(/\bseja\s+(?:mutavel\s+)?([A-Za-z_]\w*)/g))
+    add(match[1], "variable");
   return symbols;
 }
 
@@ -480,16 +823,26 @@ function toMemberCompletion(entry: FerroDocEntry): Completion {
   };
 }
 
-type ScreenComponentCompletions = (windowType: string, componentPath: readonly string[]) => Promise<readonly Completion[]>;
+type ScreenComponentCompletions = (
+  windowType: string,
+  componentPath: readonly string[],
+) => Promise<readonly Completion[]>;
 
 export function screenComponentCompletions(tree: DesignNode, windowType: string): Completion[] {
-  const rootName = tree.attributes.find((attribute) => attribute.name === "Nome")?.value ?? "Janela";
+  const rootName =
+    tree.attributes.find((attribute) => attribute.name === "Nome")?.value ?? "Janela";
   if (rootName !== windowType) return [];
   const options: Completion[] = [];
   const visit = (node: DesignNode) => {
     if (node.tag === "Item" || node.tag === "DadosExemplo") return;
     const name = node.attributes.find((attribute) => attribute.name === "Nome")?.value;
-    if (name && node !== tree) options.push({ label: name, type: "property", detail: node.tag, info: `Componente ${node.tag} declarado nesta tela.` });
+    if (name && node !== tree)
+      options.push({
+        label: name,
+        type: "property",
+        detail: node.tag,
+        info: `Componente ${node.tag} declarado nesta tela.`,
+      });
     node.children.forEach(visit);
   };
   visit(tree);
@@ -506,12 +859,18 @@ export function screenPropertyCompletions(
   windowType: string,
   componentPath: readonly string[],
 ): Completion[] {
-  const rootName = tree.attributes.find((attribute) => attribute.name === "Nome")?.value ?? "Janela";
+  const rootName =
+    tree.attributes.find((attribute) => attribute.name === "Nome")?.value ?? "Janela";
   if (rootName !== windowType || componentPath.length !== 1) return [];
   let component: DesignNode | null = null;
   const find = (node: DesignNode) => {
     if (node.tag === "Item" || node.tag === "DadosExemplo") return;
-    if (node.attributes.some((attribute) => attribute.name === "Nome" && attribute.value === componentPath[0])) component = node;
+    if (
+      node.attributes.some(
+        (attribute) => attribute.name === "Nome" && attribute.value === componentPath[0],
+      )
+    )
+      component = node;
     if (!component) node.children.forEach(find);
   };
   find(tree);
@@ -519,21 +878,34 @@ export function screenPropertyCompletions(
   const element = schema.elements.find(({ name }) => name === component!.tag);
   if (!element) return [];
   const options = element.attributes
-    .filter((attribute) => attribute.name !== "Formato"
-      && ["integer", "text", "bool", "choice", "path"].includes(attribute.type)
-      && ["any", "free"].includes(attribute.placement))
+    .filter(
+      (attribute) =>
+        attribute.name !== "Formato" &&
+        ["integer", "text", "bool", "choice", "path"].includes(attribute.type) &&
+        ["any", "free"].includes(attribute.placement),
+    )
     .map((attribute) => ({
       label: ferroFieldName(attribute.name),
       type: "property",
       detail: `${element.label}: ${attribute.type === "integer" ? "inteiro" : attribute.type === "bool" ? "logico" : "cadeia"}`,
       info: attribute.description,
     }));
-  if (element.layout === "items") options.push({ label: "itens", type: "property", detail: `${element.label}: vetor<cadeia>`, info: "Itens de texto do componente." });
+  if (element.layout === "items")
+    options.push({
+      label: "itens",
+      type: "property",
+      detail: `${element.label}: vetor<cadeia>`,
+      info: "Itens de texto do componente.",
+    });
   return options;
 }
 
 function windowReceiverType(text: string, position: number, receiver: string): string | null {
-  const functions = [...text.slice(0, position).matchAll(/\bfuncao\s+[A-Za-z_]\w*\s*\(\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)/g)];
+  const functions = [
+    ...text
+      .slice(0, position)
+      .matchAll(/\bfuncao\s+[A-Za-z_]\w*\s*\(\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)/g),
+  ];
   const current = functions[functions.length - 1];
   return current?.[1] === receiver ? current[2] : null;
 }
@@ -585,9 +957,9 @@ export function completeFerro(
       const windowType = windowReceiverType(text, context.pos, scope);
       if (windowType) {
         const from = member.from + member.text.length - query.length;
-        return screenComponents(windowType, path).then((options) => options.length
-          ? { from, options: [...options], validFor: /^\w*$/ }
-          : null);
+        return screenComponents(windowType, path).then((options) =>
+          options.length ? { from, options: [...options], validFor: /^\w*$/ } : null,
+        );
       }
     }
   }
@@ -631,7 +1003,11 @@ export function completeFerro(
   const namespaces = programNamespaces()
     .filter(({ name }) => !ferroModules.has(name))
     .map(({ name }) => ({ label: name, type: "namespace" }));
-  return { from, options: [...FERRO_SNIPPETS, ...FERRO_WORDS, ...locals, ...namespaces], validFor: /^\w*$/ };
+  return {
+    from,
+    options: [...FERRO_SNIPPETS, ...FERRO_WORDS, ...locals, ...namespaces],
+    validFor: /^\w*$/,
+  };
 }
 
 /** Resolve documentação contextual para hover sobre símbolos Ferro. */
@@ -726,10 +1102,12 @@ const ferroHoverExtension = hoverTooltip((view, pos): Tooltip | null => {
         helpButton.textContent = "Ver na Ajuda (F1)";
         helpButton.onclick = (event) => {
           event.preventDefault();
-          view.dom.dispatchEvent(new CustomEvent("ferro-open-help", {
-            bubbles: true,
-            detail: { topicId: helpTopicId },
-          }));
+          view.dom.dispatchEvent(
+            new CustomEvent("ferro-open-help", {
+              bubbles: true,
+              detail: { topicId: helpTopicId },
+            }),
+          );
         };
         footer.append(helpButton);
         dom.append(footer);
@@ -747,7 +1125,10 @@ export function ferroRust(
   return new LanguageSupport(ferroLanguage, [
     indentUnit.of("    "),
     screenDeclarationsField,
-    ferroLanguage.data.of({ autocomplete: (context: CompletionContext) => completeFerro(context, programNamespaces, screenComponents) }),
+    ferroLanguage.data.of({
+      autocomplete: (context: CompletionContext) =>
+        completeFerro(context, programNamespaces, screenComponents),
+    }),
     ferroHoverExtension,
   ]);
 }

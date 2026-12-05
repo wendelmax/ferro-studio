@@ -40,7 +40,9 @@ jobs:
               - '.github/workflows/ci.yml'
             ide:
               - 'apps/desktop/**'
+              - 'apps/shared/**'
               - 'apps/web-playground/**'
+              - 'biome.json'
               - 'crates/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
@@ -176,6 +178,7 @@ jobs:
         working-directory: apps/desktop
         run: |
           npm ci
+          npx biome ci ../..
           npm test
           npm run build
       - name: Verificação E2E e visual (1536×960 e 1280×800)
@@ -230,6 +233,7 @@ jobs:
         working-directory: apps/desktop
         run: |
           npm ci
+          npx biome ci ../..
           npm test
           npm run build
       - name: Clippy do app

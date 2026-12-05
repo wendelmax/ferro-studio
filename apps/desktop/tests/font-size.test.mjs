@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 
 test("font sizes are rounded and kept between 10 and 50 pixels", async () => {
   const { clampFontSize } = await import("../src/shell/font-size.ts");

@@ -1,6 +1,6 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import test from "node:test";
 import { apiSource } from "./support/ide-source.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
@@ -17,8 +17,14 @@ test("Ferro routes leia through the console input IPC", async () => {
   ]);
 
   assert.match(shell, /runGeneratedRust: api\.runFerroRust/);
-  assert.match(execution, /await dependencies\.runListeners[\s\S]*dependencies\.runGeneratedRust\(registeredId, source\b/);
-  assert.match(runEvents, /input\(id, expected\)[\s\S]*dependencies\.setInputHint[\s\S]*dependencies\.showInput/);
+  assert.match(
+    execution,
+    /await dependencies\.runListeners[\s\S]*dependencies\.runGeneratedRust\(\s*registeredId,\s*source\b/,
+  );
+  assert.match(
+    runEvents,
+    /input\(id, expected\)[\s\S]*dependencies\.setInputHint[\s\S]*dependencies\.showInput/,
+  );
   assert.match(main, /sendInput: api\.sendInput/);
   assert.match(toolbar, /dependencies\.sendInput\(id, line\)/);
   assert.match(api, /registerFerroRustRun[\s\S]*register_ferro_rs_run/);

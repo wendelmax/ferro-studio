@@ -1,11 +1,14 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
 import { mountSystemFileEvents } from "../src/files/system-file-events.ts";
 
 test("main composes incoming files and operating system events through a shell", () => {
   const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
-  const shell = readFileSync(new URL("../src/files/system-files-shell.ts", import.meta.url), "utf8");
+  const shell = readFileSync(
+    new URL("../src/files/system-files-shell.ts", import.meta.url),
+    "utf8",
+  );
 
   assert.match(main, /mountSystemFilesShell\(/);
   assert.doesNotMatch(main, /createIncomingFileOpener\(|mountSystemFileEvents\(/);
@@ -18,9 +21,13 @@ test("replays pending files at startup and after OS file events", async () => {
   let onFiles;
   mountSystemFileEvents({
     pendingFiles: async () => ["/tmp/a.fer"],
-    listenForFiles: async (listener) => { onFiles = listener; },
+    listenForFiles: async (listener) => {
+      onFiles = listener;
+    },
     listenForDrop: async () => {},
-    openFiles: async (paths) => { calls.push(paths); },
+    openFiles: async (paths) => {
+      calls.push(paths);
+    },
     setStatus: () => {},
   });
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -34,11 +41,19 @@ test("reports startup retrieval errors and opens only dropped paths with drop co
   const calls = [];
   let onDrop;
   mountSystemFileEvents({
-    pendingFiles: async () => { throw new Error("unavailable"); },
+    pendingFiles: async () => {
+      throw new Error("unavailable");
+    },
     listenForFiles: async () => {},
-    listenForDrop: async (listener) => { onDrop = listener; },
-    openFiles: async (...args) => { calls.push(args); },
-    setStatus: (...args) => { calls.push(args); },
+    listenForDrop: async (listener) => {
+      onDrop = listener;
+    },
+    openFiles: async (...args) => {
+      calls.push(args);
+    },
+    setStatus: (...args) => {
+      calls.push(args);
+    },
   });
   await new Promise((resolve) => setTimeout(resolve, 0));
   onDrop({ type: "over", paths: ["ignored.fer"] });

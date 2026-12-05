@@ -1,6 +1,6 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
 import { nextHomeView } from "../src/learning/home-view-state.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -8,8 +8,14 @@ const startPage = readFileSync(new URL("../src/learning/start-page.ts", import.m
 
 test("home examples tab controls its own accessible panel", () => {
   assert.match(html, /id="home-view-start"[^>]*aria-selected="true"/);
-  assert.match(html, /id="home-view-examples"[^>]*role="tab"[^>]*aria-controls="home-examples"[^>]*data-home-view="examples"/);
-  assert.match(html, /id="home-examples"[^>]*role="tabpanel"[^>]*aria-labelledby="home-view-examples"/);
+  assert.match(
+    html,
+    /id="home-view-examples"[^>]*role="tab"[^>]*aria-controls="home-examples"[^>]*data-home-view="examples"/,
+  );
+  assert.match(
+    html,
+    /id="home-examples"[^>]*role="tabpanel"[^>]*aria-labelledby="home-view-examples"/,
+  );
   assert.match(html, /data-example-search/);
   assert.match(html, /data-example-open/);
 });

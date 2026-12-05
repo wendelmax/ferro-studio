@@ -1,5 +1,5 @@
 import type { EditorState, Text } from "@codemirror/state";
-import type { Tab } from "../state/tab";
+import type { Tab } from "../state/tab.ts";
 
 export interface RunDispatcherDependencies {
   isBusy: () => boolean;
@@ -11,7 +11,13 @@ export interface RunDispatcherDependencies {
   rustExecution?: { run: (pauseOnStart: boolean) => Promise<void> };
   setStatus: (message: string, kind?: "error" | "ok") => void;
   ferroRustExecution: {
-    run: (tab: Tab, document: Text, breakpoints: number[], pauseOnStart: boolean, asRust: boolean) => Promise<void>;
+    run: (
+      tab: Tab,
+      document: Text,
+      breakpoints: number[],
+      pauseOnStart: boolean,
+      asRust: boolean,
+    ) => Promise<void>;
   };
   isPaused: () => boolean;
   debugContinue: () => Promise<void>;
@@ -19,7 +25,7 @@ export interface RunDispatcherDependencies {
   stop: () => Promise<void>;
   programaExecution?: {
     handles: (tab: Tab) => boolean;
-    editorVm?: (tab: Tab, debug?: boolean) => import("../api").ProgramaVmContext | undefined;
+    editorVm?: (tab: Tab, debug?: boolean) => import("../api.ts").ProgramaVmContext | undefined;
     run: (tab: Tab, asRust: boolean, debug: boolean) => Promise<void>;
   };
   /** Telas desktop (ADR 0018): o `.design` ou o code-behind dele rodam numa janela própria. */
@@ -34,8 +40,13 @@ export function createRunDispatcher(dependencies: RunDispatcherDependencies) {
     if (!tab) return;
     if (dependencies.programaExecution?.handles(tab)) {
       if (!asRust && dependencies.programaExecution.editorVm?.(tab, pauseOnStart)) {
-        await dependencies.ferroRustExecution.run(tab, dependencies.currentDocument(),
-          dependencies.breakpointLines(dependencies.editorState()), pauseOnStart, false);
+        await dependencies.ferroRustExecution.run(
+          tab,
+          dependencies.currentDocument(),
+          dependencies.breakpointLines(dependencies.editorState()),
+          pauseOnStart,
+          false,
+        );
         return;
       }
       await dependencies.programaExecution.run(tab, asRust, pauseOnStart);
@@ -49,7 +60,10 @@ export function createRunDispatcher(dependencies: RunDispatcherDependencies) {
     // Outra marcação (.projeto, .design fora de um workspace) não executa.
     if (tab.language === "markup") return;
     if (tab.language === "rust") {
-      dependencies.setStatus("Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.", "error");
+      dependencies.setStatus(
+        "Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.",
+        "error",
+      );
       return;
     }
     const document = dependencies.currentDocument();
@@ -59,8 +73,9 @@ export function createRunDispatcher(dependencies: RunDispatcherDependencies) {
 
   return {
     runProgram,
-    runOrContinue: () => dependencies.isPaused() ? dependencies.debugContinue() : runProgram(),
-    stepDebugOrStart: () => dependencies.isPaused() ? dependencies.debugStepOver() : runProgram(true),
+    runOrContinue: () => (dependencies.isPaused() ? dependencies.debugContinue() : runProgram()),
+    stepDebugOrStart: () =>
+      dependencies.isPaused() ? dependencies.debugStepOver() : runProgram(true),
     stopProgram: () => dependencies.stop(),
   };
 }

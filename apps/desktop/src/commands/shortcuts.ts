@@ -12,11 +12,17 @@ export interface Shortcut {
 }
 
 /** Atalho Ctrl+tecla (ou Ctrl+Shift+tecla), como os do menu Arquivo. */
-export function ctrlShortcut(key: string, shift: boolean, command: string, action: () => unknown): Shortcut {
+export function ctrlShortcut(
+  key: string,
+  shift: boolean,
+  command: string,
+  action: () => unknown,
+): Shortcut {
   return {
     label: shift ? `Ctrl+Shift+${key}` : `Ctrl+${key}`,
     command,
-    matches: (e) => (e.ctrlKey || e.metaKey) && !e.altKey && e.shiftKey === shift && e.key.toUpperCase() === key,
+    matches: (e) =>
+      (e.ctrlKey || e.metaKey) && !e.altKey && e.shiftKey === shift && e.key.toUpperCase() === key,
     action,
   };
 }
@@ -29,8 +35,9 @@ const HIDDEN_SHORTCUT_COMMANDS = new Set([
 
 /** Filtra apenas comandos com atalho de teclado real e sem itens residuais de Rust/Cargo. */
 export function visibleDialogShortcuts(shortcuts: readonly Shortcut[]): Shortcut[] {
-  return shortcuts.filter(({ label, command }) =>
-    label !== "via paleta de comandos" && !HIDDEN_SHORTCUT_COMMANDS.has(command),
+  return shortcuts.filter(
+    ({ label, command }) =>
+      label !== "via paleta de comandos" && !HIDDEN_SHORTCUT_COMMANDS.has(command),
   );
 }
 

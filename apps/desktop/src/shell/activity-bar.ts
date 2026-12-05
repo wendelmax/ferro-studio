@@ -27,14 +27,22 @@ export function mountActivityBar(
   function setPressed(activeActivity: string | null) {
     pressed = activeActivity;
     for (const activity of activities) {
-      activity.setAttribute("aria-pressed", String(activeActivity !== null && activity.dataset.activity === activeActivity));
+      activity.setAttribute(
+        "aria-pressed",
+        String(activeActivity !== null && activity.dataset.activity === activeActivity),
+      );
     }
   }
 
   for (const button of activities) {
     button.onclick = () => {
       // Como no VS Code: clicar no ícone ativo recolhe a vista dele.
-      if (button.dataset.activity === "debug" && pressed === "debug" && dependencies.isDebugActive?.() && dependencies.hidePanel) {
+      if (
+        button.dataset.activity === "debug" &&
+        pressed === "debug" &&
+        dependencies.isDebugActive?.() &&
+        dependencies.hidePanel
+      ) {
         setPressed(null);
         dependencies.hidePanel();
         return;

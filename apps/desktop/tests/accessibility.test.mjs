@@ -46,7 +46,11 @@ test("controles centrais da IDE têm data-testid estáveis", () => {
 
   for (const [id, testId] of Object.entries(ids)) {
     const tag = html.match(new RegExp(`<[^>]*\\bid="${id}"[^>]*>`))?.[0] ?? "";
-    assert.match(tag, new RegExp(`\\bdata-testid="${testId}"`), `#${id} precisa de data-testid="${testId}"`);
+    assert.match(
+      tag,
+      new RegExp(`\\bdata-testid="${testId}"`),
+      `#${id} precisa de data-testid="${testId}"`,
+    );
   }
   assert.match(html, /<div class="panel-tabs" data-testid="output-tabs" role="tablist"/);
 });
@@ -63,12 +67,15 @@ test("estado de execução e diagnósticos continua disponível como texto acess
   assert.match(html, /<span id="status" role="status" aria-live="polite">Pronto<\/span>/);
   assert.match(html, /<p id="no-diagnostics">Nenhum problema encontrado\.<\/p>/);
   assert.match(status, /status\.textContent = text;/);
-  assert.match(diagnostics, /button\.setAttribute\("aria-label", `\$\{kind\(diagnostic\)\}/);
+  assert.match(diagnostics, /button\.setAttribute\(\s*"aria-label",\s*`\$\{kind\(diagnostic\)\}/);
 });
 
 test("home usa h1 semântico sem role=img no contêiner e console/mensagens têm nomes acessíveis", () => {
   const html = read("../index.html");
-  assert.match(html, /<div class="home-logo">\s*<span class="home-logo-mark" aria-hidden="true">Fe<\/span>\s*<div class="home-logo-copy">\s*<h1 class="home-logo-name">Ferro Studio<\/h1>\s*<p class="home-tagline">Programe em português\. Crie apps e jogos com Ferro\.<\/p>/);
+  assert.match(
+    html,
+    /<div class="home-logo">\s*<span class="home-logo-mark" aria-hidden="true">Fe<\/span>\s*<div class="home-logo-copy">\s*<h1 class="home-logo-name">Ferro Studio<\/h1>\s*<p class="home-tagline">Programe em português\. Crie apps e jogos com Ferro\.<\/p>/,
+  );
   assert.doesNotMatch(html, /<div class="home-logo"[^>]*role="img"/);
   assert.match(html, /<input id="console-input"[^>]*aria-label="[^"]+"/);
   const messagesTag = html.match(/<section id="messages"[^>]*>/)?.[0] ?? "";

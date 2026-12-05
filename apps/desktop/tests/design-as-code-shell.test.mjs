@@ -14,7 +14,11 @@ test("shell tem marca, contexto de projeto, configurações dedicadas e tabs den
   assert.match(html, /<title>Ferro Studio<\/title>/);
   assert.match(html, /class="app-brand-mark"[^>]*>Fe<\/span>Ferro Studio/);
   assert.match(html, /id="titlebar-workspace"[^>]*data-testid="workspace-selector"/);
-  assert.doesNotMatch(html, /learning-mode-switcher/, "sem seletor de modos: o botão Rust abre a prévia");
+  assert.doesNotMatch(
+    html,
+    /learning-mode-switcher/,
+    "sem seletor de modos: o botão Rust abre a prévia",
+  );
   assert.match(html, /<dialog id="settings-dialog" data-testid="settings-view"/);
   assert.match(html, /id="settings-reset-layout"[^>]*data-testid="reset-layout"/);
   assert.match(html, /<aside[^>]*class="activity-rail"[^>]*aria-label="Atividades"/);
@@ -25,12 +29,23 @@ test("shell tem marca, contexto de projeto, configurações dedicadas e tabs den
   assert.doesNotMatch(html, /data-activity="project"/);
   assert.match(html, /data-activity="debug"[^>]*aria-label="Painel de depuração"/);
   assert.match(html, /<nav class="code-toolbar" aria-label="Comandos do editor">/);
-  assert.match(html, /<nav id="tabs" data-testid="editor-tabs" class="tabs" aria-label="Abas"><\/nav>/);
+  assert.match(
+    html,
+    /<nav id="tabs" data-testid="editor-tabs" class="tabs" aria-label="Abas"><\/nav>/,
+  );
   assert.match(html, /<div class="workspace">\s*<nav id="tabs"/);
 });
 
 test("ações atuais e layout responsivo do shell continuam disponíveis", () => {
-  for (const id of ["btn-run", "btn-debug", "btn-stop", "btn-save", "btn-open", "btn-help", "btn-explorer"]) {
+  for (const id of [
+    "btn-run",
+    "btn-debug",
+    "btn-stop",
+    "btn-save",
+    "btn-open",
+    "btn-help",
+    "btn-explorer",
+  ]) {
     assert.ok(html.includes(`id="${id}"`), `a ação ${id} deve permanecer no DOM`);
   }
   assert.match(css, /\.activity-rail\s*\{[^}]*flex:\s*0 0 56px/s);
@@ -46,9 +61,19 @@ test("aprender é servido pelo inspector; variáveis e ferramentas existentes co
   assert.match(html, /id="variable-inspector"/);
   assert.match(html, /id="utilities-insert"/);
   assert.match(html, /id="outline"/);
-  assert.match(readFileSync(new URL("../src/help/ferro-help.ts", import.meta.url), "utf8"), /atribuir uma cadeia cria uma cópia de valor/);
-  assert.doesNotMatch(activityBar, /activateHome\("learn"\)/, "a trilha é acessada pela página inicial");
-  assert.match(readFileSync(new URL("../src/commands/ide-shortcuts.ts", import.meta.url), "utf8"), /command: "Abrir painel Aprender"/);
+  assert.match(
+    readFileSync(new URL("../src/help/ferro-help.ts", import.meta.url), "utf8"),
+    /atribuir uma cadeia cria uma cópia de valor/,
+  );
+  assert.doesNotMatch(
+    activityBar,
+    /activateHome\("learn"\)/,
+    "a trilha é acessada pela página inicial",
+  );
+  assert.match(
+    readFileSync(new URL("../src/commands/ide-shortcuts.ts", import.meta.url), "utf8"),
+    /command: "Abrir painel Aprender"/,
+  );
 });
 
 test("vista de exemplos ocupa a área central e mantém o editor como conteúdo de retorno", () => {

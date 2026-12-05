@@ -153,7 +153,11 @@
 
 .design-window,
 .design-panel {
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--design-border) 55%, transparent) 1px, transparent 1px);
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--design-border) 55%, transparent) 1px,
+    transparent 1px
+  );
   background-size: 8px 8px;
 }
 
@@ -187,14 +191,46 @@
   display: none;
 }
 
-.design-handle-nw { left: 0; top: 0; cursor: nwse-resize; }
-.design-handle-n { left: 50%; top: 0; cursor: ns-resize; }
-.design-handle-ne { left: 100%; top: 0; cursor: nesw-resize; }
-.design-handle-e { left: 100%; top: 50%; cursor: ew-resize; }
-.design-handle-se { left: 100%; top: 100%; cursor: nwse-resize; }
-.design-handle-s { left: 50%; top: 100%; cursor: ns-resize; }
-.design-handle-sw { left: 0; top: 100%; cursor: nesw-resize; }
-.design-handle-w { left: 0; top: 50%; cursor: ew-resize; }
+.design-handle-nw {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+.design-handle-n {
+  left: 50%;
+  top: 0;
+  cursor: ns-resize;
+}
+.design-handle-ne {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+.design-handle-e {
+  left: 100%;
+  top: 50%;
+  cursor: ew-resize;
+}
+.design-handle-se {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+.design-handle-s {
+  left: 50%;
+  top: 100%;
+  cursor: ns-resize;
+}
+.design-handle-sw {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
+}
+.design-handle-w {
+  left: 0;
+  top: 50%;
+  cursor: ew-resize;
+}
 
 .design-surface.is-stale .design-frame {
   opacity: 0.55;
@@ -259,7 +295,9 @@
 
 .design-scene {
   background-color: var(--design-scene-bg);
-  background-image: linear-gradient(var(--design-scene-grid) 1px, transparent 1px), linear-gradient(90deg, var(--design-scene-grid) 1px, transparent 1px);
+  background-image:
+    linear-gradient(var(--design-scene-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--design-scene-grid) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 

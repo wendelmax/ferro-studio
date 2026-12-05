@@ -1,8 +1,20 @@
-import * as api from "../api";
-import { icon } from "../icons";
-import { buildDesktopExampleFolder, buildFerroExampleCatalog, buildGameExampleFolder, DESKTOP_EXAMPLE_PREFIX, EXAMPLE_DIFFICULTIES, FERRO_EXAMPLE_PREFIX, mergeExampleCatalogs } from "../language/ferro-catalog";
+import * as api from "../api/index.ts";
+import { icon } from "../icons.ts";
+import {
+  buildDesktopExampleFolder,
+  buildFerroExampleCatalog,
+  buildGameExampleFolder,
+  DESKTOP_EXAMPLE_PREFIX,
+  EXAMPLE_DIFFICULTIES,
+  FERRO_EXAMPLE_PREFIX,
+  mergeExampleCatalogs,
+} from "../language/ferro-catalog.ts";
 
-const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
+const normalize = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("pt-BR");
 
 type Example = Extract<api.CatalogEntry, { kind: "file" }>;
 
@@ -60,7 +72,13 @@ export function mountExamples(
     description.textContent = example.description;
   }
 
-  function renderEntries(entries: api.CatalogEntry[], query: string, path = "", parentMatches = false, level = ""): HTMLElement[] {
+  function renderEntries(
+    entries: api.CatalogEntry[],
+    query: string,
+    path = "",
+    parentMatches = false,
+    level = "",
+  ): HTMLElement[] {
     return entries.flatMap<HTMLElement>((entry) => {
       const key = path + "/" + entry.name;
       const matches = parentMatches || normalize(entry.name).includes(query);
@@ -94,7 +112,7 @@ export function mountExamples(
   }
 
   function isExampleDifficulty(value: string) {
-    return EXAMPLE_DIFFICULTIES.includes(value as typeof EXAMPLE_DIFFICULTIES[number]);
+    return EXAMPLE_DIFFICULTIES.includes(value as (typeof EXAMPLE_DIFFICULTIES)[number]);
   }
 
   function render() {
@@ -102,7 +120,9 @@ export function mountExamples(
     const entries = renderEntries(catalog, query);
     container.replaceChildren(...entries);
     empty.hidden = Boolean(entries.length);
-    empty.textContent = catalog.length ? "Nenhum exemplo encontrado." : "Não há exemplos no catálogo.";
+    empty.textContent = catalog.length
+      ? "Nenhum exemplo encontrado."
+      : "Não há exemplos no catálogo.";
     updateSelection();
   }
 
@@ -136,27 +156,34 @@ export function mountExamples(
 
   if (back) back.onclick = () => showExample(null);
   showExample(null);
-  void api.listFerroExamples().then((items) => {
-    ferroExamplesById.clear();
-    for (const item of items) {
-      ferroExamplesById.set(item.id, item);
-    }
-    catalog = mergeExampleCatalogs(buildFerroExampleCatalog(items));
-    void api.listDesktopExamples().then((projects) => {
-      for (const project of projects) projectExampleKinds.set(project.id, project.kind ?? "janelas");
-      const projectCatalog = mergeExampleCatalogs(
-        buildGameExampleFolder(projects),
-        buildDesktopExampleFolder(projects),
-      );
-      if (projectCatalog.length === 0) return;
-      catalog = mergeExampleCatalogs(projectCatalog, catalog);
+  void api
+    .listFerroExamples()
+    .then((items) => {
+      ferroExamplesById.clear();
+      for (const item of items) {
+        ferroExamplesById.set(item.id, item);
+      }
+      catalog = mergeExampleCatalogs(buildFerroExampleCatalog(items));
+      void api
+        .listDesktopExamples()
+        .then((projects) => {
+          for (const project of projects)
+            projectExampleKinds.set(project.id, project.kind ?? "janelas");
+          const projectCatalog = mergeExampleCatalogs(
+            buildGameExampleFolder(projects),
+            buildDesktopExampleFolder(projects),
+          );
+          if (projectCatalog.length === 0) return;
+          catalog = mergeExampleCatalogs(projectCatalog, catalog);
+          render();
+        })
+        .catch(() => undefined);
+      search.disabled = false;
+      search.oninput = render;
       render();
-    }).catch(() => undefined);
-    search.disabled = false;
-    search.oninput = render;
-    render();
-  }).catch((reason) => {
-    empty.hidden = false;
-    empty.textContent = `Não foi possível carregar os exemplos: ${reason}`;
-  });
+    })
+    .catch((reason) => {
+      empty.hidden = false;
+      empty.textContent = `Não foi possível carregar os exemplos: ${reason}`;
+    });
 }

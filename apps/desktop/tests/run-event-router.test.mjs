@@ -48,10 +48,19 @@ test("IDE routes events and replays startup events through the tested run-id gua
   const mainEntry = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
   const shell = readFileSync(new URL("../src/run/run-events-shell.ts", import.meta.url), "utf8");
   assert.doesNotMatch(mainEntry, /createRunEventsController\(/);
-  assert.match(shell, /createRunEventsController\(\{[\s\S]*pendingEvents: \(\) => state\.pendingEvents/);
+  assert.match(
+    shell,
+    /createRunEventsController\(\{[\s\S]*pendingEvents: \(\) => state\.pendingEvents/,
+  );
   assert.match(shell, /listenRun\(handlers\)/);
-  assert.match(runEvents, /routeRunEvent\(id, dependencies\.runId\(\), dependencies\.pendingEvents\(\), handle\)/);
+  assert.match(
+    runEvents,
+    /routeRunEvent\(id, dependencies\.runId\(\), dependencies\.pendingEvents\(\), handle\)/,
+  );
   assert.equal((main.match(/replayEvents: replayRunEvents/g) ?? []).length, 1);
-  const ferroExecution = readFileSync(new URL("../src/run/ferro-execution.ts", import.meta.url), "utf8");
+  const ferroExecution = readFileSync(
+    new URL("../src/run/ferro-execution.ts", import.meta.url),
+    "utf8",
+  );
   assert.match(ferroExecution, /dependencies\.replayEvents\(events, id\)/);
 });

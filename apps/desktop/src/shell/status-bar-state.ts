@@ -1,5 +1,5 @@
-import type { LearningMode } from "../learning/learning-mode";
-import type { SourceLanguage } from "../files/document-language";
+import type { SourceLanguage } from "../files/document-language.ts";
+import type { LearningMode } from "../learning/learning-mode.ts";
 
 type DiagnosticSummary = { severity: string };
 type DiagnosticAnalysis = { source: string; status: "complete" | "unavailable" };
@@ -52,23 +52,26 @@ export function statusBarState(
 ): StatusBarState | null {
   if (!tab) return null;
   const diagnostics = [...tab.diagnostics, ...(tab.runtimeCompileDiagnostics ?? [])];
-  const analysis = tab.diagnosticsAnalysis?.source === source
-    ? tab.diagnosticsAnalysis.status
-    : "pending";
+  const analysis =
+    tab.diagnosticsAnalysis?.source === source ? tab.diagnosticsAnalysis.status : "pending";
   const errors = countDiagnostics(diagnostics, "error");
   const warnings = countDiagnostics(diagnostics, "warning");
   const countsLabel = `${errors} ${errors === 1 ? "erro" : "erros"} · ${warnings} ${warnings === 1 ? "aviso" : "avisos"}`;
-  const label = analysis === "pending" ? "Analisando…"
-    : analysis === "unavailable" ? errors + warnings > 0 ? `${countsLabel} · análise parcial` : "Análise indisponível"
-      : errors === 0 && warnings === 0 ? "Sem erros"
-        : countsLabel;
+  const label =
+    analysis === "pending"
+      ? "Analisando…"
+      : analysis === "unavailable"
+        ? errors + warnings > 0
+          ? `${countsLabel} · análise parcial`
+          : "Análise indisponível"
+        : errors === 0 && warnings === 0
+          ? "Sem erros"
+          : countsLabel;
 
   return {
     language: languages[tab.language],
     mode: modes[learningMode],
-    engines: tab.language === "ferro-rust" && rustcAvailable === true
-      ? "VM Ferro"
-      : null,
+    engines: tab.language === "ferro-rust" && rustcAvailable === true ? "VM Ferro" : null,
     indentation: `${Math.max(1, Math.floor(tabSize))} espaços`,
     encoding: "UTF-8 ao salvar",
     diagnostics: { state: analysis === "complete" ? "ready" : analysis, errors, warnings, label },

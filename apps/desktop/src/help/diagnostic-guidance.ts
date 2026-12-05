@@ -1,5 +1,5 @@
-import type { ContextualHelpLevel } from "./contextual-guidance";
-import type { DiagnosticInfo } from "../api";
+import type { DiagnosticInfo } from "../api/index.ts";
+import type { ContextualHelpLevel } from "./contextual-guidance.ts";
 
 export interface DiagnosticGuidance {
   summary?: string;
@@ -14,7 +14,8 @@ const guidanceByCode: Record<string, Required<Pick<DiagnosticGuidance, "summary"
   },
   "ferro.expected-identifier": {
     summary: "Faltou um nome neste ponto, como o de uma variável, função ou campo.",
-    action: "Use a mensagem original para identificar o nome esperado e escreva-o no ponto marcado.",
+    action:
+      "Use a mensagem original para identificar o nome esperado e escreva-o no ponto marcado.",
   },
   "ferro.expected-keyword": {
     summary: "Uma palavra-chave necessária está faltando.",
@@ -67,13 +68,17 @@ const guidanceByCode: Record<string, Required<Pick<DiagnosticGuidance, "summary"
 };
 
 export function diagnosticGuidance(
-  { code, help_topic }: Pick<DiagnosticInfo, "code" | "help_topic">, level: ContextualHelpLevel,
+  { code, help_topic }: Pick<DiagnosticInfo, "code" | "help_topic">,
+  level: ContextualHelpLevel,
 ): DiagnosticGuidance | null {
   if (level === "off") return null;
   const guidance = guidanceByCode[code];
   if (!guidance && !help_topic) return null;
   return {
-    ...(guidance && { summary: guidance.summary, action: level === "complete" ? guidance.action : "" }),
+    ...(guidance && {
+      summary: guidance.summary,
+      action: level === "complete" ? guidance.action : "",
+    }),
     ...(help_topic && { help_topic }),
   };
 }

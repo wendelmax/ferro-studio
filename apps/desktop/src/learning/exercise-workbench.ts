@@ -1,13 +1,19 @@
-import type { Tab } from "../state/tab";
-import type { ExerciseDocument } from "./exercises";
-import type { WorkspaceExerciseRef } from "../state/exercise-tab";
-import { mountExercises } from "./exercises";
-import { createExerciseTabOpener } from "../state/exercise-tab";
-import { cargoTestPanelState, cargoTestStatus, exerciseTestPanelState, exerciseTestStatus, isCurrentExerciseTestRequest } from "./exercise-test-panel";
-import { createTestsPanelController } from "../run/tests-panel";
-import type { SourceLanguage } from "../files/document-language";
-import { $ } from "../dom";
-import type { ContextualHelpLevel } from "../help/contextual-guidance";
+import { $ } from "../dom.ts";
+import type { SourceLanguage } from "../files/document-language.ts";
+import type { ContextualHelpLevel } from "../help/contextual-guidance.ts";
+import { createTestsPanelController } from "../run/tests-panel.ts";
+import type { WorkspaceExerciseRef } from "../state/exercise-tab.ts";
+import { createExerciseTabOpener } from "../state/exercise-tab.ts";
+import type { Tab } from "../state/tab.ts";
+import {
+  cargoTestPanelState,
+  cargoTestStatus,
+  exerciseTestPanelState,
+  exerciseTestStatus,
+  isCurrentExerciseTestRequest,
+} from "./exercise-test-panel.ts";
+import type { ExerciseDocument } from "./exercises.ts";
+import { mountExercises } from "./exercises.ts";
 
 export interface ExerciseWorkbenchDependencies {
   tabs: () => Tab[];
@@ -16,7 +22,14 @@ export interface ExerciseWorkbenchDependencies {
   activeId: () => number;
   isDirty: (tab: Tab) => boolean;
   template: string;
-  newTab: (text: string, path: string | null, exampleName?: string, examplePath?: string, exercise?: ExerciseDocument, explicitLanguage?: SourceLanguage) => Tab;
+  newTab: (
+    text: string,
+    path: string | null,
+    exampleName?: string,
+    examplePath?: string,
+    exercise?: ExerciseDocument,
+    explicitLanguage?: SourceLanguage,
+  ) => Tab;
   activate: (id: number) => void;
   selectWorkspace: (id: string, path: string) => void;
   currentDocument: () => { toString(): string };
@@ -58,7 +71,8 @@ export function createExerciseWorkbenchShell(dependencies: ExerciseWorkbenchDepe
     runId: dependencies.runId,
     runPending: dependencies.runPending,
     tabName: dependencies.tabName,
-    evaluateExercise: (exercise, source, isCurrent) => exercises.evaluate(exercise, source, isCurrent),
+    evaluateExercise: (exercise, source, isCurrent) =>
+      exercises.evaluate(exercise, source, isCurrent),
     cargoTestPanelState,
     cargoTestStatus,
     exerciseTestPanelState,
@@ -69,29 +83,40 @@ export function createExerciseWorkbenchShell(dependencies: ExerciseWorkbenchDepe
     exerciseBrowseUsed: dependencies.exerciseBrowseUsed,
     view: {
       clearResults: () => $<HTMLUListElement>("tests-results").replaceChildren(),
-      setTitle: (title) => { $("tests-title").textContent = title; },
+      setTitle: (title) => {
+        $("tests-title").textContent = title;
+      },
       setStatus: (status) => {
         const element = $("tests-status");
         if (element.textContent !== status) element.textContent = status;
       },
-      setRunHidden: (hidden) => { $<HTMLButtonElement>("tests-run").hidden = hidden; },
-      setRunDisabled: (disabled) => { $<HTMLButtonElement>("tests-run").disabled = disabled; },
-      setRunText: (text) => { $<HTMLButtonElement>("tests-run").textContent = text; },
+      setRunHidden: (hidden) => {
+        $<HTMLButtonElement>("tests-run").hidden = hidden;
+      },
+      setRunDisabled: (disabled) => {
+        $<HTMLButtonElement>("tests-run").disabled = disabled;
+      },
+      setRunText: (text) => {
+        $<HTMLButtonElement>("tests-run").textContent = text;
+      },
       appendResult: (text) => {
         const item = document.createElement("li");
         item.textContent = text;
         $<HTMLUListElement>("tests-results").append(item);
       },
-      setResultsHidden: (hidden) => { $<HTMLUListElement>("tests-results").hidden = hidden; },
+      setResultsHidden: (hidden) => {
+        $<HTMLUListElement>("tests-results").hidden = hidden;
+      },
       setEmptyGuidance: (level, visible, browseUsed) => {
         const guidance = $<HTMLElement>("tests-empty-guidance");
         const copy = $("tests-empty-guidance-copy");
         const browse = $<HTMLButtonElement>("tests-guidance-browse");
         const show = visible && level !== "off";
         guidance.hidden = !show;
-        copy.textContent = level === "complete"
-          ? "Exercícios .licao incluem casos para conferir sua solução."
-          : "Abra um exercício .licao para ver casos de teste.";
+        copy.textContent =
+          level === "complete"
+            ? "Exercícios .licao incluem casos para conferir sua solução."
+            : "Abra um exercício .licao para ver casos de teste.";
         browse.hidden = level !== "complete" || browseUsed;
       },
     },
@@ -104,15 +129,19 @@ export function createExerciseWorkbenchShell(dependencies: ExerciseWorkbenchDepe
     testsPanel.render();
     exercises.browse();
   };
-  $("tests-run").onclick = () => { void testsPanel.runExerciseTests(); };
+  $("tests-run").onclick = () => {
+    void testsPanel.runExerciseTests();
+  };
 
   function gradeActiveExercise() {
     const tab = dependencies.activeTab();
     const exercise = tab?.exercise;
     if (!tab || !exercise) return;
     const documentState = dependencies.currentDocument();
-    const isCurrent = () => dependencies.tabs().includes(tab)
-      && (tab.id === dependencies.activeId() ? dependencies.currentDocument() : tab.state.doc) === documentState;
+    const isCurrent = () =>
+      dependencies.tabs().includes(tab) &&
+      (tab.id === dependencies.activeId() ? dependencies.currentDocument() : tab.state.doc) ===
+        documentState;
     void exercises.grade(exercise, documentState.toString(), isCurrent);
   }
 

@@ -46,18 +46,27 @@ function parsePaneLayout(encoded: string | null): PaneLayout | null {
   }
 }
 
-export function loadPaneLayout(storage: Pick<Storage, "getItem">, preferenceKey?: string): PaneLayout {
+export function loadPaneLayout(
+  storage: Pick<Storage, "getItem">,
+  preferenceKey?: string,
+): PaneLayout {
   try {
     const workspace = preferenceKey
       ? parsePaneLayout(storage.getItem(workspaceStorageKey(preferenceKey)))
       : null;
-    return workspace ?? parsePaneLayout(storage.getItem(PANE_LAYOUT_KEY)) ?? { ...DEFAULT_PANE_LAYOUT };
+    return (
+      workspace ?? parsePaneLayout(storage.getItem(PANE_LAYOUT_KEY)) ?? { ...DEFAULT_PANE_LAYOUT }
+    );
   } catch {
     return { ...DEFAULT_PANE_LAYOUT };
   }
 }
 
-export function savePaneLayout(storage: Pick<Storage, "setItem">, layout: PaneLayout, preferenceKey?: string): boolean {
+export function savePaneLayout(
+  storage: Pick<Storage, "setItem">,
+  layout: PaneLayout,
+  preferenceKey?: string,
+): boolean {
   try {
     const key = preferenceKey ? workspaceStorageKey(preferenceKey) : PANE_LAYOUT_KEY;
     storage.setItem(key, JSON.stringify(normalizePaneLayout(layout)));
@@ -67,7 +76,10 @@ export function savePaneLayout(storage: Pick<Storage, "setItem">, layout: PaneLa
   }
 }
 
-export function resetPaneLayout(storage: Pick<Storage, "removeItem">, preferenceKey?: string): PaneLayout {
+export function resetPaneLayout(
+  storage: Pick<Storage, "removeItem">,
+  preferenceKey?: string,
+): PaneLayout {
   try {
     storage.removeItem(preferenceKey ? workspaceStorageKey(preferenceKey) : PANE_LAYOUT_KEY);
   } catch {
@@ -85,12 +97,14 @@ export function resizePaneForKey(
 ): number | null {
   if (key === "Home") return bounds.minimum;
   if (key === "End") return bounds.maximum;
-  const increment = orientation === "horizontal"
-    ? key === "ArrowUp"
-    : key === (direction === 1 ? "ArrowRight" : "ArrowLeft");
-  const decrement = orientation === "horizontal"
-    ? key === "ArrowDown"
-    : key === (direction === 1 ? "ArrowLeft" : "ArrowRight");
+  const increment =
+    orientation === "horizontal"
+      ? key === "ArrowUp"
+      : key === (direction === 1 ? "ArrowRight" : "ArrowLeft");
+  const decrement =
+    orientation === "horizontal"
+      ? key === "ArrowDown"
+      : key === (direction === 1 ? "ArrowLeft" : "ArrowRight");
   if (increment) return clampPaneSize(current + 24, bounds.minimum, bounds.maximum);
   if (decrement) return clampPaneSize(current - 24, bounds.minimum, bounds.maximum);
   return null;
@@ -104,9 +118,13 @@ export function calculateSidePaneMinimums(
   showExplorer: boolean,
   showUtilities: boolean,
 ): { explorer: number; utilities: number } {
-  const remaining = Math.max(0, available - fixedWidth
-    - (showExplorer ? explorerSeparator : 0)
-    - (showUtilities ? utilitiesSeparator : 0));
+  const remaining = Math.max(
+    0,
+    available -
+      fixedWidth -
+      (showExplorer ? explorerSeparator : 0) -
+      (showUtilities ? utilitiesSeparator : 0),
+  );
   if (showExplorer && showUtilities) {
     const scale = Math.min(1, remaining / (180 + 210));
     return { explorer: 180 * scale, utilities: 210 * scale };
@@ -141,7 +159,10 @@ export function loadPanelPlacement(storage: Pick<Storage, "getItem">): PanelPlac
   }
 }
 
-export function savePanelPlacement(storage: Pick<Storage, "setItem">, placement: PanelPlacement): boolean {
+export function savePanelPlacement(
+  storage: Pick<Storage, "setItem">,
+  placement: PanelPlacement,
+): boolean {
   try {
     storage.setItem(PANEL_PLACEMENT_KEY, JSON.stringify(placement));
     return true;

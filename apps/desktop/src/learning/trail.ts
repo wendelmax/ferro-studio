@@ -78,7 +78,11 @@ export const LEARNING_TRAIL: LearningTrailStage[] = [
     id: "opcao-resultado",
     title: "Erros com Opcao e Resultado",
     description: "Represente resultados ausentes ou inválidos sem esconder falhas.",
-    examplePaths: ["09-opcao-resultado.fer", "11-matematica-texto-tipos.fer", "14-arquivos-notas.fer"],
+    examplePaths: [
+      "09-opcao-resultado.fer",
+      "11-matematica-texto-tipos.fer",
+      "14-arquivos-notas.fer",
+    ],
     exercises: [
       { id: "ferro-05-divisao-segura", title: "Divisão segura com Resultado" },
       { id: "ferro-09-resumo-json", title: "Extrair e atualizar JSON" },
@@ -101,7 +105,8 @@ export const LEARNING_TRAIL: LearningTrailStage[] = [
   {
     id: "contratos",
     title: "Contratos e tipos diferentes",
-    description: "Descreva um comportamento compartilhado e use a mesma função genérica com tipos que o implementam.",
+    description:
+      "Descreva um comportamento compartilhado e use a mesma função genérica com tipos que o implementam.",
     examplePaths: ["15-contratos-generics.fer"],
     exercises: [
       { id: "ferro-15-contrato-generico", title: "Calcular com tipos diferentes" },
@@ -156,23 +161,26 @@ export function learningTrailProgress(
   const totalExercises = stages.reduce((count, stage) => count + stage.exercises.length, 0);
   const exerciseStages = stageProgress.filter(({ stage }) => stage.exercises.length > 0);
   const allCompleted = totalExercises > 0 && exerciseStages.every(({ completed }) => completed);
-  const suggestedExercise = stageProgress.find(({ nextExercise }) => nextExercise)?.nextExercise ?? null;
+  const suggestedExercise =
+    stageProgress.find(({ nextExercise }) => nextExercise)?.nextExercise ?? null;
   const hasProgress = stageProgress.some(({ completedExercises }) => completedExercises > 0);
-  const status = totalExercises === 0
-    ? "empty"
-    : allCompleted
-      ? "completed"
-      : hasProgress
-        ? "in-progress"
-        : "not-started";
+  const status =
+    totalExercises === 0
+      ? "empty"
+      : allCompleted
+        ? "completed"
+        : hasProgress
+          ? "in-progress"
+          : "not-started";
 
-  const message = status === "empty"
-    ? "A trilha ainda não tem exercícios disponíveis."
-    : status === "completed"
-      ? "Trilha concluída! Você resolveu todos os exercícios."
-      : status === "not-started"
-        ? `Comece pela etapa “${stageProgress[0].stage.title}”: resolva ${suggestedExercise!.title}.`
-        : `Resolver: ${suggestedExercise!.title}`;
+  const message =
+    status === "empty"
+      ? "A trilha ainda não tem exercícios disponíveis."
+      : status === "completed"
+        ? "Trilha concluída! Você resolveu todos os exercícios."
+        : status === "not-started"
+          ? `Comece pela etapa “${stageProgress[0].stage.title}”: resolva ${suggestedExercise!.title}.`
+          : `Resolver: ${suggestedExercise!.title}`;
 
   return {
     status,

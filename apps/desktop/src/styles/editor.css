@@ -203,7 +203,7 @@
   max-width: min(560px, 60vw);
   max-height: min(320px, 42vh);
   padding: 4px;
-  font: var(--font-size-sm)/1.35 var(--font-sans);
+  font: var(--font-size-sm) / 1.35 var(--font-sans);
 }
 
 .editor .cm-tooltip-autocomplete > ul > li {
@@ -251,7 +251,7 @@
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow-tooltip);
-  font: var(--font-size-sm)/1.5 var(--font-sans);
+  font: var(--font-size-sm) / 1.5 var(--font-sans);
 }
 
 .editor-options {
@@ -378,7 +378,7 @@
 .rust-mapping-gutter button {
   min-height: 40px;
   padding: 5px 2px;
-  font: var(--font-size-2xs)/1.2 var(--mono);
+  font: var(--font-size-2xs) / 1.2 var(--mono);
   white-space: normal;
 }
 
@@ -560,7 +560,7 @@
   overflow: auto;
   background: var(--editor-bg);
   color: var(--editor-text);
-  font: var(--font-size-sm)/1.5 var(--mono);
+  font: var(--font-size-sm) / 1.5 var(--mono);
 }
 
 .rust-diff-output[hidden] {
@@ -576,7 +576,7 @@
   border-bottom: 1px solid var(--border);
   background: var(--surface);
   color: var(--muted);
-  font: var(--font-size-sm)/1.4 var(--font-sans);
+  font: var(--font-size-sm) / 1.4 var(--font-sans);
 }
 
 .rust-diff-table {
@@ -593,7 +593,7 @@
   background: var(--surface);
   color: var(--muted);
   text-align: left;
-  font: 600 var(--font-size-xs)/1.4 var(--font-sans);
+  font: 600 var(--font-size-xs) / 1.4 var(--font-sans);
 }
 
 .rust-diff-table td {
@@ -649,7 +649,6 @@
 .rust-diff-table td code::selection {
   background: var(--editor-selection);
 }
-
 
 /* Correções rápidas: o botão no aviso e a lista do Ctrl+. */
 .cm-diagnosticAction {

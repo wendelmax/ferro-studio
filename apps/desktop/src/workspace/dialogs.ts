@@ -2,42 +2,58 @@
 // nova/renomear tela, biblioteca de recursos e exportação de arquivos.
 
 import { ask, open as openDialog } from "@tauri-apps/plugin-dialog";
-import * as api from "../api";
-import { projectFolderOf } from "../designer/screen-files";
-import { $ } from "../dom";
-import type { RecentWorkspaceKind } from "../files/recent-workspaces";
-import { setStatus } from "../shell/status";
-import type { Tab } from "../state/tab";
-import { applyWorkspaceRenameToTabs, deleteWorkspaceFileFlow, prepareWorkspaceRename } from "./workspace-file-actions";
+import * as api from "../api/index.ts";
+import { projectFolderOf } from "../designer/screen-files.ts";
+import { $ } from "../dom.ts";
+import type { RecentWorkspaceKind } from "../files/recent-workspaces.ts";
+import { setStatus } from "../shell/status.ts";
+import type { Tab } from "../state/tab.ts";
 import {
   collectWorkspaceFiles,
   desktopProjectLibraryChoices,
   groupScreens,
+  type ProgramaInfo,
+  type ScreenEntry,
   screenOfFolder,
   screensContaining,
   validateDesktopProjectName,
+  type WorkspaceEntry,
   workspaceParentFolders,
   workspaceRenameFileName,
   workspaceSourceFileName,
   workspaceSubfolderPath,
-  type ProgramaInfo,
-  type ScreenEntry,
-  type WorkspaceEntry,
-} from "./workspace-explorer";
-import { workspaceExportStatus } from "./workspace-export-state";
+} from "./workspace-explorer.ts";
+import { workspaceExportStatus } from "./workspace-export-state.ts";
+import {
+  applyWorkspaceRenameToTabs,
+  deleteWorkspaceFileFlow,
+  prepareWorkspaceRename,
+} from "./workspace-file-actions.ts";
 
 type WorkspaceFile = Extract<WorkspaceEntry, { kind: "file" }>;
 
-function selectOptions(select: HTMLSelectElement, options: { value: string; label: string }[], value: string) {
-  select.replaceChildren(...options.map((option) => Object.assign(document.createElement("option"), {
-    value: option.value,
-    textContent: option.label,
-  })));
-  select.value = options.some((option) => option.value === value) ? value : options[0]?.value ?? "";
+function selectOptions(
+  select: HTMLSelectElement,
+  options: { value: string; label: string }[],
+  value: string,
+) {
+  select.replaceChildren(
+    ...options.map((option) =>
+      Object.assign(document.createElement("option"), {
+        value: option.value,
+        textContent: option.label,
+      }),
+    ),
+  );
+  select.value = options.some((option) => option.value === value)
+    ? value
+    : (options[0]?.value ?? "");
 }
 
 function isOpenIn(tab: Tab, workspaceId: string | undefined, path: string | undefined): boolean {
-  return Boolean(workspaceId && path && tab.workspaceId === workspaceId && tab.workspacePath === path);
+  return Boolean(
+    workspaceId && path && tab.workspaceId === workspaceId && tab.workspacePath === path,
+  );
 }
 
 export interface WorkspaceDialogsDeps {
@@ -113,7 +129,9 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
   }
 
   function chosenProjectKind(): "programa" | "console" | "janelas" | "jogo" {
-    const chosen = document.querySelector<HTMLInputElement>('input[name="project-kind"]:checked')?.value;
+    const chosen = document.querySelector<HTMLInputElement>(
+      'input[name="project-kind"]:checked',
+    )?.value;
     return chosen === "programa" || chosen === "jogo" || chosen === "console" ? chosen : "janelas";
   }
 
@@ -129,7 +147,8 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     $<HTMLInputElement>("desktop-programa-resources").checked = libraries.resources;
     $("desktop-programa-resources-detail").hidden = !libraries.resourcesDetailVisible;
     if (!programaNameEdited) {
-      $<HTMLInputElement>("desktop-programa-name").value = $<HTMLInputElement>("desktop-project-name").value;
+      $<HTMLInputElement>("desktop-programa-name").value =
+        $<HTMLInputElement>("desktop-project-name").value;
     }
   }
 
@@ -140,7 +159,9 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
   }
 
   /** Diálogo "Novo projeto": tipo e nome, depois o local no seletor do sistema. */
-  function openDesktopProjectDialog(example: { id: string; name: string; kind?: api.ProjectKind } | null = null) {
+  function openDesktopProjectDialog(
+    example: { id: string; name: string; kind?: api.ProjectKind } | null = null,
+  ) {
     const dialog = $<HTMLDialogElement>("desktop-project-dialog");
     if (desktopProjectCreationPending || dialog.open) return;
     $<HTMLFormElement>("desktop-project-form").reset();
@@ -151,7 +172,9 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     if (example) {
       $<HTMLInputElement>("desktop-project-name").value = example.name;
       const kind = example.kind ?? "janelas";
-      const radio = document.querySelector<HTMLInputElement>(`input[name="project-kind"][value="${kind}"]`);
+      const radio = document.querySelector<HTMLInputElement>(
+        `input[name="project-kind"][value="${kind}"]`,
+      );
       if (radio) radio.checked = true;
     }
     syncDesktopProjectKind();
@@ -193,13 +216,16 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     let created: Awaited<ReturnType<typeof api.createDesktopProject>> | null;
     try {
       // Aplicativo e jogo: o programa com o nome dele e as bibliotecas escolhidas.
-      const options = !desktopProjectExample && kind !== "programa" ? {
-        game: kind === "jogo",
-        console: kind === "console",
-        logic: $<HTMLInputElement>("desktop-programa-logic").checked,
-        resources: $<HTMLInputElement>("desktop-programa-resources").checked,
-        programaName: programName,
-      } : undefined;
+      const options =
+        !desktopProjectExample && kind !== "programa"
+          ? {
+              game: kind === "jogo",
+              console: kind === "console",
+              logic: $<HTMLInputElement>("desktop-programa-logic").checked,
+              resources: $<HTMLInputElement>("desktop-programa-resources").checked,
+              programaName: programName,
+            }
+          : undefined;
       created = await api.createDesktopProject(name, desktopProjectExample, kind, options);
     } catch (message) {
       if (deps.isCurrentRequest(request)) {
@@ -236,7 +262,10 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
       deps.adoptPrograma(graph);
       deps.renderExplorer();
       const rootPath = await api.workspaceRootPath(created.listing.id);
-      deps.rememberRecent(rootPath, deps.workspaceHasManifest(created.listing.entries) ? "project" : "folder");
+      deps.rememberRecent(
+        rootPath,
+        deps.workspaceHasManifest(created.listing.entries) ? "project" : "folder",
+      );
       await openWorkspaceFile({
         kind: "file",
         name: created.openPath.split("/").pop() ?? created.openPath,
@@ -245,7 +274,10 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
       setStatus(`Projeto criado: ${created.listing.name}`, "ok");
     } catch (error) {
       if (deps.isCurrentRequest(request)) {
-        setStatus(`Projeto criado, mas não foi possível abri-lo: ${String(error).replace(/^Error: /, "")}`, "error");
+        setStatus(
+          `Projeto criado, mas não foi possível abri-lo: ${String(error).replace(/^Error: /, "")}`,
+          "error",
+        );
       }
     } finally {
       desktopProjectCreationPending = false;
@@ -255,7 +287,10 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     }
   }
 
-  function showWorkspaceCreateError(message: string | null, invalidField: "name" | "folder" | null = null) {
+  function showWorkspaceCreateError(
+    message: string | null,
+    invalidField: "name" | "folder" | null = null,
+  ) {
     const error = $("workspace-create-error");
     error.textContent = message ?? "";
     error.hidden = !message;
@@ -317,12 +352,13 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
         tabs: openTabs,
         sourcePath: original.path,
         isDirty: deps.isDirty,
-        confirmSave: () => ask(`"${original.name}" tem alterações não salvas. Salvar antes de renomear?`, {
-          title: "Renomear arquivo",
-          kind: "warning",
-          okLabel: "Salvar e renomear",
-          cancelLabel: "Cancelar",
-        }),
+        confirmSave: () =>
+          ask(`"${original.name}" tem alterações não salvas. Salvar antes de renomear?`, {
+            title: "Renomear arquivo",
+            kind: "warning",
+            okLabel: "Salvar e renomear",
+            cancelLabel: "Cancelar",
+          }),
         saveTab: deps.saveTab,
       });
       deps.activate(previousActive);
@@ -344,7 +380,13 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
       $<HTMLFormElement>("workspace-rename-form").reset();
       workspaceRenameTarget = null;
       setStatus(`Renomeado: ${newName}`, "ok");
-      queueMicrotask(() => $("workspace-tree").querySelector<HTMLButtonElement>(`[data-path="${CSS.escape(renamed.file.relativePath)}"]`)?.focus());
+      queueMicrotask(() =>
+        $("workspace-tree")
+          .querySelector<HTMLButtonElement>(
+            `[data-path="${CSS.escape(renamed.file.relativePath)}"]`,
+          )
+          ?.focus(),
+      );
     } catch (error) {
       const message = String(error).replace(/^Error: /, "");
       showWorkspaceRenameError(message);
@@ -401,7 +443,9 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
       $<HTMLButtonElement>("workspace-delete-cancel"),
     ];
     workspaceDeletePending = true;
-    buttons.forEach((button) => { button.disabled = true; });
+    buttons.forEach((button) => {
+      button.disabled = true;
+    });
     showWorkspaceDeleteError(null);
     try {
       const previousActive = deps.activeId();
@@ -417,12 +461,16 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
       if (choice === "save") deps.activate(previousActive);
       if (result.status === "cancelled") return;
       if (result.status === "save-failed") {
-        showWorkspaceDeleteError("Não foi possível salvar todas as alterações. O arquivo foi mantido.");
+        showWorkspaceDeleteError(
+          "Não foi possível salvar todas as alterações. O arquivo foi mantido.",
+        );
         updateWorkspaceDeleteDialog(target, workspace.id);
         return;
       }
       if (result.status === "needs-decision") {
-        showWorkspaceDeleteError("Há alterações não salvas. Escolha salvar ou descartar antes de excluir.");
+        showWorkspaceDeleteError(
+          "Há alterações não salvas. Escolha salvar ou descartar antes de excluir.",
+        );
         updateWorkspaceDeleteDialog(target, workspace.id);
         return;
       }
@@ -462,7 +510,9 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
       setStatus(message, "error");
     } finally {
       workspaceDeletePending = false;
-      buttons.forEach((button) => { button.disabled = false; });
+      buttons.forEach((button) => {
+        button.disabled = false;
+      });
     }
   }
 
@@ -502,7 +552,13 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
 
   /** Bibliotecas de recursos do programa aberto: os itens viram constantes nelas. */
   function resourceLibraries() {
-    return deps.getPrograma()?.projects.filter((project) => project.kind === "library" && project.purpose === "resources") ?? [];
+    return (
+      deps
+        .getPrograma()
+        ?.projects.filter(
+          (project) => project.kind === "library" && project.purpose === "resources",
+        ) ?? []
+    );
   }
 
   /** Num programa com biblioteca de recursos, o destino e o código com a constante. */
@@ -510,24 +566,56 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     const libraries = resourceLibraries();
     const target = $<HTMLSelectElement>("library-target");
     $("library-target-label").hidden = libraries.length === 0;
-    selectOptions(target, libraries.map((project) => ({ value: project.key, label: `${project.key} (${project.folder || "raiz"})` })), libraries[0]?.key ?? "");
+    selectOptions(
+      target,
+      libraries.map((project) => ({
+        value: project.key,
+        label: `${project.key} (${project.folder || "raiz"})`,
+      })),
+      libraries[0]?.key ?? "",
+    );
     const hint = $("library-hint");
     const description = $("library-description");
     if (libraries.length) {
       const key = libraries[0].key;
-      description.textContent = "Sprites e sons feitos para o Ferro Studio. Marque os que quiser: eles vão para a biblioteca de recursos do programa e viram constantes para usar no código.";
-      hint.replaceChildren("No código: ", Object.assign(document.createElement("code"), { textContent: `Graficos.carregar_imagem(${key}.nave_azul)` }),
-        " e ", Object.assign(document.createElement("code"), { textContent: `Sons.carregar_som(${key}.moeda)` }), ".");
+      description.textContent =
+        "Sprites e sons feitos para o Ferro Studio. Marque os que quiser: eles vão para a biblioteca de recursos do programa e viram constantes para usar no código.";
+      hint.replaceChildren(
+        "No código: ",
+        Object.assign(document.createElement("code"), {
+          textContent: `Graficos.carregar_imagem(${key}.nave_azul)`,
+        }),
+        " e ",
+        Object.assign(document.createElement("code"), {
+          textContent: `Sons.carregar_som(${key}.moeda)`,
+        }),
+        ".",
+      );
     } else {
-      description.textContent = "Sprites e sons feitos para o Ferro Studio. Marque os que quiser: eles são copiados para recursos/ do projeto.";
-      hint.replaceChildren("No código: ", Object.assign(document.createElement("code"), { textContent: 'Graficos.carregar_imagem("recursos/sprites/nave_azul.png")' }),
-        " e ", Object.assign(document.createElement("code"), { textContent: 'Sons.carregar_som("recursos/sons/moeda.wav")' }), ".");
+      description.textContent =
+        "Sprites e sons feitos para o Ferro Studio. Marque os que quiser: eles são copiados para recursos/ do projeto.";
+      hint.replaceChildren(
+        "No código: ",
+        Object.assign(document.createElement("code"), {
+          textContent: 'Graficos.carregar_imagem("recursos/sprites/nave_azul.png")',
+        }),
+        " e ",
+        Object.assign(document.createElement("code"), {
+          textContent: 'Sons.carregar_som("recursos/sons/moeda.wav")',
+        }),
+        ".",
+      );
     }
   }
 
   /** Diálogo *Biblioteca de recursos*: sprites e sons para copiar em `recursos/`. */
   async function openLibraryDialog() {
-    if (libraryOperationPending || libraryDialogLoading || $<HTMLDialogElement>("library-dialog").open) return;
+    if (
+      libraryOperationPending ||
+      libraryDialogLoading ||
+      $<HTMLDialogElement>("library-dialog").open
+    )
+      return;
     if (!deps.getWorkspaceState()) {
       setStatus("Abra ou crie um projeto para usar a biblioteca de recursos.", "error");
       return;
@@ -600,10 +688,13 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     if (libraryOperationPending) return;
     const workspace = deps.getWorkspaceState();
     if (!workspace) return;
-    const paths = [...document.querySelectorAll<HTMLInputElement>("#library-form input[type=checkbox]:checked")]
-      .map((check) => check.value);
+    const paths = [
+      ...document.querySelectorAll<HTMLInputElement>("#library-form input[type=checkbox]:checked"),
+    ].map((check) => check.value);
     if (paths.length === 0) {
-      const firstItem = document.querySelector<HTMLInputElement>("#library-form input[type=checkbox]");
+      const firstItem = document.querySelector<HTMLInputElement>(
+        "#library-form input[type=checkbox]",
+      );
       if (firstItem) {
         firstItem.setAttribute("aria-invalid", "true");
         showLibraryError("Marque ao menos um recurso.");
@@ -617,11 +708,18 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     setLibraryOperationPending(true);
     let addedToWorkspace = false;
     try {
-      const library = resourceLibraries().length ? $<HTMLSelectElement>("library-target").value : "";
+      const library = resourceLibraries().length
+        ? $<HTMLSelectElement>("library-target").value
+        : "";
       if (library) {
         // Num programa: a biblioteca de recursos cadastra cada item como constante.
         const usedBy = deps.activeProjectKey() ?? deps.getPrograma()?.initial ?? null;
-        const result = await api.addLibraryItemsToPrograma(workspace.id, library, paths, usedBy === library ? null : usedBy);
+        const result = await api.addLibraryItemsToPrograma(
+          workspace.id,
+          library,
+          paths,
+          usedBy === library ? null : usedBy,
+        );
         addedToWorkspace = true;
         stopLibraryAudio();
         $<HTMLDialogElement>("library-dialog").close("added");
@@ -660,7 +758,10 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
         showLibraryError(message);
         $("library-error").focus();
       } else if (addedToWorkspace) {
-        setStatus(`Recursos adicionados, mas ocorreu um erro ao atualizar o Explorador: ${message}`, "error");
+        setStatus(
+          `Recursos adicionados, mas ocorreu um erro ao atualizar o Explorador: ${message}`,
+          "error",
+        );
       } else {
         setStatus(message, "error");
       }
@@ -676,14 +777,26 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     setLibraryOperationPending(true);
     let importedToWorkspace = false;
     try {
-      const selected = await openDialog({ multiple: true, filters: [{ name: "Imagens e áudios", extensions: ["png", "wav"] }] });
+      const selected = await openDialog({
+        multiple: true,
+        filters: [{ name: "Imagens e áudios", extensions: ["png", "wav"] }],
+      });
       if (!selected) return;
-      const paths = (Array.isArray(selected) ? selected : [selected]).filter((path): path is string => typeof path === "string");
+      const paths = (Array.isArray(selected) ? selected : [selected]).filter(
+        (path): path is string => typeof path === "string",
+      );
       if (!paths.length) return;
-      const library = resourceLibraries().length ? $<HTMLSelectElement>("library-target").value : "";
+      const library = resourceLibraries().length
+        ? $<HTMLSelectElement>("library-target").value
+        : "";
       if (library) {
         const usedBy = deps.activeProjectKey() ?? deps.getPrograma()?.initial ?? null;
-        const result = await api.importLocalResourcesToPrograma(workspace.id, library, paths, usedBy === library ? null : usedBy);
+        const result = await api.importLocalResourcesToPrograma(
+          workspace.id,
+          library,
+          paths,
+          usedBy === library ? null : usedBy,
+        );
         importedToWorkspace = true;
         stopLibraryAudio();
         $<HTMLDialogElement>("library-dialog").close("added");
@@ -712,7 +825,10 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
         showLibraryError(message);
         $("library-error").focus();
       } else if (importedToWorkspace) {
-        setStatus(`Recursos importados, mas ocorreu um erro ao atualizar o Explorador: ${message}`, "error");
+        setStatus(
+          `Recursos importados, mas ocorreu um erro ao atualizar o Explorador: ${message}`,
+          "error",
+        );
       } else {
         setStatus(message, "error");
       }
@@ -728,7 +844,11 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     deps.setSelectedWorkspacePath(result.designPath);
     deps.setExplorerVisible(true);
     deps.renderExplorer();
-    await openWorkspaceFile({ kind: "file", name: result.designPath.split("/").pop() ?? result.designPath, path: result.designPath });
+    await openWorkspaceFile({
+      kind: "file",
+      name: result.designPath.split("/").pop() ?? result.designPath,
+      path: result.designPath,
+    });
     deps.screenOpened?.();
   }
 
@@ -742,7 +862,8 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     $<HTMLFormElement>("screen-create-form").reset();
     showScreenCreateError(null);
     const folder = screenTargetFolder();
-    $("screen-create-folder").textContent = `Em: ${folder ? `${workspace.name}/${folder}` : workspace.name}`;
+    $("screen-create-folder").textContent =
+      `Em: ${folder ? `${workspace.name}/${folder}` : workspace.name}`;
     const dialog = $<HTMLDialogElement>("screen-create-dialog");
     captureDialogOpener(dialog);
     dialog.showModal();
@@ -788,7 +909,10 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
       await showScreen(created);
       setStatus(`Tela criada: ${name}`, "ok");
     } catch (error) {
-      setStatus(`Tela criada, mas não foi possível abri-la: ${String(error).replace(/^Error: /, "")}`, "error");
+      setStatus(
+        `Tela criada, mas não foi possível abri-la: ${String(error).replace(/^Error: /, "")}`,
+        "error",
+      );
     } finally {
       screenCreationPending = false;
       dialog.removeAttribute("aria-busy");
@@ -815,8 +939,15 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
   }
 
   /** Salva as abas alteradas destes arquivos; falso se o usuário cancelar ou a gravação falhar. */
-  async function saveOpenFiles(workspaceId: string, paths: readonly string[], question: string, title: string): Promise<boolean> {
-    const openTabs = deps.tabs().filter((tab) => paths.some((path) => isOpenIn(tab, workspaceId, path)));
+  async function saveOpenFiles(
+    workspaceId: string,
+    paths: readonly string[],
+    question: string,
+    title: string,
+  ): Promise<boolean> {
+    const openTabs = deps
+      .tabs()
+      .filter((tab) => paths.some((path) => isOpenIn(tab, workspaceId, path)));
     const previousActive = deps.activeId();
     let asked = false;
     for (const path of paths) {
@@ -824,7 +955,17 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
         tabs: openTabs,
         sourcePath: path,
         isDirty: deps.isDirty,
-        confirmSave: async () => asked || (asked = await ask(question, { title, kind: "warning", okLabel: "Salvar e continuar", cancelLabel: "Cancelar" })),
+        confirmSave: async () => {
+          if (!asked) {
+            asked = await ask(question, {
+              title,
+              kind: "warning",
+              okLabel: "Salvar e continuar",
+              cancelLabel: "Cancelar",
+            });
+          }
+          return asked;
+        },
         saveTab: deps.saveTab,
       });
       deps.activate(previousActive);
@@ -852,7 +993,12 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
       .map((file) => file.path)
       .filter((path) => projectFolderOf(path) === projectFolderOf(screen.design.path));
     const affected = [...new Set([...screen.entries.map((file) => file.path), ...projectFiles])];
-    const ready = await saveOpenFiles(workspace.id, affected, `Há arquivos do projeto com alterações não salvas. Salvar antes de renomear a tela ${screen.name}?`, "Renomear tela");
+    const ready = await saveOpenFiles(
+      workspace.id,
+      affected,
+      `Há arquivos do projeto com alterações não salvas. Salvar antes de renomear a tela ${screen.name}?`,
+      "Renomear tela",
+    );
     if (!ready) return;
     const submit = $<HTMLButtonElement>("screen-rename-submit");
     submit.disabled = true;
@@ -892,7 +1038,11 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     $<HTMLFormElement>("workspace-create-form").reset();
     const folderInput = $<HTMLInputElement>("workspace-create-folder");
     folderInput.value = deps.getSelectedWorkspaceFolder() ?? "";
-    selectOptions($<HTMLSelectElement>("workspace-create-language"), deps.createFileOptions(), "source");
+    selectOptions(
+      $<HTMLSelectElement>("workspace-create-language"),
+      deps.createFileOptions(),
+      "source",
+    );
     captureDialogOpener(dialog);
     dialog.showModal();
     $("workspace-create-name").focus();
@@ -900,16 +1050,21 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
 
   function updateWorkspaceExportSelection() {
     const exportPending = deps.isExportPending();
-    const selectedCount = document.querySelectorAll<HTMLInputElement>("#workspace-export-files input:checked").length;
-    document.querySelectorAll<HTMLInputElement>("#workspace-export-files input").forEach((input) => {
-      input.disabled = exportPending;
-    });
+    const selectedCount = document.querySelectorAll<HTMLInputElement>(
+      "#workspace-export-files input:checked",
+    ).length;
+    document
+      .querySelectorAll<HTMLInputElement>("#workspace-export-files input")
+      .forEach((input) => {
+        input.disabled = exportPending;
+      });
     const submit = $<HTMLButtonElement>("workspace-export-submit");
     submit.disabled = exportPending || selectedCount === 0;
     $<HTMLButtonElement>("workspace-export-select-all").disabled = exportPending;
     $<HTMLButtonElement>("workspace-export-select-none").disabled = exportPending;
     $<HTMLButtonElement>("workspace-export-cancel").disabled = exportPending;
-    if (!exportPending) $("workspace-export-status").textContent = workspaceExportStatus(selectedCount);
+    if (!exportPending)
+      $("workspace-export-status").textContent = workspaceExportStatus(selectedCount);
   }
 
   function renderWorkspaceExportSelection() {
@@ -950,8 +1105,9 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
   async function submitWorkspaceExport() {
     const workspace = deps.getWorkspaceState();
     if (!workspace || deps.isExportPending()) return;
-    const relativePaths = [...document.querySelectorAll<HTMLInputElement>("#workspace-export-files input:checked")]
-      .map((input) => input.value);
+    const relativePaths = [
+      ...document.querySelectorAll<HTMLInputElement>("#workspace-export-files input:checked"),
+    ].map((input) => input.value);
     const error = $("workspace-export-error");
     error.hidden = true;
     error.textContent = "";
@@ -963,7 +1119,8 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
 
     deps.setExportPending(true);
     $("workspace-export-dialog").setAttribute("aria-busy", "true");
-    $("workspace-export-status").textContent = "Escolha uma pasta de destino no seletor do sistema…";
+    $("workspace-export-status").textContent =
+      "Escolha uma pasta de destino no seletor do sistema…";
     updateWorkspaceExportSelection();
     deps.renderExplorer();
     let cancelled = false;
@@ -974,7 +1131,10 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
         return;
       }
       $<HTMLDialogElement>("workspace-export-dialog").close();
-      setStatus(`${result.fileCount} ${result.fileCount === 1 ? "arquivo copiado" : "arquivos copiados"} para a pasta “${result.projectName}”.`, "ok");
+      setStatus(
+        `${result.fileCount} ${result.fileCount === 1 ? "arquivo copiado" : "arquivos copiados"} para a pasta “${result.projectName}”.`,
+        "ok",
+      );
     } catch (message) {
       error.textContent = typeof message === "string" ? message : String(message);
       error.hidden = false;
@@ -983,8 +1143,13 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
       $("workspace-export-dialog").removeAttribute("aria-busy");
       updateWorkspaceExportSelection();
       if (cancelled) {
-        const selectedCount = document.querySelectorAll<HTMLInputElement>("#workspace-export-files input:checked").length;
-        $("workspace-export-status").textContent = workspaceExportStatus(selectedCount, "cancelled");
+        const selectedCount = document.querySelectorAll<HTMLInputElement>(
+          "#workspace-export-files input:checked",
+        ).length;
+        $("workspace-export-status").textContent = workspaceExportStatus(
+          selectedCount,
+          "cancelled",
+        );
       }
       deps.renderExplorer();
     }
@@ -1041,7 +1206,9 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
       deps.renderExplorer();
       $<HTMLDialogElement>("workspace-create-dialog").close("created");
       $<HTMLFormElement>("workspace-create-form").reset();
-      const created = collectWorkspaceFiles(refreshed.entries).find((entry) => entry.path === createdPath);
+      const created = collectWorkspaceFiles(refreshed.entries).find(
+        (entry) => entry.path === createdPath,
+      );
       if (created) await openWorkspaceFile(created);
       else setStatus(`Arquivo criado: ${createdPath}`, "ok");
     } catch (error) {
@@ -1067,7 +1234,8 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     $<HTMLInputElement>("desktop-project-name").setAttribute("aria-invalid", "false");
     showDesktopProjectError(null);
     if (!programaNameEdited) {
-      $<HTMLInputElement>("desktop-programa-name").value = $<HTMLInputElement>("desktop-project-name").value;
+      $<HTMLInputElement>("desktop-programa-name").value =
+        $<HTMLInputElement>("desktop-project-name").value;
       $<HTMLInputElement>("desktop-programa-name").setAttribute("aria-invalid", "false");
     }
   });
@@ -1081,15 +1249,20 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
   $("workspace-create-folder").addEventListener("input", () => showWorkspaceCreateError(null));
   $("library-form").addEventListener("change", (event) => {
     if (!(event.target instanceof HTMLInputElement) || event.target.type !== "checkbox") return;
-    document.querySelectorAll<HTMLInputElement>("#library-form input[type=checkbox]").forEach((input) => {
-      input.setAttribute("aria-invalid", "false");
-    });
+    document
+      .querySelectorAll<HTMLInputElement>("#library-form input[type=checkbox]")
+      .forEach((input) => {
+        input.setAttribute("aria-invalid", "false");
+      });
     showLibraryError(null);
   });
   $("home-new-project").onclick = () => openDesktopProjectDialog();
   $("workspace-new-project").onclick = () => openDesktopProjectDialog();
   $("btn-new-project").onclick = () => openDesktopProjectDialog();
-  $("desktop-project-form").addEventListener("submit", (event) => void submitDesktopProjectDialog(event as SubmitEvent));
+  $("desktop-project-form").addEventListener(
+    "submit",
+    (event) => void submitDesktopProjectDialog(event as SubmitEvent),
+  );
   $("desktop-project-dialog").addEventListener("cancel", (event) => {
     if (desktopProjectCreationPending) event.preventDefault();
   });
@@ -1097,20 +1270,30 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     restoreDialogOpener(event.currentTarget as HTMLDialogElement, "created");
   });
   $<HTMLButtonElement>("desktop-project-cancel").onclick = () => {
-    if (!desktopProjectCreationPending) $<HTMLDialogElement>("desktop-project-dialog").close("cancelled");
+    if (!desktopProjectCreationPending)
+      $<HTMLDialogElement>("desktop-project-dialog").close("cancelled");
   };
 
   $("workspace-export").onclick = openWorkspaceExportDialog;
   $("workspace-export-select-all").onclick = () => {
-    document.querySelectorAll<HTMLInputElement>("#workspace-export-files input").forEach((input) => { input.checked = true; });
+    document
+      .querySelectorAll<HTMLInputElement>("#workspace-export-files input")
+      .forEach((input) => {
+        input.checked = true;
+      });
     updateWorkspaceExportSelection();
   };
   $("workspace-export-select-none").onclick = () => {
-    document.querySelectorAll<HTMLInputElement>("#workspace-export-files input").forEach((input) => { input.checked = false; });
+    document
+      .querySelectorAll<HTMLInputElement>("#workspace-export-files input")
+      .forEach((input) => {
+        input.checked = false;
+      });
     updateWorkspaceExportSelection();
   };
   $("workspace-export-submit").onclick = () => void submitWorkspaceExport();
-  $<HTMLButtonElement>("workspace-export-cancel").onclick = () => $<HTMLDialogElement>("workspace-export-dialog").close();
+  $<HTMLButtonElement>("workspace-export-cancel").onclick = () =>
+    $<HTMLDialogElement>("workspace-export-dialog").close();
   $<HTMLDialogElement>("workspace-export-dialog").addEventListener("cancel", (event) => {
     if (deps.isExportPending()) event.preventDefault();
   });
@@ -1118,7 +1301,10 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
   $("workspace-new-file").onclick = openWorkspaceCreateDialog;
   $("workspace-new-screen").onclick = openScreenCreateDialog;
   $("workspace-library").onclick = () => void openLibraryDialog();
-  $<HTMLFormElement>("library-form").addEventListener("submit", (event) => void submitLibraryDialog(event));
+  $<HTMLFormElement>("library-form").addEventListener(
+    "submit",
+    (event) => void submitLibraryDialog(event),
+  );
   $("library-import-local").addEventListener("click", () => void importLocalLibraryFiles());
   $("library-cancel").onclick = () => {
     if (libraryOperationPending) return;
@@ -1138,9 +1324,16 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     restoreDialogOpener(dialog, "added");
   });
 
-  $("screen-rename-form").addEventListener("submit", (event) => void submitScreenRenameDialog(event as SubmitEvent));
-  $<HTMLButtonElement>("screen-rename-cancel").onclick = () => $<HTMLDialogElement>("screen-rename-dialog").close();
-  $("screen-create-form").addEventListener("submit", (event) => void submitScreenCreateDialog(event as SubmitEvent));
+  $("screen-rename-form").addEventListener(
+    "submit",
+    (event) => void submitScreenRenameDialog(event as SubmitEvent),
+  );
+  $<HTMLButtonElement>("screen-rename-cancel").onclick = () =>
+    $<HTMLDialogElement>("screen-rename-dialog").close();
+  $("screen-create-form").addEventListener(
+    "submit",
+    (event) => void submitScreenCreateDialog(event as SubmitEvent),
+  );
   $("screen-create-dialog").addEventListener("cancel", (event) => {
     if (screenCreationPending) event.preventDefault();
   });
@@ -1156,7 +1349,10 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     if (!screenCreationPending) $<HTMLDialogElement>("screen-create-dialog").close("cancelled");
   };
 
-  $("workspace-create-form").addEventListener("submit", (event) => void submitWorkspaceCreateDialog(event as SubmitEvent));
+  $("workspace-create-form").addEventListener(
+    "submit",
+    (event) => void submitWorkspaceCreateDialog(event as SubmitEvent),
+  );
   $("workspace-create-dialog").addEventListener("cancel", (event) => {
     if (workspaceFileCreationPending) event.preventDefault();
   });
@@ -1173,7 +1369,10 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     $<HTMLDialogElement>("workspace-create-dialog").close("cancelled");
   };
 
-  $("workspace-rename-form").addEventListener("submit", (event) => void submitWorkspaceRenameDialog(event as SubmitEvent));
+  $("workspace-rename-form").addEventListener(
+    "submit",
+    (event) => void submitWorkspaceRenameDialog(event as SubmitEvent),
+  );
   $("workspace-rename-dialog").addEventListener("cancel", (event) => {
     if (workspaceRenamePending) event.preventDefault();
   });
@@ -1184,9 +1383,12 @@ export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
     showWorkspaceRenameError(null);
   };
 
-  $<HTMLButtonElement>("workspace-delete-save").onclick = () => void chooseWorkspaceDeleteAction("save");
+  $<HTMLButtonElement>("workspace-delete-save").onclick = () =>
+    void chooseWorkspaceDeleteAction("save");
   $<HTMLButtonElement>("workspace-delete-submit").onclick = () => {
-    const choice = hasDirtyTabsFor(workspaceDeleteTarget, deps.getWorkspaceState()?.id) ? "discard" : "delete";
+    const choice = hasDirtyTabsFor(workspaceDeleteTarget, deps.getWorkspaceState()?.id)
+      ? "discard"
+      : "delete";
     void chooseWorkspaceDeleteAction(choice);
   };
   $("workspace-delete-dialog").addEventListener("cancel", (event) => {

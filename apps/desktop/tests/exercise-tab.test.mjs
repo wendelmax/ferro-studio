@@ -1,9 +1,10 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createExerciseTabOpener } from "../src/state/exercise-tab.ts";
 
 const exercise = (overrides = {}) => ({
-  name: "Variáveis", exercise: { statement: "Use */ no comentário", cases: 1 },
+  name: "Variáveis",
+  exercise: { statement: "Use */ no comentário", cases: 1 },
   ...overrides,
 });
 function fixture(initialTabs = []) {
@@ -11,7 +12,10 @@ function fixture(initialTabs = []) {
   let tabs = initialTabs;
   const opener = createExerciseTabOpener({
     tabs: () => tabs,
-    replaceTabs: (next) => { tabs = next; calls.push(["replaceTabs", next]); },
+    replaceTabs: (next) => {
+      tabs = next;
+      calls.push(["replaceTabs", next]);
+    },
     activeTab: () => tabs.at(-1),
     isDirty: (tab) => tab.dirty === true,
     template: "programa { funcao inicio() {} }",
@@ -52,22 +56,38 @@ test("replaces only a clean single blank tab before opening the exercise", () =>
   const f = fixture([blank]);
   f.opener.open(exercise());
   assert.equal(f.calls[0][0], "replaceTabs");
-  assert.deepEqual(f.tabs().map(({ exampleName }) => exampleName), ["Variáveis"]);
+  assert.deepEqual(
+    f.tabs().map(({ exampleName }) => exampleName),
+    ["Variáveis"],
+  );
 });
 
 test("reactivates an existing workspace exercise instead of opening a duplicate", () => {
   const existing = { id: 7, workspaceId: "course", workspaceExercisePath: "lesson/1.fer" };
   const f = fixture([existing]);
-  f.opener.open(exercise(), { id: "course", path: "lesson/1.fer", preferenceKey: "course", exercise: true });
+  f.opener.open(exercise(), {
+    id: "course",
+    path: "lesson/1.fer",
+    preferenceKey: "course",
+    exercise: true,
+  });
   assert.deepEqual(f.calls, [["activate", 7]]);
 });
 
 test("stores workspace exercise metadata, selects it, and activates the new tab", () => {
   const f = fixture();
-  f.opener.open(exercise(), { id: "course", path: "lesson/1.fer", preferenceKey: "course", exercise: true });
+  f.opener.open(exercise(), {
+    id: "course",
+    path: "lesson/1.fer",
+    preferenceKey: "course",
+    exercise: true,
+  });
   const tab = f.tabs()[0];
   assert.equal(tab.workspaceId, "course");
   assert.equal(tab.workspaceExercisePath, "lesson/1.fer");
   assert.equal(tab.workspacePreferenceKey, "course");
-  assert.deepEqual(f.calls.slice(1), [["selectWorkspace", "course", "lesson/1.fer"], ["activate", tab.id]]);
+  assert.deepEqual(f.calls.slice(1), [
+    ["selectWorkspace", "course", "lesson/1.fer"],
+    ["activate", tab.id],
+  ]);
 });

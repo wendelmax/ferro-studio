@@ -1,7 +1,7 @@
 import type { Completion } from "@codemirror/autocomplete";
-import type { SymbolInfo } from "../api";
-import type { SourceLanguage } from "../files/document-language";
-import type { Tab } from "../state/tab";
+import type { SymbolInfo } from "../api/index.ts";
+import type { SourceLanguage } from "../files/document-language.ts";
+import type { Tab } from "../state/tab.ts";
 
 type EditorButton = HTMLButtonElement;
 
@@ -21,7 +21,9 @@ export interface UtilityInsertionsDependencies {
   createProgramTab: () => void;
   selection: () => { from: number; to: number };
   applySnippet: (snippet: Completion, from: number, to: number) => void;
-  utilityTabButton: (name: "libraries" | "models") => Pick<HTMLButtonElement, "onclick" | "setAttribute">;
+  utilityTabButton: (
+    name: "libraries" | "models",
+  ) => Pick<HTMLButtonElement, "onclick" | "setAttribute">;
   utilityPanel: (name: "libraries" | "models") => Pick<HTMLElement, "hidden">;
 }
 
@@ -44,7 +46,10 @@ export function createUtilityInsertions(dependencies: UtilityInsertionsDependenc
         if (dependencies.insertText) {
           dependencies.insertText(`${name}.`);
           dependencies.focusEditor();
-          dependencies.setStatus(`Biblioteca Ferro inserida: ${name}. (use Ctrl+Espaço para completar).`, "ok");
+          dependencies.setStatus(
+            `Biblioteca Ferro inserida: ${name}. (use Ctrl+Espaço para completar).`,
+            "ok",
+          );
         } else {
           dependencies.setStatus(`Use ${name}.funcao(...) diretamente em Ferro.`);
         }
@@ -78,7 +83,9 @@ export function createUtilityInsertions(dependencies: UtilityInsertionsDependenc
     for (const selected of ["libraries", "models"] as const) {
       dependencies.utilityTabButton(selected).onclick = () => {
         for (const name of ["libraries", "models"] as const) {
-          dependencies.utilityTabButton(name).setAttribute("aria-selected", String(name === selected));
+          dependencies
+            .utilityTabButton(name)
+            .setAttribute("aria-selected", String(name === selected));
           dependencies.utilityPanel(name).hidden = name !== selected;
         }
       };
@@ -89,7 +96,9 @@ export function createUtilityInsertions(dependencies: UtilityInsertionsDependenc
     const ferroMode = language === "ferro-rust";
     for (const [name, button] of libraryButtons) {
       button.disabled = !ferroMode;
-      button.title = ferroMode ? `Inserir biblioteca Ferro ${name}.` : "Bibliotecas Ferro não se aplicam a Rust.";
+      button.title = ferroMode
+        ? `Inserir biblioteca Ferro ${name}.`
+        : "Bibliotecas Ferro não se aplicam a Rust.";
     }
   }
 

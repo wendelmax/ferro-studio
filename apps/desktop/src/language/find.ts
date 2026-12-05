@@ -1,6 +1,14 @@
 import {
-  SearchQuery, closeSearchPanel, findNext, findPrevious, getSearchQuery, replaceAll,
-  replaceNext, search, searchKeymap, setSearchQuery,
+  closeSearchPanel,
+  findNext,
+  findPrevious,
+  getSearchQuery,
+  replaceAll,
+  replaceNext,
+  SearchQuery,
+  search,
+  searchKeymap,
+  setSearchQuery,
 } from "@codemirror/search";
 import type { Command } from "@codemirror/view";
 
@@ -52,7 +60,9 @@ export const findDialog = search({
     function run(command: Command) {
       const next = commit();
       if (!next.valid) {
-        status.textContent = next.search ? "Expressão regular inválida." : "Digite o texto a procurar.";
+        status.textContent = next.search
+          ? "Expressão regular inválida."
+          : "Digite o texto a procurar.";
         return;
       }
       status.textContent = command(view) ? "" : "Nenhuma ocorrência encontrada.";
@@ -80,7 +90,9 @@ export const findDialog = search({
     };
     replace.onclick = () => run(backwards.checked ? replacePrevious : replaceNext);
     all.onclick = () => run(replaceAll);
-    const close = () => { closeSearchPanel(view); };
+    const close = () => {
+      closeSearchPanel(view);
+    };
     dom.querySelector<HTMLButtonElement>("[name=cancel]")!.onclick = close;
     dialog.oncancel = (event) => {
       event.preventDefault();

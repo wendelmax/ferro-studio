@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LESSONS, LESSON_SOLUTIONS, checkLesson } from "../../web-playground/lessons.mjs";
+import { checkLesson, LESSON_SOLUTIONS, LESSONS } from "../../web-playground/lessons.mjs";
 
 test("trilha tem seis lições completas com soluções distintas do ponto de partida", () => {
   assert.deepEqual(
     LESSONS.map((lesson) => lesson.id),
     ["variaveis", "decisoes", "lacos", "vetores", "cadeias", "resultado"],
   );
-  assert.deepEqual(Object.keys(LESSON_SOLUTIONS), LESSONS.map((lesson) => lesson.id));
+  assert.deepEqual(
+    Object.keys(LESSON_SOLUTIONS),
+    LESSONS.map((lesson) => lesson.id),
+  );
   assert.match(LESSONS[0].prompt, /Olá, Ada!/);
 
   for (const lesson of LESSONS) {
@@ -15,7 +18,11 @@ test("trilha tem seis lições completas com soluções distintas do ponto de pa
       assert.ok(field in lesson, `${lesson.id}: campo ${field} ausente`);
     }
     assert.equal(typeof lesson.expected, "object", `${lesson.id}: expected deve ser lista`);
-    assert.notEqual(LESSON_SOLUTIONS[lesson.id], lesson.starter, `${lesson.id}: solução igual ao starter`);
+    assert.notEqual(
+      LESSON_SOLUTIONS[lesson.id],
+      lesson.starter,
+      `${lesson.id}: solução igual ao starter`,
+    );
   }
 
   const loops = LESSONS.find((lesson) => lesson.id === "lacos");

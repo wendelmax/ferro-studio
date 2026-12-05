@@ -1,6 +1,6 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
 import { FERRO_STDLIB_CATALOG, parseFerroSignature } from "../src/language/ferro-stdlib-catalog.ts";
 
 const stdlibRs = readFileSync(
@@ -24,16 +24,24 @@ test("ferro-stdlib-catalog covers 100% of stdlib functions defined in parser/std
   const modules = catalogMap();
   const compilerFunctions = new Set();
 
-  for (const [, mod, name] of stdlibRs.matchAll(/\("([A-Z][A-Za-z]+)",\s*"([a-z_][a-z0-9_]*)"\)\s*=>/g)) {
+  for (const [, mod, name] of stdlibRs.matchAll(
+    /\("([A-Z][A-Za-z]+)",\s*"([a-z_][a-z0-9_]*)"\)\s*=>/g,
+  )) {
     compilerFunctions.add(`${mod}.${name}`);
     const entry = modules.get(mod)?.get(name);
-    assert.ok(entry, `Função ${mod}.${name} existe em stdlib.rs mas falta em ferro-stdlib-catalog.ts`);
+    assert.ok(
+      entry,
+      `Função ${mod}.${name} existe em stdlib.rs mas falta em ferro-stdlib-catalog.ts`,
+    );
     assert.equal(entry.kind, "function", `${mod}.${name} deve ter kind === "function"`);
   }
 
   assert.ok(!modules.has("UI"), "UI.* saiu da linguagem e do catálogo");
 
-  assert.ok(compilerFunctions.size >= 180, `Esperava >= 180 funções no compilador, encontrou ${compilerFunctions.size}`);
+  assert.ok(
+    compilerFunctions.size >= 180,
+    `Esperava >= 180 funções no compilador, encontrou ${compilerFunctions.size}`,
+  );
 
   for (const mod of FERRO_STDLIB_CATALOG) {
     for (const item of mod.items) {
@@ -88,7 +96,10 @@ test("every stdlib module provides a valid .fer example and parseable member sig
 
     for (const item of mod.items) {
       const parsed = parseFerroSignature(item.signature);
-      assert.ok(parsed.returns, `Assinatura inválida em ${mod.module}.${item.name}: ${item.signature}`);
+      assert.ok(
+        parsed.returns,
+        `Assinatura inválida em ${mod.module}.${item.name}: ${item.signature}`,
+      );
       if (item.kind === "constant") {
         assert.equal(parsed.parameters.length, 0);
       }

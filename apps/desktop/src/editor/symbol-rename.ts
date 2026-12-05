@@ -1,6 +1,6 @@
-import type { Tab } from "../state/tab";
-import type { SourceLanguage } from "../files/document-language";
-import type { SemanticSymbolLanguage } from "../language/semantic-symbol-actions";
+import type { SourceLanguage } from "../files/document-language.ts";
+import type { SemanticSymbolLanguage } from "../language/semantic-symbol-actions.ts";
+import type { Tab } from "../state/tab.ts";
 
 export interface RenameTarget {
   name: string;
@@ -61,13 +61,18 @@ export function createSymbolRenamer(dependencies: SymbolRenamerDependencies) {
         error.hidden = true;
         submit.disabled = true;
         try {
-          const changes = await dependencies.renameSymbolFerroRust(doc.toString(), offset, input.value.trim());
+          const changes = await dependencies.renameSymbolFerroRust(
+            doc.toString(),
+            offset,
+            input.value.trim(),
+          );
           if (!dialog.open || !dependencies.isCurrent(tab, doc)) return;
           if (changes.length) dependencies.applyChanges(changes);
           dialog.close();
           dependencies.focusEditor();
         } catch (message) {
-          error.textContent = typeof message === "string" ? message : "Não foi possível renomear o símbolo.";
+          error.textContent =
+            typeof message === "string" ? message : "Não foi possível renomear o símbolo.";
           error.hidden = false;
         } finally {
           submit.disabled = false;
@@ -77,7 +82,10 @@ export function createSymbolRenamer(dependencies: SymbolRenamerDependencies) {
       input.select();
     } catch (message) {
       if (dependencies.isCurrent(tab, doc)) {
-        dependencies.setStatus(typeof message === "string" ? message : "Não foi possível localizar o símbolo.", "error");
+        dependencies.setStatus(
+          typeof message === "string" ? message : "Não foi possível localizar o símbolo.",
+          "error",
+        );
       }
     }
   }

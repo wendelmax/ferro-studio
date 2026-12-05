@@ -48,7 +48,12 @@ function readValue(stream: StringStream, state: MarkupState): string {
 
 export const markupStreamParser = {
   name: "ferro-markup",
-  startState: (): MarkupState => ({ inTag: false, expectTagName: false, inComment: false, quote: null }),
+  startState: (): MarkupState => ({
+    inTag: false,
+    expectTagName: false,
+    inComment: false,
+    quote: null,
+  }),
   copyState: (state: MarkupState): MarkupState => ({ ...state }),
   token(stream: StringStream, state: MarkupState): string | null {
     if (state.inComment) return readComment(stream, state);
@@ -82,7 +87,7 @@ export const markupStreamParser = {
     }
     if (stream.eat("=")) return "operator";
     const quote = stream.next();
-    if (quote === "\"" || quote === "'") {
+    if (quote === '"' || quote === "'") {
       state.quote = quote;
       return "attributeValue";
     }
@@ -90,7 +95,7 @@ export const markupStreamParser = {
   },
   languageData: {
     commentTokens: { block: { open: "<!--", close: "-->" } },
-    closeBrackets: { brackets: ["\"", "'"] },
+    closeBrackets: { brackets: ['"', "'"] },
   },
 };
 

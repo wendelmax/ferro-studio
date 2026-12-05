@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { EditorState } from "@codemirror/state";
 import {
   DEFAULT_EDITOR_PREFERENCES,
@@ -15,7 +15,9 @@ function memoryStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
   return {
     getItem: (key) => map.get(key) ?? null,
-    setItem: (key, value) => { map.set(key, String(value)); },
+    setItem: (key, value) => {
+      map.set(key, String(value));
+    },
   };
 }
 

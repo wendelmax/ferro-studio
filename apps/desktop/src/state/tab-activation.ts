@@ -1,5 +1,5 @@
 import type { EditorState } from "@codemirror/state";
-import type { Tab } from "./tab";
+import type { Tab } from "./tab.ts";
 
 export interface TabActivationDependencies {
   tabs: () => Tab[];
@@ -68,7 +68,9 @@ export function createTabActivator(dependencies: TabActivationDependencies) {
     if (tab.language === "rust") dependencies.clearRustDiagnostics(tab);
     dependencies.renderTabs();
     dependencies.renderExerciseTests();
-    dependencies.setRustPreviewHidden?.(!dependencies.bridgeMode() || tab.language !== "ferro-rust");
+    dependencies.setRustPreviewHidden?.(
+      !dependencies.bridgeMode() || tab.language !== "ferro-rust",
+    );
     if (tab.language === "ferro-rust") dependencies.renderRustPreview?.(tab);
     dependencies.renderMappingGutter?.();
     dependencies.renderMessages();

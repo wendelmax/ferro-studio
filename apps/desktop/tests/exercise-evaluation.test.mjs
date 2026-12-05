@@ -1,10 +1,15 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { createExerciseEvaluationRunner, createExerciseProgress } from "../src/learning/exercise-progress.ts";
+import test from "node:test";
+import {
+  createExerciseEvaluationRunner,
+  createExerciseProgress,
+} from "../src/learning/exercise-progress.ts";
 
 function deferred() {
   let resolve;
-  const promise = new Promise((done) => { resolve = done; });
+  const promise = new Promise((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 }
 
@@ -56,7 +61,11 @@ test("closing or editing a tab while its check is pending prevents progress writ
     progress,
   });
   let current = true;
-  const pending = runner.evaluate({ exercise: { id: 4 }, name: "D" }, "old revision", () => current);
+  const pending = runner.evaluate(
+    { exercise: { id: 4 }, name: "D" },
+    "old revision",
+    () => current,
+  );
   current = false;
   check.resolve(result);
   const outcome = await pending;
@@ -90,5 +99,8 @@ test("newer evaluation of the same exercise prevents an older result from replac
   assert.equal(newOutcome.progress.recorded, true);
   assert.equal(oldOutcome.current, true);
   assert.equal(oldOutcome.progress.recorded, false);
-  assert.equal(progress.read().exercises["exercise:9"].latest.revision, newOutcome.progress.revision);
+  assert.equal(
+    progress.read().exercises["exercise:9"].latest.revision,
+    newOutcome.progress.revision,
+  );
 });

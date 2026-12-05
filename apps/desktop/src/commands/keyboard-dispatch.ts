@@ -13,7 +13,9 @@ export interface KeyboardShortcutDispatchDependencies {
 }
 
 /** Installs the global keyboard guards and dispatches matching IDE shortcuts. */
-export function mountKeyboardShortcutDispatch(dependencies: KeyboardShortcutDispatchDependencies): void {
+export function mountKeyboardShortcutDispatch(
+  dependencies: KeyboardShortcutDispatchDependencies,
+): void {
   dependencies.target.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || dependencies.hasOpenDialog()) return;
     if (event.key === "Escape" && !event.shiftKey) {

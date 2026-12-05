@@ -3,7 +3,12 @@
  * `crates/ferro-formatos`, gerada em `file-formats.generated.ts`; aqui ficam
  * só as consultas. A IDE não compara extensões por conta própria.
  */
-import { FILE_FORMATS, RETIRED_EXTENSIONS, type FileFormat, type FileKind } from "./file-formats.generated.ts";
+import {
+  FILE_FORMATS,
+  type FileFormat,
+  type FileKind,
+  RETIRED_EXTENSIONS,
+} from "./file-formats.generated.ts";
 
 export type { FileFormat, FileKind };
 export { FILE_FORMATS };
@@ -29,11 +34,17 @@ function hasSuffix(name: string, extension: string): boolean {
  * Formato de um arquivo pelo nome ou caminho. Extensões mais longas ganham
  * (`exercicio.licao` é exercício); um nome que é só a extensão não conta.
  */
-export function classifyFile(path: string, table: readonly FileFormat[] = FILE_FORMATS): FileMatch | null {
+export function classifyFile(
+  path: string,
+  table: readonly FileFormat[] = FILE_FORMATS,
+): FileMatch | null {
   const name = fileName(path);
   let best: FileMatch | null = null;
   for (const format of table) {
-    const candidates: [string, boolean][] = [[format.extension, false], ...format.legacy.map((e): [string, boolean] => [e, true])];
+    const candidates: [string, boolean][] = [
+      [format.extension, false],
+      ...format.legacy.map((e): [string, boolean] => [e, true]),
+    ];
     for (const [extension, legacy] of candidates) {
       if ((!best || extension.length > best.extension.length) && hasSuffix(name, extension)) {
         best = { format, kind: format.kind, extension, legacy };
@@ -70,7 +81,9 @@ export function isProgramKind(kind: FileKind | null): kind is "source" | "rust" 
 }
 
 /** Marcação de projetos: o desenho da tela, o manifesto e o programa. */
-export function isMarkupKind(kind: FileKind | null): kind is "design" | "scene" | "manifest" | "programa" {
+export function isMarkupKind(
+  kind: FileKind | null,
+): kind is "design" | "scene" | "manifest" | "programa" {
   return kind === "design" || kind === "scene" || kind === "manifest" || kind === "programa";
 }
 
@@ -94,8 +107,13 @@ export function canonicalFileName(path: string): string | null {
 }
 
 /** Extensões canônicas dos tipos para mensagens: `".fer, .rs e .licao"`. */
-export function describeExtensions(kinds: readonly FileKind[], conjunction: "e" | "ou" = "e"): string {
-  const names = FILE_FORMATS.filter((format) => kinds.includes(format.kind)).map((format) => `.${format.extension}`);
+export function describeExtensions(
+  kinds: readonly FileKind[],
+  conjunction: "e" | "ou" = "e",
+): string {
+  const names = FILE_FORMATS.filter((format) => kinds.includes(format.kind)).map(
+    (format) => `.${format.extension}`,
+  );
   if (names.length <= 1) return names.join("");
   return `${names.slice(0, -1).join(", ")} ${conjunction} ${names[names.length - 1]}`;
 }

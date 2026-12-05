@@ -1,6 +1,6 @@
-import type { Tab } from "./tab";
-import type { SourceLanguage } from "../files/document-language";
-import type { ExerciseDocument } from "../learning/exercises";
+import type { SourceLanguage } from "../files/document-language.ts";
+import type { ExerciseDocument } from "../learning/exercises.ts";
+import type { Tab } from "./tab.ts";
 
 export interface WorkspaceExerciseRef {
   id: string;
@@ -32,9 +32,13 @@ export interface ExerciseTabDependencies {
 export function createExerciseTabOpener(dependencies: ExerciseTabDependencies) {
   function open(exerciseDocument: ExerciseDocument, workspaceExercise?: WorkspaceExerciseRef) {
     if (workspaceExercise) {
-      const existing = dependencies.tabs().find((tab) =>
-        tab.workspaceId === workspaceExercise.id && tab.workspaceExercisePath === workspaceExercise.path,
-      );
+      const existing = dependencies
+        .tabs()
+        .find(
+          (tab) =>
+            tab.workspaceId === workspaceExercise.id &&
+            tab.workspaceExercisePath === workspaceExercise.path,
+        );
       if (existing) {
         dependencies.activate(existing.id);
         return;
@@ -45,7 +49,13 @@ export function createExerciseTabOpener(dependencies: ExerciseTabDependencies) {
     const source = `/*\n${exerciseDocument.exercise.statement.replaceAll("*/", "* /")}\n*/\n\n${template}`;
     const current = dependencies.activeTab();
     const tabs = dependencies.tabs();
-    if (current && !current.path && !current.exampleName && !dependencies.isDirty(current) && tabs.length === 1) {
+    if (
+      current &&
+      !current.path &&
+      !current.exampleName &&
+      !dependencies.isDirty(current) &&
+      tabs.length === 1
+    ) {
       dependencies.replaceTabs([]);
     }
 

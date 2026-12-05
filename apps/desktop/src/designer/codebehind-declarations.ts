@@ -3,7 +3,10 @@ import { Decoration, EditorView, WidgetType } from "@codemirror/view";
 
 export type ScreenDeclaration = { label: string; detail?: string };
 
-export function screenDeclarationText(windowType: string, components: readonly ScreenDeclaration[]): string {
+export function screenDeclarationText(
+  windowType: string,
+  components: readonly ScreenDeclaration[],
+): string {
   if (components.length === 0) return "";
   return [
     `// Componentes declarados em ${windowType}.design (gerados pelo designer)`,
@@ -14,9 +17,14 @@ export function screenDeclarationText(windowType: string, components: readonly S
 class ScreenDeclarationsWidget extends WidgetType {
   private readonly text: string;
 
-  constructor(text: string) { super(); this.text = text; }
+  constructor(text: string) {
+    super();
+    this.text = text;
+  }
 
-  eq(other: WidgetType): boolean { return other instanceof ScreenDeclarationsWidget && this.text === other.text; }
+  eq(other: WidgetType): boolean {
+    return other instanceof ScreenDeclarationsWidget && this.text === other.text;
+  }
 
   toDOM(): HTMLElement {
     const block = document.createElement("pre");
@@ -27,7 +35,9 @@ class ScreenDeclarationsWidget extends WidgetType {
     return block;
   }
 
-  ignoreEvent(): boolean { return true; }
+  ignoreEvent(): boolean {
+    return true;
+  }
 }
 
 export const setScreenDeclarationsEffect = StateEffect.define<string>();
@@ -39,7 +49,13 @@ export const screenDeclarationsField = StateField.define({
     for (const effect of transaction.effects) {
       if (!effect.is(setScreenDeclarationsEffect)) continue;
       next = effect.value
-        ? Decoration.set(Decoration.widget({ widget: new ScreenDeclarationsWidget(effect.value), side: -1, block: true }).range(0))
+        ? Decoration.set(
+            Decoration.widget({
+              widget: new ScreenDeclarationsWidget(effect.value),
+              side: -1,
+              block: true,
+            }).range(0),
+          )
         : Decoration.none;
     }
     return next;
@@ -47,7 +63,13 @@ export const screenDeclarationsField = StateField.define({
   provide: (field) => EditorView.decorations.from(field),
 });
 
-export function setScreenDeclarationsInEditor(view: EditorView, windowType: string, components: readonly ScreenDeclaration[]): void {
+export function setScreenDeclarationsInEditor(
+  view: EditorView,
+  windowType: string,
+  components: readonly ScreenDeclaration[],
+): void {
   if (!view.state.field(screenDeclarationsField, false)) return;
-  view.dispatch({ effects: setScreenDeclarationsEffect.of(screenDeclarationText(windowType, components)) });
+  view.dispatch({
+    effects: setScreenDeclarationsEffect.of(screenDeclarationText(windowType, components)),
+  });
 }

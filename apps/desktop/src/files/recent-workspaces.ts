@@ -22,8 +22,9 @@ export function loadRecentWorkspaces(storage: RecentStorage | null): RecentWorks
           ? [{ path: candidate.path, kind: candidate.kind }]
           : [];
       });
-      const unique = entries.filter((entry, index) =>
-        entries.findIndex((candidate) => candidate.path === entry.path) === index);
+      const unique = entries.filter(
+        (entry, index) => entries.findIndex((candidate) => candidate.path === entry.path) === index,
+      );
       return unique.slice(0, RECENT_WORKSPACES_LIMIT);
     }
   } catch {
@@ -37,7 +38,10 @@ export function withRecentWorkspace(
   path: string,
   kind: RecentWorkspaceKind,
 ): RecentWorkspaceEntry[] {
-  return [{ path, kind }, ...list.filter((entry) => entry.path !== path)].slice(0, RECENT_WORKSPACES_LIMIT);
+  return [{ path, kind }, ...list.filter((entry) => entry.path !== path)].slice(
+    0,
+    RECENT_WORKSPACES_LIMIT,
+  );
 }
 
 export function createRecentWorkspaces(
@@ -56,7 +60,8 @@ export function createRecentWorkspaces(
   };
   return {
     list: (): readonly RecentWorkspaceEntry[] => list,
-    remember: (path: string, kind: RecentWorkspaceKind) => update(withRecentWorkspace(list, path, kind)),
+    remember: (path: string, kind: RecentWorkspaceKind) =>
+      update(withRecentWorkspace(list, path, kind)),
     forget: (path: string) => update(list.filter((entry) => entry.path !== path)),
   };
 }

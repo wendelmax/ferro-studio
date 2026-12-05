@@ -14,10 +14,7 @@ const EXPECTED_MODULES = [
   "styles/home.css",
 ];
 
-const RUNTIME_CSS_VARS = new Set([
-  "--editor-font",
-  "--console-font",
-]);
+const RUNTIME_CSS_VARS = new Set(["--editor-font", "--console-font"]);
 
 function readSrc(rel) {
   return readFileSync(new URL(`../src/${rel}`, import.meta.url), "utf8");

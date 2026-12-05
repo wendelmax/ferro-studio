@@ -34,7 +34,9 @@ function parseDismissed(value: string | null): Set<string> {
   if (!value) return new Set();
   try {
     const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? new Set(parsed.filter((item): item is string => typeof item === "string")) : new Set();
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((item): item is string => typeof item === "string"))
+      : new Set();
   } catch {
     return new Set();
   }
@@ -43,7 +45,8 @@ function parseDismissed(value: string | null): Set<string> {
 /** Preferências locais de ajuda contextual, sem acoplar a escolha ao projeto aberto. */
 export function createContextualGuidance(storage: StorageLike | null = appStorage()) {
   const storedLevel = read(storage, levelKey);
-  let currentLevel: ContextualHelpLevel = storedLevel === "reduced" || storedLevel === "off" ? storedLevel : "complete";
+  let currentLevel: ContextualHelpLevel =
+    storedLevel === "reduced" || storedLevel === "off" ? storedLevel : "complete";
   const dismissed = parseDismissed(read(storage, dismissedKey));
   const used = parseDismissed(read(storage, usedKey));
 

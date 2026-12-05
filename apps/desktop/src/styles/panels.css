@@ -616,7 +616,7 @@
   color: var(--editor-text);
   background: var(--editor-bg);
   border: 1px solid var(--border);
-  font: var(--font-size-sm)/1.45 var(--mono);
+  font: var(--font-size-sm) / 1.45 var(--mono);
   white-space: pre;
   tab-size: 4;
 }

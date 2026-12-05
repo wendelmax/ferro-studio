@@ -27,7 +27,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Estrutura",
     "funcao inicio() { ... }",
     "Ponto de entrada de um programa Ferro de console.",
-    "funcao inicio() {\n    escreval(\"Olá, Ferro!\");\n}",
+    'funcao inicio() {\n    escreval("Olá, Ferro!");\n}',
   ),
   entry(
     "retorne",
@@ -43,7 +43,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Declarações",
     "seja [mutavel] nome[: Tipo] = valor;",
     "Declara um binding imutável por padrão; o tipo é inferido quando omitido.",
-    "seja nome = \"Ada\";\nseja idade: inteiro = 36;",
+    'seja nome = "Ada";\nseja idade: inteiro = 36;',
   ),
   entry(
     "mutavel",
@@ -82,8 +82,8 @@ export const FERRO_SYNTAX_ENTRIES = [
     "type",
     "Tipos",
     "cadeia",
-    "Texto Unicode imutável; aceita interpolação com \"{expressao}\" (a expressão precisa resultar em cadeia ou caracter).",
-    "seja saudacao: cadeia = \"Olá, {nome}!\";",
+    'Texto Unicode imutável; aceita interpolação com "{expressao}" (a expressão precisa resultar em cadeia ou caracter).',
+    'seja saudacao: cadeia = "Olá, {nome}!";',
   ),
   entry(
     "caracter",
@@ -123,7 +123,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Controle",
     "se (condicao) { ... }",
     "Executa o bloco quando a condição lógica é verdadeira.",
-    "se (idade >= 18) {\n    escreval(\"Maior de idade\");\n}",
+    'se (idade >= 18) {\n    escreval("Maior de idade");\n}',
   ),
   entry(
     "senao",
@@ -131,7 +131,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Controle",
     "senao { ... } / senao se (condicao) { ... }",
     "Ramificação executada quando a condição do se anterior é falsa; senao se encadeia outra condição.",
-    "se (n < 0) {\n    escreval(\"Negativo\");\n} senao se (n == 0) {\n    escreval(\"Zero\");\n} senao {\n    escreval(\"Positivo\");\n}",
+    'se (n < 0) {\n    escreval("Negativo");\n} senao se (n == 0) {\n    escreval("Zero");\n} senao {\n    escreval("Positivo");\n}',
   ),
   entry(
     "enquanto",
@@ -187,7 +187,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Controle",
     "caso padrao => { ... }",
     "Rótulo de um braço dentro de escolha.",
-    "caso Opcao::Nenhum => {\n    escreval(\"Vazio\");\n}",
+    'caso Opcao::Nenhum => {\n    escreval("Vazio");\n}',
   ),
   entry(
     "caso _",
@@ -195,7 +195,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Controle",
     "caso _ => { ... }",
     "Ramo curinga dentro de escolha para cobrir todas as variantes restantes.",
-    "escolha cor {\n    caso Cor::Vermelho => { escreval(\"Vermelho\"); }\n    caso _ => { escreval(\"Outra cor\"); }\n}",
+    'escolha cor {\n    caso Cor::Vermelho => { escreval("Vermelho"); }\n    caso _ => { escreval("Outra cor"); }\n}',
   ),
   entry(
     "registro",
@@ -267,7 +267,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Entrada e saída",
     "escreva(valor, ...)",
     "Escreve um ou mais valores na saída padrão sem quebra automática.",
-    "escreva(\"Nome: \", nome);",
+    'escreva("Nome: ", nome);',
   ),
   entry(
     "escreval",
@@ -275,7 +275,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Entrada e saída",
     "escreval(valor, ...)",
     "Escreve os valores e acrescenta uma quebra de linha ao final.",
-    "escreval(\"Olá, {nome}!\");",
+    'escreval("Olá, {nome}!");',
   ),
   entry(
     "leia",
@@ -315,7 +315,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Valores",
     "Resultado::Erro(erro: E) -> Resultado<T, E>",
     "Variante de falha de Resultado<T, E>, propagável com ?.",
-    "retorne Resultado::Erro(\"divisão por zero\");",
+    'retorne Resultado::Erro("divisão por zero");',
   ),
   entry(
     "Opcao::Algum",
@@ -355,7 +355,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Operadores",
     "esquerda && direita",
     "E lógico com curto-circuito.",
-    "se (ativo && pronto) {\n    escreval(\"OK\");\n}",
+    'se (ativo && pronto) {\n    escreval("OK");\n}',
   ),
   entry(
     "||",
@@ -363,7 +363,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Operadores",
     "esquerda || direita",
     "OU lógico com curto-circuito.",
-    "se (a || b) {\n    escreval(\"Algum\");\n}",
+    'se (a || b) {\n    escreval("Algum");\n}',
   ),
   entry(
     "!",
@@ -371,7 +371,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Operadores",
     "!condicao",
     "Negação lógica (inverte verdadeiro e falso).",
-    "se (!ativo) {\n    escreval(\"Inativo\");\n}",
+    'se (!ativo) {\n    escreval("Inativo");\n}',
   ),
   entry(
     "==",
@@ -379,7 +379,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Operadores",
     "esquerda == direita",
     "Igualdade entre valores compatíveis.",
-    "se (a == b) {\n    escreval(\"Iguais\");\n}",
+    'se (a == b) {\n    escreval("Iguais");\n}',
   ),
   entry(
     "!=",
@@ -387,7 +387,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Operadores",
     "esquerda != direita",
     "Desigualdade entre valores compatíveis.",
-    "se (a != b) {\n    escreval(\"Diferentes\");\n}",
+    'se (a != b) {\n    escreval("Diferentes");\n}',
   ),
   entry(
     "<",
@@ -395,7 +395,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Operadores",
     "esquerda < direita",
     "Menor que.",
-    "se (a < b) {\n    escreval(\"Menor\");\n}",
+    'se (a < b) {\n    escreval("Menor");\n}',
   ),
   entry(
     "<=",
@@ -403,7 +403,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Operadores",
     "esquerda <= direita",
     "Menor ou igual a.",
-    "se (a <= b) {\n    escreval(\"Menor ou igual\");\n}",
+    'se (a <= b) {\n    escreval("Menor ou igual");\n}',
   ),
   entry(
     ">",
@@ -411,7 +411,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Operadores",
     "esquerda > direita",
     "Maior que.",
-    "se (a > b) {\n    escreval(\"Maior\");\n}",
+    'se (a > b) {\n    escreval("Maior");\n}',
   ),
   entry(
     ">=",
@@ -419,7 +419,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Operadores",
     "esquerda >= direita",
     "Maior ou igual a.",
-    "se (a >= b) {\n    escreval(\"Maior ou igual\");\n}",
+    'se (a >= b) {\n    escreval("Maior ou igual");\n}',
   ),
   entry(
     "+",
@@ -437,14 +437,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Subtrai dois números ou nega o sinal.",
     "seja diff = 10 - 3;",
   ),
-  entry(
-    "*",
-    "operator",
-    "Operadores",
-    "a * b",
-    "Multiplica dois números.",
-    "seja prod = 4 * 5;",
-  ),
+  entry("*", "operator", "Operadores", "a * b", "Multiplica dois números.", "seja prod = 4 * 5;"),
   entry(
     "/",
     "operator",
@@ -523,7 +516,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Bibliotecas",
     "Texto.funcao(...)",
     "Módulo padrão disponível no WASM para manipulação de cadeias.",
-    "seja s = Texto.caixa_alta(\"ferro\");",
+    'seja s = Texto.caixa_alta("ferro");',
   ),
   entry(
     "Tipos",
@@ -531,7 +524,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Bibliotecas",
     "Tipos.funcao(...)",
     "Módulo padrão disponível no WASM para conversões explícitas de tipos.",
-    "seja n: inteiro = Tipos.para_inteiro(\"42\")?;",
+    'seja n: inteiro = Tipos.para_inteiro("42")?;',
   ),
   entry(
     "Util",
@@ -555,7 +548,7 @@ export const FERRO_SYNTAX_ENTRIES = [
     "Bibliotecas",
     "Json.funcao(...)",
     "Módulo padrão disponível no WASM para leitura e escrita de JSON.",
-    "seja ok = Json.valido(\"[]\");",
+    'seja ok = Json.valido("[]");',
   ),
 ];
 
@@ -609,5 +602,8 @@ export function completeFerro(source, caret) {
   if (inCommentOrString(source, caret)) return [];
   const { prefix } = wordRangeAt(source, caret);
   const wanted = prefix.toLowerCase();
-  return FERRO_SYNTAX_ENTRIES.filter((item) => item.label.toLowerCase().startsWith(wanted)).slice(0, 12);
+  return FERRO_SYNTAX_ENTRIES.filter((item) => item.label.toLowerCase().startsWith(wanted)).slice(
+    0,
+    12,
+  );
 }

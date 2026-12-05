@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createSplitOrientation, splitOrientationButtonState } from "../src/editor/split-orientation.ts";
+import {
+  createSplitOrientation,
+  splitOrientationButtonState,
+} from "../src/editor/split-orientation.ts";
 
 test("editor split starts side by side and toggles to stacked", () => {
   const orientation = createSplitOrientation();

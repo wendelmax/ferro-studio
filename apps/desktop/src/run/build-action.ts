@@ -3,8 +3,8 @@
 // O executável é a VM Ferro com o programa gravado dentro: roda em qualquer
 // computador do sistema escolhido, sem a IDE e sem Rust instalado.
 
-import type { ContextMenuEntry } from "../shell/context-menu";
-import type { Tab } from "../state/tab";
+import type { ContextMenuEntry } from "../shell/context-menu.ts";
+import type { Tab } from "../state/tab.ts";
 
 export interface ProgramLocation {
   workspaceId?: string;
@@ -20,13 +20,26 @@ export interface ExecutableTarget {
 
 export interface BuildApi {
   executableTargets: () => Promise<ExecutableTarget[]>;
-  buildExecutable: (source: string, name: string, location: ProgramLocation) =>
-    Promise<{ path: string; folder: string; target: string } | null>;
-  releaseProgram: (source: string, name: string, version: string, targets: string[], location: ProgramLocation) =>
-    Promise<{ folder: string; archives: string[] } | null>;
+  buildExecutable: (
+    source: string,
+    name: string,
+    location: ProgramLocation,
+  ) => Promise<{ path: string; folder: string; target: string } | null>;
+  releaseProgram: (
+    source: string,
+    name: string,
+    version: string,
+    targets: string[],
+    location: ProgramLocation,
+  ) => Promise<{ folder: string; archives: string[] } | null>;
   executableProjectInfo: (workspaceId: string) => Promise<{ name: string; version: string } | null>;
-  createInstallers: (source: string, name: string, version: string, targets: string[], location: ProgramLocation) =>
-    Promise<{ folder: string; files: string[]; skipped: string[] } | null>;
+  createInstallers: (
+    source: string,
+    name: string,
+    version: string,
+    targets: string[],
+    location: ProgramLocation,
+  ) => Promise<{ folder: string; files: string[]; skipped: string[] } | null>;
   revealFolder: (path: string) => Promise<void>;
 }
 
@@ -54,7 +67,12 @@ export function compileMenuEntries(
   // Uma tela solta (fora de um projeto) não vira app: o menu diz por quê.
   const why = kind === "screen" ? " (abra a pasta do projeto da tela)" : "";
   return [
-    { label: `Gerar executável${why}`, shortcut: "Ctrl+Shift+B", action: actions.build, disabled: !program },
+    {
+      label: `Gerar executável${why}`,
+      shortcut: "Ctrl+Shift+B",
+      action: actions.build,
+      disabled: !program,
+    },
     { label: `Lançar release…${why}`, action: actions.release, disabled: !program },
     { label: `Criar instalador…${why}`, action: actions.installers, disabled: !program },
   ];
@@ -98,12 +116,14 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     resultFolder = folder;
     dom.resultTitle.textContent = title;
     dom.resultDetail.textContent = detail;
-    dom.resultFiles.replaceChildren(...files.map((file) => {
-      const item = document.createElement("li");
-      item.textContent = file.split(/[\\/]/).pop() ?? file;
-      item.title = file;
-      return item;
-    }));
+    dom.resultFiles.replaceChildren(
+      ...files.map((file) => {
+        const item = document.createElement("li");
+        item.textContent = file.split(/[\\/]/).pop() ?? file;
+        item.title = file;
+        return item;
+      }),
+    );
     dom.resultFiles.hidden = files.length === 0;
     if (!dom.resultDialog.open) dom.resultDialog.showModal();
     dom.resultOpen.focus();
@@ -115,18 +135,28 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     const kind = dependencies.kind(tab);
     if (!tab || kind === "none") return;
     if (kind === "screen") {
-      dependencies.setStatus("Para virar app, a tela precisa estar num projeto: abra a pasta do projeto (Abrir Projeto).", "error");
+      dependencies.setStatus(
+        "Para virar app, a tela precisa estar num projeto: abra a pasta do projeto (Abrir Projeto).",
+        "error",
+      );
       return;
     }
     if (working || dependencies.busy()) return;
     if (dependencies.unsavedInProject(tab)) {
-      dependencies.setStatus("Salve os arquivos do projeto antes de gerar o app (Ctrl+S).", "error");
+      dependencies.setStatus(
+        "Salve os arquivos do projeto antes de gerar o app (Ctrl+S).",
+        "error",
+      );
       return;
     }
     working = true;
     dependencies.setStatus("Gerando o executável…");
     try {
-      const built = await api.buildExecutable(dependencies.currentSource(), programFileName(tab), programLocation(tab));
+      const built = await api.buildExecutable(
+        dependencies.currentSource(),
+        programFileName(tab),
+        programLocation(tab),
+      );
       if (!built) {
         dependencies.setStatus("Geração do executável cancelada.");
         return;
@@ -176,7 +206,7 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     dom.releaseSubmit.textContent = installers ? "Criar instaladores" : "Gerar release";
     dom.releaseError.hidden = true;
     dom.releaseSubmit.disabled = true;
-    dom.releaseTargets.querySelectorAll("label, p").forEach((node) => node.remove());
+    for (const node of dom.releaseTargets.querySelectorAll("label, p")) node.remove();
     if (!dom.releaseDialog.open) dom.releaseDialog.showModal();
     if (tab.workspaceId) {
       const project = await api.executableProjectInfo(tab.workspaceId).catch(() => null);
@@ -203,7 +233,9 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
       const suffix = installers && kind ? ` (${kind})` : "";
       text.textContent = `${target.label}${target.host ? " — este computador" : ""}${suffix}`;
       label.append(input, text);
-      if (!target.available) label.title = "Esta instalação da IDE não tem o executor deste sistema. Os instaladores oficiais trazem todos.";
+      if (!target.available)
+        label.title =
+          "Esta instalação da IDE não tem o executor deste sistema. Os instaladores oficiais trazem todos.";
 
       label.classList.toggle("is-unavailable", !target.available);
       dom.releaseTargets.append(label);
@@ -211,7 +243,8 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     if (!targets.some((target) => target.available)) {
       const note = document.createElement("p");
       note.className = "release-note";
-      note.textContent = "Nenhum executor disponível nesta instalação. Em desenvolvimento, rode cargo build --profile executor -p ferro-executor.";
+      note.textContent =
+        "Nenhum executor disponível nesta instalação. Em desenvolvimento, rode cargo build --profile executor -p ferro-executor.";
       dom.releaseTargets.append(note);
     }
     dom.releaseSubmit.disabled = !dom.releaseTargets.querySelector("input:not(:disabled)");
@@ -223,7 +256,9 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     event.preventDefault();
     const tab = dependencies.activeTab();
     if (!tab || working) return;
-    const targets = [...dom.releaseTargets.querySelectorAll<HTMLInputElement>("input:checked")].map((input) => input.value);
+    const targets = [...dom.releaseTargets.querySelectorAll<HTMLInputElement>("input:checked")].map(
+      (input) => input.value,
+    );
     if (!targets.length) {
       dom.releaseError.textContent = "Escolha ao menos um sistema.";
       dom.releaseError.hidden = false;
@@ -249,7 +284,9 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
         }
         dom.releaseDialog.close();
         dependencies.setStatus(`Instaladores criados em ${created.folder}`, "ok");
-        const skipped = created.skipped.length ? ` Sem instalador ainda: ${created.skipped.join(", ")}.` : "";
+        const skipped = created.skipped.length
+          ? ` Sem instalador ainda: ${created.skipped.join(", ")}.`
+          : "";
         showResult(
           "Instaladores prontos",
           `Cada instalador confere os requisitos e instala as dependências que faltarem.${skipped}`,
@@ -280,7 +317,10 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
     } catch (error) {
       dom.releaseError.textContent = errorText(error);
       dom.releaseError.hidden = false;
-      dependencies.setStatus(installers ? "Os instaladores não foram criados." : "A release não foi gerada.", "error");
+      dependencies.setStatus(
+        installers ? "Os instaladores não foram criados." : "A release não foi gerada.",
+        "error",
+      );
     } finally {
       working = false;
       dom.releaseSubmit.disabled = false;
@@ -290,11 +330,15 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
   function showMenu(anchor: HTMLElement) {
     const rect = anchor.getBoundingClientRect();
     dependencies.showMenu(
-      compileMenuEntries(dependencies.kind(dependencies.activeTab()), dependencies.busy() || working, {
-        build: () => void build(),
-        release: () => void openRelease("release"),
-        installers: () => void openRelease("installers"),
-      }),
+      compileMenuEntries(
+        dependencies.kind(dependencies.activeTab()),
+        dependencies.busy() || working,
+        {
+          build: () => void build(),
+          release: () => void openRelease("release"),
+          installers: () => void openRelease("installers"),
+        },
+      ),
       rect.left,
       rect.bottom + 4,
       "Compilar",
@@ -305,7 +349,9 @@ export function createBuildActions(dependencies: BuildActionsDependencies) {
   dom.releaseCancel.onclick = () => dom.releaseDialog.close();
   dom.resultClose.onclick = () => dom.resultDialog.close();
   dom.resultOpen.onclick = () => {
-    void api.revealFolder(resultFolder).catch((error) => dependencies.setStatus(errorText(error), "error"));
+    void api
+      .revealFolder(resultFolder)
+      .catch((error) => dependencies.setStatus(errorText(error), "error"));
     dom.resultDialog.close();
   };
 

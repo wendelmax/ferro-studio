@@ -1,18 +1,27 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import test from "node:test";
 import { createTabActivator } from "../src/state/tab-activation.ts";
 
 function fixture({ activeId = 1, targetId = 2, tabLanguage = "ferro-rust" } = {}) {
   const current = { id: 1, language: "ferro", state: { doc: "old" }, symbols: [] };
-  const target = { id: targetId, language: tabLanguage, state: { doc: "target" }, symbols: [], workspaceId: "ws" };
+  const target = {
+    id: targetId,
+    language: tabLanguage,
+    state: { doc: "target" },
+    symbols: [],
+    workspaceId: "ws",
+  };
   const tabs = [current, target];
   const events = [];
   let active = activeId;
   let editorState = { doc: "edited" };
   const dependencies = {
     tabs: () => tabs,
-    setActiveId: (id) => { active = id; events.push(["activeId", id]); },
+    setActiveId: (id) => {
+      active = id;
+      events.push(["activeId", id]);
+    },
     currentTab: () => tabs.find((tab) => tab.id === active),
     editorState: () => editorState,
     setHelpOpen: (value) => events.push(["helpOpen", value]),
@@ -48,7 +57,18 @@ function fixture({ activeId = 1, targetId = 2, tabLanguage = "ferro-rust" } = {}
     ...arguments[0]?.dependencies,
   };
   const activator = createTabActivator(dependencies);
-  return { activator, dependencies, events, current, target, tabs, getActive: () => active, setEditorState: (value) => { editorState = value; } };
+  return {
+    activator,
+    dependencies,
+    events,
+    current,
+    target,
+    tabs,
+    getActive: () => active,
+    setEditorState: (value) => {
+      editorState = value;
+    },
+  };
 }
 
 test("unknown tab IDs do not alter the active editor or shell", () => {
@@ -66,7 +86,13 @@ test("activating home preserves the active document and returns focus to home", 
   assert.equal(current.state.doc, "edited");
   assert.equal(getActive(), 0);
   assert.deepEqual(events, [
-    ["activeId", 0], ["pages", 0, null], ["cancelPreview"], ["renderTabs"], ["renderTests"], ["clearCursor"], ["focusHome"],
+    ["activeId", 0],
+    ["pages", 0, null],
+    ["cancelPreview"],
+    ["renderTabs"],
+    ["renderTests"],
+    ["clearCursor"],
+    ["focusHome"],
   ]);
 });
 
@@ -76,7 +102,12 @@ test("activating help opens help after storing the previous editor state", () =>
   assert.equal(activator.activate(-1), true);
   assert.equal(current.state.doc, "edited");
   assert.equal(getActive(), -1);
-  assert.deepEqual(events.slice(0, 4), [["activeId", -1], ["helpOpen", true], ["pages", -1, null], ["cancelPreview"]]);
+  assert.deepEqual(events.slice(0, 4), [
+    ["activeId", -1],
+    ["helpOpen", true],
+    ["pages", -1, null],
+    ["cancelPreview"],
+  ]);
   assert.deepEqual(events.slice(-2), [["clearCursor"], ["openHelp"]]);
 });
 
@@ -87,10 +118,27 @@ test("activating a file configures workspace, editor, previews, and diagnostics"
   assert.equal(current.state.doc, "edited");
   assert.equal(getActive(), target.id);
   assert.deepEqual(events, [
-    ["activeId", 2], ["pages", 2, 2], ["workspace", "ws"], ["editorState", 2], ["loadPanes", "ws"],
-    ["learning", 2], ["configure", "ferro-rust"], ["applyPanes"], ["renderTabs"], ["renderTests"],
-    ["previewHidden", false], ["preview", 2], ["mappingGutter"], ["messages"], ["outline", 2, true],
-    ["libraries", 2], ["cursor"], ["center"], ["schedulePreview", 2], ["controls", 2], ["focusEditor"],
+    ["activeId", 2],
+    ["pages", 2, 2],
+    ["workspace", "ws"],
+    ["editorState", 2],
+    ["loadPanes", "ws"],
+    ["learning", 2],
+    ["configure", "ferro-rust"],
+    ["applyPanes"],
+    ["renderTabs"],
+    ["renderTests"],
+    ["previewHidden", false],
+    ["preview", 2],
+    ["mappingGutter"],
+    ["messages"],
+    ["outline", 2, true],
+    ["libraries", 2],
+    ["cursor"],
+    ["center"],
+    ["schedulePreview", 2],
+    ["controls", 2],
+    ["focusEditor"],
   ]);
 });
 

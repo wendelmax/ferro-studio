@@ -149,7 +149,8 @@ export function buildSyntaxTopicTree(topics: readonly HelpTopicSummary[]): HelpT
     return [...dirs].sort((a, b) => {
       const aParts = a.split("/");
       const bParts = b.split("/");
-      const diff = orderRank(aParts[aParts.length - 1] ?? "") - orderRank(bParts[bParts.length - 1] ?? "");
+      const diff =
+        orderRank(aParts[aParts.length - 1] ?? "") - orderRank(bParts[bParts.length - 1] ?? "");
       return diff !== 0 ? diff : a.localeCompare(b, "pt-BR");
     });
   }
@@ -241,7 +242,9 @@ const MODULE_MEMBERS_SET = new Map<string, ReadonlySet<string>>(
 
 /** Resolve o tópico da Ajuda sob o cursor em código Ferro ou em marcação. */
 export function resolveHelpTopicForEditor(
-  doc: string, pos: number, namespaces: readonly ProgramaNamespace[] = [],
+  doc: string,
+  pos: number,
+  namespaces: readonly ProgramaNamespace[] = [],
 ): string | null {
   const isIdent = (ch: string | undefined) => !!ch && /[A-Za-z0-9_]/.test(ch);
   let start = pos;
@@ -285,9 +288,14 @@ export function resolveHelpTopicForEditor(
   const namespace = namespaces.find(({ name }) => name === word);
   if (namespace) {
     const member = doc.slice(end).match(/^\.(\w+)/)?.[1];
-    return member && namespace.constants.includes(member) ? "ferro:constante-recurso" : "ferro:bibliotecas";
+    return member && namespace.constants.includes(member)
+      ? "ferro:constante-recurso"
+      : "ferro:bibliotecas";
   }
-  return Object.prototype.hasOwnProperty.call(CONTEXTUAL_TOPIC_MAP, word) ? CONTEXTUAL_TOPIC_MAP[word] : null;
+  // biome-ignore lint/suspicious/noPrototypeBuiltins: tsconfig lib targets ES2021
+  return Object.prototype.hasOwnProperty.call(CONTEXTUAL_TOPIC_MAP, word)
+    ? CONTEXTUAL_TOPIC_MAP[word]
+    : null;
 }
 
 export interface InlineCodeRun {
@@ -317,7 +325,15 @@ export function parseInlineCodeRuns(text: string): InlineCodeRun[] {
   return runs;
 }
 
-export type FerroTokenKind = "keyword" | "type" | "function" | "string" | "number" | "comment" | "operator" | "plain";
+export type FerroTokenKind =
+  | "keyword"
+  | "type"
+  | "function"
+  | "string"
+  | "number"
+  | "comment"
+  | "operator"
+  | "plain";
 
 export interface FerroCodeToken {
   readonly kind: FerroTokenKind;
@@ -325,12 +341,34 @@ export interface FerroCodeToken {
 }
 
 const HIGHLIGHT_KEYWORDS = new Set([
-  "funcao", "inicio", "seja", "mutavel", "se", "senao", "enquanto", "faca",
-  "para", "pare", "continue", "retorne", "registro", "enum", "escolha", "caso",
-  "verdadeiro", "falso",
+  "funcao",
+  "inicio",
+  "seja",
+  "mutavel",
+  "se",
+  "senao",
+  "enquanto",
+  "faca",
+  "para",
+  "pare",
+  "continue",
+  "retorne",
+  "registro",
+  "enum",
+  "escolha",
+  "caso",
+  "verdadeiro",
+  "falso",
 ]);
 const HIGHLIGHT_TYPES = new Set([
-  "inteiro", "real", "logico", "cadeia", "caracter", "vetor", "Opcao", "Resultado",
+  "inteiro",
+  "real",
+  "logico",
+  "cadeia",
+  "caracter",
+  "vetor",
+  "Opcao",
+  "Resultado",
   ...FERRO_STDLIB_MODULES,
 ]);
 const HIGHLIGHT_BUILTINS = new Set(["escreva", "leia", "tamanho", "adicionar", "remover", "obter"]);

@@ -1,4 +1,4 @@
-import type { SymbolInfo, SymbolKind } from "../api";
+import type { SymbolInfo, SymbolKind } from "../api/index.ts";
 import { icon } from "../icons.ts";
 
 export const symbolKindLabels: Record<SymbolKind, string> = {
@@ -13,7 +13,11 @@ export const symbolKindLabels: Record<SymbolKind, string> = {
 
 const types = ["inteiro", "caracter", "real", "cadeia", "logico", "vazio"];
 const typeLabels: Record<string, string> = { logico: "Lógico" };
-const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const normalize = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
 
 export function mountOutline(jump: (offset: number) => void, rename: (offset: number) => void) {
   const filter = document.querySelector<HTMLInputElement>("#outline-search")!;
@@ -31,8 +35,14 @@ export function mountOutline(jump: (offset: number) => void, rename: (offset: nu
   function entry(symbol: SymbolInfo, query: string, parent = ""): HTMLLIElement | null {
     const key = parent + ":" + symbol.name + ":" + symbol.kind;
     const children = symbol.children.flatMap((child) => entry(child, query, key) ?? []);
-    const matchesText = !query || normalize(symbol.name + " " + symbolKindLabels[symbol.kind] + " " + symbol.ty).includes(query);
-    const matches = matchesText && (!type.value || type.value === symbol.ty) &&
+    const matchesText =
+      !query ||
+      normalize(symbol.name + " " + symbolKindLabels[symbol.kind] + " " + symbol.ty).includes(
+        query,
+      );
+    const matches =
+      matchesText &&
+      (!type.value || type.value === symbol.ty) &&
       (!kind.value || kind.value === symbol.kind);
     if (!matches && !children.length) return null;
 
@@ -47,7 +57,8 @@ export function mountOutline(jump: (offset: number) => void, rename: (offset: nu
     const name = document.createElement("span");
     name.textContent = symbol.name;
     const annotation = document.createElement("small");
-    annotation.textContent = symbol.ty + (symbol.kind === "array" ? "[]" : symbol.kind === "matrix" ? "[][]" : "");
+    annotation.textContent =
+      symbol.ty + (symbol.kind === "array" ? "[]" : symbol.kind === "matrix" ? "[][]" : "");
     link.append(label, name, annotation);
     link.title = `Linha ${symbol.position.line}, coluna ${symbol.position.column}`;
     link.onclick = () => jump(symbol.position.offset);
@@ -62,7 +73,10 @@ export function mountOutline(jump: (offset: number) => void, rename: (offset: nu
       const update = () => {
         expand.replaceChildren(icon(nested.hidden ? "chevron-right" : "chevron-down"));
         expand.setAttribute("aria-expanded", String(!nested.hidden));
-        expand.setAttribute("aria-label", `${nested.hidden ? "Expandir" : "Recolher"} ${symbol.name}`);
+        expand.setAttribute(
+          "aria-label",
+          `${nested.hidden ? "Expandir" : "Recolher"} ${symbol.name}`,
+        );
       };
       expand.onclick = () => {
         nested.hidden = !nested.hidden;
@@ -86,7 +100,9 @@ export function mountOutline(jump: (offset: number) => void, rename: (offset: nu
     tree.replaceChildren(...entries);
     options.classList.toggle("has-filters", Boolean(type.value || kind.value));
     empty.hidden = Boolean(entries.length);
-    empty.textContent = symbols.length ? "Nenhum símbolo encontrado." : "O programa ainda não tem símbolos.";
+    empty.textContent = symbols.length
+      ? "Nenhum símbolo encontrado."
+      : "O programa ainda não tem símbolos.";
   }
 
   function setFilter(select: HTMLSelectElement, value: string) {

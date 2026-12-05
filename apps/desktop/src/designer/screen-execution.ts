@@ -5,12 +5,23 @@
  */
 import { fileKind } from "../files/file-formats.ts";
 import type { Tab } from "../state/tab.ts";
-import { isScreenFile, screenCodeFor, screenDesignFor, screenFileSource, type ScreenFilesHost } from "./screen-files.ts";
+import {
+  isScreenFile,
+  type ScreenFilesHost,
+  screenCodeFor,
+  screenDesignFor,
+  screenFileSource,
+} from "./screen-files.ts";
 
 export interface ScreenExecutionHost {
   files: ScreenFilesHost;
   /** Inicia a sessão e abre a janela; rejeita com a mensagem do primeiro problema. */
-  start: (designSource: string, codeSource: string, workspaceId: string, designPath: string) => Promise<string>;
+  start: (
+    designSource: string,
+    codeSource: string,
+    workspaceId: string,
+    designPath: string,
+  ) => Promise<string>;
   setStatus: (message: string, kind?: "error" | "ok") => void;
   appendConsole: (text: string, kind?: string) => void;
   showConsole: () => void;
@@ -19,7 +30,8 @@ export interface ScreenExecutionHost {
 /** Os dois textos de uma tela, a partir do `.design` ou do code-behind aberto. */
 async function screenSources(files: ScreenFilesHost, tab: Tab) {
   if (!tab.workspaceId || !tab.workspacePath) return null;
-  const designPath = fileKind(tab.workspacePath) === "design" ? tab.workspacePath : screenDesignFor(files, tab);
+  const designPath =
+    fileKind(tab.workspacePath) === "design" ? tab.workspacePath : screenDesignFor(files, tab);
   if (!designPath) return null;
   const design = await screenFileSource(files, tab.workspaceId, designPath);
   if (design === null) return null;
@@ -45,7 +57,10 @@ export function createScreenExecution(host: ScreenExecutionHost) {
         host.setStatus(`Tela ${name} em execução numa janela própria`, "ok");
       } catch (error) {
         host.setStatus(`Não foi possível executar a tela: ${message(error)}`, "error");
-        host.appendConsole(`Não foi possível executar a tela ${name}: ${message(error)}\n`, "error");
+        host.appendConsole(
+          `Não foi possível executar a tela ${name}: ${message(error)}\n`,
+          "error",
+        );
         host.showConsole();
       }
     },

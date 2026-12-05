@@ -3,8 +3,23 @@
  * elementos e as propriedades e eventos do elemento selecionado, lidas do
  * esquema (`design_schema`) e da árvore do `.design`.
  */
-import type { DataField, DesignAttributeInfo, DesignEdit, DesignElementInfo, DesignNode, DesignSchema } from "../api.ts";
-import { attributeOf, isComponentTag, layoutOf, nodeAt, pathKey, type ContainerLayout } from "../../../shared/designer/canvas-model.ts";
+
+import {
+  attributeOf,
+  type ContainerLayout,
+  isComponentTag,
+  layoutOf,
+  nodeAt,
+  pathKey,
+} from "../../../shared/designer/canvas-model.ts";
+import type {
+  DataField,
+  DesignAttributeInfo,
+  DesignEdit,
+  DesignElementInfo,
+  DesignNode,
+  DesignSchema,
+} from "../api.ts";
 
 export type TreeRow = { path: string; depth: number; tag: string; label: string };
 
@@ -14,14 +29,28 @@ export function elementTreeRows(root: DesignNode): TreeRow[] {
   const visit = (node: DesignNode, depth: number) => {
     if (node.tag === "Item" || node.tag === "DadosExemplo") return;
     const name = attributeOf(node, "Nome");
-    rows.push({ path: pathKey(node.path), depth, tag: node.tag, label: name ? `${name} (${node.tag})` : node.tag });
+    rows.push({
+      path: pathKey(node.path),
+      depth,
+      tag: node.tag,
+      label: name ? `${name} (${node.tag})` : node.tag,
+    });
     for (const child of node.children) visit(child, depth + 1);
   };
   visit(root, 0);
   return rows;
 }
 
-export type PropertyEditor = "number" | "text" | "bool" | "choice" | "anchors" | "thickness" | "names" | "tracks" | "image";
+export type PropertyEditor =
+  | "number"
+  | "text"
+  | "bool"
+  | "choice"
+  | "anchors"
+  | "thickness"
+  | "names"
+  | "tracks"
+  | "image";
 
 export type ThicknessSides = { left: number; top: number; right: number; bottom: number };
 export type ThicknessSideInputs = Record<keyof ThicknessSides, string>;
@@ -32,8 +61,10 @@ export function thicknessSides(value: string): ThicknessSides | null {
   if (![1, 2, 4].includes(parts.length) || parts.some((part) => !/^\d+$/.test(part))) return null;
   const numbers = parts.map(Number);
   if (numbers.some((part) => !Number.isSafeInteger(part))) return null;
-  if (numbers.length === 1) return { left: numbers[0], top: numbers[0], right: numbers[0], bottom: numbers[0] };
-  if (numbers.length === 2) return { left: numbers[0], top: numbers[1], right: numbers[0], bottom: numbers[1] };
+  if (numbers.length === 1)
+    return { left: numbers[0], top: numbers[0], right: numbers[0], bottom: numbers[0] };
+  if (numbers.length === 2)
+    return { left: numbers[0], top: numbers[1], right: numbers[0], bottom: numbers[1] };
   return { left: numbers[0], top: numbers[1], right: numbers[2], bottom: numbers[3] };
 }
 
@@ -49,7 +80,8 @@ export function thicknessValue(sides: ThicknessSides): string {
 export function thicknessInputValue(inputs: ThicknessSideInputs): string | null {
   const values = Object.values(inputs);
   if (values.every((value) => value === "")) return "";
-  if (values.some((value) => !/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))) return null;
+  if (values.some((value) => !/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))))
+    return null;
   return thicknessValue({
     left: Number(inputs.left),
     top: Number(inputs.top),
@@ -66,14 +98,19 @@ export function tableColumnNames(value: string): string[] {
 /** Serializa a lista sem espaços externos; valores vazios/duplicados são inválidos. */
 export function tableColumnNamesValue(names: readonly string[]): string | null {
   const normalized = names.map((name) => name.trim());
-  if (normalized.length === 0 || normalized.some((name) => name.length === 0 || name.includes(","))) return null;
+  if (normalized.length === 0 || normalized.some((name) => name.length === 0 || name.includes(",")))
+    return null;
   const unique = new Set(normalized.map((name) => name.toLocaleLowerCase("pt-BR")));
   if (unique.size !== normalized.length) return null;
   return normalized.join(",");
 }
 
 /** Move um título sem mutar a lista; índices inválidos retornam null. */
-export function moveTableColumn(names: readonly string[], from: number, to: number): string[] | null {
+export function moveTableColumn(
+  names: readonly string[],
+  from: number,
+  to: number,
+): string[] | null {
   if (from < 0 || from >= names.length || to < 0 || to >= names.length) return null;
   const moved = [...names];
   const [name] = moved.splice(from, 1);
@@ -119,7 +156,11 @@ export function gridTracksValue(tracks: readonly GridTrack[]): string | null {
   return parts.join(",");
 }
 
-export function moveGridTrack(tracks: readonly GridTrack[], from: number, to: number): GridTrack[] | null {
+export function moveGridTrack(
+  tracks: readonly GridTrack[],
+  from: number,
+  to: number,
+): GridTrack[] | null {
   if (from < 0 || from >= tracks.length || to < 0 || to >= tracks.length) return null;
   const moved = [...tracks];
   const [track] = moved.splice(from, 1);
@@ -142,7 +183,10 @@ export type PropertyRow = {
 
 export type EventRow = { name: string; description: string; value: string; suggestion: string };
 
-const PLACEMENT_FITS: Record<DesignAttributeInfo["placement"], (layout: ContainerLayout) => boolean> = {
+const PLACEMENT_FITS: Record<
+  DesignAttributeInfo["placement"],
+  (layout: ContainerLayout) => boolean
+> = {
   any: () => true,
   free: (layout) => layout === "free",
   grid: (layout) => layout === "grid",
@@ -180,7 +224,11 @@ export function parentLayout(root: DesignNode, path: readonly number[]): Contain
 }
 
 /** Propriedades do elemento que valem no contêiner dele, na ordem do esquema. */
-export function propertyRows(schema: DesignSchema, root: DesignNode, path: readonly number[]): PropertyRow[] {
+export function propertyRows(
+  schema: DesignSchema,
+  root: DesignNode,
+  path: readonly number[],
+): PropertyRow[] {
   const node = nodeAt(root, path);
   const element = node && schemaFor(schema, node.tag);
   if (!node || !element) return [];
@@ -194,11 +242,14 @@ export function propertyRows(schema: DesignSchema, root: DesignNode, path: reado
       return {
         name: attribute.name,
         description: attribute.description,
-        editor: node.tag === "Imagem" && attribute.name === "Arquivo"
-          ? "image"
-          : node.tag === "Grade" && attribute.type === "tracks"
-            ? "tracks"
-            : attribute.name === "Colunas" && node.tag === "Tabela" ? "names" : editorFor(attribute, value),
+        editor:
+          node.tag === "Imagem" && attribute.name === "Arquivo"
+            ? "image"
+            : node.tag === "Grade" && attribute.type === "tracks"
+              ? "tracks"
+              : attribute.name === "Colunas" && node.tag === "Tabela"
+                ? "names"
+                : editorFor(attribute, value),
         value,
         required: attribute.required,
         min: attribute.min,
@@ -218,7 +269,11 @@ export function handlerSuggestion(controlName: string, event: string): string {
   return `${controlName}_${action.charAt(0).toLowerCase()}${action.slice(1)}`;
 }
 
-export function eventRows(schema: DesignSchema, root: DesignNode, path: readonly number[]): EventRow[] {
+export function eventRows(
+  schema: DesignSchema,
+  root: DesignNode,
+  path: readonly number[],
+): EventRow[] {
   const node = nodeAt(root, path);
   const element = node && schemaFor(schema, node.tag);
   if (!node || !element) return [];
@@ -249,7 +304,17 @@ export function anchorsValue(choices: readonly string[], checked: ReadonlySet<st
 export const WRAPPERS = ["Painel", "Pilha", "Grade"] as const;
 export type WrapperTag = (typeof WRAPPERS)[number];
 
-const PLACEMENT_ATTRIBUTES = ["X", "Y", "Linha", "Coluna", "Encaixar", "Ancora", "Alinhamento", "AlinhamentoVertical", "Margem"];
+const PLACEMENT_ATTRIBUTES = [
+  "X",
+  "Y",
+  "Linha",
+  "Coluna",
+  "Encaixar",
+  "Ancora",
+  "Alinhamento",
+  "AlinhamentoVertical",
+  "Margem",
+];
 
 /**
  * Envolve o elemento num `Painel`, `Pilha` ou `Grade`: o contêiner novo entra
@@ -257,7 +322,12 @@ const PLACEMENT_ATTRIBUTES = ["X", "Y", "Linha", "Coluna", "Encaixar", "Ancora",
  * livre), e o elemento vai para dentro. O núcleo tira do elemento o que não
  * vale no contêiner novo.
  */
-export function planWrap(root: DesignNode, path: readonly number[], wrapper: WrapperTag, sizes: Readonly<Record<string, readonly [number, number]>>): { edits: DesignEdit[]; select: number[] } | null {
+export function planWrap(
+  root: DesignNode,
+  path: readonly number[],
+  wrapper: WrapperTag,
+  sizes: Readonly<Record<string, readonly [number, number]>>,
+): { edits: DesignEdit[]; select: number[] } | null {
   const node = nodeAt(root, path);
   if (!node || path.length === 0 || isComponentTag(node.tag)) return null;
   const index = path[path.length - 1];
@@ -278,7 +348,8 @@ export function planWrap(root: DesignNode, path: readonly number[], wrapper: Wra
   ];
   // Dentro do Painel (posição livre), o elemento fica no canto.
   for (const name of PLACEMENT_ATTRIBUTES.filter((n) => n !== "X" && n !== "Y")) {
-    if (attributeOf(node, name) !== undefined) edits.push({ kind: "removeAttribute", path: [...parent, index, 0], name });
+    if (attributeOf(node, name) !== undefined)
+      edits.push({ kind: "removeAttribute", path: [...parent, index, 0], name });
   }
   if (wrapper === "Painel") {
     edits.push(
@@ -309,7 +380,17 @@ export function sampleEdit(root: DesignNode, field: string, value: string): Desi
   const trimmed = value.trim();
   const sample = root.children.find((child) => child.tag === "DadosExemplo");
   if (!sample) {
-    return trimmed === "" ? null : [{ kind: "insert", parent: [], index: root.children.length, tag: "DadosExemplo", attributes: [[field, trimmed]] }];
+    return trimmed === ""
+      ? null
+      : [
+          {
+            kind: "insert",
+            parent: [],
+            index: root.children.length,
+            tag: "DadosExemplo",
+            attributes: [[field, trimmed]],
+          },
+        ];
   }
   const current = sample.attributes.find((attribute) => attribute.name === field);
   if (trimmed === "") {

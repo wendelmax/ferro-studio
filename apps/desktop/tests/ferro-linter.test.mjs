@@ -1,26 +1,48 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createFerroLintSourceCheck } from "../src/editor/ferro-linter.ts";
 
 const position = (offset) => ({ offset, line: 1, column: offset + 1 });
-const diagnostic = (code = "parser") => ({ severity: "error", code, message: code, help: null, start: position(0), end: position(1) });
+const diagnostic = (code = "parser") => ({
+  severity: "error",
+  code,
+  message: code,
+  help: null,
+  start: position(0),
+  end: position(1),
+});
 function fixture() {
   const calls = [];
-  const tab = { language: "ferro-rust", diagnostics: [], symbols: [], runtimeCompileDiagnostics: [] };
+  const tab = {
+    language: "ferro-rust",
+    diagnostics: [],
+    symbols: [],
+    runtimeCompileDiagnostics: [],
+  };
   let active = tab;
-  let ferroInspection = async (source) => ({ diagnostics: [diagnostic(source)], symbols: [{ name: source }] });
-  const createCheck = () => createFerroLintSourceCheck({
-    activeTab: () => active,
-    inspectFerroRust: (source) => ferroInspection(source),
-    renderMessages: () => calls.push("messages"),
-    showOutline: (symbols) => calls.push(["outline", symbols]),
-    updateLibraryButtons: (symbols) => calls.push(["libraries", symbols]),
-    toCodeMirror: (item, length) => ({ item, length }),
+  let ferroInspection = async (source) => ({
+    diagnostics: [diagnostic(source)],
+    symbols: [{ name: source }],
   });
+  const createCheck = () =>
+    createFerroLintSourceCheck({
+      activeTab: () => active,
+      inspectFerroRust: (source) => ferroInspection(source),
+      renderMessages: () => calls.push("messages"),
+      showOutline: (symbols) => calls.push(["outline", symbols]),
+      updateLibraryButtons: (symbols) => calls.push(["libraries", symbols]),
+      toCodeMirror: (item, length) => ({ item, length }),
+    });
   return {
-    calls, tab, createCheck,
-    setActive: (next) => { active = next; },
-    setInspectFerroRust: (fn) => { ferroInspection = fn; },
+    calls,
+    tab,
+    createCheck,
+    setActive: (next) => {
+      active = next;
+    },
+    setInspectFerroRust: (fn) => {
+      ferroInspection = fn;
+    },
   };
 }
 const document = (text) => ({ length: text.length, toString: () => text });
@@ -36,7 +58,9 @@ test("routes FERRO documents to the FERRO inspection service", async () => {
 
 test("marks the current source unavailable when language inspection fails", async () => {
   const f = fixture();
-  f.setInspectFerroRust(async () => { throw new Error("inspector offline"); });
+  f.setInspectFerroRust(async () => {
+    throw new Error("inspector offline");
+  });
 
   assert.deepEqual(await f.createCheck()(editor("fonte")), []);
   assert.deepEqual(f.tab.diagnosticsAnalysis, { source: "fonte", status: "unavailable" });
@@ -58,14 +82,26 @@ test("aggregates runtime diagnostics and converts against the document length", 
   const f = fixture();
   f.tab.runtimeCompileDiagnostics = [diagnostic("runtime")];
   const result = await f.createCheck()(editor("abcdef"));
-  assert.deepEqual(result.map(({ item }) => item.code), ["abcdef", "runtime"]);
-  assert.deepEqual(result.map(({ length }) => length), [6, 6]);
+  assert.deepEqual(
+    result.map(({ item }) => item.code),
+    ["abcdef", "runtime"],
+  );
+  assert.deepEqual(
+    result.map(({ length }) => length),
+    [6, 6],
+  );
 });
 
 test("does not update UI for an inspection result from a replaced document", async () => {
   const f = fixture();
   let resolveInspection;
-  f.setInspectFerroRust((source) => new Promise((resolve) => { resolveInspection = () => resolve({ diagnostics: [diagnostic(source)], symbols: [{ name: source }] }); }));
+  f.setInspectFerroRust(
+    (source) =>
+      new Promise((resolve) => {
+        resolveInspection = () =>
+          resolve({ diagnostics: [diagnostic(source)], symbols: [{ name: source }] });
+      }),
+  );
   const view = editor("old");
   const pending = f.createCheck()(view);
   view.state.doc = document("new");
@@ -73,12 +109,26 @@ test("does not update UI for an inspection result from a replaced document", asy
   const result = await pending;
   assert.deepEqual(f.calls, []);
   assert.deepEqual(f.tab.diagnostics, []);
-  assert.deepEqual(result.map(({ item }) => item.code), ["old"]);
+  assert.deepEqual(
+    result.map(({ item }) => item.code),
+    ["old"],
+  );
 });
 
 test("a markup linter inspects only markup tabs and receives the tab for its path", async () => {
-  const markupTab = { language: "markup", workspacePath: "App/JanelaPrincipal.design", diagnostics: [], symbols: [], runtimeCompileDiagnostics: [] };
-  const ferroTab = { language: "ferro-rust", diagnostics: [], symbols: [], runtimeCompileDiagnostics: [] };
+  const markupTab = {
+    language: "markup",
+    workspacePath: "App/JanelaPrincipal.design",
+    diagnostics: [],
+    symbols: [],
+    runtimeCompileDiagnostics: [],
+  };
+  const ferroTab = {
+    language: "ferro-rust",
+    diagnostics: [],
+    symbols: [],
+    runtimeCompileDiagnostics: [],
+  };
   let active = markupTab;
   const seen = [];
   const check = createFerroLintSourceCheck({
@@ -104,10 +154,18 @@ test("a markup linter inspects only markup tabs and receives the tab for its pat
 
 test("the FERRO linter leaves markup tabs alone", async () => {
   const f = fixture();
-  const markupTab = { language: "markup", diagnostics: [], symbols: [], runtimeCompileDiagnostics: [] };
+  const markupTab = {
+    language: "markup",
+    diagnostics: [],
+    symbols: [],
+    runtimeCompileDiagnostics: [],
+  };
   f.setActive(markupTab);
   let called = false;
-  f.setInspectFerroRust(async () => { called = true; return { diagnostics: [], symbols: [] }; });
+  f.setInspectFerroRust(async () => {
+    called = true;
+    return { diagnostics: [], symbols: [] };
+  });
   assert.deepEqual(await f.createCheck()(editor("<Janela />")), []);
   assert.equal(called, false);
 });

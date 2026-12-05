@@ -1,7 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorState } from "@codemirror/state";
 import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { EditorState } from "@codemirror/state";
 import { createTabsShell } from "../src/state/tabs-shell.ts";
 
 class FakeElement {
@@ -12,11 +12,21 @@ class FakeElement {
   title = "";
   onclick = null;
   onauxclick = null;
-  constructor(tagName) { this.tagName = tagName; }
-  append(...children) { this.children.push(...children); }
-  prepend(...children) { this.children.unshift(...children); }
-  replaceChildren(...children) { this.children = children; }
-  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  constructor(tagName) {
+    this.tagName = tagName;
+  }
+  append(...children) {
+    this.children.push(...children);
+  }
+  prepend(...children) {
+    this.children.unshift(...children);
+  }
+  replaceChildren(...children) {
+    this.children = children;
+  }
+  setAttribute(name, value) {
+    this.attributes.set(name, String(value));
+  }
 }
 
 function fixture() {
@@ -36,13 +46,23 @@ function fixture() {
     container,
     icon: () => new FakeElement("span"),
     extensions: () => [],
-    activate: (id) => { activations.push(id); shell.tabCollection.setActiveId(id); },
+    activate: (id) => {
+      activations.push(id);
+      shell.tabCollection.setActiveId(id);
+    },
     helpOpen: () => helpOpen,
-    setHelpOpen: (value) => { helpOpen = value; },
+    setHelpOpen: (value) => {
+      helpOpen = value;
+    },
     currentDocumentText: () => currentText,
     editorState: () => editorState,
-    setCursorText: (text) => { prompts.push(["cursor", text]); },
-    confirmDiscard: async (tab) => { prompts.push(["confirm", tab.id]); return allowDiscard; },
+    setCursorText: (text) => {
+      prompts.push(["cursor", text]);
+    },
+    confirmDiscard: async (tab) => {
+      prompts.push(["confirm", tab.id]);
+      return allowDiscard;
+    },
   });
   return {
     shell,
@@ -50,10 +70,18 @@ function fixture() {
     document,
     activations,
     prompts,
-    setCurrentText: (text) => { currentText = text; },
-    setEditorState: (state) => { editorState = state; },
-    setHelpOpen: (value) => { helpOpen = value; },
-    setAllowDiscard: (value) => { allowDiscard = value; },
+    setCurrentText: (text) => {
+      currentText = text;
+    },
+    setEditorState: (state) => {
+      editorState = state;
+    },
+    setHelpOpen: (value) => {
+      helpOpen = value;
+    },
+    setAllowDiscard: (value) => {
+      allowDiscard = value;
+    },
   };
 }
 
@@ -95,7 +123,7 @@ test("main delegates tab shell lifecycle to its composition module", async () =>
   const main = await readFile(new URL("../src/main.ts", import.meta.url), "utf8");
   assert.match(main, /createTabsShell\(/);
   assert.match(main, /const \{ tabCollection \} = tabsShell/);
-  assert.match(main, /function activeTab\(\) \{ return tabsShell\.activeTab\(\); \}/);
+  assert.match(main, /function activeTab\(\)\s*\{\s*return tabsShell\.activeTab\(\);\s*\}/);
 });
 
 test("tab menu closes others but keeps pinned tabs, and pinning moves the tab left", async () => {
@@ -105,14 +133,20 @@ test("tab menu closes others but keeps pinned tabs, and pinning moves the tab le
   const c = f.shell.newTab("c", "/tmp/c.fer");
   f.setCurrentText("c");
   f.shell.togglePin(b.id);
-  assert.deepEqual(f.shell.tabCollection.tabs().map((tab) => tab.id), [b.id, a.id, c.id]);
+  assert.deepEqual(
+    f.shell.tabCollection.tabs().map((tab) => tab.id),
+    [b.id, a.id, c.id],
+  );
 
   const menu = f.shell.menuFor(c);
   const labels = menu.filter((entry) => entry !== "separator").map((entry) => entry.label);
   assert.ok(labels.includes("Fechar outras"));
   assert.ok(labels.includes("Desafixar") === false && labels.includes("Fixar"));
   await menu.find((entry) => entry.label === "Fechar outras").action();
-  assert.deepEqual(f.shell.tabCollection.tabs().map((tab) => tab.id), [b.id, c.id]);
+  assert.deepEqual(
+    f.shell.tabCollection.tabs().map((tab) => tab.id),
+    [b.id, c.id],
+  );
 });
 
 test("an edited preview tab becomes a regular tab", () => {

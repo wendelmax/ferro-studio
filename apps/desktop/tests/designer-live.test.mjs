@@ -1,7 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { applySnapshot, attributeName, resolveBindings } from "../../shared/designer/live-tree.ts";
+import test from "node:test";
 import { buildCanvasModel } from "../../shared/designer/canvas-model.ts";
+import { applySnapshot, attributeName, resolveBindings } from "../../shared/designer/live-tree.ts";
 import { createScreenExecution } from "../src/designer/screen-execution.ts";
 
 function node(tag, path, attributes = {}, children = [], text = null) {
@@ -40,7 +40,10 @@ test("campo do retrato volta a ser o atributo", () => {
 });
 
 test("vínculos mostram os valores de dados; chaves escapadas ficam", () => {
-  assert.equal(resolveBindings("Olá, {dados.nome} ({dados.idade})", SNAPSHOT.dados), "Olá, Ana (9)");
+  assert.equal(
+    resolveBindings("Olá, {dados.nome} ({dados.idade})", SNAPSHOT.dados),
+    "Olá, Ana (9)",
+  );
   assert.equal(resolveBindings("\\{literal\\} {dados.falta}", SNAPSHOT.dados), "{literal} ");
 });
 
@@ -51,7 +54,11 @@ test("o estado vivo muda texto, habilitado, visível, itens e seleção no desen
   assert.equal(botao.text.map((run) => run.text).join(""), "Salvar");
   assert.equal(botao.disabled, true);
   assert.equal(rotulo.hidden, true);
-  assert.equal(rotulo.text.map((run) => run.text).join(""), "Olá, Ana!", "vinculado mostra dados, não o campo");
+  assert.equal(
+    rotulo.text.map((run) => run.text).join(""),
+    "Olá, Ana!",
+    "vinculado mostra dados, não o campo",
+  );
   assert.deepEqual(combo.items, ["Um", "Dois"]);
   assert.equal(combo.selected, 1);
   assert.equal(caixa.text.map((run) => run.text).join(""), "digitado");
@@ -70,7 +77,9 @@ function files({ tabs = [], present = [], disk = {} } = {}) {
 test("executar a partir do código junta o .design aberto e o código", async () => {
   const started = [];
   const statuses = [];
-  const tabs = [{ id: 1, workspaceId: "w", workspacePath: "App/J.design", text: "<Janela não salva />" }];
+  const tabs = [
+    { id: 1, workspaceId: "w", workspacePath: "App/J.design", text: "<Janela não salva />" },
+  ];
   const host = {
     files: files({ tabs, present: ["App/J.design", "App/J.fer"], disk: { "App/J.fer": "codigo" } }),
     start: async (design, code) => (started.push([design, code]), "screen-0"),
@@ -91,13 +100,19 @@ test("tela sem código roda com código vazio; erro ao iniciar vai para o consol
   let shown = false;
   const host = {
     files: files({ present: ["App/J.design"], disk: { "App/J.design": "<Janela />" } }),
-    start: async (_design, code) => { throw `sem handler (${JSON.stringify(code)})`; },
+    start: async (_design, code) => {
+      throw `sem handler (${JSON.stringify(code)})`;
+    },
     setStatus: () => {},
     appendConsole: (text, kind) => console.push([text, kind]),
-    showConsole: () => { shown = true; },
+    showConsole: () => {
+      shown = true;
+    },
   };
   await createScreenExecution(host).run({ id: 3, workspaceId: "w", workspacePath: "App/J.design" });
-  assert.deepEqual(console, [['Não foi possível executar a tela J.design: sem handler ("")\n', "error"]]);
+  assert.deepEqual(console, [
+    ['Não foi possível executar a tela J.design: sem handler ("")\n', "error"],
+  ]);
   assert.equal(shown, true);
 });
 
@@ -105,8 +120,14 @@ test("execução de tela continua disponível sem oferecer exportação de códi
   const calls = [];
   const statuses = [];
   const host = {
-    files: files({ present: ["App/J.design", "App/J.fer"], disk: { "App/J.design": "<Janela />", "App/J.fer": "codigo" } }),
-    start: async (...args) => { calls.push(args); return "screen-0"; },
+    files: files({
+      present: ["App/J.design", "App/J.fer"],
+      disk: { "App/J.design": "<Janela />", "App/J.fer": "codigo" },
+    }),
+    start: async (...args) => {
+      calls.push(args);
+      return "screen-0";
+    },
     setStatus: (message, kind) => statuses.push([message, kind]),
     appendConsole: () => {},
     showConsole: () => {},

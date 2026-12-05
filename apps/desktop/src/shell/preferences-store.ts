@@ -7,7 +7,9 @@ export interface PreferencesStore<T extends Record<string, unknown>> {
 }
 
 /** Cria uma store reativa em memória para sincronizar preferências sem eventos DOM sintéticos. */
-export function createPreferencesStore<T extends Record<string, unknown>>(initial: T): PreferencesStore<T> {
+export function createPreferencesStore<T extends Record<string, unknown>>(
+  initial: T,
+): PreferencesStore<T> {
   const state: T = { ...initial };
   const listeners = new Map<keyof T, Set<(value: T[keyof T]) => void>>();
 

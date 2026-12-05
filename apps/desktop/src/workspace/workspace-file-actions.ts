@@ -23,14 +23,14 @@ export async function prepareWorkspaceRename<T extends WorkspaceRenameTab>(optio
   confirmSave: () => Promise<boolean>;
   saveTab: (tab: T) => Promise<boolean>;
 }): Promise<WorkspaceRenamePreparation> {
-  const dirtySourceTabs = options.tabs.filter((tab) =>
-    tab.workspacePath === options.sourcePath && options.isDirty(tab),
+  const dirtySourceTabs = options.tabs.filter(
+    (tab) => tab.workspacePath === options.sourcePath && options.isDirty(tab),
   );
   if (dirtySourceTabs.length === 0) return "ready";
-  if (!await options.confirmSave()) return "cancelled";
+  if (!(await options.confirmSave())) return "cancelled";
 
   for (const tab of dirtySourceTabs) {
-    if (!await options.saveTab(tab)) return "save-failed";
+    if (!(await options.saveTab(tab))) return "save-failed";
   }
   return "ready";
 }
@@ -68,15 +68,16 @@ export async function deleteWorkspaceFileFlow<T extends WorkspaceRenameTab, R>(o
     return { status: "cancelled", remainingTabs: options.tabs };
   }
 
-  const affectedTabs = options.tabs.filter((tab) =>
-    tab.workspaceId === options.workspaceId &&
-    (tab.workspacePath === options.filePath || tab.workspaceExercisePath === options.filePath),
+  const affectedTabs = options.tabs.filter(
+    (tab) =>
+      tab.workspaceId === options.workspaceId &&
+      (tab.workspacePath === options.filePath || tab.workspaceExercisePath === options.filePath),
   );
   const dirtyTabs = affectedTabs.filter(options.isDirty);
 
   if (options.choice === "save") {
     for (const tab of dirtyTabs) {
-      if (!await options.saveTab(tab)) {
+      if (!(await options.saveTab(tab))) {
         return { status: "save-failed", remainingTabs: options.tabs };
       }
     }
