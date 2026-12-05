@@ -3,7 +3,7 @@
   "id": "ferro-01-dobro",
   "title": "Dobro de um número",
   "statement": "Leia um número inteiro da entrada padrão e escreva o dobro dele.",
-  "starter_code": "funcao inicio() {\n    seja mutavel numero: inteiro = leia();\n    escreva(numero);\n}\n",
+  "starter_code": "funcao inicio() {\n    seja numero: inteiro = leia();\n    escreva(numero);\n}\n",
   "hints": [
     "Multiplique a variável por 2 dentro de escreva(numero * 2)."
   ],

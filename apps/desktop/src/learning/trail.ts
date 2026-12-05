@@ -50,7 +50,6 @@ export const LEARNING_TRAIL: LearningTrailStage[] = [
     description: "Organize o algoritmo em funções e trabalhe com tipos explícitos.",
     examplePaths: ["04-funcoes-recursao.fer", "07-entrada-tipada.fer"],
     exercises: [
-      { id: "ferro-03-soma-ate-n", title: "Soma de 1 até N" },
       { id: "ferro-04-funcao-fatorial", title: "Fatorial com função" },
       { id: "ferro-08-dias-do-mes", title: "Validar ano/mês com Tipos e Calendario" },
     ],
@@ -61,6 +60,7 @@ export const LEARNING_TRAIL: LearningTrailStage[] = [
     description: "Repita operações e processe sequências de valores.",
     examplePaths: ["03-lacos.fer", "05-vetores.fer", "10-vetores-dinamicos.fer"],
     exercises: [
+      { id: "ferro-03-soma-ate-n", title: "Soma de 1 até N" },
       { id: "ferro-06-filtrar-positivos", title: "Filtrar positivos em vetor dinâmico" },
       { id: "ferro-07-normalizar-csv", title: "Normalizar lista CSV com Texto" },
     ],
@@ -81,6 +81,7 @@ export const LEARNING_TRAIL: LearningTrailStage[] = [
     description: "Aplique valores, registros, enums e coleções em programas Ferro.",
     examplePaths: ["06-registros-enums.fer", "10-vetores-dinamicos.fer"],
     exercises: [
+      { id: "ferro-16-copiar-cadeia", title: "Copiar uma cadeia sem perder o valor original" },
       { id: "ferro-13-registro-ponto", title: "Área com registro Retangulo" },
       { id: "ferro-14-enum-semaforo", title: "Semáforo com enum e escolha" },
       { id: "ferro-10-somar-lista-json", title: "Somar lista de inteiros em JSON" },

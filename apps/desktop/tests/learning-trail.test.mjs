@@ -34,10 +34,23 @@ test("the composite-data stage keeps its exercise IDs without claiming ownership
   assert.ok(stage);
   assert.equal(stage.title, "Valores e dados compostos");
   assert.deepEqual(stage.exercises.map(({ id }) => id), [
+    "ferro-16-copiar-cadeia",
     "ferro-13-registro-ponto",
     "ferro-14-enum-semaforo",
     "ferro-10-somar-lista-json",
   ]);
+});
+
+test("soma-ate-n appears after loops are introduced in estruturas", async () => {
+  const { LEARNING_TRAIL } = await import(moduleUrl.href);
+  const loopsIndex = LEARNING_TRAIL.findIndex(({ id }) => id === "estruturas");
+  const somaIndex = LEARNING_TRAIL.findIndex(({ exercises }) =>
+    exercises.some(({ id }) => id === "ferro-03-soma-ate-n"),
+  );
+
+  assert.notEqual(loopsIndex, -1);
+  assert.equal(somaIndex, loopsIndex);
+  assert.ok(LEARNING_TRAIL[loopsIndex].examplePaths.includes("03-lacos.fer"));
 });
 
 test("an empty exercise catalog has an explicit empty state", async () => {
