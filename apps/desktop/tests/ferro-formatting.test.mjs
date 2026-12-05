@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { ideSource } from "./support/ide-source.mjs";
+import { apiSource, ideSource } from "./support/ide-source.mjs";
 
 const main = ideSource();
 const shell = readFileSync(new URL("../src/editor/actions-shell.ts", import.meta.url), "utf8");
 const formatter = readFileSync(new URL("../src/editor/format.ts", import.meta.url), "utf8");
-const api = readFileSync(new URL("../src/api.ts", import.meta.url), "utf8");
+const api = apiSource();
 const tauri = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
 
 test(".fer formatting uses the FERRO backend command and applies only to the captured editor document", () => {

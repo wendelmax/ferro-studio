@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { workspaceExportStatus } from "../src/workspace-export-state.ts";
-import { ideSource } from "./support/ide-source.mjs";
+import { apiSource, ideSource } from "./support/ide-source.mjs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const api = readFileSync(new URL("../src/api.ts", import.meta.url), "utf8");
+const api = apiSource();
 const main = ideSource();
 const workspaceRust = readFileSync(new URL("../src-tauri/src/workspace.rs", import.meta.url), "utf8");
 const libRust = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
@@ -24,12 +24,12 @@ test("workspace export exposes a selectable local-copy dialog", () => {
 
 test("export sends only checked relative paths through the typed Tauri command", () => {
   assert.match(api, /exportWorkspaceFiles[\s\S]*invoke<WorkspaceExportResult\s*\|\s*null>\("workspace_export"/);
-  assert.match(main, /collectWorkspaceFiles\(workspaceState\?\.entries/);
+  assert.match(main, /collectWorkspaceFiles\((?:workspaceState|deps\.getWorkspaceState\(\))\?\.entries/);
   assert.match(main, /#workspace-export-files input:checked/);
   assert.match(main, /exportWorkspaceFiles\([^,]+,\s*relativePaths\)/);
   assert.match(main, /workspace-export-select-all/);
   assert.match(main, /workspace-export-select-none/);
-  assert.match(main, /input.disabled = workspaceExportPending/);
+  assert.match(main, /input\.disabled = (?:workspaceExportPending|exportPending);/);
   assert.match(main, /if \(cancelled\)[\s\S]*workspaceExportStatus\(selectedCount, "cancelled"\)/);
 });
 

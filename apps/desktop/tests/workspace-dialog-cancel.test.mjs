@@ -31,7 +31,7 @@ test("pending create and library operations cannot be dismissed or duplicated", 
   assert.match(source, /workspace-create-dialog["']\)\.addEventListener\("cancel", \(event\) => \{\s*if \(workspaceFileCreationPending\) event\.preventDefault\(\)/);
   assert.match(source, /library-dialog["']\)\.addEventListener\("cancel", \(event\) => \{\s*if \(libraryOperationPending\) \{\s*event\.preventDefault\(\)/);
   assert.match(source, /if \(libraryOperationPending\) return;/);
-  assert.match(source, /if \(!workspaceState \|\| workspaceFileCreationPending \|\| dialog\.open\) return;/);
+  assert.match(source, /if \(!(?:workspaceState|deps\.getWorkspaceState\(\)) \|\| workspaceFileCreationPending \|\| dialog\.open\) return;/);
   assert.match(source, /if \(libraryOperationPending \|\| libraryDialogLoading/);
   assert.match(source, /function setLibraryOperationPending\(pending: boolean\)[\s\S]*library-cancel["']\)\.disabled = pending/);
 });

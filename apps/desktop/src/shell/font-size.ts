@@ -9,29 +9,33 @@ export function clampFontSize(value: number): number {
   return Math.round(Math.max(MIN_SIZE, Math.min(MAX_SIZE, value || FALLBACK_SIZE)));
 }
 
+/** Aplica o tamanho da fonte na variável CSS `--id` e persiste em `ferro.id`. */
+export function applyFontSizePreference(id: string, rawValue: number, persist = true): string {
+  const value = String(clampFontSize(rawValue));
+  document.documentElement.style.setProperty(`--${id}`, `${value}px`);
+  if (persist) {
+    try {
+      localStorage.setItem(`ferro.${id}`, value);
+    } catch {
+      // A preferência vale nesta sessão.
+    }
+  }
+  return value;
+}
+
 /** Liga cada campo `id` à variável CSS `--id` e à preferência `ferro.id`. */
 export function mountFontSizeControls(ids: readonly string[]) {
   for (const id of ids) {
     const input = document.getElementById(id) as HTMLInputElement;
     const key = `ferro.${id}`;
-    const applyFontSize = () => {
-      input.value = String(clampFontSize(input.valueAsNumber));
-      document.documentElement.style.setProperty(`--${id}`, `${input.value}px`);
-      return input.value;
-    };
     try {
       input.value = localStorage.getItem(key) ?? input.value;
     } catch {
       // O ajuste manual permanece disponível.
     }
-    applyFontSize();
+    input.value = applyFontSizePreference(id, input.valueAsNumber, false);
     input.onchange = () => {
-      const value = applyFontSize();
-      try {
-        localStorage.setItem(key, value);
-      } catch {
-        // A preferência vale nesta sessão.
-      }
+      input.value = applyFontSizePreference(id, input.valueAsNumber, true);
     };
   }
 }

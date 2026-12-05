@@ -1,15 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { apiSource } from "./support/ide-source.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("Ferro routes leia through the console input IPC", async () => {
-  const [main, shell, toolbar, api, backend, execution, runEvents] = await Promise.all([
+  const api = apiSource();
+  const [main, shell, toolbar, backend, execution, runEvents] = await Promise.all([
     read("../src/main.ts"),
     read("../src/run/execution-controller-shell.ts"),
     read("../src/run/toolbar.ts"),
-    read("../src/api.ts"),
     read("../../../apps/desktop/src-tauri/src/lib.rs"),
     read("../src/run/ferro-execution.ts"),
     read("../src/run/run-events.ts"),

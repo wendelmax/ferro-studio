@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { activeGeneratedMappings, mappedPreviewSegments, sourceDiagnostic, sourceMapLinks } from "../src/source-map-ui.ts";
-import { ideSource } from "./support/ide-source.mjs";
+import { apiSource, ideSource } from "./support/ide-source.mjs";
 
-const api = readFileSync(new URL("../src/api.ts", import.meta.url), "utf8");
+const api = apiSource();
 const main = ideSource();
 const ui = readFileSync(new URL("../src/source-map-ui.ts", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
