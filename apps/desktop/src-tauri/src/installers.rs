@@ -7,7 +7,7 @@
 //!   requisitos, oferece instalar o que falta e põe o app no menu.
 //! - macOS: o `.app` num `.zip`, para arrastar para Aplicativos, com a versão
 //!   mínima do macOS no `Info.plist`.
-//! - Windows: o `.msi` do Windows Installer (veja `ferro_executor::msi`), por
+//! - Windows: o `.msi` do Windows Installer (veja `ferro_empacotador::msi`), por
 //!   usuário, sem administrador, com a versão do Windows conferida antes.
 //!
 //! Todo instalador confere os requisitos antes de instalar.
@@ -560,20 +560,20 @@ pub async fn create_installers(
                     files.push(zip);
                 }
                 "windows" => {
-                    let msi_app = ferro_executor::msi::MsiApp {
+                    let msi_app = ferro_empacotador::msi::MsiApp {
                         title: source.title.clone(),
                         stem: source.stem.clone(),
                         version: version.clone(),
                         arch: if target.arch == "aarch64" {
-                            ferro_executor::msi::MsiArch::Arm64
+                            ferro_empacotador::msi::MsiArch::Arm64
                         } else {
-                            ferro_executor::msi::MsiArch::X64
+                            ferro_empacotador::msi::MsiArch::X64
                         },
                         desktop_shortcut: true,
                     };
                     let msi = folder.join(format!("{}-{version}-{}.msi", source.stem, target.id));
-                    let icon_ico = ferro_executor::ico::ico_from_png(icon_png);
-                    let bytes = ferro_executor::msi::build_msi(&msi_app, &bytes, &icon_ico)
+                    let icon_ico = ferro_empacotador::ico::ico_from_png(icon_png);
+                    let bytes = ferro_empacotador::msi::build_msi(&msi_app, &bytes, &icon_ico)
                         .map_err(|error| format!("Não foi possível montar o .msi: {error}"))?;
                     fs::write(&msi, bytes).map_err(|error| {
                         format!("Não foi possível gravar {}: {error}", msi.display())
