@@ -132,7 +132,7 @@ dialog h2 {
 #lesson-author-starter,
 .lesson-author-case-input,
 .lesson-author-case-output {
-  font-family: var(--font-mono, monospace);
+  font-family: var(--mono);
 }
 
 .lesson-author-section {
