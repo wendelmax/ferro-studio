@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FERRO_STDLIB_CATALOG } from "../src/ferro-stdlib-catalog.ts";
+import { FERRO_STDLIB_CATALOG } from "../src/language/ferro-stdlib-catalog.ts";
 
 const ferroLanguageTs = readFileSync(
-  new URL("../src/ferro-language.ts", import.meta.url),
+  new URL("../src/language/ferro-language.ts", import.meta.url),
   "utf8",
 );
 const playgroundAppMjs = readFileSync(

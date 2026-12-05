@@ -1,6 +1,6 @@
 import type { Completion } from "@codemirror/autocomplete";
 import type { SymbolInfo } from "../api";
-import type { SourceLanguage } from "../document-language";
+import type { SourceLanguage } from "../files/document-language";
 import type { Tab } from "../state/tab";
 
 type EditorButton = HTMLButtonElement;

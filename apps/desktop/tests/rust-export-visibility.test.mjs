@@ -8,7 +8,7 @@ test("IDE does not expose Rust, Cargo or Macroquad export actions", () => {
   const main = ideSource();
   const explorer = readFileSync(new URL("../src/workspace/explorer.ts", import.meta.url), "utf8");
   const build = readFileSync(new URL("../src/run/build-action.ts", import.meta.url), "utf8");
-  const palette = readFileSync(new URL("../src/command-palette.ts", import.meta.url), "utf8");
+  const palette = readFileSync(new URL("../src/commands/command-palette.ts", import.meta.url), "utf8");
 
   assert.doesNotMatch(html, /exportar para Rust/i);
   assert.doesNotMatch(main, /exportWorkspacePrograma|exportActive|Exportar jogo para Rust \(Macroquad\)/);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canDebugSource, canFormatSource, canRunAsRust, canRunSource } from "../src/runtime-capabilities.ts";
+import { canDebugSource, canFormatSource, canRunAsRust, canRunSource } from "../src/run/runtime-capabilities.ts";
 
 test("Ferro runs and debugs in the VM without rustc and runs generated Rust only when rustc is available", () => {
   assert.equal(canRunSource("ferro-rust", null), true);

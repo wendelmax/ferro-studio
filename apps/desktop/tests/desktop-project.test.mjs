@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createIdeShortcuts } from "../src/commands/ide-shortcuts.ts";
 import { apiSource, ideSource } from "./support/ide-source.mjs";
-import { validateDesktopProjectName } from "../src/workspace-explorer.ts";
+import { validateDesktopProjectName } from "../src/workspace/workspace-explorer.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const api = apiSource();

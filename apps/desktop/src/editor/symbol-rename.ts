@@ -1,6 +1,6 @@
 import type { Tab } from "../state/tab";
-import type { SourceLanguage } from "../document-language";
-import type { SemanticSymbolLanguage } from "../semantic-symbol-actions";
+import type { SourceLanguage } from "../files/document-language";
+import type { SemanticSymbolLanguage } from "../language/semantic-symbol-actions";
 
 export interface RenameTarget {
   name: string;

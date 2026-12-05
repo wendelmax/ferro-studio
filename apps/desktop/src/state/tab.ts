@@ -2,10 +2,10 @@
 
 import type { EditorState } from "@codemirror/state";
 import type { CargoRunTarget, DiagnosticInfo, SymbolInfo } from "../api";
-import type { SourceLanguage } from "../document-language";
-import type { ExerciseDocument } from "../exercises";
-import type { CargoTestRun, ExerciseTestRun } from "../exercise-test-panel";
-import type { LearningPins } from "../learning-pins";
+import type { SourceLanguage } from "../files/document-language";
+import type { ExerciseDocument } from "../learning/exercises";
+import type { CargoTestRun, ExerciseTestRun } from "../learning/exercise-test-panel";
+import type { LearningPins } from "../learning/learning-pins";
 
 export interface Tab {
   id: number;

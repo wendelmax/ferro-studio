@@ -1,6 +1,6 @@
 import type { Tab } from "./tab";
-import { canDebugSource, canFormatSource, canRunSource } from "../runtime-capabilities.ts";
-import { FERRO_STDLIB_MODULES } from "../ferro-stdlib-catalog.ts";
+import { canDebugSource, canFormatSource, canRunSource } from "../run/runtime-capabilities.ts";
+import { FERRO_STDLIB_MODULES } from "../language/ferro-stdlib-catalog.ts";
 
 export const LANGUAGE_BUTTON_IDS = [
   "btn-run", "btn-debug", "btn-debug-pause", "btn-debug-continue", "btn-debug-step-over", "btn-debug-step-into", "btn-debug-step-out",

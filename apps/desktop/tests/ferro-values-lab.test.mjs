@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 test("the ownership concept routes learners to its Ferro exercise instead of a Rust simulator", () => {
-  const learningContent = readFileSync(new URL("../src/learning-content.ts", import.meta.url), "utf8");
+  const learningContent = readFileSync(new URL("../src/learning/learning-content.ts", import.meta.url), "utf8");
   const learningPanel = readFileSync(new URL("../src/learning/panel.ts", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
@@ -20,10 +20,10 @@ test("the Rust-only simulator, verifier, and fixtures are removed", () => {
     "learning/panel.ts",
     "learning/start-page.ts",
     "commands/ide-shortcuts.ts",
-    "help.ts",
+    "help/help.ts",
     "shell/help-loader.ts",
     "main.ts",
-    "ferro-help.ts",
+    "help/ferro-help.ts",
   ];
   const integration = integratedFiles
     .map((file) => readFileSync(new URL(file, root), "utf8"))

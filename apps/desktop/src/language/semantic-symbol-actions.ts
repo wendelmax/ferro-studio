@@ -1,4 +1,4 @@
-import type { SourceLanguage } from "./document-language";
+import type { SourceLanguage } from "../files/document-language";
 
 export type SemanticSymbolLanguage = Extract<SourceLanguage, "ferro-rust">;
 

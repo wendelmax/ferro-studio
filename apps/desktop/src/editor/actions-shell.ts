@@ -1,7 +1,7 @@
 import { isolateHistory } from "@codemirror/commands";
 import { $ } from "../dom";
 import * as api from "../api";
-import { semanticSymbolLanguage } from "../semantic-symbol-actions";
+import { semanticSymbolLanguage } from "../language/semantic-symbol-actions";
 import { setStatus } from "../shell/status";
 import type { EditorFormatterDependencies } from "./format";
 import { createEditorFormatter } from "./format";

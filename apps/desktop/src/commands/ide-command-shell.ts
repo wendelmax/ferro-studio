@@ -1,4 +1,4 @@
-import { isPaletteCommandAvailable, type PaletteContext } from "../command-palette";
+import { isPaletteCommandAvailable, type PaletteContext } from "./command-palette";
 import { $ } from "../dom";
 import { mountCommandPalette } from "./palette";
 import { createIdeShortcuts, type IdeShortcutActions } from "./ide-shortcuts";

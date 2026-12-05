@@ -6,7 +6,7 @@ import {
   FERRO_HELP_LIBRARIES,
   FERRO_HELP_TOPICS,
   filterFerroHelp,
-} from "../src/ferro-help.ts";
+} from "../src/help/ferro-help.ts";
 
 test("FERRO help starts on a FERRO topic and covers all 16 FERRO libraries grouped into standard and visual", () => {
   assert.ok(FERRO_HELP_TOPICS.some((topic) => topic.id === FERRO_HELP_DEFAULT_TOPIC));
@@ -76,12 +76,12 @@ test("a trilha explica dados, funções, resultados entre telas, estilo funciona
     "utf8",
   );
   assert.ok(languageIndex.includes('href="ferro:objetos-funcoes-estados"'));
-  const helpRenderer = readFileSync(new URL("../src/help.ts", import.meta.url), "utf8");
+  const helpRenderer = readFileSync(new URL("../src/help/help.ts", import.meta.url), "utf8");
   assert.ok(helpRenderer.includes("FERRO_HELP_TOPICS.some(({ id }) => id === href)"));
 });
 
 test("help.ts organizes navigation around FERRO without classic library menu", () => {
-  const helpSource = readFileSync(new URL("../src/help.ts", import.meta.url), "utf8");
+  const helpSource = readFileSync(new URL("../src/help/help.ts", import.meta.url), "utf8");
   assert.ok(!helpSource.includes("help-assets/bibliotecas.json"));
   assert.ok(!helpSource.includes("Bibliotecas clássicas"));
   assert.ok(helpSource.includes("Primeiros passos com Ferro"));
@@ -150,7 +150,7 @@ test("Ajuda Ferro não oferece comparação com Rust nem referencia o botão Rus
     assert.doesNotMatch(text, /botão `Rust`|Rust gerado|\.rs\b|Option` e `Result` em Rust/i, `${topic.id}: referência obsoleta a Rust`);
   }
 
-  const helpRenderer = readFileSync(new URL("../src/help.ts", import.meta.url), "utf8");
+  const helpRenderer = readFileSync(new URL("../src/help/help.ts", import.meta.url), "utf8");
   assert.doesNotMatch(helpRenderer, /comparisonRows|Rust \(\.rs\)/);
 
   const languageIndex = readFileSync(

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createFerroExerciseOpener } from "../src/exercise-opening.ts";
+import { createFerroExerciseOpener } from "../src/learning/exercise-opening.ts";
 
 test("opens a FERRO exercise by its stable catalog ID", async () => {
   const opened = [];

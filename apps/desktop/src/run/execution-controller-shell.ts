@@ -1,9 +1,9 @@
 import type { EditorView } from "@codemirror/view";
 import { setDiagnostics as applyDiagnostics } from "@codemirror/lint";
 import * as api from "../api";
-import { sourceDiagnostic } from "../source-map-ui";
+import { sourceDiagnostic } from "../language/source-map-ui";
 import { toCodeMirror, setDebugLine, setRuntimeError } from "../editor/decorations";
-import { replayRunEvents } from "../run-event-router";
+import { replayRunEvents } from "./run-event-router";
 import { createFerroRustExecutionController } from "./ferro-execution";
 import { createRunDispatcher } from "./dispatcher";
 import type { ExecutionState } from "./execution-state";

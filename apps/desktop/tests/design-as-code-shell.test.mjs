@@ -46,7 +46,7 @@ test("aprender é servido pelo inspector; variáveis e ferramentas existentes co
   assert.match(html, /id="variable-inspector"/);
   assert.match(html, /id="utilities-insert"/);
   assert.match(html, /id="outline"/);
-  assert.match(readFileSync(new URL("../src/ferro-help.ts", import.meta.url), "utf8"), /atribuir uma cadeia cria uma cópia de valor/);
+  assert.match(readFileSync(new URL("../src/help/ferro-help.ts", import.meta.url), "utf8"), /atribuir uma cadeia cria uma cópia de valor/);
   assert.doesNotMatch(activityBar, /activateHome\("learn"\)/, "a trilha é acessada pela página inicial");
   assert.match(readFileSync(new URL("../src/commands/ide-shortcuts.ts", import.meta.url), "utf8"), /command: "Abrir painel Aprender"/);
 });

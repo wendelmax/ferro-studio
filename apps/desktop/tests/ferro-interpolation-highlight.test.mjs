@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
-import { ferroRust } from "../src/ferro-language.ts";
+import { ferroRust } from "../src/language/ferro-language.ts";
 
 function tokens(doc) {
   const state = EditorState.create({ doc, extensions: [ferroRust()] });

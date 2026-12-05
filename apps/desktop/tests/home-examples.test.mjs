@@ -30,7 +30,7 @@ test("home and IDE expose independent root-scoped example browsers", () => {
   assert.equal(roots.length, 2);
   assert.match(html, /id="ide-examples-view"/);
 
-  const examples = readFileSync(new URL("../src/examples.ts", import.meta.url), "utf8");
+  const examples = readFileSync(new URL("../src/learning/examples.ts", import.meta.url), "utf8");
   assert.match(examples, /mountExamples\(\s*root: HTMLElement/);
   assert.match(examples, /root\.querySelector<HTMLInputElement>\("\[data-example-search\]"\)/);
   assert.match(examples, /root\.querySelector<HTMLElement>\("\[data-example-preview\]"\)/);

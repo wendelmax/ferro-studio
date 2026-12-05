@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const registryUrl = new URL("../src/theme-presets.ts", import.meta.url);
+const registryUrl = new URL("../src/themes/theme-presets.ts", import.meta.url);
 
 test("presets populares têm IDs estáveis e cores para todos os tokens da IDE", async () => {
   assert.ok(existsSync(registryUrl), "o registro de temas embutidos deve existir");

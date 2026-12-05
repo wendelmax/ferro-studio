@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { workspaceExportStatus } from "../src/workspace-export-state.ts";
+import { workspaceExportStatus } from "../src/workspace/workspace-export-state.ts";
 import { apiSource, ideSource } from "./support/ide-source.mjs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");

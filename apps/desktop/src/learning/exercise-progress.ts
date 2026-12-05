@@ -1,4 +1,4 @@
-import { EXERCISE_PROGRESS_KEY, sharedLearningStore } from "./learning/progress-store.ts";
+import { EXERCISE_PROGRESS_KEY, sharedLearningStore } from "./progress-store.ts";
 
 export interface ExerciseEvaluation {
   total: number;

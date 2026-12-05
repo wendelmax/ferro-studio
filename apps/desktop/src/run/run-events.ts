@@ -1,5 +1,5 @@
 import type { RunEvents, RunOutcome } from "../api";
-import { routeRunEvent, type PendingRunEvent } from "../run-event-router.ts";
+import { routeRunEvent, type PendingRunEvent } from "./run-event-router.ts";
 
 export interface RunEventsDependencies {
   runId: () => number | null;

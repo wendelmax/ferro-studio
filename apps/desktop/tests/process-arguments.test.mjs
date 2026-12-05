@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const moduleUrl = new URL("../src/process-arguments.ts", import.meta.url);
+const moduleUrl = new URL("../src/run/process-arguments.ts", import.meta.url);
 
 test("separa argumentos por espaços preservando aspas, espaços e acentos", async () => {
   const { parseProcessArguments } = await import(moduleUrl.href);
@@ -19,7 +19,7 @@ test("rejeita aspas não fechadas com mensagem legível", async () => {
 });
 
 test("execution parameters are unavailable in the IDE", async () => {
-  const { isPaletteCommandAvailable } = await import("../src/command-palette.ts");
+  const { isPaletteCommandAvailable } = await import("../src/commands/command-palette.ts");
   const context = {
     language: "ferro-rust", cargoProject: false, cargoAvailable: false, canRunAsRust: false,
     runActive: false, paused: false, ferroRunPending: false,

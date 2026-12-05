@@ -10,7 +10,7 @@
  * padrão. O canvas e o painel lateral compartilham a seleção e as edições.
  */
 import type { DataField, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
-import { acceptedExtensions, fileExtension, fileKind, stripFileExtension } from "../file-formats.ts";
+import { acceptedExtensions, fileExtension, fileKind, stripFileExtension } from "../files/file-formats.ts";
 import type { Tab } from "../state/tab.ts";
 import { buildCanvasModel, buildSceneCanvasModel, hasTabs, imagePaths, nodeAt, pathAtOffset, pathFromKey, pathKey, type DefaultSizes } from "../../../shared/designer/canvas-model.ts";
 import { markSelection, renderCanvas } from "./canvas-dom.ts";

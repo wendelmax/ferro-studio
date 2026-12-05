@@ -1,8 +1,8 @@
-import ideTips from "./assets/tips/index.json";
-import syntaxTips from "./assets/tips/syntax.json";
+import ideTips from "../assets/tips/index.json";
+import syntaxTips from "../assets/tips/syntax.json";
 import type { IdeTip, SyntaxTip, TipCategory, TipItem } from "./tips-catalog.ts";
 
-const snippetModules = import.meta.glob<string>("./assets/tips/snippets/*.fer", {
+const snippetModules = import.meta.glob<string>("../assets/tips/snippets/*.fer", {
   eager: true,
   query: "?raw",
   import: "default",

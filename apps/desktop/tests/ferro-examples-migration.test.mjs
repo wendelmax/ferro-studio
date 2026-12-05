@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FERRO_STDLIB_CATALOG } from "../src/ferro-stdlib-catalog.ts";
-import { FERRO_HELP_LIBRARIES, FERRO_HELP_TOPICS } from "../src/ferro-help.ts";
+import { FERRO_STDLIB_CATALOG } from "../src/language/ferro-stdlib-catalog.ts";
+import { FERRO_HELP_LIBRARIES, FERRO_HELP_TOPICS } from "../src/help/ferro-help.ts";
 import { FERRO_TEMPLATE } from "../src/state/tabs.ts";
 import { PLAYGROUND_EXAMPLES } from "../../web-playground/playground-core.mjs";
 
@@ -152,19 +152,19 @@ function embeddedSources() {
   return [
     { path: "apps/desktop/src/state/tabs.ts#FERRO_TEMPLATE", source: FERRO_TEMPLATE },
     ...FERRO_STDLIB_CATALOG.map((module) => ({
-      path: `apps/desktop/src/ferro-stdlib-catalog.ts#${module.module}.example`,
+      path: `apps/desktop/src/language/ferro-stdlib-catalog.ts#${module.module}.example`,
       source: module.example.source,
     })),
     // FERRO_HELP_LIBRARIES é alias de FERRO_STDLIB_CATALOG; não varrer os mesmos
     // 13 exemplos duas vezes sob caminhos sintéticos diferentes.
     ...FERRO_HELP_LIBRARIES.filter((library) => !FERRO_STDLIB_CATALOG.includes(library)).map(
       (library) => ({
-      path: `apps/desktop/src/ferro-help.ts#biblioteca:${library.module}.example`,
+      path: `apps/desktop/src/help/ferro-help.ts#biblioteca:${library.module}.example`,
         source: library.example.source,
       }),
     ),
     ...FERRO_HELP_TOPICS.filter((topic) => topic.example).map((topic) => ({
-      path: `apps/desktop/src/ferro-help.ts#${topic.id}.example`,
+      path: `apps/desktop/src/help/ferro-help.ts#${topic.id}.example`,
       source: topic.example.source,
     })),
     ...PLAYGROUND_EXAMPLES.map((example) => ({

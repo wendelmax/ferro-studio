@@ -12,7 +12,7 @@ import {
   completionKeymap, nextSnippetField, prevSnippetField, snippetKeymap,
 } from "@codemirror/autocomplete";
 import { lintGutter } from "@codemirror/lint";
-import type { SourceLanguage } from "../document-language";
+import type { SourceLanguage } from "../files/document-language";
 
 export interface EditorExtensionDependencies {
   sourceLanguage: Compartment;

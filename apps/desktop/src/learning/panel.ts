@@ -2,10 +2,10 @@
 // por aba e atalho para o exercício de prática.
 
 import { $ } from "../dom";
-import { createExerciseProgress } from "../exercise-progress";
-import { conceptsForMode, resolveConceptForMode } from "../learning-content";
-import type { LearningMode } from "../learning-mode";
-import { learningPinForMode, setLearningPin, toggleLearningPin } from "../learning-pins";
+import { createExerciseProgress } from "./exercise-progress";
+import { conceptsForMode, resolveConceptForMode } from "./learning-content";
+import type { LearningMode } from "./learning-mode";
+import { learningPinForMode, setLearningPin, toggleLearningPin } from "./learning-pins";
 import { LEARNING_TRAIL, learningTrailProgress } from "./trail";
 import type { Tab } from "../state/tab";
 

@@ -6,12 +6,12 @@ import type { createFileEdits } from "../files/file-edits";
 import * as api from "../api";
 import type { RecentWorkspaceEntry, RecentWorkspaceKind } from "../files/recent-workspaces";
 import { $ } from "../dom";
-import { ferroExerciseDocument } from "../exercise-opening";
-import type { ExerciseDocument } from "../exercises";
+import { ferroExerciseDocument } from "../learning/exercise-opening";
+import type { ExerciseDocument } from "../learning/exercises";
 import { setStatus } from "../shell/status";
 import type { ContextMenuEntry } from "../shell/context-menu.ts";
 import type { Tab, WorkspaceFileRef } from "../state/tab";
-import { applyWorkspaceRenameToTabs, prepareWorkspaceRename } from "../workspace-file-actions";
+import { applyWorkspaceRenameToTabs, prepareWorkspaceRename } from "./workspace-file-actions";
 import {
   collectWorkspaceFiles,
   groupScreens,
@@ -35,8 +35,8 @@ import {
   workspaceCreateFileOptions,
   projectStartFile,
   type WorkspaceEntry,
-} from "../workspace-explorer";
-import type { ContextualHelpLevel } from "../contextual-guidance";
+} from "./workspace-explorer";
+import type { ContextualHelpLevel } from "../help/contextual-guidance";
 import { workspaceContextMenuEntries, type WorkspaceContextActions } from "./context-menu.ts";
 import { createWorkspaceDialogs } from "./dialogs.ts";
 import { bindWorkspaceTreeKeyboard, renderWorkspaceTree } from "./tree-view.ts";

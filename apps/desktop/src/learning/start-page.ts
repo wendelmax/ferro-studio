@@ -5,7 +5,7 @@
 
 import { icon } from "../icons.ts";
 import { $ } from "../dom";
-import { createExerciseProgress } from "../exercise-progress";
+import { createExerciseProgress } from "./exercise-progress";
 import type { Tab } from "../state/tab";
 import { continueLesson, findLesson, flatLessons, lessonLabel, nextLesson, type Lesson } from "./lessons";
 import { nextHomeView, type HomeView } from "./home-view-state";

@@ -18,7 +18,7 @@ import {
   resizePaneForKey,
   savePaneLayout,
   type PaneLayout,
-} from "../pane-layout";
+} from "./pane-layout";
 
 type Orientation = "horizontal" | "vertical";
 type Bounds = { minimum: number; maximum: number; available: number };

@@ -1,4 +1,4 @@
-import type { LearningMode } from "../learning-mode";
+import type { LearningMode } from "./learning-mode";
 
 export interface LearningModeTab {
   language: string;

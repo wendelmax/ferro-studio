@@ -6,7 +6,7 @@ import {
   exerciseTestPanelState,
   exerciseTestStatus,
   isCurrentExerciseTestRequest,
-} from "../src/exercise-test-panel.ts";
+} from "../src/learning/exercise-test-panel.ts";
 
 const exercise = { id: 3, statement: "Some dois números", cases: 2 };
 

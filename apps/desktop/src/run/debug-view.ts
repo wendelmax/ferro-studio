@@ -2,7 +2,7 @@
 
 import { $ } from "../dom.ts";
 import type { DebugInfo, SourceMapInfo } from "../api";
-import { sourceMapLinks, type SourceMapLink } from "../source-map-ui.ts";
+import { sourceMapLinks, type SourceMapLink } from "../language/source-map-ui.ts";
 
 type StackFrame = DebugInfo["stack"][number];
 

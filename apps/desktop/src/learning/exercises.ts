@@ -1,4 +1,4 @@
-import { describeExtensions, fileFormat, isRetiredFile } from "./file-formats.ts";
+import { describeExtensions, fileFormat, isRetiredFile } from "../files/file-formats.ts";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import {
   checkFerroExercise,
@@ -8,7 +8,7 @@ import {
   type Exercise,
   type ExerciseCheckResult,
   type FerroExerciseSummary,
-} from "./api";
+} from "../api";
 import { createFerroExerciseOpener, ferroExerciseDocument } from "./exercise-opening";
 import {
   createExerciseProgress,
@@ -22,7 +22,7 @@ import {
   formatFerroExerciseOptionValue,
   formatFerroExerciseOutcome,
   parseFerroExerciseOptionValue,
-} from "./ferro-catalog";
+} from "../language/ferro-catalog";
 
 export interface ExerciseDocument {
   exercise: Exercise;

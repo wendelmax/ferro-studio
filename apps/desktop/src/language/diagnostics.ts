@@ -1,7 +1,7 @@
-import type { DiagnosticInfo } from "./api";
-import { icon } from "./icons.ts";
-import type { ContextualHelpLevel } from "./contextual-guidance";
-import { diagnosticGuidance } from "./diagnostic-guidance.ts";
+import type { DiagnosticInfo } from "../api";
+import { icon } from "../icons.ts";
+import type { ContextualHelpLevel } from "../help/contextual-guidance";
+import { diagnosticGuidance } from "../help/diagnostic-guidance.ts";
 
 type DiagnosticJump = (file: string | undefined, offset: number) => void;
 

@@ -1,7 +1,7 @@
 import type { EditorView as EditorViewType } from "@codemirror/view";
 import type { RenameChange, RenameTarget, SymbolRenameUI } from "./symbol-rename";
-import type { SemanticSymbolLanguage } from "../semantic-symbol-actions";
-import type { SourceLanguage } from "../document-language";
+import type { SemanticSymbolLanguage } from "../language/semantic-symbol-actions";
+import type { SourceLanguage } from "../files/document-language";
 import type { SymbolLocation } from "../api";
 import type { Tab } from "../state/tab";
 import { createSymbolNavigator } from "./symbol-navigation";

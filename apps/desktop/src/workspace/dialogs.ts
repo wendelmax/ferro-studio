@@ -8,7 +8,7 @@ import { $ } from "../dom";
 import type { RecentWorkspaceKind } from "../files/recent-workspaces";
 import { setStatus } from "../shell/status";
 import type { Tab } from "../state/tab";
-import { applyWorkspaceRenameToTabs, deleteWorkspaceFileFlow, prepareWorkspaceRename } from "../workspace-file-actions";
+import { applyWorkspaceRenameToTabs, deleteWorkspaceFileFlow, prepareWorkspaceRename } from "./workspace-file-actions";
 import {
   collectWorkspaceFiles,
   desktopProjectLibraryChoices,
@@ -23,8 +23,8 @@ import {
   type ProgramaInfo,
   type ScreenEntry,
   type WorkspaceEntry,
-} from "../workspace-explorer";
-import { workspaceExportStatus } from "../workspace-export-state";
+} from "./workspace-explorer";
+import { workspaceExportStatus } from "./workspace-export-state";
 
 type WorkspaceFile = Extract<WorkspaceEntry, { kind: "file" }>;
 
