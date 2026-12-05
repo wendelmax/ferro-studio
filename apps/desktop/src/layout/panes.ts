@@ -121,9 +121,8 @@ export function mountPaneLayout(options: PaneLayoutOptions) {
 
   function paneChromeWidth() {
     const rail = $("code").querySelector<HTMLElement>(".activity-rail")?.getBoundingClientRect().width || 56;
-    const mappingGutter = $("rust-mapping-gutter").hidden ? 0 : ($("rust-mapping-gutter").getBoundingClientRect().width || 76);
-    const editorMinimum = $("rust-preview").hidden ? 100 : 360;
-    return rail + mappingGutter + editorMinimum;
+    const editorMinimum = 100;
+    return rail + editorMinimum;
   }
 
   function sideMinimums(available: number) {

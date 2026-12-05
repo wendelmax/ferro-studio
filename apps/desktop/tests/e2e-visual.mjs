@@ -256,7 +256,7 @@ function e2eHarnessScript(scenario, width, height, runId) {
     check("titlebar-no-overlaps", overlapPair === "", overlapPair);
 
     // 3. A comparação Rust não faz parte da interface da IDE.
-    check("rust-comparison-removed", !document.getElementById("btn-rust") && !isVisible(document.getElementById("rust-preview")));
+    check("rust-comparison-removed", !document.getElementById("btn-rust") && !document.getElementById("rust-preview"));
     check("bridge-no-horizontal-overflow", document.documentElement.scrollWidth <= window.innerWidth + 1,
       "scrollWidth=" + document.documentElement.scrollWidth + " innerWidth=" + window.innerWidth);
 

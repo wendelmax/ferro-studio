@@ -8,11 +8,7 @@ export interface LearningModeShellDependencies {
   setMode: (mode: LearningMode) => void;
   panelVisible: () => boolean;
   renderPanel: () => void;
-  setPreviewHidden: (hidden: boolean) => void;
-  renderMappingGutter: () => void;
   setBridgePressed: (pressed: boolean) => void;
-  schedulePreview: () => void;
-  cancelPreview: () => void;
 }
 
 /** Atualiza o painel Aprender conforme o arquivo ativo. */
@@ -25,17 +21,12 @@ export function mountLearningModeShell(dependencies: LearningModeShellDependenci
     persist: () => {},
     panelVisible: dependencies.panelVisible,
     renderPanel: dependencies.renderPanel,
-    setPreviewHidden: dependencies.setPreviewHidden,
-    renderMappingGutter: dependencies.renderMappingGutter,
     setBridgePressed: dependencies.setBridgePressed,
-    schedulePreview: dependencies.schedulePreview,
-    cancelPreview: dependencies.cancelPreview,
   });
 
   const refresh = (language = dependencies.activeTab()?.language): LearningMode =>
     apply(learningModeFor(language), false);
 
-  dependencies.setPreviewHidden(true);
   refresh();
 
   return { refresh };

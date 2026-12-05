@@ -16,7 +16,6 @@ test("editor setup owns shared compartments, linters, centering, and breakpoint 
   assert.match(setup, /createCenterSourceController/);
   assert.match(setup, /createBreakpointGutter/);
   assert.match(setup, /createFerroLintSourceCheck/);
-  assert.match(setup, /createRustLintSourceCheck/);
   assert.match(main, /createEditorShell\(/);
   assert.doesNotMatch(main, /createEditorSetup\(|new EditorView\(/);
   assert.match(shell, /createEditorSetup\(/);

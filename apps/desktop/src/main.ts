@@ -17,7 +17,6 @@ import { EditorView, lineNumbers } from "@codemirror/view";
 import { EditorState } from "@codemirror/state";
 import { forceLinting, setDiagnostics } from "@codemirror/lint";
 import { openSearchPanel } from "@codemirror/search";
-import { rust } from "@codemirror/lang-rust";
 import { open as openDialog, save as saveDialog, ask } from "@tauri-apps/plugin-dialog";
 
 import { jumpToDiagnostic, renderDiagnostics } from "./diagnostics";
@@ -40,7 +39,6 @@ import { createRunShell } from "./run/run-shell";
 import { learningModeFor, type LearningMode } from "./learning-mode";
 import { createPaletteContext } from "./command-palette";
 import { setScreenDeclarationsInEditor } from "./designer/codebehind-declarations";
-import { markRustPreviewStale } from "./rust-preview-state";
 import { workspaceRelativeImagePath } from "./designer/image-resource";
 import * as api from "./api";
 import type { Tab } from "./state/tab";
@@ -84,7 +82,7 @@ import { mountDesignerShell, textChange } from "./designer/designer-shell";
 import { mountCanvasInteractions } from "./designer/interactions";
 import { mountSidePanel } from "./designer/side-panel";
 import { renderToolbox } from "./designer/toolbox";
-import { exportSource, inspectMarkupFile, inspectSource, isScreenFile, screenCodeFor, screenDesignFor, screenFileSource, formatSource, type ScreenFilesHost } from "./designer/screen-files";
+import { inspectMarkupFile, inspectSource, isScreenFile, screenCodeFor, screenDesignFor, screenFileSource, formatSource, type ScreenFilesHost } from "./designer/screen-files";
 import { createScreenExecution } from "./designer/screen-execution";
 import { createEditorActionsShell } from "./editor/actions-shell";
 import {
@@ -210,9 +208,7 @@ const {
   breakpointGutter,
   ferroLinter,
   markupLinter,
-  rustSourceLinter,
   view,
-  rustPreview,
   openHelp,
   learningPanel,
   extensions,
@@ -232,24 +228,9 @@ const {
     renderMessages,
     showOutline: (symbols) => outline.show(symbols),
     updateLibraryButtons,
-    isRustcAvailable: () => toolchainState.rustcAvailable() === true,
-    checkRustSource: api.checkRustSource,
   },
   activeTab,
   learningMode: () => learningMode,
-  preview: {
-    activeTab,
-    exportSource: (source, tab) => exportSource(screenFiles, api, source, tab),
-    learningMode: () => learningMode,
-    goTo,
-    onRendered: () => {
-      if (!$<HTMLElement>("learning-panel").hidden) learningPanel.render();
-    },
-    openDetachedRust: (code) => {
-      void code;
-      setStatus("O editor não abre arquivos .rs independentes. Abra um arquivo .fer.", "error");
-    },
-  },
   help: {
     openExample: (source, file) => newTab(source, null, file),
     runExample: (source, file) => {
@@ -267,12 +248,10 @@ const {
     renderMessages,
     renderExerciseTests,
     renderTabs,
-    markPreviewStale: markRustPreviewStale,
-    schedulePreview: () => rustPreview.schedule(),
+    learningMode: () => learningMode,
     learningPanelVisible: () => !$<HTMLElement>("learning-panel").hidden,
     renderLearningPanel: () => learningPanel.render(),
     renderCursor,
-    renderMappingGutter: () => rustPreview.renderMappingGutter(),
     centerSelection,
     designerChanged: (docChanged, selectionSet) => designer?.editorChanged(docChanged, selectionSet),
     documentChanged: (tab) => {
@@ -283,10 +262,8 @@ const {
   extensions: {
     editorPreferences: () => editorPreferenceExtensions(editorPreferences),
     ferroExtensions: () => [ferroFolding, ferroLinter, runtimeError, breakpoints, breakpointGutter, debugLine],
-    rustExtensions: () => [rustSourceLinter],
     markupExtensions: () => [markupLinter],
     ferroRustLanguage: () => ferroRust(activeProgramaNamespaces, activeScreenComponentCompletions),
-    rustLanguage: () => rust(),
     markupLanguage: () => markup(),
     findDialog,
     editorSearchKeys,
@@ -296,7 +273,6 @@ const {
 
 /** Linguagem CodeMirror de cada tipo de documento. */
 function languageSupportFor(language: SourceLanguage) {
-  if (language === "rust") return rust();
   if (language === "markup") return markup();
   return ferroRust(activeProgramaNamespaces, activeScreenComponentCompletions);
 }
@@ -307,7 +283,7 @@ function activeProgramaNamespaces() {
 
 /** Linter e ferramentas de cada tipo de documento; marcação não tem depuração. */
 function languageToolsFor(language: SourceLanguage) {
-  if (language === "rust") return [rustSourceLinter];
+  if (language === "rust") return [];
   if (language === "markup") return [markupLinter];
   return [ferroFolding, ferroLinter, runtimeError, breakpoints, breakpointGutter, debugLine];
 }
@@ -528,9 +504,6 @@ const workspaceFilesShell = createWorkspaceFilesShell({
     renderTabs,
     setStatus,
     afterSave: (tab, _previousLanguage, languageChanged) => {
-      if (languageChanged && tab.rustPreview?.artifact) {
-        tab.rustPreview = { ...tab.rustPreview, pending: false, stale: true, error: undefined };
-      }
       if (languageChanged) tab.diagnosticsAnalysis = undefined;
       if (tab.id === tabCollection.activeId()) {
         view.dispatch({ effects: [
@@ -538,13 +511,6 @@ const workspaceFilesShell = createWorkspaceFilesShell({
           ferroTools.reconfigure(languageToolsFor(tab.language)),
         ] });
         syncLanguageControls(tab);
-        if (languageChanged) {
-          rustPreview.cancel();
-          $<HTMLElement>("rust-preview").hidden = learningMode !== "bridge" || tab.language !== "ferro-rust";
-          rustPreview.render(tab);
-          if (tab.language === "ferro-rust") rustPreview.schedule();
-          else rustPreview.renderMappingGutter();
-        }
         renderStatusBar();
       }
       if (tab.language === "rust") {
@@ -801,7 +767,6 @@ const runShell = createRunShell({
   view,
   activate,
   goTo,
-  rustSourceMap: () => activeTab()?.rustPreview?.artifact?.sourceMap ?? [],
   rustcAvailable: toolchainState.rustcAvailable,
   cargoAvailable: toolchainState.cargoAvailable,
   isDirty,
@@ -874,8 +839,6 @@ const {
   runOrContinue,
   stepDebugOrStart,
   stopProgram,
-  checkCargoProject,
-  runCargoTests,
 } = runShell;
 
 const bottomPanelNames: PanelName[] = ["console", "tests", "messages", "debug"];
@@ -1047,12 +1010,6 @@ const tabActivator = createTabActivationShell({
     applyPanes: () => panes.applyAll(),
     clearExpanded: () => panes.collapseExpanded(),
   },
-  preview: {
-    cancel: () => rustPreview.cancel(),
-    render: (tab) => rustPreview.render(tab),
-    renderMappingGutter: () => rustPreview.renderMappingGutter(),
-    schedule: () => rustPreview.schedule(),
-  },
   panels: {
     renderExerciseTests,
     renderMessages,
@@ -1147,7 +1104,6 @@ exerciseWorkbench = createExerciseWorkbenchShell({
   runId: () => runState.runId,
   runPending: () => runState.ferroRunPending,
   tabName,
-  runCargoTests,
   contextualHelpLevel: () => contextualGuidance.level(),
   exerciseBrowseUsed: () => contextualGuidance.isUsed("tests-exercises"),
   markExerciseBrowseUsed: () => contextualGuidance.markUsed("tests-exercises"),
@@ -1209,7 +1165,6 @@ function openSettings(focusId = "theme") {
 }
 function resetLayout() {
   panes.reset();
-  rustPreview.resetComparisonBasis();
   setStatus("Layout dos painéis restaurado para o padrão.", "ok");
 }
 $("settings-reset-layout").onclick = resetLayout;
@@ -1295,11 +1250,7 @@ const learningView = mountLearningModeShell({
   setMode: (mode) => { learningMode = mode; renderStatusBar(); },
   panelVisible: () => !$<HTMLElement>("learning-panel").hidden,
   renderPanel: () => learningPanel.render(),
-  setPreviewHidden: () => { $("rust-preview").hidden = true; },
-  renderMappingGutter: () => rustPreview.renderMappingGutter(),
   setBridgePressed: () => {},
-  schedulePreview: () => rustPreview.schedule(),
-  cancelPreview: () => rustPreview.cancel(),
 });
 
 activityBarControls = mountActivityBar(document.querySelectorAll<HTMLButtonElement>("[data-activity]"), {
@@ -1384,8 +1335,6 @@ mountIdeCommandShell({
     renameSymbol: renameSelection,
     formatCode,
     runAsRust: () => runProgram(false, true),
-    checkCargoProject,
-    runCargoTests,
     openTips: () => tips.open(),
     about: () => $<HTMLDialogElement>("about").showModal(),
     home: () => tabsShell.openHome(),

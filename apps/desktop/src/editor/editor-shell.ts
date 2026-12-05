@@ -2,8 +2,6 @@ import { setStatus } from "../shell/status";
 import { EditorView } from "@codemirror/view";
 import type { EditorSetupDependencies } from "./setup";
 import { createEditorSetup } from "./setup";
-import type { RustPreviewHost } from "../rust/preview";
-import { mountRustPreview } from "../rust/preview";
 import type { LearningPanelHost } from "../learning/panel";
 import { mountLearningPanel } from "../learning/panel";
 import type { EditorUpdateDependencies } from "./update-controller";
@@ -24,7 +22,6 @@ export interface EditorShellDependencies {
   setup: Omit<EditorSetupDependencies, "focusEditor">;
   activeTab: () => Tab | undefined;
   learningMode: () => LearningMode;
-  preview: Omit<RustPreviewHost, "sourceView" | "editorExtensions">;
   help: Parameters<typeof createHelpLoader>[0];
   learningPanel: Omit<LearningPanelHost, "activeTab" | "learningMode">;
   update: Omit<EditorUpdateDependencies, "activeTab" | "currentEditorState" | "learningMode" | "centerActive">;
@@ -40,11 +37,6 @@ export function createEditorShell(dependencies: EditorShellDependencies) {
   const editorSetup = createEditorSetup({
     ...dependencies.setup,
     focusEditor: () => view.focus(),
-  });
-  const rustPreview = mountRustPreview({
-    ...dependencies.preview,
-    sourceView: view,
-    editorExtensions: [editorColors, editorSetup.generatedRustTheme.of(editorTheme())],
   });
   const help = createHelpLoader(dependencies.help);
   const learningPanel = mountLearningPanel({
@@ -80,8 +72,6 @@ export function createEditorShell(dependencies: EditorShellDependencies) {
   const editorThemeController = createEditorThemeController({
     sourceEditor: view,
     sourceTheme: editorSetup.theme,
-    generatedEditor: rustPreview.generatedEditor,
-    generatedTheme: editorSetup.generatedRustTheme,
     editorTheme,
     refreshHelpTheme: () => help.refreshTheme(),
     ...dependencies.theme,
@@ -90,8 +80,6 @@ export function createEditorShell(dependencies: EditorShellDependencies) {
   return {
     ...editorSetup,
     view,
-    rustPreview,
-    generatedRustEditor: rustPreview.generatedEditor,
     help,
     openHelp: help.open,
     learningPanel,

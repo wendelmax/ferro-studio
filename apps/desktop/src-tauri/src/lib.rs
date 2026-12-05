@@ -312,32 +312,6 @@ fn design_schema() -> ferro_service::DesignSchema {
 }
 
 #[tauri::command]
-async fn export_code_behind(
-    source: String,
-    design_source: String,
-) -> Result<ferro_service::RustExport, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        ferro_service::export_code_behind(&source, &design_source)
-    })
-    .await
-    .map_err(|error| error.to_string())
-}
-
-#[tauri::command]
-async fn export_ferro_rs(source: String) -> Result<ferro_service::RustExport, String> {
-    tauri::async_runtime::spawn_blocking(move || ferro_service::export_ferro_rs(&source))
-        .await
-        .map_err(|error| error.to_string())
-}
-
-#[tauri::command]
-async fn format_rust_source(source: String) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || ferro_service::format_rust_source(&source))
-        .await
-        .map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
 fn rustfmt_available() -> bool {
     ferro_service::rustfmt_available()
 }
@@ -345,15 +319,6 @@ fn rustfmt_available() -> bool {
 #[tauri::command]
 fn rust_toolchain_available() -> bool {
     ferro_service::rust_toolchain_available()
-}
-
-#[tauri::command]
-async fn check_rust_source(
-    source: String,
-) -> Result<Vec<ferro_service::RustSourceCompileDiagnostic>, String> {
-    tauri::async_runtime::spawn_blocking(move || ferro_service::check_rust_source(&source))
-        .await
-        .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -478,84 +443,8 @@ fn register_ferro_rs_run(runs: State<'_, Runs>) -> Result<u32, String> {
 }
 
 #[tauri::command]
-async fn run_rust_source(
-    runs: State<'_, Runs>,
-    id: u32,
-    source: String,
-    args: Vec<String>,
-) -> Result<ferro_service::RustSourceRunResult, String> {
-    let cancellation = runs
-        .rust_source_cancellations
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .get(&id)
-        .cloned()
-        .ok_or_else(|| "A execução Rust não está mais registrada.".to_string())?;
-    let joined = tauri::async_runtime::spawn_blocking(move || {
-        ferro_service::run_rust_source_with_args_and_cancel(&source, &args, &cancellation)
-    })
-    .await;
-    runs.rust_source_cancellations
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .remove(&id);
-    joined.map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
 fn cargo_toolchain_available() -> bool {
     ferro_service::cargo_available()
-}
-
-#[tauri::command]
-async fn run_cargo_project(
-    runs: State<'_, Runs>,
-    workspace: State<'_, workspace::WorkspaceSession>,
-    id: u32,
-    workspace_id: String,
-    relative_source: String,
-    target: Option<ferro_service::CargoRunTarget>,
-    args: Vec<String>,
-) -> Result<ferro_service::CargoProjectRunResult, String> {
-    let cancellation = runs
-        .rust_source_cancellations
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .get(&id)
-        .cloned()
-        .ok_or_else(|| "A execução Cargo não está mais registrada.".to_string())?;
-    let project_root =
-        match workspace::cargo_project_for_source(&workspace, &workspace_id, &relative_source) {
-            Ok(Some(root)) => root,
-            Ok(None) => {
-                runs.rust_source_cancellations
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner())
-                    .remove(&id);
-                return Err("Não foi encontrado Cargo.toml acima deste arquivo Rust.".into());
-            }
-            Err(error) => {
-                runs.rust_source_cancellations
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner())
-                    .remove(&id);
-                return Err(error);
-            }
-        };
-    let joined = tauri::async_runtime::spawn_blocking(move || {
-        ferro_service::run_cargo_project_target_with_args_and_cancel(
-            &project_root,
-            target.as_ref(),
-            &args,
-            &cancellation,
-        )
-    })
-    .await;
-    runs.rust_source_cancellations
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .remove(&id);
-    joined.map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -603,138 +492,6 @@ async fn programa_run_cargo(
     runs.rust_source_cancellations
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .remove(&id);
-    joined.map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
-async fn cargo_project_run_targets(
-    runs: State<'_, Runs>,
-    workspace: State<'_, workspace::WorkspaceSession>,
-    id: u32,
-    workspace_id: String,
-    relative_source: String,
-) -> Result<ferro_service::CargoRunTargets, String> {
-    let cancellation = runs
-        .rust_source_cancellations
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .get(&id)
-        .cloned()
-        .ok_or_else(|| "A descoberta de alvos Cargo não está mais registrada.".to_string())?;
-    let project_root =
-        match workspace::cargo_project_for_source(&workspace, &workspace_id, &relative_source) {
-            Ok(Some(root)) => root,
-            Ok(None) => {
-                runs.rust_source_cancellations
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner())
-                    .remove(&id);
-                return Err("Não foi encontrado Cargo.toml acima deste arquivo Rust.".into());
-            }
-            Err(error) => {
-                runs.rust_source_cancellations
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner())
-                    .remove(&id);
-                return Err(error);
-            }
-        };
-    let joined = tauri::async_runtime::spawn_blocking(move || {
-        ferro_service::cargo_run_targets_with_cancel(&project_root, &cancellation)
-    })
-    .await;
-    runs.rust_source_cancellations
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .remove(&id);
-    joined.map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
-async fn check_cargo_project(
-    runs: State<'_, Runs>,
-    workspace: State<'_, workspace::WorkspaceSession>,
-    id: u32,
-    workspace_id: String,
-    relative_source: String,
-) -> Result<ferro_service::CargoProjectCheckResult, String> {
-    let cancellation = runs
-        .rust_source_cancellations
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .get(&id)
-        .cloned()
-        .ok_or_else(|| "A análise Cargo não está mais registrada.".to_string())?;
-    let (project_root, source_path) =
-        match workspace::cargo_project_and_source(&workspace, &workspace_id, &relative_source) {
-            Ok(Some(paths)) => paths,
-            Ok(None) => {
-                runs.rust_source_cancellations
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner())
-                    .remove(&id);
-                return Err("Não foi encontrado Cargo.toml acima deste arquivo Rust.".into());
-            }
-            Err(error) => {
-                runs.rust_source_cancellations
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner())
-                    .remove(&id);
-                return Err(error);
-            }
-        };
-    let joined = tauri::async_runtime::spawn_blocking(move || {
-        ferro_service::check_cargo_project_with_cancel(&project_root, &source_path, &cancellation)
-    })
-    .await;
-    runs.rust_source_cancellations
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .remove(&id);
-    joined.map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
-async fn test_cargo_project(
-    runs: State<'_, Runs>,
-    workspace: State<'_, workspace::WorkspaceSession>,
-    id: u32,
-    workspace_id: String,
-    relative_source: String,
-) -> Result<ferro_service::CargoProjectTestResult, String> {
-    let cancellation = runs
-        .rust_source_cancellations
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .get(&id)
-        .cloned()
-        .ok_or_else(|| "A execução de testes Cargo não está mais registrada.".to_string())?;
-    let project_root =
-        match workspace::cargo_project_and_source(&workspace, &workspace_id, &relative_source) {
-            Ok(Some((root, _))) => root,
-            Ok(None) => {
-                runs.rust_source_cancellations
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner())
-                    .remove(&id);
-                return Err("Não foi encontrado Cargo.toml acima deste arquivo Rust.".into());
-            }
-            Err(error) => {
-                runs.rust_source_cancellations
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner())
-                    .remove(&id);
-                return Err(error);
-            }
-        };
-    let joined = tauri::async_runtime::spawn_blocking(move || {
-        ferro_service::test_cargo_project_with_cancel(&project_root, &cancellation)
-    })
-    .await;
-    runs.rust_source_cancellations
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
         .remove(&id);
     joined.map_err(|error| error.to_string())?
 }
@@ -1197,22 +954,13 @@ pub fn run_app() {
             design_schema,
             desktop_example_projects,
             screen_data_fields,
-            export_ferro_rs,
-            export_code_behind,
-            format_rust_source,
             rustfmt_available,
             rust_toolchain_available,
-            check_rust_source,
             run_ferro_rs,
             register_rust_source_run,
             register_ferro_rs_run,
-            run_rust_source,
             cargo_toolchain_available,
-            cargo_project_run_targets,
-            run_cargo_project,
             programa_run_cargo,
-            check_cargo_project,
-            test_cargo_project,
             format_ferro_rs,
             format_code_behind,
             ferro_example_catalog,

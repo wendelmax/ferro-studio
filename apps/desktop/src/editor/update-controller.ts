@@ -1,5 +1,4 @@
 import type { LearningMode } from "../learning-mode";
-import type { RustPreviewState } from "../rust-preview-state";
 import type { Tab } from "../state/tab";
 
 export interface EditorUpdateEvent {
@@ -14,13 +13,10 @@ export interface EditorUpdateDependencies {
   renderMessages: () => void;
   renderExerciseTests: () => void;
   renderTabs: () => void;
-  markPreviewStale: (preview: RustPreviewState, source: string) => RustPreviewState;
   learningMode: () => LearningMode;
-  schedulePreview: () => void;
   learningPanelVisible: () => boolean;
   renderLearningPanel: () => void;
   renderCursor: () => void;
-  renderMappingGutter: () => void;
   centerActive: () => boolean;
   centerSelection: () => void;
   /** Modo visual das telas: redesenha e segue o cursor numa aba `.design`. */
@@ -47,19 +43,10 @@ export function createEditorUpdateController(dependencies: EditorUpdateDependenc
       }
       dependencies.renderTabs();
     }
-    const language = dependencies.activeTab()?.language;
-    if (update.docChanged && language !== "rust" && language !== "markup") {
-      const tab = dependencies.activeTab();
-      if (tab?.rustPreview) {
-        tab.rustPreview = dependencies.markPreviewStale(tab.rustPreview, update.state.doc.toString());
-      }
-      dependencies.schedulePreview();
-    }
     if (update.docChanged && dependencies.learningPanelVisible()) {
       dependencies.renderLearningPanel();
     }
     if (update.selectionSet || update.docChanged) dependencies.renderCursor();
-    if (update.selectionSet || update.docChanged) dependencies.renderMappingGutter();
     if (update.selectionSet || update.docChanged) dependencies.designerChanged?.(update.docChanged, update.selectionSet);
     if (dependencies.centerActive() && update.selectionSet) {
       queueMicrotask(() => {

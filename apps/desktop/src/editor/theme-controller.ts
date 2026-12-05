@@ -4,8 +4,8 @@ import type { EditorView } from "@codemirror/view";
 export interface EditorThemeControllerDependencies {
   sourceEditor: Pick<EditorView, "dispatch">;
   sourceTheme: Compartment;
-  generatedEditor: Pick<EditorView, "dispatch">;
-  generatedTheme: Compartment;
+  generatedEditor?: Pick<EditorView, "dispatch">;
+  generatedTheme?: Compartment;
   editorTheme: () => Extension;
   refreshHelpTheme: () => void;
   applyPageTheme: (choice: string) => void;
@@ -18,9 +18,11 @@ export function createEditorThemeController(dependencies: EditorThemeControllerD
     dependencies.sourceEditor.dispatch({
       effects: dependencies.sourceTheme.reconfigure(dependencies.editorTheme()),
     });
-    dependencies.generatedEditor.dispatch({
-      effects: dependencies.generatedTheme.reconfigure(dependencies.editorTheme()),
-    });
+    if (dependencies.generatedEditor && dependencies.generatedTheme) {
+      dependencies.generatedEditor.dispatch({
+        effects: dependencies.generatedTheme.reconfigure(dependencies.editorTheme()),
+      });
+    }
     dependencies.refreshHelpTheme();
   }
 

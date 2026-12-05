@@ -8,7 +8,7 @@ export interface RunDispatcherDependencies {
   editorState: () => EditorState;
   argumentsText: () => string;
   breakpointLines: (state: EditorState) => number[];
-  rustExecution: { run: (pauseOnStart: boolean) => Promise<void> };
+  rustExecution?: { run: (pauseOnStart: boolean) => Promise<void> };
   setStatus: (message: string, kind?: "error" | "ok") => void;
   ferroRustExecution: {
     run: (tab: Tab, document: Text, breakpoints: number[], pauseOnStart: boolean, asRust: boolean) => Promise<void>;

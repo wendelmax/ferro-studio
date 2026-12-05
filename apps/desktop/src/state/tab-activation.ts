@@ -10,7 +10,7 @@ export interface TabActivationDependencies {
   helpId: number;
   setHelpOpen: (open: boolean) => void;
   setPageVisibility: (id: number, tab: Tab | undefined) => void;
-  cancelPreview: () => void;
+  cancelPreview?: () => void;
   renderTabs: () => void;
   renderExerciseTests: () => void;
   clearCursor: () => void;
@@ -24,9 +24,9 @@ export interface TabActivationDependencies {
   configureEditor: (tab: Tab) => void;
   applyPanes: () => void;
   clearRustDiagnostics: (tab: Tab) => void;
-  setRustPreviewHidden: (hidden: boolean) => void;
-  renderRustPreview: (tab: Tab) => void;
-  renderMappingGutter: () => void;
+  setRustPreviewHidden?: (hidden: boolean) => void;
+  renderRustPreview?: (tab: Tab) => void;
+  renderMappingGutter?: () => void;
   renderMessages: () => void;
   showOutline: (tab: Tab, changed: boolean) => void;
   updateLibraryButtons: (tab: Tab) => void;
@@ -34,7 +34,7 @@ export interface TabActivationDependencies {
   centerSelectionEnabled: () => boolean;
   centerSelection: () => void;
   bridgeMode: () => boolean;
-  schedulePreview: (tab: Tab) => void;
+  schedulePreview?: (tab: Tab) => void;
   syncLanguageControls: (tab: Tab) => void;
   focusEditor: () => void;
 }
@@ -50,7 +50,7 @@ export function createTabActivator(dependencies: TabActivationDependencies) {
     if (id === dependencies.helpId) dependencies.setHelpOpen(true);
     dependencies.setPageVisibility(id, tab);
     if (!tab) {
-      dependencies.cancelPreview();
+      dependencies.cancelPreview?.();
       if (id === dependencies.homeId) dependencies.clearDocumentState?.();
       dependencies.renderTabs();
       dependencies.renderExerciseTests();
@@ -68,16 +68,16 @@ export function createTabActivator(dependencies: TabActivationDependencies) {
     if (tab.language === "rust") dependencies.clearRustDiagnostics(tab);
     dependencies.renderTabs();
     dependencies.renderExerciseTests();
-    dependencies.setRustPreviewHidden(!dependencies.bridgeMode() || tab.language !== "ferro-rust");
-    if (tab.language === "ferro-rust") dependencies.renderRustPreview(tab);
-    dependencies.renderMappingGutter();
+    dependencies.setRustPreviewHidden?.(!dependencies.bridgeMode() || tab.language !== "ferro-rust");
+    if (tab.language === "ferro-rust") dependencies.renderRustPreview?.(tab);
+    dependencies.renderMappingGutter?.();
     dependencies.renderMessages();
     dependencies.showOutline(tab, current !== tab);
     dependencies.updateLibraryButtons(tab);
     dependencies.renderCursor();
     if (dependencies.centerSelectionEnabled()) dependencies.centerSelection();
-    if (tab.language === "ferro-rust") dependencies.schedulePreview(tab);
-    if (tab.language !== "ferro-rust") dependencies.cancelPreview();
+    if (tab.language === "ferro-rust") dependencies.schedulePreview?.(tab);
+    if (tab.language !== "ferro-rust") dependencies.cancelPreview?.();
     dependencies.syncLanguageControls(tab);
     dependencies.focusEditor();
     return true;

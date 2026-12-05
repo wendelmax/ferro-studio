@@ -3,18 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { activeGeneratedMappings, mappedPreviewSegments, sourceDiagnostic, sourceMapLinks } from "../src/source-map-ui.ts";
 import { ideSource } from "./support/ide-source.mjs";
-import { ideStyles } from "./support/ide-styles.mjs";
 
 const api = readFileSync(new URL("../src/api.ts", import.meta.url), "utf8");
 const main = ideSource();
-const fileIO = readFileSync(new URL("../src/files/io.ts", import.meta.url), "utf8");
 const ui = readFileSync(new URL("../src/source-map-ui.ts", import.meta.url), "utf8");
-const css = ideStyles();
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const generatedEditor = readFileSync(new URL("../src/generated-rust-editor.ts", import.meta.url), "utf8");
-const preview = readFileSync(new URL("../src/rust/preview.ts", import.meta.url), "utf8");
-const editorThemeController = readFileSync(new URL("../src/editor/theme-controller.ts", import.meta.url), "utf8");
-const editorShell = readFileSync(new URL("../src/editor/editor-shell.ts", import.meta.url), "utf8");
 
 test("Rust export API exposes generated and source editor ranges", () => {
   assert.match(api, /interface SourceMapInfo[\s\S]*generatedStart: Position[\s\S]*generatedEnd: Position[\s\S]*sourceStart: Position \| null[\s\S]*sourceEnd: Position \| null[\s\S]*quality: "exact" \| "approximate" \| "generated_only"/);
@@ -33,31 +26,6 @@ test("FERRO execution uses the shared registered cancellation token", () => {
   assert.match(main, /registerRun: api\.registerFerroRustRun/);
   assert.match(ferroExecution, /registeredId = await dependencies\.registerRun\(\)[\s\S]*dependencies\.setRunId\(registeredId\)[\s\S]*dependencies\.runGeneratedRust\(registeredId, source\b/);
   assert.match(ferroExecution, /result\.status === "cancelled"[\s\S]*Execução Ferro cancelada durante/);
-});
-
-test("standalone Rust API covers compile/runtime limits and Tauri registers the command", () => {
-  assert.match(api, /interface RustSourceCompileDiagnostic[\s\S]*start: Position[\s\S]*end: Position/);
-  assert.match(api, /status: "compile_limit"[\s\S]*status: "runtime_limit"[\s\S]*runRustSource[\s\S]*"run_rust_source"/);
-  const tauri = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
-  assert.match(tauri, /async fn run_rust_source[\s\S]*ferro_service::run_rust_source/);
-  assert.match(tauri, /generate_handler!\[[\s\S]*run_rust_source/);
-  assert.match(main, /hasRustExecutionConsent[\s\S]*Executar código Rust sem sandbox[\s\S]*api\.runRustSource/);
-});
-
-test("standalone Rust execution registers an interruptible run before compiling", () => {
-  const rustExecution = readFileSync(new URL("../src/run/rust-execution.ts", import.meta.url), "utf8");
-  const tauri = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
-  assert.match(api, /registerRustSourceRun[\s\S]*register_rust_source_run/);
-  assert.match(api, /runRustSource = \(id: number, source: string, args: string\[\] = \[\]\)[\s\S]*\{ id, source, args \}/);
-  assert.match(api, /status: "cancelled"; phase: "compilation" \| "runtime"/);
-  assert.match(tauri, /fn register_rust_source_run[\s\S]*rust_source_cancellations/);
-  assert.match(tauri, /async fn run_rust_source[\s\S]*run_rust_source_with_args_and_cancel[\s\S]*remove\(&id\)/);
-  assert.match(tauri, /fn request_stop\(&self, id: u32\) -> bool[\s\S]*cancel\.store\(true/);
-  assert.match(tauri, /fn stop\([\s\S]*\) -> bool[\s\S]*runs\.request_stop\(id\)/);
-  assert.match(tauri, /generate_handler!\[[\s\S]*register_rust_source_run[\s\S]*run_rust_source/);
-  assert.match(main, /registerRun: api\.registerRustSourceRun/);
-  assert.match(rustExecution, /const id = await dependencies\.registerRun\(\);[\s\S]*dependencies\.setRunId\(id\)[\s\S]*dependencies\.runRustSource\(id, source, rustArgs\)/);
-  assert.match(rustExecution, /result\.status === "cancelled"[\s\S]*Execução Rust cancelada durante/);
 });
 
 test("mapped diagnostics and preview segments require source mappings and label approximate locations", () => {
@@ -131,67 +99,9 @@ test("source mapping gutter derives unique exact and approximate line links", ()
   ]);
 });
 
-test("IDE não exibe comparação Rust e mantém os mapas para diagnósticos", () => {
+test("IDE não exibe comparação Rust", () => {
   assert.doesNotMatch(html, /id="btn-rust"/);
-  assert.match(css, /\.rust-preview,[\s\S]*\.rust-mapping-gutter,[\s\S]*display: none !important/);
-  assert.match(main, /rustSourceMap/);
-  assert.match(main, /function renderRustPreview\(tab: Tab\)/);
-});
-
-test("geração interna da tradução permanece disponível para o mapa de origem", () => {
-  assert.match(preview, /exportSource\?\(source: string, tab: Tab\)/);
-  assert.match(preview, /tab\.rustPreview = acceptRustPreview/);
-  assert.match(generatedEditor, /data-source-line/);
-});
-
-test("Rust editor keeps the per-tab artifact marked stale until current translation succeeds", () => {
-  assert.match(main, /rustPreview\?: RustPreviewState/);
-  assert.match(main, /function renderRustPreview\(tab: Tab\)/);
-  assert.match(main, /tab\.rustPreview = beginRustPreview/);
-  assert.match(main, /tab\.rustPreview = acceptRustPreview/);
-  assert.match(main, /tab\.rustPreview = failRustPreview/);
-  assert.match(main, /rustMappingState === "stale"/);
-  assert.match(main, /const pending = Boolean\(state\?\.pending\)/);
-  assert.match(main, /status\.dataset\.stale = "true"/);
-  assert.match(main, /copy\.disabled = save\.disabled = detach\.disabled = !artifact \|\| Boolean\(pending \|\| stale\)/);
-  assert.match(css, /#rust-status\[data-stale="true"\]/);
-  assert.match(html, /id="rust-output" class="rust-generated-editor"/);
-  assert.match(main, /const generatedRustEditor = new EditorView\([\s\S]*createGeneratedRustEditorState/);
-  assert.match(main, /generatedRustEditor\.state\.doc\.toString\(\)/);
-  assert.match(editorThemeController, /generatedTheme\.reconfigure\(dependencies\.editorTheme\(\)\)/);
-  assert.match(editorShell, /generatedTheme: editorSetup\.generatedRustTheme/);
-  const renderer = main.match(/\n( *)function renderRustPreview\(tab: Tab\) \{([\s\S]*?)\n\1\}/)?.[2] ?? "";
-  assert.match(renderer, /artifact && !stale[\s\S]*mappedPreviewSegments\(artifact\.code, artifact\.sourceMap\)/);
-  assert.match(renderer, /generatedRustMappings\.of\(rustGeneratedMappings\)/);
-  assert.match(renderer, /generatedDocument\.toString\(\) === code/);
-  assert.doesNotMatch(renderer, /replaceChildren|createTextNode|innerHTML/);
-  assert.match(generatedEditor, /EditorState\.readOnly\.of\(true\)/);
-  assert.match(generatedEditor, /EditorView\.editable\.of\(false\)/);
-  assert.match(generatedEditor, /class: mapping\.active \? "cm-rust-mapped-segment cm-rust-mapped-segment-active"/);
-  assert.match(css, /\.cm-rust-mapped-segment\[data-quality="approximate"\]/);
-  const updateListener = main.match(/EditorView\.updateListener\.of\(\(update\) => \{([\s\S]*?)\n    \}\),/)?.[1] ?? "";
-  assert.doesNotMatch(updateListener, /renderRustPreview\(tab\)|rustPreview\.render\(/);
-  assert.match(fileIO, /const languageChanged = tab\.language !== previousLanguage/);
-  assert.match(main, /if \(languageChanged && tab\.rustPreview\?\.artifact\)/);
-  assert.match(main, /if \(tab\.language === "ferro-rust"\) rustPreview\.schedule\(\)/);
-  // Salvar passa pela fila de edições da aba: o corpo fica em saveAvailableTab.
-  const save = fileIO.match(/async function saveAvailableTab\(tab: Tab, as: boolean\): Promise<boolean> \{([\s\S]*?)\n  \}/)?.[1] ?? "";
-  assert.match(save, /await dependencies\.writeFile\((?:path|destination), text\)[\s\S]*const previousLanguage = tab\.language[\s\S]*tab\.language = dependencies\.detectSourceLanguage\(path\)/);
-  const schedule = main.match(/\n( *)function scheduleRustExport\(\) \{([\s\S]*?)\n\1\}\n\n\1function renderRustPreview/)?.[2] ?? "";
-  assert.ok(schedule, "agendamento deve estar separado da renderização do artefato");
-  assert.doesNotMatch(schedule, /\$<HTMLElement>\("rust-output"\)\.textContent = ""/);
-});
-
-test("generated Rust diff is read-only, accessible, bounded, and hidden when the preview is stale", () => {
-  assert.match(html, /id="rust-diff-toggle"[^>]*aria-pressed="false"[^>]*disabled>Mostrar diferenças/);
-  assert.match(html, /id="rust-diff-output"[^>]*aria-label="Diferenças entre traduções Rust"[^>]*hidden/);
-  assert.match(main, /generatedRustComparison\(state\)/);
-  assert.match(main, /generatedOutput\.hidden = showDiff[\s\S]*diffOutput\.hidden = !showDiff/);
-  assert.match(main, /if \(showDiff && comparison\) renderGeneratedRustDiff/);
-  assert.match(main, /code\.textContent = text/);
-  assert.match(main, /rust-diff-toggle"\)\.onclick = \(\) =>[\s\S]*renderRustPreview\(tab\)/);
-  assert.match(css, /\.rust-diff-table tr\[data-kind="removed"\]/);
-  assert.match(css, /\.rust-diff-table tr\[data-kind="added"\]/);
+  assert.doesNotMatch(html, /id="rust-preview"/);
 });
 
 test("FERRO run response is discarded when its tab or document revision changes", () => {
@@ -203,6 +113,4 @@ test("FERRO run response is discarded when its tab or document revision changes"
   assert.match(ferroExecution, /limite de saída de 1 MiB/);
   assert.match(ferroExecution, /limite de memória para cadeias de 16 MiB/);
   assert.match(ferroExecution, /result\.diagnostics\.map\(dependencies\.sourceDiagnostic\)/);
-  assert.match(generatedEditor, /mappedSourceOffsetAt\(editor\.state\.field\(generatedRustDecorations\), position\)/);
-  assert.match(main, /function focusRustMapping\(link: SourceMapLink\)[\s\S]*generatedRustEditor\.dispatch\([\s\S]*scrollIntoView: true/);
 });

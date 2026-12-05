@@ -7,10 +7,8 @@ test("execution controller wiring lives in a dedicated shell", async () => {
   const runShell = await readFile(new URL("../src/run/run-shell.ts", import.meta.url), "utf8");
   const main = await readFile(new URL("../src/main.ts", import.meta.url), "utf8");
 
-  assert.match(shell, /createRustExecutionController\(/);
   assert.match(shell, /createFerroRustExecutionController\(/);
   assert.doesNotMatch(shell, /createClassicExecutionController\(/);
-  assert.match(shell, /createCargoProjectController\(/);
   assert.match(shell, /createRunDispatcher\(/);
   assert.match(main, /createRunShell\(/);
   assert.match(runShell, /createExecutionControllerShell\(/);

@@ -22,11 +22,11 @@ export interface EditorExtensionDependencies {
   preferences?: Compartment;
   editorPreferences?: () => Extension;
   ferroExtensions: () => Extension[];
-  rustExtensions: () => Extension[];
+  rustExtensions?: () => Extension[];
   /** Ferramentas da marcação dos projetos desktop (.design e .projeto). */
   markupExtensions?: () => Extension[];
   ferroRustLanguage: () => Extension;
-  rustLanguage: () => Extension;
+  rustLanguage?: () => Extension;
   markupLanguage?: () => Extension;
   editorColors: Extension;
   editorTheme: () => Extension;
@@ -45,12 +45,12 @@ export function createEditorExtensionFactory(dependencies: EditorExtensionDepend
     const isRust = language === "rust";
     const isMarkup = language === "markup";
     const tools = isRust
-      ? dependencies.rustExtensions()
+      ? dependencies.rustExtensions?.() ?? []
       : isMarkup
         ? dependencies.markupExtensions?.() ?? []
         : dependencies.ferroExtensions();
     const languageExtension = isRust
-      ? dependencies.rustLanguage()
+      ? dependencies.rustLanguage?.() ?? []
       : isMarkup
         ? dependencies.markupLanguage?.() ?? []
         : dependencies.ferroRustLanguage();

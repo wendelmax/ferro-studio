@@ -25,7 +25,7 @@ export interface ExerciseWorkbenchDependencies {
   runId: () => number | null;
   runPending: () => boolean;
   tabName: (tab: Tab) => string;
-  runCargoTests: () => Promise<void>;
+  runCargoTests?: () => Promise<void>;
   contextualHelpLevel?: () => ContextualHelpLevel;
   exerciseBrowseUsed?: () => boolean;
   markExerciseBrowseUsed?: () => void;
