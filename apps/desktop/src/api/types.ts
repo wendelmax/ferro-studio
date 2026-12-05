@@ -47,8 +47,6 @@ export type {
 
 import type {
   DebugInfo,
-  DiagnosticInfo,
-  Position,
   RunOutcome,
 } from "./service-types.generated.ts";
 

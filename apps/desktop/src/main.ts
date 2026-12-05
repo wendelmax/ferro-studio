@@ -1590,6 +1590,10 @@ mountSystemFilesShell({
 
 // Correções rápidas (Ctrl+.): a permissão que falta vai para o .projeto do projeto da tela.
 setQuickFixHandler(async (fix) => {
+  if (fix.kind !== "add-permission") {
+    setStatus(`Adicione <Referencia Projeto="${fix.project}" /> ao .projeto do projeto.`);
+    return;
+  }
   const tab = activeTab();
   if (!tab?.workspaceId || !tab.workspacePath) return;
   const design = fileKind(tab.workspacePath) === "design" ? tab.workspacePath : screenDesignFor(screenFiles, tab);
