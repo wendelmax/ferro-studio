@@ -264,3 +264,59 @@ export async function loadPlaygroundRuntime(urlOrResponse) {
   const instantiated = await WebAssembly.instantiate(bytes, {});
   return createPlaygroundRuntime(instantiated.instance.exports);
 }
+
+/** Limite máximo de bytes UTF-8 permitidos para compartilhamento via hash da URL. */
+export const MAX_SHARED_CODE_BYTES = 32768;
+
+const BASE64URL_RE = /^[A-Za-z0-9\-_]+$/;
+
+/** Codifica código Ferro em base64url seguro para UTF-8 e uso em `#code=...`. */
+export function encodeSharedCode(source) {
+  if (typeof source !== "string") {
+    throw new TypeError("O código para compartilhar deve ser uma string.");
+  }
+  const bytes = new TextEncoder().encode(source);
+  if (bytes.length > MAX_SHARED_CODE_BYTES) {
+    throw new Error(`Código muito grande para compartilhar por URL (máximo ${MAX_SHARED_CODE_BYTES} bytes).`);
+  }
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+/**
+ * Decodifica código Ferro a partir de um hash (`#code=<base64url>`) ou token base64url.
+ * Retorna `null` para hashes inválidos, UTF-8 malformado ou payloads acima do limite.
+ */
+export function decodeSharedCode(hashOrToken) {
+  if (typeof hashOrToken !== "string") return null;
+  const trimmed = hashOrToken.trim();
+  if (!trimmed) return null;
+
+  let token = trimmed;
+  if (trimmed.startsWith("#") || trimmed.includes("=")) {
+    const raw = trimmed.startsWith("#") ? trimmed.slice(1) : trimmed;
+    const match = /(?:^|&)code=([^&]+)/.exec(raw);
+    if (!match) return null;
+    token = match[1];
+  }
+
+  if (!token || !BASE64URL_RE.test(token)) return null;
+  const maxEncodedLen = Math.ceil((MAX_SHARED_CODE_BYTES * 4) / 3) + 4;
+  if (token.length > maxEncodedLen) return null;
+
+  try {
+    const padded = token.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (token.length % 4)) % 4);
+    const binary = atob(padded);
+    if (binary.length > MAX_SHARED_CODE_BYTES) return null;
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
