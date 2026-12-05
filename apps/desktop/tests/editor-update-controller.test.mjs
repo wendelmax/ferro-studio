@@ -12,7 +12,6 @@ function fixture({ language = "ferro", learningMode = "bridge", panelVisible = t
     exercise: { id: 1 },
     exerciseTestGeneration: 4,
     exerciseTestRun: { status: "passed" },
-    rustPreview: { stale: false, pending: true, artifact: { source: "código antigo" } },
   };
   const dependencies = {
     activeTab: () => tab,
@@ -20,14 +19,11 @@ function fixture({ language = "ferro", learningMode = "bridge", panelVisible = t
     renderMessages: () => events.push(["messages"]),
     renderExerciseTests: () => events.push(["exerciseTests"]),
     renderTabs: () => events.push(["tabs"]),
-    markPreviewStale: (preview, source) => { events.push(["stale", source]); return { ...preview, stale: true, pending: false }; },
     learningMode: () => learningMode,
-    schedulePreview: () => events.push(["schedulePreview"]),
     selectionChanged: () => events.push(["selectionChanged"]),
     learningPanelVisible: () => panelVisible,
     renderLearningPanel: () => events.push(["renderLearningPanel"]),
     renderCursor: () => events.push(["cursor"]),
-    renderMappingGutter: () => events.push(["mappingGutter"]),
     centerActive: () => centerActive,
     centerSelection: () => events.push(["center"]),
   };
@@ -37,7 +33,7 @@ function fixture({ language = "ferro", learningMode = "bridge", panelVisible = t
   };
 }
 
-test("document changes clear transient state and refresh exercise, tabs, preview, and selection", async () => {
+test("document changes clear transient state and refresh exercise, tabs, and selection", async () => {
   const { handleUpdate, events, tab, setState } = fixture();
   const state = { doc: { toString: () => "novo código" } };
 
@@ -48,20 +44,10 @@ test("document changes clear transient state and refresh exercise, tabs, preview
   assert.deepEqual(tab.runtimeCompileDiagnostics, []);
   assert.equal(tab.exerciseTestGeneration, 5);
   assert.equal(tab.exerciseTestRun, undefined);
-  assert.equal(tab.rustPreview.stale, true);
   assert.deepEqual(events.map(([name]) => name), [
-    "messages", "exerciseTests", "tabs", "stale", "schedulePreview",
-    "renderLearningPanel", "cursor", "mappingGutter", "center",
+    "messages", "exerciseTests", "tabs",
+    "renderLearningPanel", "cursor", "center",
   ]);
-});
-
-test("Rust edits do not invalidate generated Ferro preview or schedule bridge updates", () => {
-  const { handleUpdate, events, tab } = fixture({ language: "rust" });
-
-  handleUpdate({ docChanged: true, selectionSet: false, state: { doc: { toString: () => "rust" } } });
-
-  assert.deepEqual(tab.runtimeCompileDiagnostics, []);
-  assert.deepEqual(events.map(([name]) => name), ["messages", "exerciseTests", "tabs", "renderLearningPanel", "cursor", "mappingGutter"]);
 });
 
 test("selection updates do not rerender learning content and defer guarded centering", async () => {
@@ -72,7 +58,7 @@ test("selection updates do not rerender learning content and defer guarded cente
   setState(updateState);
   await new Promise((resolve) => queueMicrotask(resolve));
 
-  assert.deepEqual(events.map(([name]) => name), ["cursor", "mappingGutter", "center"]);
+  assert.deepEqual(events.map(([name]) => name), ["cursor", "center"]);
 });
 
 test("selection changes do not rerender learning content when a panel is visible", async () => {
@@ -82,5 +68,5 @@ test("selection changes do not rerender learning content when a panel is visible
   setState({});
   await new Promise((resolve) => queueMicrotask(resolve));
 
-  assert.deepEqual(events.map(([name]) => name), ["cursor", "mappingGutter"]);
+  assert.deepEqual(events.map(([name]) => name), ["cursor"]);
 });

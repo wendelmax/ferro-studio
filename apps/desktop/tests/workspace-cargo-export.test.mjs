@@ -26,7 +26,7 @@ test("Cargo commands use a manifest path and do not run through a shell", () => 
 });
 
 test("the Cargo consent warning explains compilation of a generated workspace", () => {
-  assert.match(read("../src/run/execution-controller-shell.ts"), /compila o workspace gerado/);
+  assert.match(read("../src/main.ts"), /compila o workspace gerado/);
 });
 
 test("the IDE checks the project type before attempting to run Ferro as Rust", () => {

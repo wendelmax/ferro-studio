@@ -30,12 +30,6 @@ export interface TabActivationShellDependencies {
     applyPanes: () => void;
     clearExpanded: () => void;
   };
-  preview: {
-    cancel: () => void;
-    render: (tab: Tab) => void;
-    renderMappingGutter: () => void;
-    schedule: (tab: Tab) => void;
-  };
   panels: {
     renderExerciseTests: () => void;
     renderMessages: () => void;
@@ -70,7 +64,6 @@ export function createTabActivationShell(dependencies: TabActivationShellDepende
       $("editor-exercise").hidden = !tab?.exercise;
       $("help-back-editor").hidden = !hasCodeTabs;
     },
-    cancelPreview: dependencies.preview.cancel,
     renderTabs: dependencies.tabs.render,
     renderExerciseTests: dependencies.panels.renderExerciseTests,
     clearCursor: () => { $("cursor").textContent = ""; },
@@ -87,9 +80,6 @@ export function createTabActivationShell(dependencies: TabActivationShellDepende
     configureEditor: dependencies.editor.configure,
     applyPanes: dependencies.workspace.applyPanes,
     clearRustDiagnostics: dependencies.editor.clearRustDiagnostics,
-    setRustPreviewHidden: () => { $("rust-preview").hidden = true; },
-    renderRustPreview: dependencies.preview.render,
-    renderMappingGutter: dependencies.preview.renderMappingGutter,
     renderMessages: dependencies.panels.renderMessages,
     showOutline: dependencies.panels.showOutline,
     updateLibraryButtons: dependencies.panels.updateLibraryButtons,
@@ -97,7 +87,6 @@ export function createTabActivationShell(dependencies: TabActivationShellDepende
     centerSelectionEnabled: dependencies.editor.centerSelectionEnabled,
     centerSelection: dependencies.editor.centerSelection,
     bridgeMode: dependencies.learning.bridgeMode,
-    schedulePreview: dependencies.preview.schedule,
     syncLanguageControls: dependencies.editor.syncLanguageControls,
     focusEditor: dependencies.editor.focus,
   });

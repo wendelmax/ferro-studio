@@ -218,10 +218,6 @@ export const inspectCodeBehind = (source: string, designSource: string, manifest
 /** Formata um `.design` ou `.projeto`; `null` quando há erro de sintaxe. */
 export const formatMarkup = (source: string) =>
   invoke<{ from: number; to: number; insert: string }[] | null>("format_markup", { source });
-export const exportFerroRust = (source: string) => invoke<RustExport>("export_ferro_rs", { source });
-/** Prévia Rust do código de uma tela, com os tipos da janela do `.design`. */
-export const exportCodeBehind = (source: string, designSource: string) =>
-  invoke<RustExport>("export_code_behind", { source, designSource });
 export interface FerroRustCompileDiagnostic {
   severity: string;
   code: string | null;
@@ -274,15 +270,6 @@ export interface CargoRunTargets {
 }
 export const workspaceCargoProjectAvailable = (workspaceId: string, relativeSource: string) =>
   invoke<boolean>("workspace_cargo_project_available", { workspaceId, relativeSource });
-export const cargoProjectRunTargets = (id: number, workspaceId: string, relativeSource: string) =>
-  invoke<CargoRunTargets>("cargo_project_run_targets", { id, workspaceId, relativeSource });
-export const runCargoProject = (
-  id: number,
-  workspaceId: string,
-  relativeSource: string,
-  target: CargoRunTarget | null,
-  args: string[],
-) => invoke<CargoProjectRunResult>("run_cargo_project", { id, workspaceId, relativeSource, target, args });
 export interface CargoProjectDiagnostic extends Omit<DiagnosticInfo, "severity"> {
   severity: string;
   rendered: string | null;
@@ -293,8 +280,6 @@ export interface CargoProjectCheckResult {
   stderr: string;
   reason: "time" | "output" | "memory" | "cancelled" | null;
 }
-export const checkCargoProject = (id: number, workspaceId: string, relativeSource: string) =>
-  invoke<CargoProjectCheckResult>("check_cargo_project", { id, workspaceId, relativeSource });
 export interface CargoProjectTestResult {
   status: "passed" | "failed" | "build_error" | "test_limit" | "cancelled";
   passed: number;
@@ -306,12 +291,7 @@ export interface CargoProjectTestResult {
   exitCode: number | null;
   reason: "time" | "output" | "memory" | "cancelled" | null;
 }
-export const testCargoProject = (id: number, workspaceId: string, relativeSource: string) =>
-  invoke<CargoProjectTestResult>("test_cargo_project", { id, workspaceId, relativeSource });
 export const rustfmtAvailable = () => invoke<boolean>("rustfmt_available");
-export const formatRustSource = (source: string) => invoke<string>("format_rust_source", { source });
-export const checkRustSource = (source: string) =>
-  invoke<RustSourceCompileDiagnostic[]>("check_rust_source", { source });
 export const registerFerroRustRun = () => invoke<number>("register_ferro_rs_run");
 export const runFerroRust = (id: number, source: string, workspaceId?: string, relativeSource?: string) =>
   invoke<FerroRustRunResult>("run_ferro_rs", { id, source, workspaceId, relativeSource });
@@ -333,8 +313,6 @@ export type RustSourceRunResult =
   | { status: "cancelled"; phase: "compilation" | "runtime"; stdout: string; stderr: string };
 
 export const registerRustSourceRun = () => invoke<number>("register_rust_source_run");
-export const runRustSource = (id: number, source: string, args: string[] = []) =>
-  invoke<RustSourceRunResult>("run_rust_source", { id, source, args });
 
 /** Executa Ferro na VM educacional; não depende de `rustc`. */
 export type ProgramaVmContext = { workspaceId: string; manifestPath: string; relativeSource: string };

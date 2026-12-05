@@ -244,10 +244,6 @@
               <button id="lesson-bar-next" type="button" data-testid="lesson-bar-next" title="Abrir a próxima lição da trilha">Próxima lição ›</button>
             </div>
           </section>
-          <nav id="rust-comparison-tabs" class="rust-comparison-tabs" role="tablist" aria-label="Painéis da comparação" hidden>
-            <button id="rust-comparison-source-tab" type="button" role="tab" aria-selected="true" aria-controls="editor">Ferro</button>
-            <button id="rust-comparison-generated-tab" type="button" role="tab" aria-selected="false" aria-controls="rust-preview">Rust gerado</button>
-          </nav>
           <div id="design-toolbar" class="design-toolbar" role="toolbar" aria-label="Vistas da tela" hidden>
             <div class="design-view-selector" role="group" aria-label="Modo de exibição">
               <button id="design-view-design" type="button" aria-pressed="false" title="Exibir somente o desenho">Design</button>
@@ -289,26 +285,6 @@
               <aside id="design-side" class="design-side" aria-label="Estrutura e propriedades"></aside>
             </section>
             <section id="editor" data-testid="code-editor" class="editor"></section>
-            <nav id="rust-mapping-gutter" class="rust-mapping-gutter" aria-label="Mapeamento do pseudocódigo em português para Rust" hidden>
-              <p id="rust-mapping-status" role="status" aria-live="polite">Aguardando source maps…</p>
-              <div id="rust-mapping-links"></div>
-            </nav>
-            <div id="rust-comparison-splitter" class="splitter rust-comparison-splitter" role="separator" aria-label="Redimensionar painel Rust gerado" aria-controls="rust-preview" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="68" aria-valuenow="44" aria-keyshortcuts="ArrowLeft ArrowRight Home End" title="Arraste ou use as setas; Home e End definem os limites" tabindex="0" hidden></div>
-            <aside id="rust-preview" class="rust-preview" aria-label="Prévia de código Rust" hidden>
-              <header>
-                <h2>Rust gerado</h2>
-                <div>
-                  <button id="rust-copy" disabled>Copiar</button>
-                  <button id="rust-save" disabled>Salvar .rs</button>
-                  <button id="rust-diff-toggle" aria-pressed="false" disabled>Mostrar diferenças</button>
-                  <button id="rust-detach" disabled>Desvincular e editar</button>
-                  <button id="rust-close" aria-label="Fechar prévia Rust" title="Fechar prévia Rust"><span data-icon="window-close"></span></button>
-                </div>
-              </header>
-              <p id="rust-status" role="status" aria-live="polite">Preparando tradução…</p>
-              <div id="rust-output" class="rust-generated-editor"></div>
-              <div id="rust-diff-output" class="rust-diff-output" aria-label="Diferenças entre traduções Rust" hidden></div>
-            </aside>
             <aside class="error-strip" aria-label="Diagnósticos por linha"><div id="error-strip"></div></aside>
             <details id="editor-options" class="options editor-options">
               <summary title="Ações do editor" aria-label="Ações do editor"><span data-icon="settings"></span></summary>
@@ -732,19 +708,6 @@
       <div id="command-results" role="listbox" aria-label="Comandos"></div>
       <p id="command-empty" role="status" hidden>Nenhum comando encontrado.</p>
       <form method="dialog"><button>Fechar</button></form>
-    </dialog>
-
-    <dialog id="cargo-target-dialog" aria-labelledby="cargo-target-title" aria-describedby="cargo-target-description">
-      <h2 id="cargo-target-title">Escolher binário Cargo</h2>
-      <p id="cargo-target-description">Este projeto contém mais de um programa executável.</p>
-      <form id="cargo-target-form" method="dialog">
-        <label for="cargo-target-select">Pacote e binário</label>
-        <select id="cargo-target-select" required></select>
-        <div class="dialog-actions">
-          <button id="cargo-target-cancel" type="button">Cancelar</button>
-          <button type="submit" value="run">Executar binário</button>
-        </div>
-      </form>
     </dialog>
 
     <dialog id="exercises" aria-labelledby="exercises-title">

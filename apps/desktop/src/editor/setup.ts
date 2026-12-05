@@ -2,11 +2,9 @@ import { Compartment } from "@codemirror/state";
 import { linter } from "@codemirror/lint";
 import type { Inspection, SymbolInfo } from "../api";
 import type { Tab } from "../state/tab";
-import { createLatestOnlyRustSourceChecker } from "../rust-source-check";
 import { createCenterSourceController } from "./center-source";
 import { createBreakpointGutter, toCodeMirror } from "./decorations";
 import { createFerroLintSourceCheck } from "./ferro-linter";
-import { createRustLintSourceCheck } from "./rust-linter";
 
 export interface EditorSetupDependencies {
   storage: () => Pick<Storage, "getItem" | "setItem"> | null;
@@ -24,8 +22,6 @@ export interface EditorSetupDependencies {
   renderMessages: () => void;
   showOutline: (symbols: SymbolInfo[]) => void;
   updateLibraryButtons: (symbols: SymbolInfo[]) => void;
-  isRustcAvailable: () => boolean;
-  checkRustSource: (source: string) => Promise<import("../api").RustSourceCompileDiagnostic[]>;
 }
 
 /** Monta o estado e as ferramentas compartilhadas pelos editores da IDE. */
@@ -34,7 +30,6 @@ export function createEditorSetup(dependencies: EditorSetupDependencies) {
   const preferences = new Compartment();
   const sourceLanguage = new Compartment();
   const ferroTools = new Compartment();
-  const generatedRustTheme = new Compartment();
 
   const centerSource = createCenterSourceController({
     storage: dependencies.storage,
@@ -69,25 +64,14 @@ export function createEditorSetup(dependencies: EditorSetupDependencies) {
     toCodeMirror,
   }), { delay: 350 });
 
-  const latestRustSourceCheck = createLatestOnlyRustSourceChecker(dependencies.checkRustSource);
-  const rustSourceLinter = linter(createRustLintSourceCheck({
-    activeTab: dependencies.activeTab,
-    isRustcAvailable: dependencies.isRustcAvailable,
-    checkSource: latestRustSourceCheck,
-    renderMessages: dependencies.renderMessages,
-    toCodeMirror,
-  }), { delay: 500 });
-
   return {
     theme,
     preferences,
     sourceLanguage,
     ferroTools,
-    generatedRustTheme,
     centerSource,
     breakpointGutter,
     ferroLinter,
     markupLinter,
-    rustSourceLinter,
   };
 }

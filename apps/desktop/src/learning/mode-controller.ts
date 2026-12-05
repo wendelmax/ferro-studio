@@ -13,11 +13,11 @@ export interface LearningModeControllerDependencies {
   persist: (mode: LearningMode, preferenceKey?: string) => void;
   panelVisible: () => boolean;
   renderPanel: () => void;
-  setPreviewHidden: (hidden: boolean) => void;
-  renderMappingGutter: () => void;
+  setPreviewHidden?: (hidden: boolean) => void;
+  renderMappingGutter?: () => void;
   setBridgePressed: (pressed: boolean) => void;
-  schedulePreview: () => void;
-  cancelPreview: () => void;
+  schedulePreview?: () => void;
+  cancelPreview?: () => void;
 }
 
 /** Coordena a seleção do modo e os efeitos do laboratório sem acoplar o fluxo ao DOM. */
@@ -32,11 +32,11 @@ export function createLearningModeController(dependencies: LearningModeControlle
     if (dependencies.panelVisible()) dependencies.renderPanel();
 
     const bridgeEnabled = availableMode === "bridge" && dependencies.activeTab()?.language === "ferro-rust";
-    dependencies.setPreviewHidden(!bridgeEnabled);
-    dependencies.renderMappingGutter();
+    dependencies.setPreviewHidden?.(!bridgeEnabled);
+    dependencies.renderMappingGutter?.();
     dependencies.setBridgePressed(bridgeEnabled);
-    if (bridgeEnabled && dependencies.activeTab()) dependencies.schedulePreview();
-    else dependencies.cancelPreview();
+    if (bridgeEnabled && dependencies.activeTab()) dependencies.schedulePreview?.();
+    else dependencies.cancelPreview?.();
 
     return availableMode;
   };

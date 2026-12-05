@@ -6,7 +6,6 @@ import type { SourceLanguage } from "../document-language";
 import type { ExerciseDocument } from "../exercises";
 import type { CargoTestRun, ExerciseTestRun } from "../exercise-test-panel";
 import type { LearningPins } from "../learning-pins";
-import type { RustPreviewState } from "../rust-preview-state";
 
 export interface Tab {
   id: number;
@@ -26,9 +25,7 @@ export interface Tab {
   cargoTarget?: CargoRunTarget;
   workspaceExercisePath?: string;
   state: EditorState;
-  rustPreview?: RustPreviewState;
   learningPins?: LearningPins;
-  showRustDiff?: boolean;
   /** Texto da última gravação, para saber se há alterações. */
   saved: string;
   diagnostics: DiagnosticInfo[];

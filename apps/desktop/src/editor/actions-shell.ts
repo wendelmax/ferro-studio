@@ -54,7 +54,6 @@ export function createEditorActionsShell(dependencies: EditorActionsShellDepende
     isRunningTab: (tab) => dependencies.runTabId() === tab.id && dependencies.runId() !== null,
     rustfmtAvailable: dependencies.rustfmtAvailable,
     view: dependencies.view,
-    formatRust: api.formatRustSource,
     formatFerroRust: dependencies.formatFerroRust ?? api.formatFerroRust,
     formatMarkup: api.formatMarkup,
     setStatus,

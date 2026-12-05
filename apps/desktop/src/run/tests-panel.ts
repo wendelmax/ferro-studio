@@ -49,7 +49,7 @@ export interface TestsPanelDependencies {
     current: ExerciseTestRequest,
     tabExists: boolean,
   ) => boolean;
-  runCargoTests: () => Promise<void>;
+  runCargoTests?: () => Promise<void>;
   contextualHelpLevel?: () => ContextualHelpLevel;
   exerciseBrowseUsed?: () => boolean;
   view: TestsPanelView;
@@ -111,7 +111,7 @@ export function createTestsPanelController(dependencies: TestsPanelDependencies)
   async function runExerciseTests(): Promise<void> {
     const tab = dependencies.activeTab();
     if (!tab?.exercise && tab?.language === "rust" && tab.cargoProject === true) {
-      await dependencies.runCargoTests();
+      await dependencies.runCargoTests?.();
       return;
     }
     if (!tab?.exercise || tab.exercise.exercise.cases <= 0) return;
