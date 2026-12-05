@@ -5,6 +5,7 @@ import { EditorState } from "@codemirror/state";
 import { createFileIO } from "../src/files/io.ts";
 import { createAutoSave } from "../src/editor/auto-save.ts";
 import * as fileEdits from "../src/files/file-edits.ts";
+import { apiSource } from "./support/ide-source.mjs";
 
 const deferred = () => {
   let resolve;
@@ -14,7 +15,7 @@ const deferred = () => {
 
 test("adicionar e remover enviam ao backend o caminho bloqueado pelo Explorador", () => {
   const explorer = readFileSync(new URL("../src/workspace/explorer.ts", import.meta.url), "utf8");
-  const api = readFileSync(new URL("../src/api.ts", import.meta.url), "utf8");
+  const api = apiSource();
   for (const [wrapper, command] of [["addProgramaReference", "workspace_add_reference"], ["removeProgramaReference", "workspace_remove_reference"]]) {
     assert.match(explorer, new RegExp(`${wrapper}\\(id, projectKey, reference, target\\.workspacePath\\)`));
     assert.match(api, new RegExp(`"${command}", \\{ workspaceId, projectKey, reference, manifestPath \\}`));

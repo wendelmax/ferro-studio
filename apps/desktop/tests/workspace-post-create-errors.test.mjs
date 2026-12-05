@@ -7,7 +7,7 @@ const source = ideSource();
 test("project opening failures after creation preserve the new project and report the stage", () => {
   const submit = source.match(/async function submitDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
   assert.match(submit, /api\.createDesktopProject\([\s\S]*?catch[\s\S]*showDesktopProjectError/);
-  assert.match(submit, /workspaceState = created\.listing;[\s\S]*catch[\s\S]*setStatus\(`Projeto criado, mas/);
+  assert.match(submit, /(?:workspaceState = created\.listing;|deps\.setWorkspaceState\(created\.listing\);)[\s\S]*catch[\s\S]*setStatus\(`Projeto criado, mas/);
 });
 
 test("screen opening failures after creation preserve the screen and report the stage", () => {

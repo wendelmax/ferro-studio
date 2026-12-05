@@ -17,6 +17,7 @@ function collect(dir) {
 }
 
 let cached;
+let cachedApi;
 
 /** `main.ts` primeiro, depois os demais módulos em ordem alfabética. */
 export function ideSource() {
@@ -26,4 +27,14 @@ export function ideSource() {
     cached = [main, ...others].map((path) => readFileSync(path, "utf8")).join("\n");
   }
   return cached;
+}
+
+/** Código-fonte da API (`src/api.ts` e módulos em `src/api/`), concatenado. */
+export function apiSource() {
+  if (cachedApi === undefined) {
+    const barrel = join(srcDir, "api.ts");
+    const modules = collect(join(srcDir, "api")).sort();
+    cachedApi = [barrel, ...modules].map((path) => readFileSync(path, "utf8")).join("\n");
+  }
+  return cachedApi;
 }

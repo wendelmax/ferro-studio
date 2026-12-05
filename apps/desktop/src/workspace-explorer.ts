@@ -1,28 +1,7 @@
 import { classifyFile, describeExtensions, fileExtension, isMarkupKind, stripFileExtension } from "./file-formats.ts";
+import type { ProgramaInfo, ProgramaInfoProject, ProgramaNamespace, WorkspaceEntry } from "./api/types.ts";
 
-export interface ProgramaNamespace {
-  name: string;
-  functions: readonly string[];
-  constants: readonly string[];
-  members?: Readonly<Record<string, readonly string[]>>;
-  purpose?: "logic" | "resources" | "game";
-}
-
-export interface ProgramaInfoProject {
-  key: string;
-  displayName: string;
-  kind: "desktop" | "game" | "library" | "console";
-  purpose: "logic" | "resources" | "game" | null;
-  references: string[];
-  isInitial: boolean;
-  closed: boolean;
-  folder: string;
-  manifestPath: string;
-  startPath: string | null;
-  ownedPaths?: string[];
-  namespace?: ProgramaNamespace;
-  sceneNamespaces?: ProgramaNamespace[];
-}
+export type { ProgramaInfo, ProgramaInfoProject, ProgramaNamespace, WorkspaceEntry };
 
 /** O marcador de projeto inicial só é relevante para jogos. */
 export function workspaceProjectBadge(project: Pick<ProgramaInfoProject, "kind" | "isInitial">): "partida" | "projeto" {
@@ -37,13 +16,6 @@ export function desktopProjectLibraryChoices(kind: "programa" | "console" | "jan
     resources: kind === "jogo" || kind === "janelas",
     resourcesDetailVisible: kind === "jogo",
   };
-}
-
-export interface ProgramaInfo {
-  name: string;
-  manifestPath: string;
-  initial: string;
-  projects: ProgramaInfoProject[];
 }
 
 export function programaNamespaces(programa: Pick<ProgramaInfo, "projects"> | null, projectKey?: string): ProgramaNamespace[] {
@@ -128,10 +100,6 @@ export async function closeWorkspaceTabs<T extends { id: number; workspaceId?: s
   const closed = new Set(closing.map(({ id }) => id));
   return { closing, remaining: tabs.filter((tab) => !closed.has(tab.id)) };
 }
-
-export type WorkspaceEntry =
-  | { kind: "folder"; name: string; path: string; entries: WorkspaceEntry[] }
-  | { kind: "file"; name: string; path: string };
 
 export type WorkspaceFileEntry = Extract<WorkspaceEntry, { kind: "file" }>;
 

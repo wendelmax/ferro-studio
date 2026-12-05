@@ -73,7 +73,8 @@ import { setStatus } from "./shell/status";
 import { runQuickFix, setQuickFixHandler } from "./editor/quick-fix";
 import { fileKind } from "./file-formats";
 import { mountStatusBar } from "./shell/status-bar";
-import { mountFontSizeControls } from "./shell/font-size";
+import { applyFontSizePreference, mountFontSizeControls } from "./shell/font-size";
+import { createPreferencesStore } from "./shell/preferences-store";
 import { appendConsole, appendProcessOutput, clearConsole, consoleText } from "./run/console";
 import { applyPageTheme, editorTheme, onSystemThemeChange, themeChoice } from "./editor/theme";
 import { createEditorShell } from "./editor/editor-shell";
@@ -96,6 +97,8 @@ import { createUtilityInsertions } from "./editor/utility-insertions";
 import {
   breakpoints, debugLine, runtimeError, setDebugLine,
 } from "./editor/decorations";
+
+// === Fase 1: Estado compartilhado, editor e abas ===
 
 let tabsShell: ReturnType<typeof createTabsShell>;
 let autoSave: ReturnType<typeof createAutoSave> | undefined;
@@ -1185,7 +1188,6 @@ document.addEventListener("click", (event) => {
     if (options.open && !options.contains(event.target)) options.open = false;
   }
 });
-let activityBarControls: { setPressed: (activity: string | null) => void; release: (names: readonly string[]) => void } | null = null;
 let lastCodeTabId: number | null = null;
 function returnToEditor() {
   const openTabs = tabCollection.tabs();
@@ -1232,17 +1234,6 @@ function applyEditorPreferences(next: EditorPreferences) {
   }
   renderStatusBar();
 }
-settingsDialog.addEventListener("close", () => {
-  const onHome = tabCollection.activeId() === homeId;
-  activityBarControls?.setPressed(onHome ? "home" : null);
-});
-$("utilities-close").onclick = () => {
-  showUtilities(false);
-  activityBarControls?.setPressed(null);
-  view.focus();
-};
-$("btn-save").onclick = () => void fileIO.save();
-$("btn-save-as").onclick = () => void fileIO.save(true);
 const learningView = mountLearningModeShell({
   rustcAvailable: toolchainState.rustcAvailable,
   activeTab,
@@ -1252,7 +1243,9 @@ const learningView = mountLearningModeShell({
   setBridgePressed: () => {},
 });
 
-activityBarControls = mountActivityBar(document.querySelectorAll<HTMLButtonElement>("[data-activity]"), {
+// === Fase 4: Shell, barra de atividades, comandos e preferências ===
+
+const activityBarControls = mountActivityBar(document.querySelectorAll<HTMLButtonElement>("[data-activity]"), {
   setInspectorView,
   showPanel,
   activateHome: () => startPage.show("start"),
@@ -1261,6 +1254,17 @@ activityBarControls = mountActivityBar(document.querySelectorAll<HTMLButtonEleme
   isDebugActive: () => panes.panelVisible() && !$<HTMLElement>("debug").hidden,
   hidePanel: () => panes.togglePanel(),
 });
+settingsDialog.addEventListener("close", () => {
+  const onHome = tabCollection.activeId() === homeId;
+  activityBarControls.setPressed(onHome ? "home" : null);
+});
+$("utilities-close").onclick = () => {
+  showUtilities(false);
+  activityBarControls.setPressed(null);
+  view.focus();
+};
+$("btn-save").onclick = () => void fileIO.save();
+$("btn-save-as").onclick = () => void fileIO.save(true);
 function cycleTab(step: number) {
   cycleIdeTab(step, {
     homeId,
@@ -1446,20 +1450,12 @@ $("editor-themes").onclick = () => {
 };
 
 mountFontSizeControls(["editor-font", "console-font"]);
-{
-  const consoleFont = $<HTMLInputElement>("console-font");
-  const settingsConsoleFont = $<HTMLInputElement>("settings-console-font");
-  const syncConsoleFont = (source: HTMLInputElement, target: HTMLInputElement) => {
-    target.value = source.value;
-  };
-  syncConsoleFont(consoleFont, settingsConsoleFont);
-  consoleFont.addEventListener("change", () => syncConsoleFont(consoleFont, settingsConsoleFont));
-  settingsConsoleFont.onchange = () => {
-    consoleFont.value = settingsConsoleFont.value;
-    consoleFont.dispatchEvent(new Event("change"));
-    syncConsoleFont(consoleFont, settingsConsoleFont);
-  };
+const consoleFontInput = $<HTMLInputElement>("console-font");
+const settingsConsoleFontInput = $<HTMLInputElement>("settings-console-font");
+const tipsStartupInput = $<HTMLInputElement>("tips-startup");
+const settingsTipsStartupInput = $<HTMLInputElement>("settings-tips-startup");
 
+{
   const wordWrapInput = $<HTMLInputElement>("editor-word-wrap");
   const tabSizeSelect = $<HTMLSelectElement>("editor-tab-size");
   wordWrapInput.checked = editorPreferences.wordWrap;
@@ -1523,14 +1519,41 @@ const tips = mountTips(
 );
 $("home-tips").onclick = tips.open;
 {
-  const tipsStartup = $<HTMLInputElement>("tips-startup");
-  const settingsTipsStartup = $<HTMLInputElement>("settings-tips-startup");
-  settingsTipsStartup.checked = tipsStartup.checked;
-  tipsStartup.addEventListener("change", () => { settingsTipsStartup.checked = tipsStartup.checked; });
-  settingsTipsStartup.onchange = () => {
-    tipsStartup.checked = settingsTipsStartup.checked;
-    tipsStartup.dispatchEvent(new Event("change"));
+  const sharedPreferences = createPreferencesStore({
+    consoleFont: consoleFontInput.value,
+    tipsStartup: tipsStartupInput.checked,
+  });
+
+  const applyConsoleFont = (rawValue: string) => {
+    const normalized = applyFontSizePreference("console-font", Number(rawValue));
+    consoleFontInput.value = normalized;
+    settingsConsoleFontInput.value = normalized;
+    return normalized;
   };
+
+  settingsConsoleFontInput.value = consoleFontInput.value;
+  sharedPreferences.subscribe("consoleFont", (value) => {
+    applyConsoleFont(value);
+  });
+  consoleFontInput.onchange = () => {
+    sharedPreferences.set("consoleFont", applyConsoleFont(consoleFontInput.value));
+  };
+  settingsConsoleFontInput.onchange = () => {
+    sharedPreferences.set("consoleFont", applyConsoleFont(settingsConsoleFontInput.value));
+  };
+
+  settingsTipsStartupInput.checked = tipsStartupInput.checked;
+  sharedPreferences.subscribe("tipsStartup", (checked) => {
+    tipsStartupInput.checked = checked;
+    settingsTipsStartupInput.checked = checked;
+    try {
+      localStorage.setItem("ferro.tips.showOnStartup", String(checked));
+    } catch {
+      // A preferência vale nesta sessão.
+    }
+  });
+  tipsStartupInput.onchange = () => sharedPreferences.set("tipsStartup", tipsStartupInput.checked);
+  settingsTipsStartupInput.onchange = () => sharedPreferences.set("tipsStartup", settingsTipsStartupInput.checked);
 }
 
 

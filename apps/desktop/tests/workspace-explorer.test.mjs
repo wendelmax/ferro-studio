@@ -92,7 +92,7 @@ test("o diálogo Novo arquivo oferece Cena somente no projeto de jogo selecionad
   assert.deepEqual(workspaceCreateFileOptions("library"), [{ value: "source", label: "Ferro (.fer)" }]);
   assert.deepEqual(workspaceCreateFileOptions(undefined), [{ value: "source", label: "Ferro (.fer)" }]);
 });
-import { ideSource } from "./support/ide-source.mjs";
+import { apiSource, ideSource } from "./support/ide-source.mjs";
 import { ideStyles } from "./support/ide-styles.mjs";
 
 test("collapsed folders hide descendants and expanded folders preserve tree depth", () => {
@@ -228,7 +228,7 @@ test("workspace create dialog exposes Ferro and scene choices, but no Rust choic
 });
 
 test("startup has a typed Tauri route to restore the last workspace", () => {
-  const api = readFileSync(new URL("../src/api.ts", import.meta.url), "utf8");
+  const api = apiSource();
   const main = ideSource();
   assert.match(api, /restoreWorkspace\s*=\s*\(\)\s*=>\s*invoke<WorkspaceListing\s*\|\s*null>\("workspace_restore"\)/);
   assert.match(main, /restoreWorkspaceOnStartup\(\)/);
@@ -237,7 +237,7 @@ test("startup has a typed Tauri route to restore the last workspace", () => {
 
 test("workspace rename has an accessible dialog and a typed Tauri route", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const api = readFileSync(new URL("../src/api.ts", import.meta.url), "utf8");
+  const api = apiSource();
   const main = ideSource();
   const css = ideStyles();
   assert.match(main, /workspace-rename-file/);
@@ -254,7 +254,7 @@ test("workspace rename has an accessible dialog and a typed Tauri route", () => 
 
 test("workspace delete has an accessible destructive confirmation and typed Tauri route", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const api = readFileSync(new URL("../src/api.ts", import.meta.url), "utf8");
+  const api = apiSource();
   const main = ideSource();
 
   assert.match(main, /workspace-delete-file/);
@@ -303,7 +303,7 @@ test("validates relative subfolder paths and computes parent folders for expansi
 
 test("workspace refresh, subfolder creation, and Cargo scaffold export expose accessible controls and IPC", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const api = readFileSync(new URL("../src/api.ts", import.meta.url), "utf8");
+  const api = apiSource();
   const libRust = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
   const main = ideSource();
 

@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createIdeShortcuts } from "../src/commands/ide-shortcuts.ts";
-import { ideSource } from "./support/ide-source.mjs";
+import { apiSource, ideSource } from "./support/ide-source.mjs";
 import { validateDesktopProjectName } from "../src/workspace-explorer.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const api = readFileSync(new URL("../src/api.ts", import.meta.url), "utf8");
+const api = apiSource();
 const tauri = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
 
 test("novo projeto na tela inicial, no editor, no Explorador e em Ctrl+Shift+N", () => {
@@ -80,9 +80,9 @@ test("creation dialogs block duplicate submits and cancellation while work is pe
 test("a created project opens as workspace with its first screen", () => {
   const submit = ideSource().match(/async function submitDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
   assert.match(submit, /api\.createDesktopProject\(name, desktopProjectExample, kind, options\)/);
-  assert.match(submit, /if \(request !== workspaceRequest \|\| !created\) \{[\s\S]*?return;/);
-  assert.match(submit, /workspaceState = created\.listing;/);
-  assert.match(submit, /selectedWorkspacePath = created\.openPath;/);
+  assert.match(submit, /if \((?:request !== workspaceRequest|!deps\.isCurrentRequest\(request\)) \|\| !created\) \{[\s\S]*?return;/);
+  assert.match(submit, /(?:workspaceState = created\.listing;|deps\.setWorkspaceState\(created\.listing\);)/);
+  assert.match(submit, /(?:selectedWorkspacePath = created\.openPath;|deps\.setSelectedWorkspacePath\(created\.openPath\);)/);
   assert.match(submit, /await openWorkspaceFile\(/);
   assert.match(submit, /showDesktopProjectError\(/);
   assert.match(submit, /validateDesktopProjectName\(/);
@@ -129,7 +129,7 @@ test("renomear tela: botão em cada nó de tela, salva antes e recarrega as abas
   const submit = source.match(/async function submitScreenRenameDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
   assert.match(submit, /await saveOpenFiles\(workspace\.id, affected,/);
   assert.match(submit, /applyWorkspaceRenameToTabs\(tabs, move\.from, move\.to\)/);
-  assert.match(submit, /host\.reloadTab\(tab, file\.source\);/);
+  assert.match(submit, /(?:host|deps)\.reloadTab\(tab, file\.source\);/);
 });
 
 test("biblioteca de recursos: botão no Explorador, diálogo e comandos do Tauri", () => {
