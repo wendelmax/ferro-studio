@@ -47,14 +47,18 @@ test("buildSyntaxTopicTree orders language sections pedagogically with nested di
     { id: "topicos/linguagem_ferro/declaracoes/constante.html", title: "Declaração de Constante" },
   ]);
 
-  assert.deepEqual(tree.map((node) => node.title), [
-    "Linguagem Ferro",
-    "Tipos de Dados",
-    "Declarações",
-    "Bibliotecas",
-  ]);
-  assert.deepEqual(tree[1].children.map((node) => node.title), ["Tipo Inteiro", "Tipo Real"]);
-  assert.deepEqual(tree[2].children.map((node) => node.title), ["Declaração de Variáveis", "Declaração de Constante"]);
+  assert.deepEqual(
+    tree.map((node) => node.title),
+    ["Linguagem Ferro", "Tipos de Dados", "Declarações", "Bibliotecas"],
+  );
+  assert.deepEqual(
+    tree[1].children.map((node) => node.title),
+    ["Tipo Inteiro", "Tipo Real"],
+  );
+  assert.deepEqual(
+    tree[2].children.map((node) => node.title),
+    ["Declaração de Variáveis", "Declaração de Constante"],
+  );
 });
 
 test("resolveHelpTopicForEditor resolves modules, members, enums, keywords, and builtins under cursor", () => {
@@ -63,18 +67,21 @@ test("resolveHelpTopicForEditor resolves modules, members, enums, keywords, and 
   assert.equal(resolveHelpTopicForEditor(doc, doc.indexOf("dividir") + 2), "ferro-lib:Texto.dividir");
   assert.equal(resolveHelpTopicForEditor(doc, doc.indexOf("Texto.") + 2), "ferro-lib:Texto");
   assert.equal(resolveHelpTopicForEditor(doc, doc.indexOf("Algum") + 2), "ferro:opcao-resultado");
-  assert.equal(resolveHelpTopicForEditor(doc, doc.indexOf("seja") + 1), "topicos/linguagem_ferro/declaracoes/variavel.html");
-  assert.equal(resolveHelpTopicForEditor(doc, doc.indexOf("escreva") + 2), "topicos/linguagem_ferro/entrada_saida/escreva.html");
+  assert.equal(
+    resolveHelpTopicForEditor(doc, doc.indexOf("seja") + 1),
+    "topicos/linguagem_ferro/declaracoes/variavel.html",
+  );
+  assert.equal(
+    resolveHelpTopicForEditor(doc, doc.indexOf("escreva") + 2),
+    "topicos/linguagem_ferro/entrada_saida/escreva.html",
+  );
   assert.equal(resolveHelpTopicForEditor(doc, doc.indexOf("funcao") + 2), "ferro:funcoes");
 });
 
 test("contrato e implemente levam à trilha de dados, funções, estados e comportamentos", () => {
   for (const word of ["contrato", "implemente"]) {
     const source = `${word} Medivel {}`;
-    assert.equal(
-      resolveHelpTopicForEditor(source, source.indexOf(word) + 2),
-      "ferro:objetos-funcoes-estados",
-    );
+    assert.equal(resolveHelpTopicForEditor(source, source.indexOf(word) + 2), "ferro:objetos-funcoes-estados");
   }
 });
 
@@ -112,7 +119,17 @@ test("F1 abre ajuda de manifestos e distingue recursos do programa de biblioteca
 });
 
 test("todos os IDs da ajuda de projetos e programas resolvem para artigos HTML", () => {
-  const ids = ["arquivo-ferro-avulso", "programa", "projeto", "referencia", "bibliotecas", "constante-recurso", "jogos-e-cli", "telas-referencia", "cenas"];
+  const ids = [
+    "arquivo-ferro-avulso",
+    "programa",
+    "projeto",
+    "referencia",
+    "bibliotecas",
+    "constante-recurso",
+    "jogos-e-cli",
+    "telas-referencia",
+    "cenas",
+  ];
   const assets = helpCatalog.FERRO_HELP_PROGRAM_ASSETS;
   assert.ok(assets, "catálogo de artigos de projetos ausente");
   assert.deepEqual(Object.keys(assets).sort(), ids.map((id) => `ferro:${id}`).sort());

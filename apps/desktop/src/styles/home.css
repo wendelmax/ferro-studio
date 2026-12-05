@@ -368,7 +368,6 @@
   border-color: var(--border);
 }
 
-
 /* Aprender */
 .home-learn {
   display: flex;
@@ -784,6 +783,7 @@
 }
 
 .editor-area.examples-open > :not(#ide-examples-view) {
+  /* biome-ignore lint/complexity/noImportantStyles: com os exemplos abertos, nenhuma outra vista do editor pode aparecer */
   display: none !important;
 }
 
@@ -1096,6 +1096,7 @@ body.start-window #utilities,
 body.start-window #utilities-splitter,
 body.start-window .statusbar,
 body.start-window .code .workspace > :not(#home) {
+  /* biome-ignore lint/complexity/noImportantStyles: a janela inicial mostra só a tela inicial, seja qual for a vista ativa */
   display: none !important;
 }
 

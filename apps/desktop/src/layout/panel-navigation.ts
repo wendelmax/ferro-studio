@@ -1,4 +1,4 @@
-import type { PanelName } from "./panel-tabs";
+import type { PanelName } from "./panel-tabs.ts";
 
 export interface PanelNavigationDependencies {
   bottomPanels: readonly PanelName[];

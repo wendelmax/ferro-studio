@@ -6,7 +6,7 @@ function abortError() {
   return Object.assign(new Error("cancelado"), { name: "AbortError" });
 }
 
-function fallbackInput({ files = [], fail = false, cancel = false } = {}) {
+function fallbackInput({ files = [], cancel = false } = {}) {
   return {
     tag: "input",
     type: "",
@@ -14,20 +14,28 @@ function fallbackInput({ files = [], fail = false, cancel = false } = {}) {
     files,
     listeners: new Map(),
     removed: false,
-    addEventListener(type, fn) { this.listeners.set(type, fn); },
+    addEventListener(type, fn) {
+      this.listeners.set(type, fn);
+    },
     click() {
       const listener = this.listeners.get(cancel ? "cancel" : "change");
       if (listener) void listener();
     },
-    remove() { this.removed = true; },
+    remove() {
+      this.removed = true;
+    },
   };
 }
 
 function fallbackHost(input) {
   const body = {
     children: [],
-    append(node) { this.children.push(node); },
-    removeChild(node) { this.children = this.children.filter((item) => item !== node); },
+    append(node) {
+      this.children.push(node);
+    },
+    removeChild(node) {
+      this.children = this.children.filter((item) => item !== node);
+    },
   };
   input.remove = () => {
     input.removed = true;
@@ -38,10 +46,7 @@ function fallbackHost(input) {
 
 async function withTimeout(promise) {
   const timeout = Symbol("timeout");
-  return Promise.race([
-    promise,
-    new Promise((resolve) => setTimeout(() => resolve(timeout), 50)),
-  ]);
+  return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(timeout), 50))]);
 }
 
 test("abre .fer com o seletor nativo quando disponível", async () => {
@@ -70,7 +75,13 @@ test("abre .fer com o seletor nativo quando disponível", async () => {
 });
 
 test("abertura nativa cancelada devolve null", async () => {
-  const host = { window: { showOpenFilePicker: async () => { throw abortError(); } } };
+  const host = {
+    window: {
+      showOpenFilePicker: async () => {
+        throw abortError();
+      },
+    },
+  };
   assert.equal(await openFerFile(host), null);
 });
 
@@ -89,7 +100,14 @@ test("abre .fer com input de arquivo quando o seletor nativo não existe", async
 
 test("leitura falha no fallback rejeita em vez de deixar a promessa pendente", async () => {
   const input = fallbackInput({
-    files: [{ name: "ruim.fer", text: async () => { throw new Error("falha de leitura"); } }],
+    files: [
+      {
+        name: "ruim.fer",
+        text: async () => {
+          throw new Error("falha de leitura");
+        },
+      },
+    ],
   });
 
   await assert.rejects(withTimeout(openFerFile(fallbackHost(input))), /falha de leitura/);
@@ -106,8 +124,12 @@ test("cancelamento no fallback devolve null sem depender do evento change", asyn
 test("salva .fer no handle nativo com createWritable", async () => {
   const calls = [];
   const writable = {
-    write: async (text) => { calls.push(["write", text]); },
-    close: async () => { calls.push(["close"]); },
+    write: async (text) => {
+      calls.push(["write", text]);
+    },
+    close: async () => {
+      calls.push(["close"]);
+    },
   };
   const existing = {
     name: "media.fer",
@@ -133,8 +155,12 @@ test("salva .fer no handle nativo com createWritable", async () => {
 test("salva em arquivo nativo novo com suggestedName", async () => {
   const calls = [];
   const writable = {
-    write: async (text) => { calls.push(["write", text]); },
-    close: async () => { calls.push(["close"]); },
+    write: async (text) => {
+      calls.push(["write", text]);
+    },
+    close: async () => {
+      calls.push(["close"]);
+    },
   };
   const handle = { name: "novo.fer", createWritable: async () => writable };
   let options = null;
@@ -156,7 +182,13 @@ test("salva em arquivo nativo novo com suggestedName", async () => {
 });
 
 test("salvamento nativo cancelado devolve null", async () => {
-  const host = { window: { showSaveFilePicker: async () => { throw abortError(); } } };
+  const host = {
+    window: {
+      showSaveFilePicker: async () => {
+        throw abortError();
+      },
+    },
+  };
   assert.equal(await saveFerFile(host, { name: "novo.fer", content: "" }), null);
 });
 
@@ -175,15 +207,25 @@ test("salva cópia por download quando a API nativa não existe", async () => {
           href: "",
           removed: false,
           click() {},
-          remove() { this.removed = true; },
+          remove() {
+            this.removed = true;
+          },
         };
         anchors.push(anchor);
         return anchor;
       },
     },
-    createObjectURL: (value) => { blob = value; return "blob:fer"; },
-    revokeObjectURL: (url) => { revoked.push(url); },
-    setTimeout: (fn) => { fn(); return 1; },
+    createObjectURL: (value) => {
+      blob = value;
+      return "blob:fer";
+    },
+    revokeObjectURL: (url) => {
+      revoked.push(url);
+    },
+    setTimeout: (fn) => {
+      fn();
+      return 1;
+    },
   };
 
   const saved = await saveFerFile(host, { name: "media.fer", content: "escreval(2);" });

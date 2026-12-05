@@ -2,16 +2,16 @@ import { icon } from "../icons.ts";
 // Explorador do workspace: orquestra estado, árvore, ações de programa e diálogos.
 
 import { ask } from "@tauri-apps/plugin-dialog";
-import type { createFileEdits } from "../files/file-edits";
-import * as api from "../api";
-import type { RecentWorkspaceEntry, RecentWorkspaceKind } from "../files/recent-workspaces";
-import { $ } from "../dom";
-import { ferroExerciseDocument } from "../learning/exercise-opening";
-import type { ExerciseDocument } from "../learning/exercises";
-import { setStatus } from "../shell/status";
+import type { createFileEdits } from "../files/file-edits.ts";
+import * as api from "../api/index.ts";
+import type { RecentWorkspaceEntry, RecentWorkspaceKind } from "../files/recent-workspaces.ts";
+import { $ } from "../dom.ts";
+import { ferroExerciseDocument } from "../learning/exercise-opening.ts";
+import type { ExerciseDocument } from "../learning/exercises.ts";
+import { setStatus } from "../shell/status.ts";
 import type { ContextMenuEntry } from "../shell/context-menu.ts";
-import type { Tab, WorkspaceFileRef } from "../state/tab";
-import { applyWorkspaceRenameToTabs, prepareWorkspaceRename } from "./workspace-file-actions";
+import type { Tab, WorkspaceFileRef } from "../state/tab.ts";
+import { applyWorkspaceRenameToTabs, prepareWorkspaceRename } from "./workspace-file-actions.ts";
 import {
   collectWorkspaceFiles,
   groupScreens,
@@ -35,14 +35,15 @@ import {
   workspaceCreateFileOptions,
   projectStartFile,
   type WorkspaceEntry,
-} from "./workspace-explorer";
-import type { ContextualHelpLevel } from "../help/contextual-guidance";
+} from "./workspace-explorer.ts";
+import type { ContextualHelpLevel } from "../help/contextual-guidance.ts";
 import { workspaceContextMenuEntries, type WorkspaceContextActions } from "./context-menu.ts";
 import { createWorkspaceDialogs } from "./dialogs.ts";
 import { bindWorkspaceTreeKeyboard, renderWorkspaceTree } from "./tree-view.ts";
 
 type WorkspaceFile = Extract<WorkspaceEntry, { kind: "file" }>;
-export const GAME_CARGO_RUN_HINT = "Executar como Rust pelo workspace Cargo não está disponível quando a partida é Jogo. Use a VM do Ferro.";
+export const GAME_CARGO_RUN_HINT =
+  "Executar como Rust pelo workspace Cargo não está disponível quando a partida é Jogo. Use a VM do Ferro.";
 
 /** O que o explorador precisa das abas e do resto da IDE. */
 export interface WorkspaceExplorerHost {
@@ -144,10 +145,14 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     close.disabled = workspaceLoading || programaUpdating;
     close.textContent = closeScope() ?? "Fechar pasta";
     $("programa-reopen-label").hidden = !closed.length;
-    selectOptions($<HTMLSelectElement>("programa-reopen"), [
-      { value: "", label: "Escolha o projeto…" },
-      ...closed.map((project) => ({ value: project.key, label: project.key })),
-    ], "");
+    selectOptions(
+      $<HTMLSelectElement>("programa-reopen"),
+      [
+        { value: "", label: "Escolha o projeto…" },
+        ...closed.map((project) => ({ value: project.key, label: project.key })),
+      ],
+      "",
+    );
   }
 
   /** Visão do Explorador (programa ou pastas), lembrada neste computador. */
@@ -179,7 +184,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       const parents = workspaceParentFolders(entry.folder ?? entry.design.path);
       return parents.length ? parents[parents.length - 1] : null;
     }
-    if (entry.kind === "folder") return entry.path === PROJECT_ROOT_PATH || entry.path === PROGRAMA_ROOT_PATH ? null : entry.path;
+    if (entry.kind === "folder")
+      return entry.path === PROJECT_ROOT_PATH || entry.path === PROGRAMA_ROOT_PATH ? null : entry.path;
     const parents = workspaceParentFolders(entry.path);
     return parents.length ? parents[parents.length - 1] : null;
   }
@@ -222,7 +228,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     if (entry.kind === "programa") actions.close = () => void closeWorkspace();
     if (entry.kind === "project") actions.close = () => void closeWorkspace(entry.info.key);
     if (entry.kind === "references") actions.addReference = () => chooseReference(entry.projectKey);
-    if (entry.kind === "reference") actions.removeReference = () => void changeReference(entry.projectKey, entry.name, false);
+    if (entry.kind === "reference")
+      actions.removeReference = () => void changeReference(entry.projectKey, entry.name, false);
     return actions;
   }
 
@@ -261,11 +268,13 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         selectedWorkspaceFolder = parents.length ? parents[parents.length - 1] : null;
         expandedWorkspaceFolders.add(screen.path);
         renderWorkspaceExplorer();
-        void openWorkspaceFile(screen.design, { preview: true }).then(() => host.screenOpened?.()).catch((error) => {
-          workspaceError = String(error);
-          renderWorkspaceExplorer();
-          setStatus(String(error), "error");
-        });
+        void openWorkspaceFile(screen.design, { preview: true })
+          .then(() => host.screenOpened?.())
+          .catch((error) => {
+            workspaceError = String(error);
+            renderWorkspaceExplorer();
+            setStatus(String(error), "error");
+          });
       },
       onToggleRoot: (path, tree) => {
         selectedWorkspaceFolder = null;
@@ -274,8 +283,12 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         tree.querySelector<HTMLButtonElement>(`[data-path="${CSS.escape(path)}"]`)?.focus();
       },
       onToggleBranch: (entry, tree) => {
-        selectedWorkspaceFolder = entry.kind === "project" ? entry.info.folder || null
-          : entry.kind === "references" ? programa?.projects.find((project) => project.key === entry.projectKey)?.folder || null : entry.path;
+        selectedWorkspaceFolder =
+          entry.kind === "project"
+            ? entry.info.folder || null
+            : entry.kind === "references"
+              ? programa?.projects.find((project) => project.key === entry.projectKey)?.folder || null
+              : entry.path;
         if (expandedWorkspaceFolders.has(entry.path)) expandedWorkspaceFolders.delete(entry.path);
         else expandedWorkspaceFolders.add(entry.path);
         renderWorkspaceExplorer();
@@ -299,7 +312,9 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         renderWorkspaceExplorer();
         void openWorkspaceFile(project).catch((error) => setStatus(String(error), "error"));
       },
-      onCloseProject: async (key) => { await closeWorkspace(key); },
+      onCloseProject: async (key) => {
+        await closeWorkspace(key);
+      },
       onExportProgramaWeb: host.exportProgramaWeb,
       onAddReference: chooseReference,
       onRemoveReference: (projectKey, name) => changeReference(projectKey, name, false),
@@ -350,7 +365,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   async function openProgramaProject(key: string, openFile = true) {
     let project = programa?.projects.find((item) => item.key === key);
     if (!project) return;
-    if (project.closed && !await updatePrograma((id) => api.showProgramaProject(id, key))) return;
+    if (project.closed && !(await updatePrograma((id) => api.showProgramaProject(id, key)))) return;
     project = programa?.projects.find((item) => item.key === key);
     if (!project) return;
     rootProjectCollapsed = false;
@@ -367,18 +382,25 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   function chooseReference(projectKey: string) {
     const project = programa?.projects.find((item) => item.key === projectKey);
     if (!project || programaUpdating) return;
-    const candidates = (programa?.projects ?? []).filter((item) =>
-      item.key !== projectKey && !project.references.includes(item.key)
-      && (project.kind !== "library" || item.kind === "library")
-      && (project.purpose !== "logic" || item.purpose !== "game")
-      && (project.purpose !== "resources" || item.purpose === "logic"));
+    const candidates = (programa?.projects ?? []).filter(
+      (item) =>
+        item.key !== projectKey &&
+        !project.references.includes(item.key) &&
+        (project.kind !== "library" || item.kind === "library") &&
+        (project.purpose !== "logic" || item.purpose !== "game") &&
+        (project.purpose !== "resources" || item.purpose === "logic"),
+    );
     if (!candidates.length) {
       setStatus("Não há outro projeto elegível para referenciar.", "error");
       return;
     }
     referenceTarget = projectKey;
     const select = $<HTMLSelectElement>("programa-reference-target");
-    selectOptions(select, candidates.map((item) => ({ value: item.key, label: `${item.key} — ${item.displayName}` })), candidates[0].key);
+    selectOptions(
+      select,
+      candidates.map((item) => ({ value: item.key, label: `${item.key} — ${item.displayName}` })),
+      candidates[0].key,
+    );
     $<HTMLDialogElement>("programa-reference-dialog").showModal();
     select.focus();
   }
@@ -388,13 +410,18 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     if (!manifestPath) return;
     await updatePrograma(async (id) => {
       const root = await api.workspaceRootPath(id);
-      const target = { workspaceId: id, workspacePath: manifestPath, path: `${root.replace(/[\\/]$/, "")}/${manifestPath}` };
+      const target = {
+        workspaceId: id,
+        workspacePath: manifestPath,
+        path: `${root.replace(/[\\/]$/, "")}/${manifestPath}`,
+      };
       return host.fileEdits.editManifest(target, {
         tabs: host.tabs,
         isDirty: host.isDirty,
-        mutate: () => add
-          ? api.addProgramaReference(id, projectKey, reference, target.workspacePath)
-          : api.removeProgramaReference(id, projectKey, reference, target.workspacePath),
+        mutate: () =>
+          add
+            ? api.addProgramaReference(id, projectKey, reference, target.workspacePath)
+            : api.removeProgramaReference(id, projectKey, reference, target.workspacePath),
         refresh: host.reloadManifestTab,
         resumeAutoSave: (tab) => host.scheduleAutoSave(tab.id),
       });
@@ -403,7 +430,11 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
   function closeScope() {
     if (!workspaceState) return null;
-    return workspaceCloseScope(hasProgramaManifest(workspaceState.entries), undefined, workspaceHasManifest(workspaceState.entries));
+    return workspaceCloseScope(
+      hasProgramaManifest(workspaceState.entries),
+      undefined,
+      workspaceHasManifest(workspaceState.entries),
+    );
   }
 
   function activeProjectKey() {
@@ -620,9 +651,12 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     renderWorkspaceExplorer();
     try {
       const result = await closeWorkspaceTabs({
-        tabs: host.tabs, workspaceId: selected.id, projectKey, isDirty: host.isDirty,
+        tabs: host.tabs,
+        workspaceId: selected.id,
+        projectKey,
+        isDirty: host.isDirty,
         save: async (tab) => {
-          if (!await host.flushAutoSave(tab.id)) return false;
+          if (!(await host.flushAutoSave(tab.id))) return false;
           if (!host.isDirty(tab)) return true;
           host.activate(tab.id);
           return tab.workspacePath ? host.saveTab(tab.id) : host.saveAs();
@@ -656,7 +690,10 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       host.activate(next?.id ?? host.homeId);
       host.setExplorerVisible(true);
       host.renderTabs();
-      setStatus(projectKey === undefined ? `Trabalho fechado: ${selected.name}` : `Projeto fechado: ${projectKey}`, "ok");
+      setStatus(
+        projectKey === undefined ? `Trabalho fechado: ${selected.name}` : `Projeto fechado: ${projectKey}`,
+        "ok",
+      );
       return true;
     } catch (error) {
       workspaceError = String(error);
@@ -671,7 +708,9 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
   /** A aba de visualização do arquivo vira uma aba comum. */
   function keepOpen(path: string) {
-    const tab = host.tabs().find((candidate) => candidate.workspaceId === workspaceState?.id && candidate.workspacePath === path);
+    const tab = host
+      .tabs()
+      .find((candidate) => candidate.workspaceId === workspaceState?.id && candidate.workspacePath === path);
     if (!tab?.preview) return;
     tab.preview = false;
     host.renderTabs();
@@ -687,16 +726,18 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     rootProjectCollapsed = false;
     host.setExplorerVisible(true);
     renderWorkspaceExplorer();
-    const row = $("workspace-tree").querySelector<HTMLButtonElement>(`[data-path="${CSS.escape(path)}"]`)
-      ?? $("workspace-tree").querySelector<HTMLButtonElement>(".is-selected, [aria-selected=\"true\"]");
+    const row =
+      $("workspace-tree").querySelector<HTMLButtonElement>(`[data-path="${CSS.escape(path)}"]`) ??
+      $("workspace-tree").querySelector<HTMLButtonElement>('.is-selected, [aria-selected="true"]');
     row?.scrollIntoView({ block: "nearest" });
     row?.focus();
   }
 
   async function openWorkspaceFile(entry: WorkspaceFile, options: { preview?: boolean } = {}) {
     if (!workspaceState || workspaceState.id === closingRootId) return;
-    await host.fileEdits.run({ workspaceId: workspaceState.id, workspacePath: entry.path },
-      () => openAvailableWorkspaceFile(entry, options));
+    await host.fileEdits.run({ workspaceId: workspaceState.id, workspacePath: entry.path }, () =>
+      openAvailableWorkspaceFile(entry, options),
+    );
   }
 
   async function openAvailableWorkspaceFile(entry: WorkspaceFile, options: { preview?: boolean }) {
@@ -711,9 +752,9 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       for (const parent of workspaceParentFolders(entry.path)) expandedWorkspaceFolders.add(parent);
     }
     if (kind === "exercise") {
-      const existingExercise = host.tabs().find((tab) =>
-        tab.workspaceId === selected.id && tab.workspaceExercisePath === entry.path,
-      );
+      const existingExercise = host
+        .tabs()
+        .find((tab) => tab.workspaceId === selected.id && tab.workspaceExercisePath === entry.path);
       if (existingExercise) {
         host.activate(existingExercise.id);
         return;
@@ -770,14 +811,17 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       }
     }
     if (tab.language === "rust") {
-      void api.workspaceCargoProjectAvailable(selected.id, loaded.relativePath).then((available) => {
-        tab.cargoProject = available;
-        host.cargoProjectDetected(tab, true);
-      }).catch((error: unknown) => {
-        tab.cargoProject = false;
-        console.error("Não foi possível verificar Cargo.toml:", error);
-        host.cargoProjectDetected(tab, false);
-      });
+      void api
+        .workspaceCargoProjectAvailable(selected.id, loaded.relativePath)
+        .then((available) => {
+          tab.cargoProject = available;
+          host.cargoProjectDetected(tab, true);
+        })
+        .catch((error: unknown) => {
+          tab.cargoProject = false;
+          console.error("Não foi possível verificar Cargo.toml:", error);
+          host.cargoProjectDetected(tab, false);
+        });
     }
     setStatus(`Aberto: ${entry.path}`, "ok");
   }
@@ -793,12 +837,13 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         tabs: openTabs,
         sourcePath: path,
         isDirty: host.isDirty,
-        confirmSave: () => ask(`A tela ${screen.name} tem alterações não salvas. Salvar antes de mover os arquivos?`, {
-          title: "Pôr a tela na pasta",
-          kind: "warning",
-          okLabel: "Salvar e mover",
-          cancelLabel: "Cancelar",
-        }),
+        confirmSave: () =>
+          ask(`A tela ${screen.name} tem alterações não salvas. Salvar antes de mover os arquivos?`, {
+            title: "Pôr a tela na pasta",
+            kind: "warning",
+            okLabel: "Salvar e mover",
+            cancelLabel: "Cancelar",
+          }),
         saveTab,
       });
       host.activate(previousActive);
@@ -839,20 +884,30 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
   $("workspace-view-pastas").onclick = () => setExplorerView("pastas");
   dialogs = createWorkspaceDialogs({
     getWorkspaceState: () => workspaceState,
-    setWorkspaceState: (next) => { workspaceState = next; },
+    setWorkspaceState: (next) => {
+      workspaceState = next;
+    },
     getPrograma: () => programa,
     adoptPrograma,
     getWorkspaceLoading: () => workspaceLoading,
     getSelectedWorkspacePath: () => selectedWorkspacePath,
-    setSelectedWorkspacePath: (path) => { selectedWorkspacePath = path; },
+    setSelectedWorkspacePath: (path) => {
+      selectedWorkspacePath = path;
+    },
     getSelectedWorkspaceFolder: () => selectedWorkspaceFolder,
-    setSelectedWorkspaceFolder: (folder) => { selectedWorkspaceFolder = folder; },
+    setSelectedWorkspaceFolder: (folder) => {
+      selectedWorkspaceFolder = folder;
+    },
     clearExpandedFolders: () => expandedWorkspaceFolders.clear(),
     addExpandedFolder: (folder) => expandedWorkspaceFolders.add(folder),
-    setWorkspaceError: (error) => { workspaceError = error; },
+    setWorkspaceError: (error) => {
+      workspaceError = error;
+    },
     nextRequest: () => ++workspaceRequest,
     isCurrentRequest: (request) => request === workspaceRequest,
-    setExportPending: (pending) => { workspaceExportPending = pending; },
+    setExportPending: (pending) => {
+      workspaceExportPending = pending;
+    },
     isExportPending: () => workspaceExportPending,
     renderExplorer: renderWorkspaceExplorer,
     setExplorerVisible: (visible) => host.setExplorerVisible(visible),
@@ -884,7 +939,9 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
 
   bindWorkspaceTreeKeyboard(
     $("workspace-tree"),
-    (collapsed) => { rootProjectCollapsed = collapsed; },
+    (collapsed) => {
+      rootProjectCollapsed = collapsed;
+    },
     (path, expanded) => {
       if (expanded) expandedWorkspaceFolders.add(path);
       else expandedWorkspaceFolders.delete(path);
@@ -907,13 +964,22 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     },
     handlesPrograma(tab: Tab) {
       if (tab.exercise || tab.language === "rust") return false;
-      return Boolean(tab.projectKey || tab.workspacePath?.toLowerCase().endsWith(".programa")
-        || (tab.workspaceId === workspaceState?.id && tab.workspacePath && programaProjectForPath(programa, tab.workspacePath)));
+      return Boolean(
+        tab.projectKey ||
+          tab.workspacePath?.toLowerCase().endsWith(".programa") ||
+          (tab.workspaceId === workspaceState?.id &&
+            tab.workspacePath &&
+            programaProjectForPath(programa, tab.workspacePath)),
+      );
     },
     inspectPrograma(tab: Tab | undefined, source: string) {
       if (!tab?.workspaceId || !tab.workspacePath) return Promise.resolve(null);
-      if (!tab.projectKey && !tab.workspacePath.toLowerCase().endsWith(".programa")
-        && (tab.workspaceId !== workspaceState?.id || !hasProgramaManifest(workspaceState.entries))) return Promise.resolve(null);
+      if (
+        !tab.projectKey &&
+        !tab.workspacePath.toLowerCase().endsWith(".programa") &&
+        (tab.workspaceId !== workspaceState?.id || !hasProgramaManifest(workspaceState.entries))
+      )
+        return Promise.resolve(null);
       return api.inspectPrograma(tab.workspaceId, tab.workspacePath, source);
     },
     showInitial: async () => {
@@ -953,8 +1019,10 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     },
     /** Se o arquivo existe no workspace aberto. */
     hasFile(workspaceId: string | undefined, path: string): boolean {
-      return workspaceId === workspaceState?.id
-        && collectWorkspaceFiles(workspaceState?.entries ?? []).some((file) => file.path === path);
+      return (
+        workspaceId === workspaceState?.id &&
+        collectWorkspaceFiles(workspaceState?.entries ?? []).some((file) => file.path === path)
+      );
     },
     /**
      * Cria um arquivo vazio no workspace aberto (`relativePath` com subpasta,
@@ -972,7 +1040,8 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       workspaceError = null;
       selectedWorkspacePath = relativePath;
       for (const parent of workspaceParentFolders(relativePath)) expandedWorkspaceFolders.add(parent);
-      for (const screen of screensContaining(groupScreens(refreshed.entries), relativePath)) expandedWorkspaceFolders.add(screen);
+      for (const screen of screensContaining(groupScreens(refreshed.entries), relativePath))
+        expandedWorkspaceFolders.add(screen);
       renderWorkspaceExplorer();
       const created = collectWorkspaceFiles(refreshed.entries).find((entry) => entry.path === relativePath);
       if (!created) return false;
@@ -985,7 +1054,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
       const entry = collectWorkspaceFiles(workspaceState?.entries ?? []).find((file) => file.path === path);
       if (!entry) return false;
       const project = programaProjectForPath(programa, path);
-      if (project?.closed && !await updatePrograma((id) => api.showProgramaProject(id, project.key))) return false;
+      if (project?.closed && !(await updatePrograma((id) => api.showProgramaProject(id, project.key)))) return false;
       await openWorkspaceFile(entry);
       const active = host.activeTab();
       return active !== undefined && isOpenIn(active, workspaceId, path);

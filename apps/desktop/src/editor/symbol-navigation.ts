@@ -1,7 +1,7 @@
 import { EditorView } from "@codemirror/view";
 import type { EditorView as EditorViewType } from "@codemirror/view";
-import type { SymbolLocation } from "../api";
-import type { Tab } from "../state/tab";
+import type { SymbolLocation } from "../api/index.ts";
+import type { Tab } from "../state/tab.ts";
 
 export interface SymbolNavigationDependencies {
   activeTab: () => Tab | undefined;
@@ -19,9 +19,11 @@ export function createSymbolNavigator(dependencies: SymbolNavigationDependencies
     if (!tab) return;
     if (tab.language !== "ferro-rust") {
       if (!quiet) {
-        dependencies.setStatus(tab.language === "rust"
-          ? "Navegação de símbolos Rust ainda não está configurada."
-          : "Ir à declaração não se aplica a arquivos de marcação.");
+        dependencies.setStatus(
+          tab.language === "rust"
+            ? "Navegação de símbolos Rust ainda não está configurada."
+            : "Ir à declaração não se aplica a arquivos de marcação.",
+        );
       }
       return;
     }

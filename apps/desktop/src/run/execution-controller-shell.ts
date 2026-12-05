@@ -1,17 +1,17 @@
 import type { EditorView } from "@codemirror/view";
 import { setDiagnostics as applyDiagnostics } from "@codemirror/lint";
-import * as api from "../api";
-import { sourceDiagnostic } from "../language/source-map-ui";
-import { toCodeMirror, setDebugLine, setRuntimeError } from "../editor/decorations";
-import { replayRunEvents } from "./run-event-router";
-import { createFerroRustExecutionController } from "./ferro-execution";
-import { createRunDispatcher } from "./dispatcher";
-import type { ExecutionState } from "./execution-state";
-import { isExecutionBusy } from "./execution-state";
-import type { Tab } from "../state/tab";
-import type { createExecutionPresentationShell } from "./execution-presentation";
-import { breakpointLines } from "../editor/decorations";
-import { $ } from "../dom";
+import * as api from "../api/index.ts";
+import { sourceDiagnostic } from "../language/source-map-ui.ts";
+import { toCodeMirror, setDebugLine, setRuntimeError } from "../editor/decorations.ts";
+import { replayRunEvents } from "./run-event-router.ts";
+import { createFerroRustExecutionController } from "./ferro-execution.ts";
+import { createRunDispatcher } from "./dispatcher.ts";
+import type { ExecutionState } from "./execution-state.ts";
+import { isExecutionBusy } from "./execution-state.ts";
+import type { Tab } from "../state/tab.ts";
+import type { createExecutionPresentationShell } from "./execution-presentation.ts";
+import { breakpointLines } from "../editor/decorations.ts";
+import { $ } from "../dom.ts";
 
 type ExecutionPresentation = ReturnType<typeof createExecutionPresentationShell>;
 
@@ -50,17 +50,29 @@ export function createExecutionControllerShell(dependencies: ExecutionController
     rustcAvailable: dependencies.rustcAvailable,
     isCurrent,
     runId: () => runState.runId,
-    setRunId: (id) => { runState.runId = id; },
-    setPending: (pending) => { runState.ferroRunPending = pending; },
-    setRunTabId: (id) => { runState.runTabId = id; },
-    setPendingEvents: (events) => { runState.pendingEvents = events; },
+    setRunId: (id) => {
+      runState.runId = id;
+    },
+    setPending: (pending) => {
+      runState.ferroRunPending = pending;
+    },
+    setRunTabId: (id) => {
+      runState.runTabId = id;
+    },
+    setPendingEvents: (events) => {
+      runState.pendingEvents = events;
+    },
     setRunning: runPresentation.setRunning,
     clearRuntimeError: () => dependencies.view.dispatch({ effects: setRuntimeError.of(null) }),
     clearDebugLine: () => dependencies.view.dispatch({ effects: setDebugLine.of(null) }),
-    clearPaused: () => { runState.paused = null; },
+    clearPaused: () => {
+      runState.paused = null;
+    },
     showConsole: () => dependencies.showPanel("console"),
     clearConsole: dependencies.clearConsole,
-    hideInput: () => { $<HTMLFormElement>("console-form").hidden = true; },
+    hideInput: () => {
+      $<HTMLFormElement>("console-form").hidden = true;
+    },
     runListeners: dependencies.runListeners,
     startVm: api.startFerroRustVm,
     editorProgramaVm: dependencies.programaExecution?.editorVm,
@@ -72,7 +84,12 @@ export function createExecutionControllerShell(dependencies: ExecutionController
     renderMessages: dependencies.renderMessages,
     setDiagnostics: (tab, diagnostics) => {
       tab.runtimeCompileDiagnostics = diagnostics;
-      dependencies.view.dispatch(applyDiagnostics(dependencies.view.state, diagnostics.map((item) => toCodeMirror(item, dependencies.view.state.doc.length))));
+      dependencies.view.dispatch(
+        applyDiagnostics(
+          dependencies.view.state,
+          diagnostics.map((item) => toCodeMirror(item, dependencies.view.state.doc.length)),
+        ),
+      );
     },
     setVmDiagnostics: (tab, diagnostics) => {
       const items = diagnostics as api.DiagnosticInfo[];

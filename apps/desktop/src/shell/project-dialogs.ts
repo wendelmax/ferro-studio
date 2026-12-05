@@ -52,8 +52,7 @@ export function createReportDialog(parent: HTMLElement = document.body) {
   title.textContent = "Houve algum problema?";
 
   const description = document.createElement("p");
-  description.textContent =
-    "No GitHub, inclua a versão, os passos para reproduzir o problema e o que aconteceu.";
+  description.textContent = "No GitHub, inclua a versão, os passos para reproduzir o problema e o que aconteceu.";
 
   const error = document.createElement("p");
   error.id = "report-error";
@@ -95,8 +94,7 @@ export function createUpdatesDialog(parent: HTMLElement = document.body) {
   error.id = "update-error";
   error.setAttribute("role", "status");
   error.hidden = true;
-  error.textContent =
-    "Não foi possível abrir o navegador. Use github.com/wendelmax/ferro-studio/releases.";
+  error.textContent = "Não foi possível abrir o navegador. Use github.com/wendelmax/ferro-studio/releases.";
 
   const actions = document.createElement("div");
   actions.className = "dialog-actions";
@@ -156,14 +154,10 @@ export interface ProjectDialogsDeps {
   parent?: HTMLElement;
 }
 
-export function mountProjectDialogs(
-  info: { version: string; license: string },
-  deps: ProjectDialogsDeps = {},
-) {
+export function mountProjectDialogs(info: { version: string; license: string }, deps: ProjectDialogsDeps = {}) {
   const parent = deps.parent ?? document.body;
   const checkUpdatesFn = deps.checkUpdates ?? (async () => (await loadApi()).checkUpdates());
-  const openProjectPageFn =
-    deps.openProjectPage ?? (async (page) => (await loadApi()).openProjectPage(page));
+  const openProjectPageFn = deps.openProjectPage ?? (async (page) => (await loadApi()).openProjectPage(page));
   const projectAlertsFn = deps.projectAlerts ?? (async () => (await loadApi()).projectAlerts());
 
   const about = createAboutDialog(parent);
@@ -201,8 +195,7 @@ export function mountProjectDialogs(
       }
     } catch (message) {
       if (request === updateRequest) {
-        updates.status.textContent =
-          typeof message === "string" ? message : "Não foi possível verificar atualizações.";
+        updates.status.textContent = typeof message === "string" ? message : "Não foi possível verificar atualizações.";
       }
     }
   };
@@ -246,8 +239,7 @@ export function mountProjectDialogs(
       alerts.list.hidden = false;
     } catch (message) {
       if (request === alertRequest) {
-        alerts.status.textContent =
-          typeof message === "string" ? message : "Não foi possível consultar os alertas.";
+        alerts.status.textContent = typeof message === "string" ? message : "Não foi possível consultar os alertas.";
       }
     }
   };

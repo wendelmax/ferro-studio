@@ -63,7 +63,11 @@ export function structureContextMenuEntries(
   return entries;
 }
 
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
+function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
   const created = document.createElement(tag);
   if (className) created.className = className;
   if (text !== undefined) created.textContent = text;
@@ -81,7 +85,11 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
     switch (row.editor) {
       case "bool": {
         const select = element("select");
-        for (const [value, label] of [["", "(padrão)"], ["verdadeiro", "verdadeiro"], ["falso", "falso"]]) {
+        for (const [value, label] of [
+          ["", "(padrão)"],
+          ["verdadeiro", "verdadeiro"],
+          ["falso", "falso"],
+        ]) {
           const option = element("option", undefined, label);
           option.value = value;
           select.append(option);
@@ -107,7 +115,12 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
         const group = element("div", "design-anchors");
         group.id = id;
         group.setAttribute("role", "group");
-        const checked = new Set(row.value.split(",").map((part) => part.trim()).filter(Boolean));
+        const checked = new Set(
+          row.value
+            .split(",")
+            .map((part) => part.trim())
+            .filter(Boolean),
+        );
         for (const choice of row.choices) {
           const label = element("label");
           const box = element("input");
@@ -135,7 +148,10 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
         const error = element("small", "design-thickness-error");
         error.setAttribute("aria-live", "polite");
         for (const [side, labelText] of [
-          ["left", "Esquerda"], ["top", "Cima"], ["right", "Direita"], ["bottom", "Baixo"],
+          ["left", "Esquerda"],
+          ["top", "Cima"],
+          ["right", "Direita"],
+          ["bottom", "Baixo"],
         ] as const) {
           const label = element("label", undefined, labelText);
           const input = element("input");
@@ -149,7 +165,10 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
           label.append(input);
           group.append(label);
           input.addEventListener("change", () => {
-            const current = Object.fromEntries([...fields].map(([key, field]) => [key, field.value])) as Record<keyof typeof values, string>;
+            const current = Object.fromEntries([...fields].map(([key, field]) => [key, field.value])) as Record<
+              keyof typeof values,
+              string
+            >;
             const value = thicknessInputValue(current);
             if (value === null) {
               error.textContent = "Informe um número inteiro não negativo em cada lado.";
@@ -159,7 +178,9 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
             commit(path, row.name, value);
           });
         }
-        if (!parsed && row.value) error.textContent = "Valor salvo inválido. Corrija os quatro lados ou deixe todos vazios para restaurar o padrão.";
+        if (!parsed && row.value)
+          error.textContent =
+            "Valor salvo inválido. Corrija os quatro lados ou deixe todos vazios para restaurar o padrão.";
         group.append(error);
         return group;
       }
@@ -293,7 +314,11 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
             const kind = element("select");
             kind.setAttribute("aria-label", `Tipo da trilha ${index + 1}`);
             kind.dataset.focusKey = `kind-${index}`;
-            for (const [value, label] of [["auto", "Automática"], ["star", "Proporcional"], ["pixels", "Pixels"]]) {
+            for (const [value, label] of [
+              ["auto", "Automática"],
+              ["star", "Proporcional"],
+              ["pixels", "Pixels"],
+            ]) {
               const option = element("option", undefined, label);
               option.value = value;
               kind.append(option);
@@ -304,7 +329,8 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
               const nextKind = kind.value as GridTrack["kind"];
               next[index] = {
                 kind: nextKind,
-                value: nextKind === "auto" ? "" : nextKind === track.kind ? track.value : nextKind === "star" ? "1" : "120",
+                value:
+                  nextKind === "auto" ? "" : nextKind === track.kind ? track.value : nextKind === "star" ? "1" : "120",
               };
               tracks = next;
               save(next);
@@ -317,7 +343,10 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
             amount.value = track.value;
             amount.disabled = track.kind === "auto";
             amount.placeholder = track.kind === "star" ? "1–100" : "1–10.000";
-            amount.setAttribute("aria-label", `${track.kind === "star" ? "Peso" : "Tamanho em pixels"} da trilha ${index + 1}`);
+            amount.setAttribute(
+              "aria-label",
+              `${track.kind === "star" ? "Peso" : "Tamanho em pixels"} da trilha ${index + 1}`,
+            );
             amount.dataset.focusKey = `amount-${index}`;
             amount.addEventListener("change", () => {
               const next = [...tracks];
@@ -360,7 +389,9 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
           if (activeKey) group.querySelector<HTMLElement>(`[data-focus-key="${activeKey}"]`)?.focus();
         };
 
-        if (gridTracksValue(tracks) === null) error.textContent = "Há trilhas inválidas salvas. Corrija os valores; eles não serão alterados até ficarem válidos.";
+        if (gridTracksValue(tracks) === null)
+          error.textContent =
+            "Há trilhas inválidas salvas. Corrija os valores; eles não serão alterados até ficarem válidos.";
         render();
         return group;
       }
@@ -375,8 +406,11 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
         placeholder.value = "";
         select.append(placeholder);
         for (const pathValue of imageChoiceOptions(row.value, available)) {
-          const option = element("option", undefined, pathValue === row.value && !available.includes(pathValue)
-            ? `Ausente: ${pathValue}` : pathValue);
+          const option = element(
+            "option",
+            undefined,
+            pathValue === row.value && !available.includes(pathValue) ? `Ausente: ${pathValue}` : pathValue,
+          );
           option.value = pathValue;
           select.append(option);
         }
@@ -396,7 +430,13 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
         });
         group.append(select, browse);
         if (row.value && !available.includes(row.value)) {
-          group.append(element("small", "design-image-missing", "O arquivo não está disponível no projeto; escolha outro para corrigir."));
+          group.append(
+            element(
+              "small",
+              "design-image-missing",
+              "O arquivo não está disponível no projeto; escolha outro para corrigir.",
+            ),
+          );
         }
         return group;
       }
@@ -480,12 +520,16 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
     section.append(element("h3", "design-side-subtitle", "Dados de exemplo"));
     const data = tree.attributes.find((attribute) => attribute.name === "Dados")?.value;
     if (!data) {
-      section.append(element("p", "design-side-empty", "Declare Dados na janela para mostrar valores de exemplo nos vínculos."));
+      section.append(
+        element("p", "design-side-empty", "Declare Dados na janela para mostrar valores de exemplo nos vínculos."),
+      );
       return section;
     }
     const fields = host.dataFields?.() ?? null;
     if (!fields || fields.length === 0) {
-      section.append(element("p", "design-side-empty", `Os campos aparecem quando o código da tela declara registro ${data}.`));
+      section.append(
+        element("p", "design-side-empty", `Os campos aparecem quando o código da tela declara registro ${data}.`),
+      );
       return section;
     }
     const list = element("div", "design-property-list");
@@ -497,7 +541,11 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
       let editor: HTMLInputElement | HTMLSelectElement;
       if (row.type === "logico") {
         const select = element("select");
-        for (const [value, text] of [["", "(sem exemplo)"], ["verdadeiro", "verdadeiro"], ["falso", "falso"]]) {
+        for (const [value, text] of [
+          ["", "(sem exemplo)"],
+          ["verdadeiro", "verdadeiro"],
+          ["falso", "falso"],
+        ]) {
           const option = element("option", undefined, text);
           option.value = value;
           select.append(option);
@@ -546,20 +594,29 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
         const path = pathFromKey(row.path);
         const schema = host.schema();
         const info = schema && schemaFor(schema, row.tag);
-        showContextMenu(structureContextMenuEntries(
-          row,
-          () => {
-            host.select(row.path, true);
-            tab = "properties";
-            refresh();
-          },
-          () => void host.apply({ edits: [{ kind: "remove", path }], select: path.slice(0, -1) }),
-          [...new Set([
-            ...(info?.attributes.filter((attribute) => attribute.type === "event").map((attribute) => attribute.name) ?? []),
-            ...(info?.defaultEvent ? [info.defaultEvent] : []),
-          ])],
-          (eventName) => host.createHandler?.(row.path, eventName),
-        ), x, y, `Ações de ${row.label}`);
+        showContextMenu(
+          structureContextMenuEntries(
+            row,
+            () => {
+              host.select(row.path, true);
+              tab = "properties";
+              refresh();
+            },
+            () => void host.apply({ edits: [{ kind: "remove", path }], select: path.slice(0, -1) }),
+            [
+              ...new Set([
+                ...(info?.attributes
+                  .filter((attribute) => attribute.type === "event")
+                  .map((attribute) => attribute.name) ?? []),
+                ...(info?.defaultEvent ? [info.defaultEvent] : []),
+              ]),
+            ],
+            (eventName) => host.createHandler?.(row.path, eventName),
+          ),
+          x,
+          y,
+          `Ações de ${row.label}`,
+        );
       };
       item.addEventListener("contextmenu", (event) => {
         event.preventDefault();
@@ -584,7 +641,9 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
       button.type = "button";
       const plan = path ? planWrap(tree, path, wrapper, host.sizes()) : null;
       button.disabled = plan === null;
-      button.title = plan ? `Coloca o elemento selecionado dentro de um ${wrapper} novo` : "Selecione um controle para envolver";
+      button.title = plan
+        ? `Coloca o elemento selecionado dentro de um ${wrapper} novo`
+        : "Selecione um controle para envolver";
       button.addEventListener("click", () => {
         if (plan) void host.apply(plan);
       });
@@ -599,14 +658,32 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
     const path = selected === null ? [] : pathFromKey(selected);
     const node = nodeAt(tree, path);
     const name = node?.attributes.find((attribute) => attribute.name === "Nome")?.value;
-    section.append(element("h2", "design-side-title", node ? (name ? `${name} (${node.tag})` : node.tag) : "Propriedades"));
+    section.append(
+      element("h2", "design-side-title", node ? (name ? `${name} (${node.tag})` : node.tag) : "Propriedades"),
+    );
     if (!node) return section;
 
     if (tree.tag === "Cena") {
       const list = element("div", "design-property-list");
-      const names = node.tag === "Cena" ? ["Nome", "Largura", "Altura"]
-        : node.tag === "Objeto" ? ["Nome", "Tipo", "Recurso", "Lista", "X", "Y", "Largura", "Altura", "Rotacao", "Opacidade", "Camada", "Visivel"]
-          : ["Nome", "Tipo", "Valor"];
+      const names =
+        node.tag === "Cena"
+          ? ["Nome", "Largura", "Altura"]
+          : node.tag === "Objeto"
+            ? [
+                "Nome",
+                "Tipo",
+                "Recurso",
+                "Lista",
+                "X",
+                "Y",
+                "Largura",
+                "Altura",
+                "Rotacao",
+                "Opacidade",
+                "Camada",
+                "Visivel",
+              ]
+            : ["Nome", "Tipo", "Valor"];
       for (const property of names) {
         const id = `scene-prop-${++uid}`;
         const label = element("label", "design-property-name", property);
@@ -615,7 +692,14 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
         input.id = id;
         input.dataset.property = property;
         input.value = node.attributes.find((attribute) => attribute.name === property)?.value ?? "";
-        input.addEventListener("change", () => void host.apply({ edits: [{ kind: "setAttribute", path, name: property, value: input.value }], select: path }));
+        input.addEventListener(
+          "change",
+          () =>
+            void host.apply({
+              edits: [{ kind: "setAttribute", path, name: property, value: input.value }],
+              select: path,
+            }),
+        );
         list.append(label, input);
       }
       section.append(list);
@@ -626,7 +710,10 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
     tabs.setAttribute("role", "tablist");
     const body = element("div", "design-side-body");
     body.setAttribute("role", "tabpanel");
-    for (const [value, label] of [["properties", "Propriedades"], ["events", "Eventos"]] as const) {
+    for (const [value, label] of [
+      ["properties", "Propriedades"],
+      ["events", "Eventos"],
+    ] as const) {
       const button = element("button", undefined, label);
       button.type = "button";
       button.dataset.tab = value;
@@ -638,7 +725,11 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
       });
       tabs.append(button);
     }
-    body.append(tab === "properties" ? propertiesList(propertyRows(schema, tree, path), path) : eventsList(eventRows(schema, tree, path), path));
+    body.append(
+      tab === "properties"
+        ? propertiesList(propertyRows(schema, tree, path), path)
+        : eventsList(eventRows(schema, tree, path), path),
+    );
     if (tab === "properties" && path.length === 0) body.append(samples(tree));
     section.append(tabs, body);
     return section;
@@ -659,11 +750,13 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
     }
     // Mantém o foco no mesmo campo, aba, item da árvore ou controle composto depois de redesenhar.
     const active = document.activeElement as HTMLElement | null;
-    const inside = active && (typeof container.contains === "function" ? container.contains(active) : true) ? active : null;
+    const inside =
+      active && (typeof container.contains === "function" ? container.contains(active) : true) ? active : null;
     const focusTreePath = inside?.classList?.contains("design-tree-item") ? inside.dataset?.path : undefined;
     const focusTab = inside?.dataset?.tab;
     const focusKey = inside?.dataset?.focusKey;
-    const focusProp = (inside?.closest?.("[data-property]") as HTMLElement | null)?.dataset?.property ?? inside?.dataset?.property;
+    const focusProp =
+      (inside?.closest?.("[data-property]") as HTMLElement | null)?.dataset?.property ?? inside?.dataset?.property;
     const selected = host.selected() ?? "";
     container.replaceChildren(structure(tree, selected), properties(schema, tree, selected));
     if (focusTreePath !== undefined) {
@@ -671,7 +764,11 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
     } else if (focusTab) {
       container.querySelector<HTMLElement>(`.design-side-tabs [data-tab="${escapeAttr(focusTab)}"]`)?.focus();
     } else if (focusProp && focusKey) {
-      container.querySelector<HTMLElement>(`[data-property="${escapeAttr(focusProp)}"] [data-focus-key="${escapeAttr(focusKey)}"]`)?.focus();
+      container
+        .querySelector<HTMLElement>(
+          `[data-property="${escapeAttr(focusProp)}"] [data-focus-key="${escapeAttr(focusKey)}"]`,
+        )
+        ?.focus();
     } else if (focusProp) {
       container.querySelector<HTMLElement>(`[data-property="${escapeAttr(focusProp)}"]`)?.focus();
     }

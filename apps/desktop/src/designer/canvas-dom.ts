@@ -246,7 +246,10 @@ export function renderCanvas(model: CanvasModel): HTMLElement {
       item.dataset.path = entry.path;
       item.textContent = entry.title || "(sem texto)";
       item.title = entry.children.length
-        ? `${entry.title}: ${entry.children.filter((child) => !child.separator).map((child) => child.title).join(", ")}`
+        ? `${entry.title}: ${entry.children
+            .filter((child) => !child.separator)
+            .map((child) => child.title)
+            .join(", ")}`
         : entry.title;
       bar.append(item);
     }
@@ -275,6 +278,7 @@ export function renderCanvas(model: CanvasModel): HTMLElement {
 export function markSelection(frame: HTMLElement, path: string | null): void {
   for (const selected of frame.querySelectorAll(".is-selected")) selected.classList.remove("is-selected");
   if (path === null) return;
-  const target = path === "" ? frame.querySelector(".design-window") : frame.querySelector(`[data-path="${CSS.escape(path)}"]`);
+  const target =
+    path === "" ? frame.querySelector(".design-window") : frame.querySelector(`[data-path="${CSS.escape(path)}"]`);
   target?.classList.add("is-selected");
 }

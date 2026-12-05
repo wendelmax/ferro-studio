@@ -2,7 +2,7 @@
 // do IntelliJ: cada exercício é uma lição com desafio, e ao concluir segue-se
 // para a próxima.
 
-import type { LearningTrailStage } from "./trail";
+import type { LearningTrailStage } from "./trail.ts";
 
 export interface Lesson {
   id: string;
@@ -45,8 +45,7 @@ export function continueLesson(
   const saved = findLesson(lessons, current);
   if (saved && !passed(saved.id)) return saved;
   const start = saved ? saved.index + 1 : 0;
-  return lessons.slice(start).find((lesson) => !passed(lesson.id))
-    ?? lessons.find((lesson) => !passed(lesson.id));
+  return lessons.slice(start).find((lesson) => !passed(lesson.id)) ?? lessons.find((lesson) => !passed(lesson.id));
 }
 
 export function lessonLabel(lesson: Lesson, total: number): string {

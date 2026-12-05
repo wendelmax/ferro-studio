@@ -1,7 +1,7 @@
 // A ajuda é carregada sob demanda na primeira vez que é aberta.
 
-import { $ } from "../dom";
-import { setStatus } from "./status";
+import { $ } from "../dom.ts";
+import { setStatus } from "./status.ts";
 
 type Help = ReturnType<typeof import("../help/help").mountHelp>;
 
@@ -18,16 +18,18 @@ export function createHelpLoader(options: {
 
   async function ensureLoaded() {
     if (!help) {
-      helpLoading ??= import("../help/help").then(({ mountHelp }) => {
-        help = mountHelp({
-          openExample: options.openExample,
-          runExample: options.runExample,
+      helpLoading ??= import("../help/help.ts")
+        .then(({ mountHelp }) => {
+          help = mountHelp({
+            openExample: options.openExample,
+            runExample: options.runExample,
+          });
+        })
+        .catch((error) => {
+          $("help-article").textContent = "Não foi possível carregar a ajuda.";
+          setStatus(String(error), "error");
+          helpLoading = undefined;
         });
-      }).catch((error) => {
-        $("help-article").textContent = "Não foi possível carregar a ajuda.";
-        setStatus(String(error), "error");
-        helpLoading = undefined;
-      });
       await helpLoading;
     }
   }

@@ -9,7 +9,9 @@ function fakeButton() {
     disabled: false,
     attributes: {},
     onclick: null,
-    setAttribute(name, value) { this.attributes[name] = value; },
+    setAttribute(name, value) {
+      this.attributes[name] = value;
+    },
   };
 }
 
@@ -17,8 +19,14 @@ function fixture({ insertText } = {}) {
   const events = [];
   const libraryButtons = [];
   const snippetButtons = [];
-  const tabButtons = new Map([["libraries", fakeButton()], ["models", fakeButton()]]);
-  const panels = new Map([["libraries", { hidden: false }], ["models", { hidden: true }]]);
+  const tabButtons = new Map([
+    ["libraries", fakeButton()],
+    ["models", fakeButton()],
+  ]);
+  const panels = new Map([
+    ["libraries", { hidden: false }],
+    ["models", { hidden: true }],
+  ]);
   const tab = { id: 1, language: "ferro-rust" };
   let activeTab = tab;
   let running = false;
@@ -30,8 +38,12 @@ function fixture({ insertText } = {}) {
     ferroLibraries: ["Dialogo", "Json", "Matematica"],
     ferroSnippets: snippets,
     createButton: fakeButton,
-    clearLibraryButtons: () => { libraryButtons.length = 0; },
-    clearSnippetButtons: () => { snippetButtons.length = 0; },
+    clearLibraryButtons: () => {
+      libraryButtons.length = 0;
+    },
+    clearSnippetButtons: () => {
+      snippetButtons.length = 0;
+    },
     appendLibraryButton: (button) => libraryButtons.push(button),
     appendSnippetButton: (button) => snippetButtons.push(button),
     activeTab: () => activeTab,
@@ -47,9 +59,18 @@ function fixture({ insertText } = {}) {
   });
   controller.mount();
   return {
-    controller, events, libraryButtons, snippetButtons, tabButtons, panels,
-    setTab: (value) => { activeTab = value; },
-    setRunning: (value) => { running = value; },
+    controller,
+    events,
+    libraryButtons,
+    snippetButtons,
+    tabButtons,
+    panels,
+    setTab: (value) => {
+      activeTab = value;
+    },
+    setRunning: (value) => {
+      running = value;
+    },
   };
 }
 
@@ -58,7 +79,10 @@ test("module buttons insert FERRO module prefix and focus editor", () => {
   const f = fixture({ insertText: (text) => inserted.push(text) });
   f.controller.updateLibraryButtons([], "ferro-rust");
 
-  assert.deepEqual(f.libraryButtons.map((b) => b.textContent), ["Dialogo", "Json", "Matematica"]);
+  assert.deepEqual(
+    f.libraryButtons.map((b) => b.textContent),
+    ["Dialogo", "Json", "Matematica"],
+  );
   assert.equal(f.libraryButtons[0].disabled, false);
 
   f.libraryButtons[1].onclick();

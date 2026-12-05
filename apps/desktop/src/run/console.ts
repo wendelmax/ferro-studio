@@ -1,6 +1,6 @@
 // Saída do console da IDE.
 
-import { $ } from "../dom";
+import { $ } from "../dom.ts";
 
 const output = () => $("console-output");
 

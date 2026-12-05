@@ -6,7 +6,7 @@ import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
-import { applyThemeColors, themeProfile } from "../themes/themes";
+import { applyThemeColors, themeProfile } from "../themes/themes.ts";
 
 export const THEME_KEY = "ferro.theme";
 export const DEFAULT_THEME = "system";
@@ -32,28 +32,30 @@ export function isDark(): boolean {
 }
 
 /** Cores de sintaxe: vêm das variáveis CSS do tema ativo. */
-export const editorColors = syntaxHighlighting(HighlightStyle.define([
-  { tag: tags.keyword, color: "var(--syntax-keyword)" },
-  { tag: [tags.typeName, tags.namespace], color: "var(--syntax-type)" },
-  { tag: tags.number, color: "var(--syntax-number)" },
-  { tag: tags.bool, color: "var(--syntax-logical)" },
-  { tag: tags.function(tags.variableName), color: "var(--syntax-function)" },
-  { tag: tags.standard(tags.function(tags.variableName)), color: "var(--syntax-function)" },
-  { tag: tags.string, color: "var(--syntax-string)" },
-  { tag: tags.special(tags.string), color: "var(--syntax-interpolation)" },
-  { tag: tags.comment, color: "var(--syntax-comment)" },
-  { tag: tags.operator, color: "var(--syntax-operator)" },
-  // Marcação dos projetos desktop (.design e .projeto).
-  { tag: tags.tagName, color: "var(--syntax-type)" },
-  { tag: tags.attributeName, color: "var(--syntax-function)" },
-  { tag: tags.attributeValue, color: "var(--syntax-string)" },
-  { tag: tags.character, color: "var(--syntax-number)" },
-]));
+export const editorColors = syntaxHighlighting(
+  HighlightStyle.define([
+    { tag: tags.keyword, color: "var(--syntax-keyword)" },
+    { tag: [tags.typeName, tags.namespace], color: "var(--syntax-type)" },
+    { tag: tags.number, color: "var(--syntax-number)" },
+    { tag: tags.bool, color: "var(--syntax-logical)" },
+    { tag: tags.function(tags.variableName), color: "var(--syntax-function)" },
+    { tag: tags.standard(tags.function(tags.variableName)), color: "var(--syntax-function)" },
+    { tag: tags.string, color: "var(--syntax-string)" },
+    { tag: tags.special(tags.string), color: "var(--syntax-interpolation)" },
+    { tag: tags.comment, color: "var(--syntax-comment)" },
+    { tag: tags.operator, color: "var(--syntax-operator)" },
+    // Marcação dos projetos desktop (.design e .projeto).
+    { tag: tags.tagName, color: "var(--syntax-type)" },
+    { tag: tags.attributeName, color: "var(--syntax-function)" },
+    { tag: tags.attributeValue, color: "var(--syntax-string)" },
+    { tag: tags.character, color: "var(--syntax-number)" },
+  ]),
+);
 
 const darkEditor = EditorView.theme({}, { dark: true });
 
 /** Extensão de tema dos editores CodeMirror para o tema atual. */
-export const editorTheme = (): Extension => isDark() ? darkEditor : [];
+export const editorTheme = (): Extension => (isDark() ? darkEditor : []);
 
 /** Salva a escolha e aplica base e cores do tema à página. */
 export function applyPageTheme(choice: string) {

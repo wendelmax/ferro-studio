@@ -1,13 +1,10 @@
 // Acesso a arquivos .fer locais: File System Access API quando disponível,
 // com fallback de <input type="file"> e download por Blob.
 
-const FERRO_TYPES = [
-  { description: "Arquivos Ferro", accept: { "text/plain": [".fer"] } },
-];
+const FERRO_TYPES = [{ description: "Arquivos Ferro", accept: { "text/plain": [".fer"] } }];
 
 function context(host = {}) {
-  const isWindow =
-    typeof host.showOpenFilePicker === "function" || typeof host.showSaveFilePicker === "function";
+  const isWindow = typeof host.showOpenFilePicker === "function" || typeof host.showSaveFilePicker === "function";
   const win = host.window ?? (isWindow ? host : globalThis);
   const doc = host.document ?? win?.document ?? globalThis.document;
   const createObjectURL = host.createObjectURL ?? ((blob) => URL.createObjectURL(blob));

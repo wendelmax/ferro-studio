@@ -1,17 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EditorState } from "@codemirror/state";
-import { screenDeclarationText, screenDeclarationsField, setScreenDeclarationsEffect } from "../src/designer/codebehind-declarations.ts";
+import {
+  screenDeclarationText,
+  screenDeclarationsField,
+  setScreenDeclarationsEffect,
+} from "../src/designer/codebehind-declarations.ts";
 
 test("generated screen declarations are presented as a read-only view of designer members", () => {
-  assert.equal(screenDeclarationText("JanelaPrincipal", [
-    { label: "btnSalvar", detail: "Botao" },
-    { label: "imagemLogo", detail: "Imagem" },
-  ]), [
-    "// Componentes declarados em JanelaPrincipal.design (gerados pelo designer)",
-    "// tela.btnSalvar: Botao",
-    "// tela.imagemLogo: Imagem",
-  ].join("\n"));
+  assert.equal(
+    screenDeclarationText("JanelaPrincipal", [
+      { label: "btnSalvar", detail: "Botao" },
+      { label: "imagemLogo", detail: "Imagem" },
+    ]),
+    [
+      "// Componentes declarados em JanelaPrincipal.design (gerados pelo designer)",
+      "// tela.btnSalvar: Botao",
+      "// tela.imagemLogo: Imagem",
+    ].join("\n"),
+  );
 });
 
 test("empty screen member lists hide the generated declaration view", () => {

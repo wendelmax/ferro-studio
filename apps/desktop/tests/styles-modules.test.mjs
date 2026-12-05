@@ -14,10 +14,7 @@ const EXPECTED_MODULES = [
   "styles/home.css",
 ];
 
-const RUNTIME_CSS_VARS = new Set([
-  "--editor-font",
-  "--console-font",
-]);
+const RUNTIME_CSS_VARS = new Set(["--editor-font", "--console-font"]);
 
 function readSrc(rel) {
   return readFileSync(new URL(`../src/${rel}`, import.meta.url), "utf8");
@@ -43,11 +40,7 @@ test("cores literais ficam restritas a styles/tokens.css", () => {
     const matches = css.match(literalColorPattern) ?? [];
     assert.deepEqual(matches, [], `${mod} não deve conter cores literais: ${matches.join(", ")}`);
     const namedMatches = css.match(namedColorPropPattern) ?? [];
-    assert.deepEqual(
-      namedMatches,
-      [],
-      `${mod} não deve usar cores nomeadas literais: ${namedMatches.join(", ")}`,
-    );
+    assert.deepEqual(namedMatches, [], `${mod} não deve usar cores nomeadas literais: ${namedMatches.join(", ")}`);
   }
 });
 
@@ -58,10 +51,7 @@ test("todos os tokens CSS usados pelos módulos existem em styles/tokens.css", (
   for (const field of THEME_COLOR_FIELDS) {
     assert.ok(definedTokens.has(field), `tokens.css deve definir ${field}`);
     const hexDefs = [...tokensCss.matchAll(new RegExp(`${field}:\\s*(#[0-9a-f]{6});`, "gi"))];
-    assert.ok(
-      hexDefs.length >= 3,
-      `${field} deve ter valor #rrggbb no tema claro, media dark e [data-theme="dark"]`,
-    );
+    assert.ok(hexDefs.length >= 3, `${field} deve ter valor #rrggbb no tema claro, media dark e [data-theme="dark"]`);
   }
 
   for (const mod of [...EXPECTED_MODULES.slice(1)]) {

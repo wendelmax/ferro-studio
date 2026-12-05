@@ -9,7 +9,10 @@ function fixture(overrides = {}) {
   const controller = createLearningModeController({
     rustcAvailable: () => true,
     activeTab: () => tab,
-    setMode: (next) => { mode = next; events.push(["mode", next]); },
+    setMode: (next) => {
+      mode = next;
+      events.push(["mode", next]);
+    },
     setSelectorValue: (next) => events.push(["selector", next]),
     persist: (next, preferenceKey) => events.push(["persist", next, preferenceKey]),
     panelVisible: () => false,
@@ -21,7 +24,14 @@ function fixture(overrides = {}) {
     cancelPreview: () => events.push(["cancel"]),
     ...overrides,
   });
-  return { controller, events, getMode: () => mode, setTab: (next) => { tab = next; } };
+  return {
+    controller,
+    events,
+    getMode: () => mode,
+    setTab: (next) => {
+      tab = next;
+    },
+  };
 }
 
 test("um arquivo .rs mostra a visão Rust mesmo sem a toolchain (só a execução precisa dela)", () => {
@@ -66,13 +76,19 @@ test("bridge preview is canceled for Rust tabs and non-bridge modes", () => {
   controller("bridge", false);
   controller("beginner", false);
 
-  assert.deepEqual(events.filter(([name]) => ["preview-hidden", "pressed", "schedule", "cancel"].includes(name)), [
-    ["preview-hidden", true],
-    ["pressed", false],
-    ["cancel"],
-    ["preview-hidden", true],
-    ["pressed", false],
-    ["cancel"],
-  ]);
-  assert.equal(events.some(([name]) => name === "schedule"), false);
+  assert.deepEqual(
+    events.filter(([name]) => ["preview-hidden", "pressed", "schedule", "cancel"].includes(name)),
+    [
+      ["preview-hidden", true],
+      ["pressed", false],
+      ["cancel"],
+      ["preview-hidden", true],
+      ["pressed", false],
+      ["cancel"],
+    ],
+  );
+  assert.equal(
+    events.some(([name]) => name === "schedule"),
+    false,
+  );
 });

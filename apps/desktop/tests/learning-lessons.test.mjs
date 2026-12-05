@@ -4,15 +4,29 @@ import { continueLesson, findLesson, flatLessons, lessonLabel, nextLesson } from
 import { LEARNING_TRAIL } from "../src/learning/trail.ts";
 
 const stages = [
-  { id: "a", title: "Etapa A", description: "", examplePaths: [], exercises: [{ id: "a1", title: "A1" }, { id: "a2", title: "A2" }] },
+  {
+    id: "a",
+    title: "Etapa A",
+    description: "",
+    examplePaths: [],
+    exercises: [
+      { id: "a1", title: "A1" },
+      { id: "a2", title: "A2" },
+    ],
+  },
   { id: "b", title: "Etapa B", description: "", examplePaths: [], exercises: [{ id: "b1", title: "B1" }] },
 ];
 
 test("a trilha vira uma sequência de lições com posição na etapa", () => {
   const lessons = flatLessons(stages);
-  assert.deepEqual(lessons.map(({ id, index, stageIndex }) => [id, index, stageIndex]), [
-    ["a1", 0, 0], ["a2", 1, 1], ["b1", 2, 0],
-  ]);
+  assert.deepEqual(
+    lessons.map(({ id, index, stageIndex }) => [id, index, stageIndex]),
+    [
+      ["a1", 0, 0],
+      ["a2", 1, 1],
+      ["b1", 2, 0],
+    ],
+  );
   assert.equal(lessonLabel(lessons[2], lessons.length), "Lição 3 de 3 · Etapa B");
   assert.equal(nextLesson(lessons, "a2")?.id, "b1", "a próxima lição passa para a etapa seguinte");
   assert.equal(nextLesson(lessons, "b1"), undefined);

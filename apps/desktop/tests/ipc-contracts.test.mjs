@@ -8,17 +8,11 @@ test("api/types.ts re-exports every generated ferro-service DTO", () => {
   const generated = read("../src/api/service-types.generated.ts");
   const typesTs = read("../src/api/types.ts");
 
-  const declared = [...generated.matchAll(/^export (?:interface|type) ([A-Za-z0-9_]+)/gm)].map(
-    ([, name]) => name,
-  );
+  const declared = [...generated.matchAll(/^export (?:interface|type) ([A-Za-z0-9_]+)/gm)].map(([, name]) => name);
   assert.ok(declared.length >= 30, "esperava ao menos 30 DTOs gerados em service-types.generated.ts");
 
   for (const name of declared) {
-    assert.match(
-      typesTs,
-      new RegExp(`\\b${name}\\b`),
-      `types.ts precisa re-exportar o DTO gerado ${name}`,
-    );
+    assert.match(typesTs, new RegExp(`\\b${name}\\b`), `types.ts precisa re-exportar o DTO gerado ${name}`);
   }
 });
 
@@ -26,9 +20,7 @@ test("every ferro_service DTO referenced in Tauri commands exists in service-typ
   const generated = read("../src/api/service-types.generated.ts");
   const tauriLib = read("../src-tauri/src/lib.rs");
 
-  const serviceDtos = new Set(
-    [...tauriLib.matchAll(/ferro_service::([A-Z][A-Za-z0-9_]*)/g)].map(([, name]) => name),
-  );
+  const serviceDtos = new Set([...tauriLib.matchAll(/ferro_service::([A-Z][A-Za-z0-9_]*)/g)].map(([, name]) => name));
   // FerroExample in Rust is exposed as FerroExampleInfo in TS (mapped via is_visual in Tauri).
   const aliasMap = new Map([["FerroExample", "FerroExampleInfo"]]);
   const nonDtoTypes = new Set([

@@ -4,15 +4,15 @@
 // lição da trilha está aberta, com Verificar, Dica e Próxima lição.
 
 import { icon } from "../icons.ts";
-import { $ } from "../dom";
-import { createExerciseProgress } from "./exercise-progress";
-import type { Tab } from "../state/tab";
-import { continueLesson, findLesson, flatLessons, lessonLabel, nextLesson, type Lesson } from "./lessons";
-import { nextHomeView, type HomeView } from "./home-view-state";
-import type { LearningStore } from "./progress-store";
-import { LEARNING_TRAIL, type LearningTrailProjectExample } from "./trail";
+import { $ } from "../dom.ts";
+import { createExerciseProgress } from "./exercise-progress.ts";
+import type { Tab } from "../state/tab.ts";
+import { continueLesson, findLesson, flatLessons, lessonLabel, nextLesson, type Lesson } from "./lessons.ts";
+import { nextHomeView, type HomeView } from "./home-view-state.ts";
+import type { LearningStore } from "./progress-store.ts";
+import { LEARNING_TRAIL, type LearningTrailProjectExample } from "./trail.ts";
 
-export type { HomeView } from "./home-view-state";
+export type { HomeView } from "./home-view-state.ts";
 
 export interface StartPageDependencies {
   store: LearningStore;
@@ -88,7 +88,7 @@ export function mountStartPage(dependencies: StartPageDependencies) {
     return item;
   }
 
-  function renderStageDetails(stage: typeof LEARNING_TRAIL[number] | undefined, current: Lesson | undefined) {
+  function renderStageDetails(stage: (typeof LEARNING_TRAIL)[number] | undefined, current: Lesson | undefined) {
     const panel = $<HTMLElement>("learn-stage-details");
     const lessonList = $<HTMLOListElement>("learn-stage-lessons");
     const exampleLinks = $("learn-stage-example-links");
@@ -104,10 +104,13 @@ export function mountStartPage(dependencies: StartPageDependencies) {
     $("learn-stage-detail-title").textContent = stage.title;
     $("learn-stage-detail-description").textContent = stage.description;
     const completed = stage.exercises.filter((exercise) => passed(exercise.id)).length;
-    $("learn-stage-detail-progress").textContent = stage.exercises.length > 0
-      ? `${completed} de ${stage.exercises.length} lições concluídas`
-      : "Etapa guiada: explore os projetos e exemplos abaixo.";
-    lessonList.replaceChildren(...lessons.filter((lesson) => lesson.stage === stage).map((lesson) => lessonButton(lesson, current)));
+    $("learn-stage-detail-progress").textContent =
+      stage.exercises.length > 0
+        ? `${completed} de ${stage.exercises.length} lições concluídas`
+        : "Etapa guiada: explore os projetos e exemplos abaixo.";
+    lessonList.replaceChildren(
+      ...lessons.filter((lesson) => lesson.stage === stage).map((lesson) => lessonButton(lesson, current)),
+    );
 
     exampleLinks.replaceChildren();
     for (const project of stage.projectExamples ?? []) {
@@ -123,11 +126,15 @@ export function mountStartPage(dependencies: StartPageDependencies) {
       const example = document.createElement("button");
       example.type = "button";
       example.className = "learn-chip";
-      example.textContent = fileName.replace(/^\d+-/, "").replace(/\.fer$/, "").replaceAll("-", " ");
+      example.textContent = fileName
+        .replace(/^\d+-/, "")
+        .replace(/\.fer$/, "")
+        .replaceAll("-", " ");
       example.title = `Abrir o exemplo ${fileName}`;
       example.onclick = () => {
-        void dependencies.openExample(fileName).catch(() =>
-          dependencies.setStatus(`Não foi possível abrir o exemplo ${fileName}.`, "error"));
+        void dependencies
+          .openExample(fileName)
+          .catch(() => dependencies.setStatus(`Não foi possível abrir o exemplo ${fileName}.`, "error"));
       };
       exampleLinks.append(example);
     }
@@ -136,62 +143,71 @@ export function mountStartPage(dependencies: StartPageDependencies) {
 
   function renderTrail(current: Lesson | undefined, focusStage = false) {
     const list = $<HTMLOListElement>("learn-trail");
-    const selectedStage = LEARNING_TRAIL.find((stage) => stage.id === selectedStageId)
-      ?? LEARNING_TRAIL.find((stage) => stage.id === current?.stage.id)
-      ?? LEARNING_TRAIL[0];
+    const selectedStage =
+      LEARNING_TRAIL.find((stage) => stage.id === selectedStageId) ??
+      LEARNING_TRAIL.find((stage) => stage.id === current?.stage.id) ??
+      LEARNING_TRAIL[0];
     if (selectedStage) selectedStageId = selectedStage.id;
 
-    list.replaceChildren(...LEARNING_TRAIL.map((stage, stageNumber) => {
-      const stageLessons = lessons.filter((lesson) => lesson.stage === stage);
-      const completed = stageLessons.filter((lesson) => passed(lesson.id)).length;
-      const isCurrent = current?.stage === stage;
-      const item = document.createElement("li");
-      item.className = "learn-stage";
-      item.setAttribute("role", "presentation");
-      if (stageLessons.length > 0 && completed === stageLessons.length) item.classList.add("is-complete");
-      if (isCurrent) item.classList.add("is-current");
-      if (selectedStage === stage) item.classList.add("is-selected");
-      const tab = document.createElement("button");
-      tab.type = "button";
-      tab.id = `learn-stage-tab-${stage.id}`;
-      tab.className = "learn-stage-tab";
-      tab.setAttribute("role", "tab");
-      tab.setAttribute("aria-selected", String(selectedStage === stage));
-      tab.setAttribute("aria-controls", "learn-stage-details");
-      tab.tabIndex = selectedStage === stage ? 0 : -1;
-      const number = document.createElement("span");
-      number.className = "learn-stage-number";
-      number.textContent = completed === stageLessons.length && stageLessons.length > 0 ? "✓" : String(stageNumber + 1);
-      const copy = document.createElement("span");
-      copy.className = "learn-stage-copy";
-      const title = document.createElement("strong");
-      title.textContent = stage.title;
-      const description = document.createElement("small");
-      description.textContent = stage.description;
-      copy.append(title, description);
-      const count = document.createElement("span");
-      count.className = "learn-stage-count";
-      count.textContent = stageLessons.length > 0 ? `${completed}/${stageLessons.length}` : "Guiada";
-      tab.append(number, copy, count);
-      tab.onclick = () => {
-        selectedStageId = stage.id;
-        renderTrail(currentLesson, true);
-      };
-      tab.onkeydown = (event) => {
-        const index = LEARNING_TRAIL.indexOf(stage);
-        const targetIndex = event.key === "ArrowDown" ? Math.min(index + 1, LEARNING_TRAIL.length - 1)
-          : event.key === "ArrowUp" ? Math.max(index - 1, 0)
-            : event.key === "Home" ? 0
-              : event.key === "End" ? LEARNING_TRAIL.length - 1
-                : index;
-        if (targetIndex === index) return;
-        event.preventDefault();
-        selectedStageId = LEARNING_TRAIL[targetIndex].id;
-        renderTrail(currentLesson, true);
-      };
-      item.append(tab);
-      return item;
-    }));
+    list.replaceChildren(
+      ...LEARNING_TRAIL.map((stage, stageNumber) => {
+        const stageLessons = lessons.filter((lesson) => lesson.stage === stage);
+        const completed = stageLessons.filter((lesson) => passed(lesson.id)).length;
+        const isCurrent = current?.stage === stage;
+        const item = document.createElement("li");
+        item.className = "learn-stage";
+        item.setAttribute("role", "presentation");
+        if (stageLessons.length > 0 && completed === stageLessons.length) item.classList.add("is-complete");
+        if (isCurrent) item.classList.add("is-current");
+        if (selectedStage === stage) item.classList.add("is-selected");
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.id = `learn-stage-tab-${stage.id}`;
+        tab.className = "learn-stage-tab";
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-selected", String(selectedStage === stage));
+        tab.setAttribute("aria-controls", "learn-stage-details");
+        tab.tabIndex = selectedStage === stage ? 0 : -1;
+        const number = document.createElement("span");
+        number.className = "learn-stage-number";
+        number.textContent =
+          completed === stageLessons.length && stageLessons.length > 0 ? "✓" : String(stageNumber + 1);
+        const copy = document.createElement("span");
+        copy.className = "learn-stage-copy";
+        const title = document.createElement("strong");
+        title.textContent = stage.title;
+        const description = document.createElement("small");
+        description.textContent = stage.description;
+        copy.append(title, description);
+        const count = document.createElement("span");
+        count.className = "learn-stage-count";
+        count.textContent = stageLessons.length > 0 ? `${completed}/${stageLessons.length}` : "Guiada";
+        tab.append(number, copy, count);
+        tab.onclick = () => {
+          selectedStageId = stage.id;
+          renderTrail(currentLesson, true);
+        };
+        tab.onkeydown = (event) => {
+          const index = LEARNING_TRAIL.indexOf(stage);
+          const targetIndex =
+            event.key === "ArrowDown"
+              ? Math.min(index + 1, LEARNING_TRAIL.length - 1)
+              : event.key === "ArrowUp"
+                ? Math.max(index - 1, 0)
+                : event.key === "Home"
+                  ? 0
+                  : event.key === "End"
+                    ? LEARNING_TRAIL.length - 1
+                    : index;
+          if (targetIndex === index) return;
+          event.preventDefault();
+          selectedStageId = LEARNING_TRAIL[targetIndex].id;
+          renderTrail(currentLesson, true);
+        };
+        item.append(tab);
+        return item;
+      }),
+    );
     renderStageDetails(selectedStage, current);
     if (focusStage && selectedStage) $(`learn-stage-tab-${selectedStage.id}`).focus();
   }
@@ -231,9 +247,12 @@ export function mountStartPage(dependencies: StartPageDependencies) {
     continueButton.dataset.lessonId = current?.id ?? "";
 
     $("home-continue-title").textContent = current && started ? "Continuar aprendendo" : "Aprender a programar";
-    $("home-continue-detail").textContent = current && started
-      ? `${current.title} · ${done} de ${total} lições`
-      : current ? "Trilha com lições, desafios e exemplos." : "Trilha concluída. Explore os exemplos.";
+    $("home-continue-detail").textContent =
+      current && started
+        ? `${current.title} · ${done} de ${total} lições`
+        : current
+          ? "Trilha com lições, desafios e exemplos."
+          : "Trilha concluída. Explore os exemplos.";
 
     renderTrail(current);
   }
@@ -348,9 +367,8 @@ export function mountLessonBar(dependencies: LessonBarDependencies) {
     const hints = dependencies.activeTab()?.exercise?.ferro?.hints ?? [];
     if (!hints.length) return;
     const hint = hints[hintIndex % hints.length];
-    $("lesson-bar-status").textContent = hints.length > 1
-      ? `Dica ${(hintIndex % hints.length) + 1} de ${hints.length}: ${hint}`
-      : `Dica: ${hint}`;
+    $("lesson-bar-status").textContent =
+      hints.length > 1 ? `Dica ${(hintIndex % hints.length) + 1} de ${hints.length}: ${hint}` : `Dica: ${hint}`;
     hintIndex += 1;
   };
   $<HTMLButtonElement>("lesson-bar-next").onclick = () => {

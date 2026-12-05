@@ -47,7 +47,10 @@ test("standalone Rust tabs are rejected by execution controls", () => {
 
   assert.equal(controls.buttons["btn-run"].disabled, true);
   assert.equal(controls.buttons["btn-run"].title, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
-  assert.equal(controls.buttons["btn-run"].description, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
+  assert.equal(
+    controls.buttons["btn-run"].description,
+    "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.",
+  );
   assert.equal(controls.buttons["btn-debug"].disabled, true);
   assert.equal(controls.arguments.disabled, true);
   assert.equal(controls.libraries.Matematica.title, "Arquivos .rs não são suportados pelo editor.");
@@ -60,7 +63,10 @@ test("standalone Rust reports unsupported execution, formatting and symbol actio
   });
 
   assert.equal(controls.buttons["btn-run"].title, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
-  assert.equal(controls.buttons["btn-debug"].title, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");
+  assert.equal(
+    controls.buttons["btn-debug"].title,
+    "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.",
+  );
   assert.equal(controls.format.disabled, true);
   assert.equal(controls.format.title, "Arquivos .rs não são suportados pelo editor.");
   assert.deepEqual(controls.symbolActions, {
@@ -87,7 +93,7 @@ test("IDE applies derived language controls through the tested state module", as
   const view = await readFile(new URL("../src/state/language-controls-view.ts", import.meta.url), "utf8");
   assert.match(main, /createLanguageControlsView\(/);
   assert.match(main, /languageControlsView\.sync\(tab\)/);
-  assert.match(view, /deriveLanguageControls\(tab/);
+  assert.match(view, /deriveLanguageControls\(\s*tab/);
   assert.match(view, /controls\.buttons\[id\]/);
 });
 

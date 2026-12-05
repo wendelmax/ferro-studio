@@ -16,10 +16,15 @@ export function mountSystemFileEvents(dependencies: SystemFileEventsDependencies
     }
   }
 
-  void dependencies.listenForFiles(() => { void consumePendingFiles(); })
+  void dependencies
+    .listenForFiles(() => {
+      void consumePendingFiles();
+    })
     .then(consumePendingFiles, consumePendingFiles);
 
-  void dependencies.listenForDrop((payload) => {
-    if (payload.type === "drop") void dependencies.openFiles(payload.paths ?? [], true);
-  }).catch(() => {});
+  void dependencies
+    .listenForDrop((payload) => {
+      if (payload.type === "drop") void dependencies.openFiles(payload.paths ?? [], true);
+    })
+    .catch(() => {});
 }

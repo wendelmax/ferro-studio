@@ -1,5 +1,5 @@
-import type { ContextualHelpLevel } from "./contextual-guidance";
-import type { DiagnosticInfo } from "../api";
+import type { ContextualHelpLevel } from "./contextual-guidance.ts";
+import type { DiagnosticInfo } from "../api/index.ts";
 
 export interface DiagnosticGuidance {
   summary?: string;
@@ -67,7 +67,8 @@ const guidanceByCode: Record<string, Required<Pick<DiagnosticGuidance, "summary"
 };
 
 export function diagnosticGuidance(
-  { code, help_topic }: Pick<DiagnosticInfo, "code" | "help_topic">, level: ContextualHelpLevel,
+  { code, help_topic }: Pick<DiagnosticInfo, "code" | "help_topic">,
+  level: ContextualHelpLevel,
 ): DiagnosticGuidance | null {
   if (level === "off") return null;
   const guidance = guidanceByCode[code];

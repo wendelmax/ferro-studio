@@ -8,7 +8,9 @@ export function createSplitOrientation() {
       orientation = orientation === "side-by-side" ? "stacked" : "side-by-side";
       return orientation;
     },
-    reset: () => { orientation = "side-by-side"; },
+    reset: () => {
+      orientation = "side-by-side";
+    },
   };
 }
 

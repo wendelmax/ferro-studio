@@ -4,11 +4,7 @@ export function panelContentId(name: PanelName): string {
   return name === "learning" ? "learning-panel" : name;
 }
 
-export function panelNameForKey(
-  names: readonly PanelName[],
-  current: PanelName,
-  key: string,
-): PanelName | null {
+export function panelNameForKey(names: readonly PanelName[], current: PanelName, key: string): PanelName | null {
   const index = names.indexOf(current);
   if (index < 0 || names.length === 0) return null;
   if (key === "Home") return names[0];

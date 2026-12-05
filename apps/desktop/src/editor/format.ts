@@ -1,6 +1,6 @@
 import { isolateHistory } from "@codemirror/commands";
 import type { EditorView as EditorViewType } from "@codemirror/view";
-import type { Tab } from "../state/tab";
+import type { Tab } from "../state/tab.ts";
 
 export interface FormatChange {
   from: number;
@@ -40,9 +40,12 @@ export function createEditorFormatter(dependencies: EditorFormatterDependencies)
       }
       if (dependencies.activeTab() !== tab || dependencies.view.state.doc !== doc) return;
       if (!changes) {
-        dependencies.setStatus(tab.language === "markup"
-          ? "Não foi possível formatar. Confira a marcação: tags e aspas precisam estar fechadas."
-          : "Não foi possível formatar. Confira a sintaxe do programa.", "error");
+        dependencies.setStatus(
+          tab.language === "markup"
+            ? "Não foi possível formatar. Confira a marcação: tags e aspas precisam estar fechadas."
+            : "Não foi possível formatar. Confira a sintaxe do programa.",
+          "error",
+        );
         return;
       }
       if (changes.length) {

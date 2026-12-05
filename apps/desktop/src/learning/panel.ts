@@ -1,13 +1,13 @@
 // Painel Aprender: conceitos Ferro escolhidos pelo aluno, com tópico fixado
 // por aba e atalho para o exercício de prática.
 
-import { $ } from "../dom";
-import { createExerciseProgress } from "./exercise-progress";
-import { conceptsForMode, resolveConceptForMode } from "./learning-content";
-import type { LearningMode } from "./learning-mode";
-import { learningPinForMode, setLearningPin, toggleLearningPin } from "./learning-pins";
-import { LEARNING_TRAIL, learningTrailProgress } from "./trail";
-import type { Tab } from "../state/tab";
+import { $ } from "../dom.ts";
+import { createExerciseProgress } from "./exercise-progress.ts";
+import { conceptsForMode, resolveConceptForMode } from "./learning-content.ts";
+import type { LearningMode } from "./learning-mode.ts";
+import { learningPinForMode, setLearningPin, toggleLearningPin } from "./learning-pins.ts";
+import { LEARNING_TRAIL, learningTrailProgress } from "./trail.ts";
+import type { Tab } from "../state/tab.ts";
 
 export interface LearningPanelHost {
   activeTab(): Tab | undefined;
@@ -29,21 +29,26 @@ export function mountLearningPanel(host: LearningPanelHost) {
     const learningMode = host.learningMode();
     const concepts = conceptsForMode(learningMode);
     const tab = host.activeTab();
-    const pinnedConceptId = learningPinForMode(tab?.learningPins, learningMode, concepts.map(({ id }) => id));
+    const pinnedConceptId = learningPinForMode(
+      tab?.learningPins,
+      learningMode,
+      concepts.map(({ id }) => id),
+    );
     const concept = resolveConceptForMode(learningMode, pinnedConceptId ?? selectedLearningConceptId);
 
     const trail = learningTrailProgress(LEARNING_TRAIL, exerciseProgress.hasPassed);
-    $("learning-trail-count").textContent = trail.status === "empty"
-      ? "Sem lições"
-      : `${trail.completedStages} de ${trail.totalStages} etapas concluídas`;
+    $("learning-trail-count").textContent =
+      trail.status === "empty" ? "Sem lições" : `${trail.completedStages} de ${trail.totalStages} etapas concluídas`;
 
     const picker = $<HTMLSelectElement>("learning-concept");
-    picker.replaceChildren(...concepts.map((item) => {
-      const option = document.createElement("option");
-      option.value = item.id;
-      option.textContent = item.title;
-      return option;
-    }));
+    picker.replaceChildren(
+      ...concepts.map((item) => {
+        const option = document.createElement("option");
+        option.value = item.id;
+        option.textContent = item.title;
+        return option;
+      }),
+    );
     picker.value = concept.id;
     const pinButton = $<HTMLButtonElement>("learning-pin");
     const topicPinned = pinnedConceptId === concept.id;
@@ -55,7 +60,8 @@ export function mountLearningPanel(host: LearningPanelHost) {
     practiceButton.hidden = concept.practiceFerroExerciseId === undefined;
     practiceButton.disabled = learningPracticeBusy;
     practiceButton.dataset.exerciseId = concept.practiceFerroExerciseId ?? "";
-    $("learning-mode-description").textContent = "Aprenda a linguagem Ferro, pratique com exercícios .fer e acompanhe os exemplos no editor.";
+    $("learning-mode-description").textContent =
+      "Aprenda a linguagem Ferro, pratique com exercícios .fer e acompanhe os exemplos no editor.";
     $("learning-title").textContent = concept.title;
     $("learning-provenance").textContent = topicPinned
       ? "Tópico fixado — escolha manual nesta aba"
@@ -67,7 +73,6 @@ export function mountLearningPanel(host: LearningPanelHost) {
     $("learning-ferro-example").hidden = false;
     $("learning-ferro-caption").textContent = concept.ferroExample.caption;
     $("learning-ferro-code").textContent = concept.ferroExample.code;
-
   }
 
   $<HTMLSelectElement>("learning-concept").onchange = (event) => {
@@ -85,7 +90,11 @@ export function mountLearningPanel(host: LearningPanelHost) {
     if (!tab) return;
     const learningMode = host.learningMode();
     const button = event.currentTarget as HTMLButtonElement;
-    tab.learningPins = toggleLearningPin(tab.learningPins, learningMode, button.dataset.conceptId ?? selectedLearningConceptId);
+    tab.learningPins = toggleLearningPin(
+      tab.learningPins,
+      learningMode,
+      button.dataset.conceptId ?? selectedLearningConceptId,
+    );
     renderLearningPanel();
   };
   $<HTMLButtonElement>("learning-practice-open").onclick = async (event) => {
@@ -97,7 +106,7 @@ export function mountLearningPanel(host: LearningPanelHost) {
     learningPracticeBusy = true;
     button.disabled = true;
     const status = $<HTMLElement>("learning-practice-status");
-      status.textContent = "Abrindo exercício…";
+    status.textContent = "Abrindo exercício…";
     try {
       await host.openFerroExercise(exerciseId);
       status.textContent = "Exercício aberto no editor. A abertura não registra progresso.";

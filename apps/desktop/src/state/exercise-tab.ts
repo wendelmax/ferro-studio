@@ -1,6 +1,6 @@
-import type { Tab } from "./tab";
-import type { SourceLanguage } from "../files/document-language";
-import type { ExerciseDocument } from "../learning/exercises";
+import type { Tab } from "./tab.ts";
+import type { SourceLanguage } from "../files/document-language.ts";
+import type { ExerciseDocument } from "../learning/exercises.ts";
 
 export interface WorkspaceExerciseRef {
   id: string;
@@ -32,9 +32,11 @@ export interface ExerciseTabDependencies {
 export function createExerciseTabOpener(dependencies: ExerciseTabDependencies) {
   function open(exerciseDocument: ExerciseDocument, workspaceExercise?: WorkspaceExerciseRef) {
     if (workspaceExercise) {
-      const existing = dependencies.tabs().find((tab) =>
-        tab.workspaceId === workspaceExercise.id && tab.workspaceExercisePath === workspaceExercise.path,
-      );
+      const existing = dependencies
+        .tabs()
+        .find(
+          (tab) => tab.workspaceId === workspaceExercise.id && tab.workspaceExercisePath === workspaceExercise.path,
+        );
       if (existing) {
         dependencies.activate(existing.id);
         return;
@@ -49,14 +51,7 @@ export function createExerciseTabOpener(dependencies: ExerciseTabDependencies) {
       dependencies.replaceTabs([]);
     }
 
-    const tab = dependencies.newTab(
-      source,
-      null,
-      exerciseDocument.name,
-      undefined,
-      exerciseDocument,
-      "ferro-rust",
-    );
+    const tab = dependencies.newTab(source, null, exerciseDocument.name, undefined, exerciseDocument, "ferro-rust");
     if (!workspaceExercise) return;
 
     tab.workspaceId = workspaceExercise.id;

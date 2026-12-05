@@ -622,14 +622,30 @@ body:has(#code[hidden]) .titlebar-actions {
   height: 16px;
 }
 
-.workspace-tree-icon.tone-programa { color: var(--tree-programa); }
-.workspace-tree-icon.tone-app { color: var(--tree-app); }
-.workspace-tree-icon.tone-jogo { color: var(--tree-jogo); }
-.workspace-tree-icon.tone-biblioteca { color: var(--tree-biblioteca); }
-.workspace-tree-icon.tone-pasta { color: var(--tree-pasta); }
-.workspace-tree-icon.tone-ferro { color: var(--tree-ferro); }
-.workspace-tree-icon.tone-rust { color: var(--tree-rust); }
-.workspace-tree-icon.tone-midia { color: var(--tree-midia); }
+.workspace-tree-icon.tone-programa {
+  color: var(--tree-programa);
+}
+.workspace-tree-icon.tone-app {
+  color: var(--tree-app);
+}
+.workspace-tree-icon.tone-jogo {
+  color: var(--tree-jogo);
+}
+.workspace-tree-icon.tone-biblioteca {
+  color: var(--tree-biblioteca);
+}
+.workspace-tree-icon.tone-pasta {
+  color: var(--tree-pasta);
+}
+.workspace-tree-icon.tone-ferro {
+  color: var(--tree-ferro);
+}
+.workspace-tree-icon.tone-rust {
+  color: var(--tree-rust);
+}
+.workspace-tree-icon.tone-midia {
+  color: var(--tree-midia);
+}
 
 .workspace-tree-item.is-project .workspace-tree-label {
   font-weight: 600;
@@ -716,8 +732,8 @@ body:has(#code[hidden]) .titlebar-actions {
   margin: 0;
 }
 
-.workspace-tree-guidance-tip {
-  margin-top: var(--space-2) !important;
+.workspace-tree-guidance .workspace-tree-guidance-tip {
+  margin-top: var(--space-2);
   color: var(--muted);
   font-size: var(--font-size-xs);
 }

@@ -1,9 +1,5 @@
-import type { Tab } from "./tab";
-import {
-  deriveLanguageControls,
-  LANGUAGE_BUTTON_IDS,
-  type LanguageControlState,
-} from "./language-capabilities.ts";
+import type { Tab } from "./tab.ts";
+import { deriveLanguageControls, LANGUAGE_BUTTON_IDS, type LanguageControlState } from "./language-capabilities.ts";
 
 type Button = Pick<HTMLButtonElement, "title" | "disabled" | "dataset" | "setAttribute">;
 
@@ -28,11 +24,15 @@ export function createLanguageControlsView(dependencies: LanguageControlsViewDep
     }
 
     const libraries = dependencies.libraryButtons();
-    const controls = deriveLanguageControls(tab, {
-      ...dependencies.state(),
-      defaultTitles,
-      libraryNames: [...libraries.keys()],
-    }, dependencies.isScreen?.(tab) ?? false);
+    const controls = deriveLanguageControls(
+      tab,
+      {
+        ...dependencies.state(),
+        defaultTitles,
+        libraryNames: [...libraries.keys()],
+      },
+      dependencies.isScreen?.(tab) ?? false,
+    );
 
     for (const id of LANGUAGE_BUTTON_IDS) {
       const button = dependencies.button(id);

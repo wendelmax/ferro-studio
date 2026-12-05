@@ -55,7 +55,10 @@ export function resolveBindings(raw: string, data: unknown): string {
         out += raw.slice(index);
         break;
       }
-      const path = raw.slice(index + 1, end).trim().split(".");
+      const path = raw
+        .slice(index + 1, end)
+        .trim()
+        .split(".");
       out += dataValue(data, path) ?? "";
       index = end;
     } else {
@@ -97,15 +100,17 @@ export function applySnapshot(root: DesignNode, snapshot: ScreenSnapshot): Desig
     const items = values?.itens;
     if (Array.isArray(items)) {
       const others = children.filter((child) => child.tag !== "Item");
-      const itemNodes = items.map((text, index): DesignNode => ({
-        tag: "Item",
-        path: [...node.path, others.length + index],
-        attributes: [],
-        text: String(text),
-        from: 0,
-        to: 0,
-        children: [],
-      }));
+      const itemNodes = items.map(
+        (text, index): DesignNode => ({
+          tag: "Item",
+          path: [...node.path, others.length + index],
+          attributes: [],
+          text: String(text),
+          from: 0,
+          to: 0,
+          children: [],
+        }),
+      );
       children = [...others, ...itemNodes];
     }
     next = { ...next, children };

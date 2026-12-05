@@ -1,6 +1,6 @@
 import type { EditorState } from "@codemirror/state";
-import type { DebugInfo } from "../api";
-import type { SourceLanguage } from "../files/document-language";
+import type { DebugInfo } from "../api/index.ts";
+import type { SourceLanguage } from "../files/document-language.ts";
 
 export interface DebuggerCommandDependencies {
   runId: () => number | null;

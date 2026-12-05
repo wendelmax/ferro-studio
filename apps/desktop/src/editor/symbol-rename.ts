@@ -1,6 +1,6 @@
-import type { Tab } from "../state/tab";
-import type { SourceLanguage } from "../files/document-language";
-import type { SemanticSymbolLanguage } from "../language/semantic-symbol-actions";
+import type { Tab } from "../state/tab.ts";
+import type { SourceLanguage } from "../files/document-language.ts";
+import type { SemanticSymbolLanguage } from "../language/semantic-symbol-actions.ts";
 
 export interface RenameTarget {
   name: string;
@@ -42,7 +42,7 @@ export interface SymbolRenamerDependencies {
 export function createSymbolRenamer(dependencies: SymbolRenamerDependencies) {
   async function openAt(offset: number) {
     const tab = dependencies.activeTab();
-    if (!tab || tab.language !== "ferro-rust" || dependencies.isRunning(tab)) return;
+    if (tab?.language !== "ferro-rust" || dependencies.isRunning(tab)) return;
     const doc = dependencies.currentDocument();
     const language = dependencies.semanticSymbolLanguage(tab.language);
     if (!language) return;
@@ -77,7 +77,10 @@ export function createSymbolRenamer(dependencies: SymbolRenamerDependencies) {
       input.select();
     } catch (message) {
       if (dependencies.isCurrent(tab, doc)) {
-        dependencies.setStatus(typeof message === "string" ? message : "Não foi possível localizar o símbolo.", "error");
+        dependencies.setStatus(
+          typeof message === "string" ? message : "Não foi possível localizar o símbolo.",
+          "error",
+        );
       }
     }
   }

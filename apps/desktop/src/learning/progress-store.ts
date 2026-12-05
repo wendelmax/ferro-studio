@@ -51,7 +51,9 @@ export function decodeLearningFile(raw: string | null | undefined): LearningFile
 export function browserLearningBackend(storage: StorageLike | null): LearningBackend {
   return {
     load: async () => storage?.getItem(BROWSER_KEY) ?? null,
-    save: async (contents) => { storage?.setItem(BROWSER_KEY, contents); },
+    save: async (contents) => {
+      storage?.setItem(BROWSER_KEY, contents);
+    },
   };
 }
 

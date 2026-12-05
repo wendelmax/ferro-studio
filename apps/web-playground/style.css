@@ -74,9 +74,11 @@
 }
 
 /* Painéis com `display` próprio vencem a regra da UA para o atributo hidden. */
+/* biome-ignore-start lint/complexity/noImportantStyles: o atributo hidden precisa vencer qualquer display dos componentes */
 [hidden] {
   display: none !important;
 }
+/* biome-ignore-end lint/complexity/noImportantStyles: fim do bloco */
 
 html {
   min-height: 100%;
@@ -118,7 +120,9 @@ button {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.12s ease, border-color 0.12s ease;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease;
 }
 
 button:hover:not(:disabled) {
@@ -290,7 +294,9 @@ button:disabled {
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
 }
 
 .pg-desktop-cta:hover {
@@ -362,7 +368,10 @@ body,
 .pg-sidebar,
 .pg-editor-area,
 .pg-statusbar {
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
 }
 
 .pg-theme-toggle {
@@ -390,7 +399,9 @@ body,
   border-radius: 50%;
   background: var(--pg-accent);
   color: var(--pg-accent-fg);
-  transition: transform 0.18s ease, background-color 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease;
 }
 
 :root[data-theme="dark"] .pg-theme-thumb {
@@ -1510,7 +1521,9 @@ textarea.pg-stdin {
   overflow: hidden;
   background: var(--design-window-bg);
   color: var(--design-window-text);
-  font: 13px system-ui, sans-serif;
+  font:
+    13px system-ui,
+    sans-serif;
   box-shadow: 0 8px 24px rgb(15 23 42 / 18%);
 }
 
@@ -1815,7 +1828,9 @@ textarea.pg-stdin {
   background: var(--design-control-bg, #ffffff);
   color: var(--design-window-text, #111827);
   box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
-  font: 13px system-ui, sans-serif;
+  font:
+    13px system-ui,
+    sans-serif;
 }
 
 .live-menu-popup {

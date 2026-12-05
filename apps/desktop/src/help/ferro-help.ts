@@ -38,7 +38,8 @@ export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
   {
     id: "ferro:visao-geral",
     title: "Ferro: Visão geral e tipos",
-    summary: "Sintaxe tipada com imutabilidade padrão e execução direta na VM, em WebAssembly e em executáveis nativos.",
+    summary:
+      "Sintaxe tipada com imutabilidade padrão e execução direta na VM, em WebAssembly e em executáveis nativos.",
     paragraphs: [
       "Ferro (`.fer`) é uma linguagem em português para aprender programação com tipos explícitos e diagnóstico claro. Todo vínculo começa imutável com `seja`; use `seja mutavel` quando precisar alterar o valor.",
       "Para começar no Ferro Studio, crie um arquivo em `Novo Arquivo` → `Novo Ferro (.fer)`, escreva uma função `inicio` e selecione `Executar` (Shift+F6). A saída aparece no Console e erros ficam em Mensagens. Use `Depurar` (Shift+F5) para acompanhar a execução passo a passo.",
@@ -124,7 +125,8 @@ export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
   {
     id: "ferro:objetos-funcoes-estados",
     title: "Dados, funções, estados e contratos",
-    summary: "Uma sequência de `registro` e funções até estados entre telas e comportamentos compartilhados por contratos.",
+    summary:
+      "Uma sequência de `registro` e funções até estados entre telas e comportamentos compartilhados por contratos.",
     paragraphs: [
       "Comece com `registro`: ele agrupa campos tipados. Um valor de registro pode ser tratado como um objeto no sentido amplo de dado com estado, mas não é uma classe: não tem identidade por referência nem herança. O registro não declara métodos próprios; operações podem ser definidas em um `contrato` e implementadas para o tipo com `implemente`, sendo chamadas pela sintaxe `item.operacao()`.",
       "Uma `funcao` recebe parâmetros e pode devolver um resultado. Assim, `area(retangulo)` expressa uma transformação de dados sem esconder qual valor entrou ou saiu. Parâmetros e retornos do Ferro usam cópias por valor; a linguagem não acrescenta métodos automaticamente aos registros.",
@@ -142,12 +144,13 @@ export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
   {
     id: "ferro:telas",
     title: "Telas: interfaces com designer",
-    summary: "Uma tela é a pasta `Nome.tela`, com o desenho (`Nome.design`, em pseudo-XAML) e o código (`Nome.fer`) dentro, num projeto desktop.",
+    summary:
+      "Uma tela é a pasta `Nome.tela`, com o desenho (`Nome.design`, em pseudo-XAML) e o código (`Nome.fer`) dentro, num projeto desktop.",
     paragraphs: [
-      "Crie um projeto com \"Novo projeto\" (Ctrl+Shift+N) e escolha \"Aplicativo com janelas\". A tela `JanelaPrincipal` abre no modo visual: arraste controles da caixa de ferramentas, ajuste o painel de propriedades e veja a marcação na vista Dividido.",
-      "Cada tela fica numa pasta `Nome.tela` com os dois arquivos; o Explorador mostra a pasta como um item só. Para outra janela, use \"Nova tela\" no Explorador ou na paleta de comandos. Uma tela antiga, com os dois arquivos soltos, ganha no Explorador o botão ⇲, que põe os arquivos na pasta dela.",
+      'Crie um projeto com "Novo projeto" (Ctrl+Shift+N) e escolha "Aplicativo com janelas". A tela `JanelaPrincipal` abre no modo visual: arraste controles da caixa de ferramentas, ajuste o painel de propriedades e veja a marcação na vista Dividido.',
+      'Cada tela fica numa pasta `Nome.tela` com os dois arquivos; o Explorador mostra a pasta como um item só. Para outra janela, use "Nova tela" no Explorador ou na paleta de comandos. Uma tela antiga, com os dois arquivos soltos, ganha no Explorador o botão ⇲, que põe os arquivos na pasta dela.',
       "Dê duplo clique num controle para criar a função do evento no código da tela. Cada função recebe a janela e devolve a janela atualizada: `funcao btnSomar_clicar(tela: JanelaPrincipal) -> JanelaPrincipal`.",
-      "Para mostrar o estado, declare `Dados=\"Conta\"` na janela e use `{dados.campo}` nos atributos. Nos campos de entrada, o vínculo é de mão dupla: o que o usuário digita vai para `dados`.",
+      'Para mostrar o estado, declare `Dados="Conta"` na janela e use `{dados.campo}` nos atributos. Nos campos de entrada, o vínculo é de mão dupla: o que o usuário digita vai para `dados`.',
       "Para abrir outra janela e receber um resultado tipado, use `Telas.abrir`, devolva um valor com `Telas.concluir` ou cancele com `Telas.fechar`. Consulte a referência completa de componentes, atributos e vínculos em `Referência de Telas (.design)` (`ferro:telas-referencia`).",
       "Clique em Executar (Shift+F6) para rodar a tela numa janela própria.",
     ],
@@ -155,11 +158,12 @@ export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
   {
     id: "ferro:ui-mvu",
     title: "Do UI.* às telas",
-    summary: "O `UI.*` saiu da linguagem (ADR 0021): o uso dá o erro `ferro.ui-removido`. Interfaces são telas, num projeto desktop.",
+    summary:
+      "O `UI.*` saiu da linguagem (ADR 0021): o uso dá o erro `ferro.ui-removido`. Interfaces são telas, num projeto desktop.",
     paragraphs: [
       "O `UI.*` montava a interface em código, com `iniciar`, `atualizar` e `visualizar` e eventos identificados por cadeias. As telas fazem o mesmo com um designer visual e eventos verificados.",
-      "Equivalências: `UI.coluna` → `<Pilha>`; `UI.linha` → `<Pilha Orientacao=\"Horizontal\">`; `UI.texto` → `<Rotulo>` (com `{dados.campo}`); `UI.botao(\"inc\", \"+1\")` → `<Botao Nome=\"btnInc\" Texto=\"+1\" AoClicar=\"btnInc_clicar\" />`; `UI.entrada` → `<CaixaTexto>`; `UI.lista` → `<Lista>`. Em vez de `atualizar(estado, alvo)` com `se (alvo == ...)`, uma função para cada evento.",
-      "O registro do estado vira o registro de `Dados=\"...\"` da `<Janela>`. Para começar, crie um projeto desktop com o exemplo do contador e compare.",
+      'Equivalências: `UI.coluna` → `<Pilha>`; `UI.linha` → `<Pilha Orientacao="Horizontal">`; `UI.texto` → `<Rotulo>` (com `{dados.campo}`); `UI.botao("inc", "+1")` → `<Botao Nome="btnInc" Texto="+1" AoClicar="btnInc_clicar" />`; `UI.entrada` → `<CaixaTexto>`; `UI.lista` → `<Lista>`. Em vez de `atualizar(estado, alvo)` com `se (alvo == ...)`, uma função para cada evento.',
+      'O registro do estado vira o registro de `Dados="..."` da `<Janela>`. Para começar, crie um projeto desktop com o exemplo do contador e compare.',
     ],
   },
 ];
@@ -167,7 +171,10 @@ export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
 export const FERRO_HELP_LIBRARIES: readonly FerroHelpLibrary[] = FERRO_STDLIB_CATALOG;
 
 function normalizeHelpQuery(value: string): string {
-  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("pt-BR");
 }
 
 export function filterFerroHelp(query: string): {
@@ -179,9 +186,7 @@ export function filterFerroHelp(query: string): {
     return { topics: FERRO_HELP_TOPICS, libraries: FERRO_HELP_LIBRARIES };
   }
   const topics = FERRO_HELP_TOPICS.filter((topic) =>
-    normalizeHelpQuery(
-      `${topic.title} ${topic.summary} ${topic.paragraphs.join(" ")}`,
-    ).includes(normalized),
+    normalizeHelpQuery(`${topic.title} ${topic.summary} ${topic.paragraphs.join(" ")}`).includes(normalized),
   );
   const libraries = FERRO_HELP_LIBRARIES.filter((lib) =>
     normalizeHelpQuery(

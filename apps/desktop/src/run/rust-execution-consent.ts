@@ -5,10 +5,7 @@ export function hasRustExecutionConsent(storage: Pick<Storage, "getItem">): bool
   return storage.getItem(RUST_EXECUTION_CONSENT_KEY) === "accepted";
 }
 
-export function rememberRustExecutionConsent(
-  storage: Pick<Storage, "setItem">,
-  accepted: boolean,
-): void {
+export function rememberRustExecutionConsent(storage: Pick<Storage, "setItem">, accepted: boolean): void {
   if (accepted) storage.setItem(RUST_EXECUTION_CONSENT_KEY, "accepted");
 }
 
@@ -16,9 +13,6 @@ export function hasCargoExecutionConsent(storage: Pick<Storage, "getItem">): boo
   return storage.getItem(CARGO_EXECUTION_CONSENT_KEY) === "accepted";
 }
 
-export function rememberCargoExecutionConsent(
-  storage: Pick<Storage, "setItem">,
-  accepted: boolean,
-): void {
+export function rememberCargoExecutionConsent(storage: Pick<Storage, "setItem">, accepted: boolean): void {
   if (accepted) storage.setItem(CARGO_EXECUTION_CONSENT_KEY, "accepted");
 }

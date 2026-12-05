@@ -5,33 +5,60 @@ import {
   FERRO_HELP_TOPICS,
   filterFerroHelp,
   type FerroHelpLibrary,
-} from "./ferro-help";
-import { parseFerroSignature } from "../language/ferro-stdlib-catalog";
+} from "./ferro-help.ts";
+import { parseFerroSignature } from "../language/ferro-stdlib-catalog.ts";
 import {
   buildSyntaxTopicTree,
   createHelpHistory,
   parseInlineCodeRuns,
   tokenizeFerroCode,
   type HelpTreeNode,
-} from "./help-navigation";
+} from "./help-navigation.ts";
+import { $ } from "../dom.ts";
 
 const html = import.meta.glob<string>("../help-assets/topicos/**/*.html", {
-  eager: true, query: "?raw", import: "default",
+  eager: true,
+  query: "?raw",
+  import: "default",
 });
 const examples = import.meta.glob<string>("../help-assets/recursos/exemplos-ferro/**/*.fer", {
-  eager: true, query: "?raw", import: "default",
+  eager: true,
+  query: "?raw",
+  import: "default",
 });
 const images = import.meta.glob<string>("../help-assets/recursos/imagens/**/*.png", {
-  eager: true, query: "?url", import: "default",
+  eager: true,
+  query: "?url",
+  import: "default",
 });
 
 const parser = new DOMParser();
 const allowedTags = new Set([
-  "a", "b", "code", "div", "h1", "h2", "hr", "img", "li", "p", "span", "table", "tbody", "td", "th", "thead", "tr", "ul",
+  "a",
+  "b",
+  "code",
+  "div",
+  "h1",
+  "h2",
+  "hr",
+  "img",
+  "li",
+  "p",
+  "span",
+  "table",
+  "tbody",
+  "td",
+  "th",
+  "thead",
+  "tr",
+  "ul",
 ]);
 
 function normalize(value: string) {
-  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("pt-BR");
 }
 
 function appendRichText(target: HTMLElement, text: string) {
@@ -76,15 +103,14 @@ export interface MountHelpOptions {
 }
 
 export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, file: string) => void)) {
-  const options: MountHelpOptions = typeof optionsOrOpen === "function"
-    ? { openExample: optionsOrOpen }
-    : optionsOrOpen;
-  const search = document.querySelector<HTMLInputElement>("#help-search")!;
+  const options: MountHelpOptions =
+    typeof optionsOrOpen === "function" ? { openExample: optionsOrOpen } : optionsOrOpen;
+  const search = $<HTMLInputElement>("help-search");
   const searchClear = document.querySelector<HTMLButtonElement>("#help-search-clear");
   const searchCount = document.querySelector<HTMLElement>("#help-search-count");
-  const navigation = document.querySelector<HTMLElement>("#help-topics")!;
-  const article = document.querySelector<HTMLElement>("#help-article")!;
-  const empty = document.querySelector<HTMLElement>("#help-empty")!;
+  const navigation = $<HTMLElement>("help-topics");
+  const article = $<HTMLElement>("help-article");
+  const empty = $<HTMLElement>("help-empty");
   const backButton = document.querySelector<HTMLButtonElement>("#help-history-back");
   const forwardButton = document.querySelector<HTMLButtonElement>("#help-history-forward");
   const homeTopicButton = document.querySelector<HTMLButtonElement>("#help-home-topic");
@@ -130,10 +156,15 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     copyBtn.type = "button";
     copyBtn.textContent = "Copiar";
     copyBtn.onclick = () => {
-      void navigator.clipboard?.writeText(source).then(() => {
-        copyBtn.textContent = "Copiado!";
-        window.setTimeout(() => { copyBtn.textContent = "Copiar"; }, 1400);
-      }).catch(() => {});
+      void navigator.clipboard
+        ?.writeText(source)
+        .then(() => {
+          copyBtn.textContent = "Copiado!";
+          window.setTimeout(() => {
+            copyBtn.textContent = "Copiar";
+          }, 1400);
+        })
+        .catch(() => {});
     };
     actions.append(copyBtn);
 
@@ -210,8 +241,8 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
         const parent = topicById.get(dirIndex);
         if (parent && parent.id !== current) crumbs.push({ label: parent.title, id: parent.id });
       }
-      const leaf = topicById.get(current)!;
-      if (leaf.id !== "topicos/linguagem_ferro/index.html") {
+      const leaf = topicById.get(current);
+      if (leaf && leaf.id !== "topicos/linguagem_ferro/index.html") {
         crumbs.push({ label: leaf.title });
       }
     }
@@ -224,12 +255,13 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
         sep.textContent = "›";
         breadcrumbs.append(sep);
       }
-      if (crumb.id && idx < crumbs.length - 1) {
+      const { id } = crumb;
+      if (id && idx < crumbs.length - 1) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "help-crumb-btn";
         btn.textContent = crumb.label;
-        btn.onclick = () => choose(crumb.id!);
+        btn.onclick = () => choose(id);
         breadcrumbs.append(btn);
       } else {
         const span = document.createElement("span");
@@ -244,12 +276,12 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.textContent ?? "");
     if (!(node instanceof Element) || !allowedTags.has(node.localName)) return null;
 
-    const asset = (path: string) => decodeURI(new URL(path, "https://ajuda.invalid/" + topic).pathname.slice(1));
+    const asset = (path: string) => decodeURI(new URL(path, `https://ajuda.invalid/${topic}`).pathname.slice(1));
     const example = node.getAttribute("data-file");
     const dataType = node.getAttribute("data-type");
     if (node.classList.contains("codigo-ferro") && (example || dataType === "sintaxe")) {
       const path = example ? asset(example) : undefined;
-      const source = path ? examples["../help-assets/" + path] : node.textContent.trim();
+      const source = path ? examples[`../help-assets/${path}`] : node.textContent.trim();
       if (source === undefined) return null;
       return buildCodeBlock(
         node.getAttribute("data-title") || "Exemplo",
@@ -263,7 +295,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     if (node.localName === "a") {
       const href = node.getAttribute("href");
       if (href && (topicById.has(href) || FERRO_HELP_TOPICS.some(({ id }) => id === href))) {
-        element.setAttribute("href", "#" + href);
+        element.setAttribute("href", `#${href}`);
         element.onclick = (event) => {
           event.preventDefault();
           choose(href);
@@ -381,8 +413,9 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
 
     const meta = document.createElement("p");
     meta.className = "help-lib-meta";
-    meta.textContent = `${lib.group === "standard" ? "Biblioteca padrão" : "Telas e multimídia"} · ${functions.length} função(ões)`
-      + (constants.length ? ` · ${constants.length} constante(s)` : "");
+    meta.textContent =
+      `${lib.group === "standard" ? "Biblioteca padrão" : "Telas e multimídia"} · ${functions.length} função(ões)` +
+      (constants.length ? ` · ${constants.length} constante(s)` : "");
     article.append(meta, paragraph(lib.description));
 
     if (lib.example) {
@@ -454,7 +487,9 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
         article.append(paragraph(text));
       }
       if (ferroTopic.example) {
-        article.append(buildCodeBlock(ferroTopic.example.title, ferroTopic.example.source, ferroTopic.example.fileName, true));
+        article.append(
+          buildCodeBlock(ferroTopic.example.title, ferroTopic.example.source, ferroTopic.example.fileName, true),
+        );
       }
       refreshTheme();
       article.scrollTop = 0;
@@ -542,16 +577,14 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     return details;
   }
 
-  function appendLibraryEntries(
-    target: DocumentFragment,
-    libs: readonly FerroHelpLibrary[],
-    query: string,
-  ): number {
+  function appendLibraryEntries(target: DocumentFragment, libs: readonly FerroHelpLibrary[], query: string): number {
     let matches = 0;
     for (const lib of libs) {
       const shortName = lib.name;
       const matchingItems = query
-        ? lib.items.filter((item) => normalize(`${shortName} ${item.name} ${item.signature} ${item.description}`).includes(query))
+        ? lib.items.filter((item) =>
+            normalize(`${shortName} ${item.name} ${item.signature} ${item.description}`).includes(query),
+          )
         : lib.items;
 
       const details = document.createElement("details");
@@ -615,7 +648,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
 
     const programs = document.createDocumentFragment();
     for (const { id, title, body } of programTopics) {
-      if (query && !normalize(title + " " + body.textContent).includes(query)) continue;
+      if (query && !normalize(`${title} ${body.textContent}`).includes(query)) continue;
       programs.append(topicButton(id, title));
       totalMatches += 1;
     }
@@ -637,7 +670,7 @@ export function mountHelp(optionsOrOpen: MountHelpOptions | ((source: string, fi
     const language = document.createDocumentFragment();
     if (query) {
       for (const { id, title, body } of syntaxTopics) {
-        if (!normalize(title + " " + body.textContent).includes(query)) continue;
+        if (!normalize(`${title} ${body.textContent}`).includes(query)) continue;
         language.append(topicButton(id, title, 0));
         totalMatches += 1;
       }

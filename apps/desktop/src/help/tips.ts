@@ -2,12 +2,8 @@ import { tokenizeFerroCode } from "./help-navigation.ts";
 import { TIP_IDS_BY_CATEGORY, TIP_ITEMS, TIP_SNIPPETS } from "./syntax-tips.ts";
 import type { TipCategory, TipItem } from "./tips-catalog.ts";
 import type { TipsStateV1 } from "./tips-selection.ts";
-import {
-  loadTipsState,
-  pickRandomTip,
-  saveTipsState,
-  setTipsCategory,
-} from "./tips-selection.ts";
+import { loadTipsState, pickRandomTip, saveTipsState, setTipsCategory } from "./tips-selection.ts";
+import { $ } from "../dom.ts";
 
 const startupKey = "ferro.tips.showOnStartup";
 const stateKey = "ferro.tips.state.v1";
@@ -75,8 +71,8 @@ function renderTipVisual(kind: string): SVGSVGElement {
       el("rect", { x: "302", y: "52", width: "230", height: "132", rx: "8", class: "tip-card" }),
       el("text", { x: "42", y: "74", class: "tip-label" }, "JanelaPrincipal.design"),
       el("text", { x: "42", y: "102", class: "tip-code" }, "<Pilha>"),
-      el("text", { x: "56", y: "122", class: "tip-code" }, "<Rotulo Texto=\"{dados.n}\" />"),
-      el("text", { x: "56", y: "142", class: "tip-code" }, "<Botao Texto=\"+1\" />"),
+      el("text", { x: "56", y: "122", class: "tip-code" }, '<Rotulo Texto="{dados.n}" />'),
+      el("text", { x: "56", y: "142", class: "tip-code" }, '<Botao Texto="+1" />'),
       el("text", { x: "42", y: "162", class: "tip-code" }, "</Pilha>"),
       el("text", { x: "318", y: "74", class: "tip-label-accent" }, "Tela em execução"),
       el("text", { x: "354", y: "114", class: "tip-title-sm" }, "Contagem: 3"),
@@ -127,8 +123,8 @@ function renderTipVisual(kind: string): SVGSVGElement {
       el("rect", { x: "28", y: "52", width: "504", height: "132", rx: "8", class: "tip-card" }),
       el("text", { x: "44", y: "76", class: "tip-label-accent" }, "ola.fer — Ferro"),
       el("text", { x: "44", y: "104", class: "tip-code" }, "funcao inicio() {"),
-      el("text", { x: "60", y: "126", class: "tip-code" }, "seja nome = \"Ferro\";"),
-      el("text", { x: "60", y: "148", class: "tip-code" }, "escreva(\"Olá, \", nome, \"!\");"),
+      el("text", { x: "60", y: "126", class: "tip-code" }, 'seja nome = "Ferro";'),
+      el("text", { x: "60", y: "148", class: "tip-code" }, 'escreva("Olá, ", nome, "!");'),
       el("text", { x: "44", y: "170", class: "tip-code" }, "}"),
       el("rect", { x: "386", y: "146", width: "130", height: "26", rx: "6", class: "tip-pill" }),
       el("text", { x: "400", y: "163", class: "tip-pill-text" }, "VM nativa pronta"),
@@ -138,19 +134,16 @@ function renderTipVisual(kind: string): SVGSVGElement {
   return svg;
 }
 
-export function mountTips(
-  toggleTheme: () => void,
-  openHelp?: (topicId?: string) => void,
-): { open: () => void } {
-  const dialog = document.querySelector<HTMLDialogElement>("#tips")!;
-  const title = document.querySelector<HTMLElement>("#tips-title")!;
-  const description = document.querySelector<HTMLElement>("#tips-description")!;
-  const visual = document.querySelector<HTMLElement>("#tips-visual")!;
-  const badge = document.querySelector<HTMLElement>("#tips-badge")!;
-  const shortcut = document.querySelector<HTMLElement>("#tips-shortcut")!;
-  const startup = document.querySelector<HTMLInputElement>("#tips-startup")!;
-  const randomButton = document.querySelector<HTMLButtonElement>("#tips-random")!;
-  const helpButton = document.querySelector<HTMLButtonElement>("#tips-help")!;
+export function mountTips(toggleTheme: () => void, openHelp?: (topicId?: string) => void): { open: () => void } {
+  const dialog = $<HTMLDialogElement>("tips");
+  const title = $<HTMLElement>("tips-title");
+  const description = $<HTMLElement>("tips-description");
+  const visual = $<HTMLElement>("tips-visual");
+  const badge = $<HTMLElement>("tips-badge");
+  const shortcut = $<HTMLElement>("tips-shortcut");
+  const startup = $<HTMLInputElement>("tips-startup");
+  const randomButton = $<HTMLButtonElement>("tips-random");
+  const helpButton = $<HTMLButtonElement>("tips-help");
   const tabs = document.querySelectorAll<HTMLButtonElement>("[data-tips-category]");
   let index = 0;
   let previousFocus: HTMLElement | null = null;
@@ -229,16 +222,16 @@ export function mountTips(
       openHelp?.(tip.helpTopic);
     };
     for (const tab of tabs) {
-      tab.setAttribute(
-        "aria-selected",
-        String(tab.dataset.tipsCategory === state.category),
-      );
+      tab.setAttribute("aria-selected", String(tab.dataset.tipsCategory === state.category));
     }
   }
 
   function showPicked(tip: TipItem) {
     const items = categoryItems();
-    index = Math.max(0, items.findIndex((item) => item.id === tip.id));
+    index = Math.max(
+      0,
+      items.findIndex((item) => item.id === tip.id),
+    );
     renderTip(tip, index, items.length);
   }
 
@@ -254,9 +247,7 @@ export function mountTips(
     index = (index + offset + items.length) % items.length;
     const tip = items[index];
     const nextTipState = { ...state[tip.category], lastId: tip.id };
-    state = tip.category === "ide"
-      ? { ...state, ide: nextTipState }
-      : { ...state, syntax: nextTipState };
+    state = tip.category === "ide" ? { ...state, ide: nextTipState } : { ...state, syntax: nextTipState };
     renderTip(tip, index, items.length);
     persist();
   }
@@ -276,13 +267,13 @@ export function mountTips(
     dialog.showModal();
   }
 
-  document.querySelector<HTMLButtonElement>("#tips-previous")!.onclick = () => showTip(-1);
-  document.querySelector<HTMLButtonElement>("#tips-next")!.onclick = () => showTip(1);
+  $<HTMLButtonElement>("tips-previous").onclick = () => showTip(-1);
+  $<HTMLButtonElement>("tips-next").onclick = () => showTip(1);
   randomButton.onclick = drawRandom;
   for (const tab of tabs) {
     tab.onclick = () => selectCategory(tab.dataset.tipsCategory as TipCategory);
   }
-  document.querySelector<HTMLButtonElement>("#tips-theme")!.onclick = toggleTheme;
+  $<HTMLButtonElement>("tips-theme").onclick = toggleTheme;
   dialog.addEventListener("close", () => {
     previousFocus?.focus();
     previousFocus = null;

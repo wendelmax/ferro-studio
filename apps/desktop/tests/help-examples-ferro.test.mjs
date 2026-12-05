@@ -49,11 +49,7 @@ test("HTML help topics and help.ts reference .fer examples with zero broken link
     const content = fs.readFileSync(htmlFile, "utf8");
     const relHtml = path.relative(helpAssetsDir, htmlFile).replaceAll("\\", "/");
 
-    assert.equal(
-      /data-file="[^"]*\.por"/.test(content),
-      false,
-      `${relHtml} ainda contem referencia .por em data-file`,
-    );
+    assert.equal(/data-file="[^"]*\.por"/.test(content), false, `${relHtml} ainda contem referencia .por em data-file`);
 
     const blocks = content.matchAll(/<(?:div|code)\b[^>]*class="[^"]*codigo-ferro[^"]*"[^>]*>/gs);
     const types = new Set();
@@ -68,7 +64,7 @@ test("HTML help topics and help.ts reference .fer examples with zero broken link
       }
       assert.ok(fileMatch, `bloco codigo-ferro sem data-file em ${relHtml}`);
 
-      const resolved = decodeURI(new URL(fileMatch[1], "https://ajuda.invalid/" + relHtml).pathname.slice(1));
+      const resolved = decodeURI(new URL(fileMatch[1], `https://ajuda.invalid/${relHtml}`).pathname.slice(1));
       assert.ok(resolved.startsWith("recursos/exemplos-ferro/"), `${relHtml}: caminho inesperado ${resolved}`);
       assert.ok(resolved.endsWith(".fer"), `${relHtml}: extensao inesperada ${resolved}`);
 

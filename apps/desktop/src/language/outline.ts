@@ -1,5 +1,6 @@
-import type { SymbolInfo, SymbolKind } from "../api";
+import type { SymbolInfo, SymbolKind } from "../api/index.ts";
 import { icon } from "../icons.ts";
+import { $ } from "../dom.ts";
 
 export const symbolKindLabels: Record<SymbolKind, string> = {
   library: "Biblioteca",
@@ -13,15 +14,19 @@ export const symbolKindLabels: Record<SymbolKind, string> = {
 
 const types = ["inteiro", "caracter", "real", "cadeia", "logico", "vazio"];
 const typeLabels: Record<string, string> = { logico: "Lógico" };
-const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const normalize = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
 
 export function mountOutline(jump: (offset: number) => void, rename: (offset: number) => void) {
-  const filter = document.querySelector<HTMLInputElement>("#outline-search")!;
-  const type = document.querySelector<HTMLSelectElement>("#outline-type")!;
-  const kind = document.querySelector<HTMLSelectElement>("#outline-kind")!;
-  const options = document.querySelector<HTMLDetailsElement>("#outline-options")!;
-  const tree = document.querySelector<HTMLUListElement>("#outline-tree")!;
-  const empty = document.querySelector<HTMLElement>("#outline-empty")!;
+  const filter = $<HTMLInputElement>("outline-search");
+  const type = $<HTMLSelectElement>("outline-type");
+  const kind = $<HTMLSelectElement>("outline-kind");
+  const options = $<HTMLDetailsElement>("outline-options");
+  const tree = $<HTMLUListElement>("outline-tree");
+  const empty = $<HTMLElement>("outline-empty");
   let symbols: SymbolInfo[] = [];
   let collapsed = new Set<string>();
 
@@ -29,11 +34,12 @@ export function mountOutline(jump: (offset: number) => void, rename: (offset: nu
   for (const [key, label] of Object.entries(symbolKindLabels)) kind.add(new Option(label, key));
 
   function entry(symbol: SymbolInfo, query: string, parent = ""): HTMLLIElement | null {
-    const key = parent + ":" + symbol.name + ":" + symbol.kind;
+    const key = `${parent}:${symbol.name}:${symbol.kind}`;
     const children = symbol.children.flatMap((child) => entry(child, query, key) ?? []);
-    const matchesText = !query || normalize(symbol.name + " " + symbolKindLabels[symbol.kind] + " " + symbol.ty).includes(query);
-    const matches = matchesText && (!type.value || type.value === symbol.ty) &&
-      (!kind.value || kind.value === symbol.kind);
+    const matchesText =
+      !query || normalize(`${symbol.name} ${symbolKindLabels[symbol.kind]} ${symbol.ty}`).includes(query);
+    const matches =
+      matchesText && (!type.value || type.value === symbol.ty) && (!kind.value || kind.value === symbol.kind);
     if (!matches && !children.length) return null;
 
     const item = document.createElement("li");

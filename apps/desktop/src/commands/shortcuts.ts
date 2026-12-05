@@ -21,24 +21,17 @@ export function ctrlShortcut(key: string, shift: boolean, command: string, actio
   };
 }
 
-const HIDDEN_SHORTCUT_COMMANDS = new Set([
-  "Executar como Rust",
-  "Analisar projeto Cargo",
-  "Testar projeto Cargo",
-]);
+const HIDDEN_SHORTCUT_COMMANDS = new Set(["Executar como Rust", "Analisar projeto Cargo", "Testar projeto Cargo"]);
 
 /** Filtra apenas comandos com atalho de teclado real e sem itens residuais de Rust/Cargo. */
 export function visibleDialogShortcuts(shortcuts: readonly Shortcut[]): Shortcut[] {
-  return shortcuts.filter(({ label, command }) =>
-    label !== "via paleta de comandos" && !HIDDEN_SHORTCUT_COMMANDS.has(command),
+  return shortcuts.filter(
+    ({ label, command }) => label !== "via paleta de comandos" && !HIDDEN_SHORTCUT_COMMANDS.has(command),
   );
 }
 
 /** Preenche a lista do diálogo "Atalhos de teclado". */
-export function renderShortcutList(
-  shortcuts: readonly Shortcut[],
-  list: HTMLElement = $("shortcut-list"),
-) {
+export function renderShortcutList(shortcuts: readonly Shortcut[], list: HTMLElement = $("shortcut-list")) {
   list.replaceChildren();
   for (const { label, command } of visibleDialogShortcuts(shortcuts)) {
     const term = document.createElement("dt");
@@ -52,9 +45,10 @@ export function renderShortcutList(
 }
 
 /** Cria o diálogo "Atalhos de teclado" fora do HTML estático. */
-export function createShortcutsDialog(
-  parent: HTMLElement = document.body,
-): { dialog: HTMLDialogElement; list: HTMLDListElement } {
+export function createShortcutsDialog(parent: HTMLElement = document.body): {
+  dialog: HTMLDialogElement;
+  list: HTMLDListElement;
+} {
   const existing = document.getElementById("shortcuts");
   if (existing instanceof HTMLDialogElement) {
     const list = existing.querySelector("dl");

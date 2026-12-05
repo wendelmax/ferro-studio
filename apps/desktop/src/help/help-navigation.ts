@@ -187,52 +187,54 @@ export function buildSyntaxTopicTree(topics: readonly HelpTopicSummary[]): HelpT
   return rootChildren;
 }
 
-const CONTEXTUAL_TOPIC_MAP: Readonly<Record<string, string>> = {
-  Programa: "ferro:programa",
-  Projeto: "ferro:projeto",
-  Referencia: "ferro:referencia",
-  Biblioteca: "ferro:bibliotecas",
-  Recurso: "ferro:constante-recurso",
-  Jogo: "ferro:jogos-e-cli",
-  seja: "topicos/linguagem_ferro/declaracoes/variavel.html",
-  mutavel: "topicos/linguagem_ferro/declaracoes/variavel.html",
-  funcao: "ferro:funcoes",
-  inicio: "ferro:visao-geral",
-  retorne: "ferro:funcoes",
-  se: "ferro:condicionais",
-  senao: "ferro:condicionais",
-  enquanto: "topicos/linguagem_ferro/estruturas_controle/repeticao/enquanto.html",
-  faca: "topicos/linguagem_ferro/estruturas_controle/repeticao/faca_enquanto.html",
-  para: "ferro:lacos",
-  pare: "ferro:lacos",
-  continue: "ferro:lacos",
-  escolha: "topicos/linguagem_ferro/estruturas_controle/desvio/escolha_caso.html",
-  caso: "topicos/linguagem_ferro/estruturas_controle/desvio/escolha_caso.html",
-  Opcao: "ferro:opcao-resultado",
-  Resultado: "ferro:opcao-resultado",
-  registro: "ferro:colecoes-tipos-compostos",
-  enum: "ferro:colecoes-tipos-compostos",
-  contrato: "ferro:objetos-funcoes-estados",
-  implemente: "ferro:objetos-funcoes-estados",
-  vetor: "ferro:colecoes-tipos-compostos",
-  tamanho: "ferro:colecoes-tipos-compostos",
-  adicionar: "ferro:colecoes-tipos-compostos",
-  remover: "ferro:colecoes-tipos-compostos",
-  obter: "ferro:colecoes-tipos-compostos",
-  escreva: "topicos/linguagem_ferro/entrada_saida/escreva.html",
-  escreval: "topicos/linguagem_ferro/entrada_saida/escreva.html",
-  leia: "topicos/linguagem_ferro/entrada_saida/leia.html",
-  inteiro: "topicos/linguagem_ferro/tipos/inteiro.html",
-  real: "topicos/linguagem_ferro/tipos/real.html",
-  logico: "topicos/linguagem_ferro/tipos/logico.html",
-  verdadeiro: "topicos/linguagem_ferro/tipos/logico.html",
-  falso: "topicos/linguagem_ferro/tipos/logico.html",
-  cadeia: "topicos/linguagem_ferro/tipos/cadeia.html",
-  caracter: "topicos/linguagem_ferro/tipos/caracter.html",
-  iniciar: "ferro:ui-mvu",
-  atualizar: "ferro:ui-mvu",
-  visualizar: "ferro:ui-mvu",
-};
+const CONTEXTUAL_TOPIC_MAP: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    Programa: "ferro:programa",
+    Projeto: "ferro:projeto",
+    Referencia: "ferro:referencia",
+    Biblioteca: "ferro:bibliotecas",
+    Recurso: "ferro:constante-recurso",
+    Jogo: "ferro:jogos-e-cli",
+    seja: "topicos/linguagem_ferro/declaracoes/variavel.html",
+    mutavel: "topicos/linguagem_ferro/declaracoes/variavel.html",
+    funcao: "ferro:funcoes",
+    inicio: "ferro:visao-geral",
+    retorne: "ferro:funcoes",
+    se: "ferro:condicionais",
+    senao: "ferro:condicionais",
+    enquanto: "topicos/linguagem_ferro/estruturas_controle/repeticao/enquanto.html",
+    faca: "topicos/linguagem_ferro/estruturas_controle/repeticao/faca_enquanto.html",
+    para: "ferro:lacos",
+    pare: "ferro:lacos",
+    continue: "ferro:lacos",
+    escolha: "topicos/linguagem_ferro/estruturas_controle/desvio/escolha_caso.html",
+    caso: "topicos/linguagem_ferro/estruturas_controle/desvio/escolha_caso.html",
+    Opcao: "ferro:opcao-resultado",
+    Resultado: "ferro:opcao-resultado",
+    registro: "ferro:colecoes-tipos-compostos",
+    enum: "ferro:colecoes-tipos-compostos",
+    contrato: "ferro:objetos-funcoes-estados",
+    implemente: "ferro:objetos-funcoes-estados",
+    vetor: "ferro:colecoes-tipos-compostos",
+    tamanho: "ferro:colecoes-tipos-compostos",
+    adicionar: "ferro:colecoes-tipos-compostos",
+    remover: "ferro:colecoes-tipos-compostos",
+    obter: "ferro:colecoes-tipos-compostos",
+    escreva: "topicos/linguagem_ferro/entrada_saida/escreva.html",
+    escreval: "topicos/linguagem_ferro/entrada_saida/escreva.html",
+    leia: "topicos/linguagem_ferro/entrada_saida/leia.html",
+    inteiro: "topicos/linguagem_ferro/tipos/inteiro.html",
+    real: "topicos/linguagem_ferro/tipos/real.html",
+    logico: "topicos/linguagem_ferro/tipos/logico.html",
+    verdadeiro: "topicos/linguagem_ferro/tipos/logico.html",
+    falso: "topicos/linguagem_ferro/tipos/logico.html",
+    cadeia: "topicos/linguagem_ferro/tipos/cadeia.html",
+    caracter: "topicos/linguagem_ferro/tipos/caracter.html",
+    iniciar: "ferro:ui-mvu",
+    atualizar: "ferro:ui-mvu",
+    visualizar: "ferro:ui-mvu",
+  }),
+);
 
 const MODULE_SET: ReadonlySet<string> = new Set(FERRO_STDLIB_MODULES);
 const MODULE_MEMBERS_SET = new Map<string, ReadonlySet<string>>(
@@ -241,7 +243,9 @@ const MODULE_MEMBERS_SET = new Map<string, ReadonlySet<string>>(
 
 /** Resolve o tópico da Ajuda sob o cursor em código Ferro ou em marcação. */
 export function resolveHelpTopicForEditor(
-  doc: string, pos: number, namespaces: readonly ProgramaNamespace[] = [],
+  doc: string,
+  pos: number,
+  namespaces: readonly ProgramaNamespace[] = [],
 ): string | null {
   const isIdent = (ch: string | undefined) => !!ch && /[A-Za-z0-9_]/.test(ch);
   let start = pos;
@@ -287,7 +291,7 @@ export function resolveHelpTopicForEditor(
     const member = doc.slice(end).match(/^\.(\w+)/)?.[1];
     return member && namespace.constants.includes(member) ? "ferro:constante-recurso" : "ferro:bibliotecas";
   }
-  return Object.prototype.hasOwnProperty.call(CONTEXTUAL_TOPIC_MAP, word) ? CONTEXTUAL_TOPIC_MAP[word] : null;
+  return CONTEXTUAL_TOPIC_MAP.get(word) ?? null;
 }
 
 export interface InlineCodeRun {
@@ -325,12 +329,34 @@ export interface FerroCodeToken {
 }
 
 const HIGHLIGHT_KEYWORDS = new Set([
-  "funcao", "inicio", "seja", "mutavel", "se", "senao", "enquanto", "faca",
-  "para", "pare", "continue", "retorne", "registro", "enum", "escolha", "caso",
-  "verdadeiro", "falso",
+  "funcao",
+  "inicio",
+  "seja",
+  "mutavel",
+  "se",
+  "senao",
+  "enquanto",
+  "faca",
+  "para",
+  "pare",
+  "continue",
+  "retorne",
+  "registro",
+  "enum",
+  "escolha",
+  "caso",
+  "verdadeiro",
+  "falso",
 ]);
 const HIGHLIGHT_TYPES = new Set([
-  "inteiro", "real", "logico", "cadeia", "caracter", "vetor", "Opcao", "Resultado",
+  "inteiro",
+  "real",
+  "logico",
+  "cadeia",
+  "caracter",
+  "vetor",
+  "Opcao",
+  "Resultado",
   ...FERRO_STDLIB_MODULES,
 ]);
 const HIGHLIGHT_BUILTINS = new Set(["escreva", "leia", "tamanho", "adicionar", "remover", "obter"]);

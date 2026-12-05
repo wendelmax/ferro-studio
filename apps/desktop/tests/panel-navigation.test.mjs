@@ -23,22 +23,35 @@ test("learning view switches inspector, expands utilities, and renders learning"
   f.navigation.showPanel("learning");
   assert.deepEqual(f.calls, [
     ["inspector", "learning-panel", false],
-    ["inspector", "utilities-insert", true], ["inspector", "outline", true], ["inspector", "variable-inspector", true],
-    ["utilities", true], ["learning"],
+    ["inspector", "utilities-insert", true],
+    ["inspector", "outline", true],
+    ["inspector", "variable-inspector", true],
+    ["utilities", true],
+    ["learning"],
   ]);
 });
 
 test("selects a bottom panel with matching active and ARIA states", () => {
   const f = fixture();
   f.navigation.showPanel("messages");
-  assert.deepEqual(f.calls.filter(([name]) => name === "tab"), [
-    ["tab", "console", false, false], ["tab", "tests", false, false],
-    ["tab", "messages", true, true], ["tab", "debug", false, false],
-  ]);
-  assert.deepEqual(f.calls.filter(([name]) => name === "content"), [
-    ["content", "console", true], ["content", "tests", true],
-    ["content", "messages", false], ["content", "debug", true],
-  ]);
+  assert.deepEqual(
+    f.calls.filter(([name]) => name === "tab"),
+    [
+      ["tab", "console", false, false],
+      ["tab", "tests", false, false],
+      ["tab", "messages", true, true],
+      ["tab", "debug", false, false],
+    ],
+  );
+  assert.deepEqual(
+    f.calls.filter(([name]) => name === "content"),
+    [
+      ["content", "console", true],
+      ["content", "tests", true],
+      ["content", "messages", false],
+      ["content", "debug", true],
+    ],
+  );
 });
 
 test("shows console tools only for the console and renders tests on the tests panel", () => {
@@ -56,5 +69,8 @@ test("switching bottom panels preserves the right learning inspector without hid
 
   f.navigation.showPanel("console");
 
-  assert.equal(f.calls.some(([name]) => name === "inspector"), false);
+  assert.equal(
+    f.calls.some(([name]) => name === "inspector"),
+    false,
+  );
 });

@@ -1,5 +1,5 @@
 import { describeExtensions, fileKind, isProgramKind, isRetiredFile } from "./file-formats.ts";
-import type { ExerciseDocument } from "../learning/exercises";
+import type { ExerciseDocument } from "../learning/exercises.ts";
 
 export interface IncomingFileDependencies {
   readExercise: (path: string) => Promise<ExerciseDocument>;
@@ -41,8 +41,8 @@ export function createIncomingFileOpener(dependencies: IncomingFileDependencies)
         sawRust
           ? UNSUPPORTED_RUST_MESSAGE
           : sawLegacy
-          ? `Arquivos legados .por e .pex não são suportados no Ferro Studio. Escolha um arquivo ${OPENABLE}.`
-          : `Escolha um arquivo ${OPENABLE}.`,
+            ? `Arquivos legados .por e .pex não são suportados no Ferro Studio. Escolha um arquivo ${OPENABLE}.`
+            : `Escolha um arquivo ${OPENABLE}.`,
         "error",
       );
     }

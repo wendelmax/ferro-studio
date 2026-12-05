@@ -4,7 +4,7 @@
 
 import { forEachDiagnostic, type Action, type Diagnostic } from "@codemirror/lint";
 import type { EditorView } from "@codemirror/view";
-import type { QuickFix } from "../api";
+import type { QuickFix } from "../api/index.ts";
 
 type QuickFixHandler = (fix: QuickFix) => void | Promise<void>;
 
@@ -27,7 +27,14 @@ export function quickFixTitle(fix: QuickFix): string {
 /** Ações do CodeMirror para a correção de um diagnóstico. */
 export function quickFixActions(fix: QuickFix | undefined): Action[] | undefined {
   if (!fix) return undefined;
-  return [{ name: quickFixTitle(fix), apply: () => { void handler?.(fix); } }];
+  return [
+    {
+      name: quickFixTitle(fix),
+      apply: () => {
+        void handler?.(fix);
+      },
+    },
+  ];
 }
 
 /** As ações dos diagnósticos sob o cursor; sem nenhuma ali, as da linha do cursor. */

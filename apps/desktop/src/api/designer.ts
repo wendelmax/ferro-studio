@@ -15,8 +15,12 @@ export const screenDataFields = (designSource: string, codeSource: string) =>
 
 /** Executa uma tela numa janela própria; devolve o rótulo da janela. */
 /** Num workspace, `workspaceId` e `designPath` deixam valer as permissões do `.projeto`. */
-export const startScreenRun = (designSource: string, codeSource: string, workspaceId: string | null = null, designPath: string | null = null) =>
-  invoke<string>("screen_run_start", { designSource, codeSource, workspaceId, designPath });
+export const startScreenRun = (
+  designSource: string,
+  codeSource: string,
+  workspaceId: string | null = null,
+  designPath: string | null = null,
+) => invoke<string>("screen_run_start", { designSource, codeSource, workspaceId, designPath });
 
 /** Saída de `escreva` e erros das telas em execução, para o console. */
 export const listenScreenOutput = (handler: (output: { label: string; text: string; error: boolean }) => void) =>

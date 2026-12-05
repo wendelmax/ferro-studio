@@ -18,7 +18,10 @@ test("learning trail catalog is versioned and maps examples to FERRO exercises",
   assert.ok(LEARNING_TRAIL.length > 0);
   for (const stage of LEARNING_TRAIL) {
     const hasGuidedProjects = (stage.projectExamples?.length ?? 0) > 0;
-    assert.ok(stage.examplePaths.length > 0 || hasGuidedProjects, `${stage.id} must include a FERRO example or project`);
+    assert.ok(
+      stage.examplePaths.length > 0 || hasGuidedProjects,
+      `${stage.id} must include a FERRO example or project`,
+    );
     if (!hasGuidedProjects) {
       assert.ok(stage.exercises.length > 0, `${stage.id} must include a FERRO exercise`);
     }
@@ -58,13 +61,16 @@ test("the composite-data stage keeps its exercise IDs without claiming ownership
 
   assert.ok(stage);
   assert.equal(stage.title, "Valores e dados compostos");
-  assert.deepEqual(stage.exercises.map(({ id }) => id), [
-    "ferro-16-copiar-cadeia",
-    "ferro-13-registro-ponto",
-    "ferro-14-enum-semaforo",
-    "ferro-19-registro-enum-pedido",
-    "ferro-10-somar-lista-json",
-  ]);
+  assert.deepEqual(
+    stage.exercises.map(({ id }) => id),
+    [
+      "ferro-16-copiar-cadeia",
+      "ferro-13-registro-ponto",
+      "ferro-14-enum-semaforo",
+      "ferro-19-registro-enum-pedido",
+      "ferro-10-somar-lista-json",
+    ],
+  );
 });
 
 test("soma-ate-n appears after loops are introduced in estruturas", async () => {

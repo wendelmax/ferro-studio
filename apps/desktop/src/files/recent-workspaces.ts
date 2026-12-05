@@ -17,13 +17,13 @@ export function loadRecentWorkspaces(storage: RecentStorage | null): RecentWorks
       const entries = saved.flatMap((entry): RecentWorkspaceEntry[] => {
         if (!entry || typeof entry !== "object") return [];
         const candidate = entry as Partial<RecentWorkspaceEntry>;
-        return typeof candidate.path === "string" &&
-          (candidate.kind === "folder" || candidate.kind === "project")
+        return typeof candidate.path === "string" && (candidate.kind === "folder" || candidate.kind === "project")
           ? [{ path: candidate.path, kind: candidate.kind }]
           : [];
       });
-      const unique = entries.filter((entry, index) =>
-        entries.findIndex((candidate) => candidate.path === entry.path) === index);
+      const unique = entries.filter(
+        (entry, index) => entries.findIndex((candidate) => candidate.path === entry.path) === index,
+      );
       return unique.slice(0, RECENT_WORKSPACES_LIMIT);
     }
   } catch {

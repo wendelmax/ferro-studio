@@ -15,14 +15,35 @@ import { TOOL_MIME } from "./interactions.ts";
  * dele, para nunca sumir da caixa.
  */
 const GROUPS: { id: string; title: string; tags: string[]; category: DesignElementInfo["category"] }[] = [
-  { id: "comuns", title: "Controles comuns", category: "control",
+  {
+    id: "comuns",
+    title: "Controles comuns",
+    category: "control",
     tags: [
-      "BarraProgresso", "Botao", "BotaoOpcao", "CaixaNumero", "CaixaSelecao", "CaixaTexto", "Combo",
-      "Deslizante", "Imagem", "IndicadorOcupado", "Interruptor", "Lista", "Rotulo", "SeletorData",
-      "SeletorHora", "Tabela",
-    ] },
-  { id: "conteineres", title: "Contêineres", category: "container",
-    tags: ["Abas", "Encaixe", "Grade", "Grupo", "Painel", "Pilha", "Rolagem"] },
+      "BarraProgresso",
+      "Botao",
+      "BotaoOpcao",
+      "CaixaNumero",
+      "CaixaSelecao",
+      "CaixaTexto",
+      "Combo",
+      "Deslizante",
+      "Imagem",
+      "IndicadorOcupado",
+      "Interruptor",
+      "Lista",
+      "Rotulo",
+      "SeletorData",
+      "SeletorHora",
+      "Tabela",
+    ],
+  },
+  {
+    id: "conteineres",
+    title: "Contêineres",
+    category: "container",
+    tags: ["Abas", "Encaixe", "Grade", "Grupo", "Painel", "Pilha", "Rolagem"],
+  },
   { id: "menus", title: "Menus", category: "component", tags: ["Menu", "MenuContexto"] },
   { id: "componentes", title: "Componentes", category: "component", tags: ["Temporizador"] },
   { id: "dialogos", title: "Diálogos", category: "component", tags: ["DialogoArquivo"] },
@@ -70,15 +91,22 @@ export function toolboxGroups(schema: DesignSchema): ToolboxGroup[] {
   const byLabel = (a: DesignElementInfo, b: DesignElementInfo) => a.label.localeCompare(b.label, "pt-BR");
   return GROUPS.map((group) => {
     const firstOfCategory = GROUPS.find((other) => other.category === group.category) === group;
-    const tools = schema.elements.filter((element) => !NOT_IN_TOOLBOX.has(element.name) && (
-      group.tags.includes(element.name) || (firstOfCategory && element.category === group.category && !placed.has(element.name))));
+    const tools = schema.elements.filter(
+      (element) =>
+        !NOT_IN_TOOLBOX.has(element.name) &&
+        (group.tags.includes(element.name) ||
+          (firstOfCategory && element.category === group.category && !placed.has(element.name))),
+    );
     return { id: group.id, title: group.title, tools: tools.sort(byLabel) };
   }).filter((group) => group.tools.length > 0);
 }
 
 /** Texto sem acento e em minúsculas, para a busca achar "botao" em "Botão". */
 function normalize(text: string): string {
-  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  return text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
 }
 
 /** Se o controle aparece para a busca (pelo nome mostrado ou pela tag). */
@@ -194,7 +222,11 @@ export function renderToolbox(host: HTMLElement, schema: DesignSchema, activate:
   host.replaceChildren(heading, search, ...sections.map(({ section }) => section), empty);
 }
 
-export function renderSceneToolbox(host: HTMLElement, activate: (tag: string) => void, resources: readonly string[] = []): void {
+export function renderSceneToolbox(
+  host: HTMLElement,
+  activate: (tag: string) => void,
+  resources: readonly string[] = [],
+): void {
   const heading = document.createElement("h2");
   heading.className = "design-toolbox-title";
   heading.textContent = "Objetos 2D";
@@ -202,7 +234,9 @@ export function renderSceneToolbox(host: HTMLElement, activate: (tag: string) =>
   list.className = "design-toolbox-items";
   const tools: [string, string][] = [
     ...resources.map((resource): [string, string] => [`Imagem|${resource}`, `Imagem: ${resource}`]),
-    ["Retangulo", "Retângulo"], ["Elipse", "Elipse"], ["Texto", "Texto"],
+    ["Retangulo", "Retângulo"],
+    ["Elipse", "Elipse"],
+    ["Texto", "Texto"],
   ];
   for (const [tag, label] of tools) {
     const button = document.createElement("button");

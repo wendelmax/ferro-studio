@@ -1,7 +1,7 @@
 // Paleta de comandos (Ctrl+Shift+P): busca, navegação por teclado e execução.
 
-import { filterCommands, nextCommandIndex, type CommandSearchItem } from "./command-palette";
-import { $ } from "../dom";
+import { filterCommands, nextCommandIndex, type CommandSearchItem } from "./command-palette.ts";
+import { $ } from "../dom.ts";
 
 export interface PaletteCommand extends CommandSearchItem {
   action: () => unknown;
@@ -19,7 +19,8 @@ export function mountCommandPalette<T extends PaletteCommand>(availableCommands:
 
   function renderCommandPalette() {
     paletteCommands = filterCommands(availableCommands(), commandSearch.value);
-    selectedCommandIndex = paletteCommands.length > 0 ? Math.min(Math.max(selectedCommandIndex, 0), paletteCommands.length - 1) : -1;
+    selectedCommandIndex =
+      paletteCommands.length > 0 ? Math.min(Math.max(selectedCommandIndex, 0), paletteCommands.length - 1) : -1;
     commandResults.replaceChildren();
     commandEmpty.hidden = paletteCommands.length > 0;
     commandSearch.setAttribute("aria-expanded", String(paletteCommands.length > 0));

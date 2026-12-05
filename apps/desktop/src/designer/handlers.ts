@@ -37,7 +37,11 @@ function escapeRegExp(text: string): string {
  * Onde o cursor vai e o que inserir no fim do código. Se a função já existe,
  * nada é inserido e o cursor vai para o começo do corpo dela.
  */
-export function placeHandler(code: string, handler: string, window: string): { insert: string | null; from: number; cursor: number } {
+export function placeHandler(
+  code: string,
+  handler: string,
+  window: string,
+): { insert: string | null; from: number; cursor: number } {
   const existing = new RegExp(`\\bfuncao\\s+${escapeRegExp(handler)}\\s*\\(`).exec(code);
   if (existing) {
     const brace = code.indexOf("{", existing.index);

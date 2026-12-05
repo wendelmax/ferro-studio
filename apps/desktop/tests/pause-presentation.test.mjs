@@ -4,13 +4,15 @@ import { createPausePresentation } from "../src/run/pause-presentation.ts";
 
 const info = { position: { offset: 12, line: 4, column: 2 }, stack: [], variables: [] };
 const frame = { function: "helper", position: { offset: 20, line: 7, column: 3 } };
-const sourceMap = [{
-  generatedStart: { offset: 300, line: 9, column: 1 },
-  generatedEnd: { offset: 310, line: 9, column: 11 },
-  sourceStart: { offset: 20, line: 2, column: 3 },
-  sourceEnd: { offset: 26, line: 2, column: 9 },
-  quality: "exact",
-}];
+const sourceMap = [
+  {
+    generatedStart: { offset: 300, line: 9, column: 1 },
+    generatedEnd: { offset: 310, line: 9, column: 11 },
+    sourceStart: { offset: 20, line: 2, column: 3 },
+    sourceEnd: { offset: 26, line: 2, column: 9 },
+    quality: "exact",
+  },
+];
 
 function fixture() {
   const calls = [];
@@ -20,7 +22,10 @@ function fixture() {
   let tabs = [{ id: 1, language: "ferro-rust" }];
   let paused;
   const present = createPausePresentation({
-    setPausedState: (value) => { paused = value; calls.push(["paused", value]); },
+    setPausedState: (value) => {
+      paused = value;
+      calls.push(["paused", value]);
+    },
     activeTabId: () => activeId,
     runTabId: () => runTabId,
     runId: () => runId,
@@ -29,18 +34,31 @@ function fixture() {
     setRunning: (value) => calls.push(["running", value]),
     renderDebugInfo: (value, select, links) => calls.push(["render", value, select, links]),
     rustSourceMap: () => sourceMap,
-    activate: (id) => { calls.push(["activate", id]); activeId = id; },
+    activate: (id) => {
+      calls.push(["activate", id]);
+      activeId = id;
+    },
     goTo: (offset) => calls.push(["goTo", offset]),
     showUtilities: (visible) => calls.push(["utilities", visible]),
     showDebugPanel: () => calls.push(["debugPanel"]),
     setStatus: (message) => calls.push(["status", message]),
   });
   return {
-    calls, present, paused: () => paused,
-    setActiveId: (id) => { activeId = id; },
-    setRunTabId: (id) => { runTabId = id; },
-    setRunId: (id) => { runId = id; },
-    setTabs: (value) => { tabs = value; },
+    calls,
+    present,
+    paused: () => paused,
+    setActiveId: (id) => {
+      activeId = id;
+    },
+    setRunTabId: (id) => {
+      runTabId = id;
+    },
+    setRunId: (id) => {
+      runId = id;
+    },
+    setTabs: (value) => {
+      tabs = value;
+    },
   };
 }
 
@@ -48,12 +66,19 @@ test("updates paused state, current editor debug line, and running state", () =>
   const f = fixture();
   f.present.setPaused(info);
   assert.equal(f.paused(), info);
-  assert.deepEqual(f.calls.slice(0, 3), [["paused", info], ["debugLine", 4], ["running", true]]);
+  assert.deepEqual(f.calls.slice(0, 3), [
+    ["paused", info],
+    ["debugLine", 4],
+    ["running", true],
+  ]);
   const beforeClear = f.calls.length;
   f.setActiveId(2);
   f.present.setPaused(null);
   assert.equal(f.paused(), null);
-  assert.deepEqual(f.calls.slice(beforeClear), [["paused", null], ["running", true]]);
+  assert.deepEqual(f.calls.slice(beforeClear), [
+    ["paused", null],
+    ["running", true],
+  ]);
 });
 
 test("shows debug panel and reports language-specific pause status", () => {
@@ -74,7 +99,10 @@ test("navigates to the paused source and selects valid stack frames safely", () 
   const render = f.calls.find(([name]) => name === "render");
   render[2](frame);
   assert.ok(f.calls.some(([name, id]) => name === "activate" && id === 1));
-  assert.deepEqual(f.calls.filter(([name]) => name === "goTo").map(([, offset]) => offset), [20]);
+  assert.deepEqual(
+    f.calls.filter(([name]) => name === "goTo").map(([, offset]) => offset),
+    [20],
+  );
 
   f.setTabs([]);
   render[2](frame);

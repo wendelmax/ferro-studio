@@ -33,7 +33,10 @@ export function classifyFile(path: string, table: readonly FileFormat[] = FILE_F
   const name = fileName(path);
   let best: FileMatch | null = null;
   for (const format of table) {
-    const candidates: [string, boolean][] = [[format.extension, false], ...format.legacy.map((e): [string, boolean] => [e, true])];
+    const candidates: [string, boolean][] = [
+      [format.extension, false],
+      ...format.legacy.map((e): [string, boolean] => [e, true]),
+    ];
     for (const [extension, legacy] of candidates) {
       if ((!best || extension.length > best.extension.length) && hasSuffix(name, extension)) {
         best = { format, kind: format.kind, extension, legacy };

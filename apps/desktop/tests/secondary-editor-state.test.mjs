@@ -8,12 +8,16 @@ test("secondary changes and selection update the tab state while preserving its 
   const tab = { state: EditorState.create({ doc: "abc", extensions: marker }) };
   const savedTabs = [];
   const transaction = tab.state.update({ changes: { from: 1, to: 2, insert: "XY" }, selection: { anchor: 3 } });
-  persistSecondaryEditorUpdate(tab, {
-    docChanged: transaction.docChanged,
-    selectionSet: true,
-    changes: transaction.changes,
-    state: transaction.state,
-  }, (changedTab) => savedTabs.push(changedTab));
+  persistSecondaryEditorUpdate(
+    tab,
+    {
+      docChanged: transaction.docChanged,
+      selectionSet: true,
+      changes: transaction.changes,
+      state: transaction.state,
+    },
+    (changedTab) => savedTabs.push(changedTab),
+  );
   assert.equal(tab.state.doc.toString(), "aXYc");
   assert.equal(tab.state.selection.main.head, 3);
   assert.equal(tab.state.facet(EditorState.transactionExtender).length, 1);

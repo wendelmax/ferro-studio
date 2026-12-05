@@ -7,7 +7,10 @@ test("trilha tem seis lições completas com soluções distintas do ponto de pa
     LESSONS.map((lesson) => lesson.id),
     ["variaveis", "decisoes", "lacos", "vetores", "cadeias", "resultado"],
   );
-  assert.deepEqual(Object.keys(LESSON_SOLUTIONS), LESSONS.map((lesson) => lesson.id));
+  assert.deepEqual(
+    Object.keys(LESSON_SOLUTIONS),
+    LESSONS.map((lesson) => lesson.id),
+  );
   assert.match(LESSONS[0].prompt, /Olá, Ada!/);
 
   for (const lesson of LESSONS) {

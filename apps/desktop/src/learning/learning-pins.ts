@@ -1,4 +1,4 @@
-import type { LearningMode } from "./learning-mode";
+import type { LearningMode } from "./learning-mode.ts";
 
 export type LearningPins = Partial<Record<LearningMode, string>>;
 

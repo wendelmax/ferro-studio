@@ -82,7 +82,7 @@ export const markupStreamParser = {
     }
     if (stream.eat("=")) return "operator";
     const quote = stream.next();
-    if (quote === "\"" || quote === "'") {
+    if (quote === '"' || quote === "'") {
       state.quote = quote;
       return "attributeValue";
     }
@@ -90,7 +90,7 @@ export const markupStreamParser = {
   },
   languageData: {
     commentTokens: { block: { open: "<!--", close: "-->" } },
-    closeBrackets: { brackets: ["\"", "'"] },
+    closeBrackets: { brackets: ['"', "'"] },
   },
 };
 

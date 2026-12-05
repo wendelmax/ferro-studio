@@ -8,8 +8,8 @@ import {
   type Exercise,
   type ExerciseCheckResult,
   type FerroExerciseSummary,
-} from "../api";
-import { createFerroExerciseOpener, ferroExerciseDocument } from "./exercise-opening";
+} from "../api/index.ts";
+import { createFerroExerciseOpener, ferroExerciseDocument } from "./exercise-opening.ts";
 import {
   createExerciseProgress,
   createValidatedExerciseGrader,
@@ -17,12 +17,13 @@ import {
   exerciseResultSummary,
   exerciseRevisionStatus,
   type ExerciseProgressOutcome,
-} from "./exercise-progress";
+} from "./exercise-progress.ts";
 import {
   formatFerroExerciseOptionValue,
   formatFerroExerciseOutcome,
   parseFerroExerciseOptionValue,
-} from "../language/ferro-catalog";
+} from "../language/ferro-catalog.ts";
+import { $, requiredElement } from "../dom.ts";
 
 export interface ExerciseDocument {
   exercise: Exercise;
@@ -47,23 +48,20 @@ export async function readExercise(path: string): Promise<ExerciseDocument> {
   return ferroExerciseDocument(summary, summary.title || fileName, contents);
 }
 
-export function mountExercises(
-  openSource: (document: ExerciseDocument) => void,
-  onAuthorLesson?: () => void,
-) {
-  const chooser = document.querySelector<HTMLDialogElement>("#exercises")!;
-  const list = document.querySelector<HTMLSelectElement>("#exercise-list")!;
-  const statement = document.querySelector<HTMLElement>("#exercise-statement")!;
-  const solve = document.querySelector<HTMLButtonElement>("#exercise-solve")!;
-  const open = document.querySelector<HTMLButtonElement>("#exercise-import")!;
+export function mountExercises(openSource: (document: ExerciseDocument) => void, onAuthorLesson?: () => void) {
+  const chooser = $<HTMLDialogElement>("exercises");
+  const list = $<HTMLSelectElement>("exercise-list");
+  const statement = $<HTMLElement>("exercise-statement");
+  const solve = $<HTMLButtonElement>("exercise-solve");
+  const open = $<HTMLButtonElement>("exercise-import");
   const author = document.querySelector<HTMLButtonElement>("#exercise-author");
-  const loadError = document.querySelector<HTMLElement>("#exercise-error")!;
-  const results = document.querySelector<HTMLDialogElement>("#exercise-results")!;
-  const summary = document.querySelector<HTMLElement>("#exercise-summary")!;
-  const revisionStatus = document.querySelector<HTMLElement>("#exercise-revision")!;
-  const failures = document.querySelector<HTMLUListElement>("#exercise-failures")!;
-  const hints = document.querySelector<HTMLElement>("#exercise-hints")!;
-  const hintItems = hints.querySelector("ul")!;
+  const loadError = $<HTMLElement>("exercise-error");
+  const results = $<HTMLDialogElement>("exercise-results");
+  const summary = $<HTMLElement>("exercise-summary");
+  const revisionStatus = $<HTMLElement>("exercise-revision");
+  const failures = $<HTMLUListElement>("exercise-failures");
+  const hints = $<HTMLElement>("exercise-hints");
+  const hintItems = requiredElement(hints, "ul");
   let pending: Promise<FerroExerciseSummary[]> | null = null;
   let ferroCatalog: FerroExerciseSummary[] = [];
   let catalogLoaded = false;
@@ -92,9 +90,7 @@ export function mountExercises(
   function showExercise() {
     const ferroId = parseFerroExerciseOptionValue(list.value);
     const ferroExercise = ferroId !== null ? ferroCatalog.find(({ id }) => id === ferroId) : undefined;
-    statement.textContent = ferroExercise
-      ? `${ferroExercise.statement}\n\nCasos de teste: ${ferroExercise.cases}`
-      : "";
+    statement.textContent = ferroExercise ? `${ferroExercise.statement}\n\nCasos de teste: ${ferroExercise.cases}` : "";
     solve.disabled = !ferroExercise;
   }
 
@@ -131,9 +127,7 @@ export function mountExercises(
     loadError.hidden = true;
     try {
       const path = await openDialog({
-        filters: [
-          { name: `${fileFormat("lesson").label} (${describeExtensions(["lesson"])})`, extensions: ["licao"] },
-        ],
+        filters: [{ name: `${fileFormat("lesson").label} (${describeExtensions(["lesson"])})`, extensions: ["licao"] }],
       });
       if (typeof path !== "string" || !chooser.open) return;
       const document = await readExercise(path);
@@ -181,9 +175,7 @@ export function mountExercises(
       const isRunCurrent = () => latestFerroByExercise.get(scope) === request && isCurrent();
       const grader = createValidatedExerciseGrader(
         async (gradedSource) =>
-          formatFerroExerciseOutcome(
-            await checkFerroExercise(ferro.id, gradedSource, exerciseDocument.contents),
-          ),
+          formatFerroExerciseOutcome(await checkFerroExercise(ferro.id, gradedSource, exerciseDocument.contents)),
         progress,
         `ferro:${ferro.id}`,
         isRunCurrent,
@@ -205,11 +197,11 @@ export function mountExercises(
     hintItems.replaceChildren();
     results.showModal();
     try {
-      const { evaluation: result, progress: progressResult, current } = await evaluate(
-        exerciseDocument,
-        source,
-        () => id === modalAttempt && isCurrent(),
-      );
+      const {
+        evaluation: result,
+        progress: progressResult,
+        current,
+      } = await evaluate(exerciseDocument, source, () => id === modalAttempt && isCurrent());
       if (!current) return;
       summary.textContent = exerciseResultSummary(result, progressResult);
       revisionStatus.textContent = exerciseRevisionStatus(progressResult);

@@ -45,10 +45,7 @@ export type {
   TraceFrame,
 } from "./service-types.generated.ts";
 
-import type {
-  DebugInfo,
-  RunOutcome,
-} from "./service-types.generated.ts";
+import type { DebugInfo, RunOutcome } from "./service-types.generated.ts";
 
 export interface ProgramaNamespace {
   name: string;
@@ -155,7 +152,13 @@ export interface DesktopProjectCreated {
 export type ProjectKind = "programa" | "console" | "janelas" | "jogo" | "biblioteca";
 
 /** Programa do aplicativo ou do jogo: as bibliotecas e o nome (vazio usa o do projeto). */
-export type ProgramaTemplateOptions = { game: boolean; console?: boolean; logic: boolean; resources: boolean; programaName?: string };
+export type ProgramaTemplateOptions = {
+  game: boolean;
+  console?: boolean;
+  logic: boolean;
+  resources: boolean;
+  programaName?: string;
+};
 
 export type ExampleDifficulty = "Iniciante" | "Intermediário" | "Avançado";
 

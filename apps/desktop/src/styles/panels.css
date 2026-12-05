@@ -616,7 +616,7 @@
   color: var(--editor-text);
   background: var(--editor-bg);
   border: 1px solid var(--border);
-  font: var(--font-size-sm)/1.45 var(--mono);
+  font: var(--font-size-sm) / 1.45 var(--mono);
   white-space: pre;
   tab-size: 4;
 }
@@ -1459,10 +1459,12 @@
 .workspace.panel-maximized > #home,
 .workspace.panel-maximized > #document-workbench,
 .workspace.panel-maximized > #splitter {
+  /* biome-ignore lint/complexity/noImportantStyles: o painel maximizado esconde o divisor em qualquer layout */
   display: none !important;
 }
 
 .workspace.panel-maximized > #bottom-panel {
+  /* biome-ignore lint/complexity/noImportantStyles: vence o flex inline que o divisor grava em panes.ts */
   flex: 1 1 auto !important;
 }
 

@@ -1,11 +1,11 @@
 import type { EditorView as EditorViewType } from "@codemirror/view";
-import type { RenameChange, RenameTarget, SymbolRenameUI } from "./symbol-rename";
-import type { SemanticSymbolLanguage } from "../language/semantic-symbol-actions";
-import type { SourceLanguage } from "../files/document-language";
-import type { SymbolLocation } from "../api";
-import type { Tab } from "../state/tab";
-import { createSymbolNavigator } from "./symbol-navigation";
-import { createSymbolRenamer } from "./symbol-rename";
+import type { RenameChange, RenameTarget, SymbolRenameUI } from "./symbol-rename.ts";
+import type { SemanticSymbolLanguage } from "../language/semantic-symbol-actions.ts";
+import type { SourceLanguage } from "../files/document-language.ts";
+import type { SymbolLocation } from "../api/index.ts";
+import type { Tab } from "../state/tab.ts";
+import { createSymbolNavigator } from "./symbol-navigation.ts";
+import { createSymbolRenamer } from "./symbol-rename.ts";
 
 export interface SymbolEditorActionsDependencies {
   activeTab: () => Tab | undefined;

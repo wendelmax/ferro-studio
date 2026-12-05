@@ -34,7 +34,10 @@ test("export sends only checked relative paths through the typed Tauri command",
 });
 
 test("Rust export command is registered and uses the native folder picker", () => {
-  assert.match(workspaceRust, /pub async fn workspace_export[\s\S]*relative_paths: Vec<String>[\s\S]*blocking_pick_folder/);
+  assert.match(
+    workspaceRust,
+    /pub async fn workspace_export[\s\S]*relative_paths: Vec<String>[\s\S]*blocking_pick_folder/,
+  );
   assert.match(workspaceRust, /fn copy_selected_files_from_dir_with_hook[\s\S]*open_selected_file/);
   assert.match(workspaceRust, /options\.write\(true\)\.create_new\(true\)/);
   assert.match(workspaceRust, /fn same_directory_identity[\s\S]*same_file_identity/);

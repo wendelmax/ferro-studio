@@ -1,4 +1,4 @@
-import type { DiagnosticInfo, FerroRustCompileDiagnostic, SourceMapInfo } from "../api";
+import type { DiagnosticInfo, FerroRustCompileDiagnostic, SourceMapInfo } from "../api/index.ts";
 
 export interface SourceMapLink {
   sourceLine: number;
@@ -8,18 +8,34 @@ export interface SourceMapLink {
   quality: "exact" | "approximate";
 }
 
+type MappedSource = SourceMapInfo & {
+  sourceStart: NonNullable<SourceMapInfo["sourceStart"]>;
+  sourceEnd: NonNullable<SourceMapInfo["sourceEnd"]>;
+};
+
+function hasSource(mapping: SourceMapInfo): mapping is MappedSource {
+  return Boolean(mapping.sourceStart && mapping.sourceEnd) && mapping.quality !== "generated_only";
+}
+
 export function sourceMapLinks(mappings: SourceMapInfo[]): SourceMapLink[] {
   const byLines = new Map<string, SourceMapLink>();
   const candidates = mappings
-    .filter((mapping) => mapping.sourceStart && mapping.sourceEnd && mapping.quality !== "generated_only")
+    .filter(hasSource)
     .map((mapping) => ({ mapping, from: mapping.generatedStart.offset, to: mapping.generatedEnd.offset }))
-    .filter(({ mapping, from, to }) =>
-      mapping.sourceStart!.line > 0 && mapping.generatedStart.line > 0
-      && mapping.sourceStart!.offset >= 0 && from >= 0 && to > from,
+    .filter(
+      ({ mapping, from, to }) =>
+        mapping.sourceStart.line > 0 &&
+        mapping.generatedStart.line > 0 &&
+        mapping.sourceStart.offset >= 0 &&
+        from >= 0 &&
+        to > from,
     )
-    .sort((left, right) => (left.to - left.from) - (right.to - right.from)
-      || Number(left.mapping.quality !== "exact") - Number(right.mapping.quality !== "exact")
-      || left.from - right.from);
+    .sort(
+      (left, right) =>
+        left.to - left.from - (right.to - right.from) ||
+        Number(left.mapping.quality !== "exact") - Number(right.mapping.quality !== "exact") ||
+        left.from - right.from,
+    );
   const selected: typeof candidates = [];
   for (const candidate of candidates) {
     if (selected.some((segment) => candidate.from < segment.to && candidate.to > segment.from)) continue;
@@ -43,8 +59,8 @@ export function sourceMapLinks(mappings: SourceMapInfo[]): SourceMapLink[] {
       byLines.set(key, link);
     }
   }
-  return [...byLines.values()].sort((left, right) =>
-    left.sourceLine - right.sourceLine || left.generatedLine - right.generatedLine,
+  return [...byLines.values()].sort(
+    (left, right) => left.sourceLine - right.sourceLine || left.generatedLine - right.generatedLine,
   );
 }
 
@@ -63,21 +79,22 @@ export function sourceDiagnostic(diagnostic: FerroRustCompileDiagnostic): Diagno
 
 export function mappedPreviewSegments(code: string, mappings: SourceMapInfo[]) {
   const candidates = mappings
-    .filter((mapping) => mapping.sourceStart && mapping.sourceEnd && mapping.quality !== "generated_only")
+    .filter(hasSource)
     .map((mapping) => ({
       from: Math.min(code.length, mapping.generatedStart.offset),
       to: Math.min(code.length, mapping.generatedEnd.offset),
-      sourceOffset: mapping.sourceStart!.offset,
-      sourceEnd: mapping.sourceEnd!.offset,
-      sourceLine: mapping.sourceStart!.line,
+      sourceOffset: mapping.sourceStart.offset,
+      sourceEnd: mapping.sourceEnd.offset,
+      sourceLine: mapping.sourceStart.line,
       generatedLine: mapping.generatedStart.line,
       quality: mapping.quality,
     }))
     .filter(({ from, to }) => to > from)
-    .sort((a, b) =>
-      (a.to - a.from) - (b.to - b.from)
-      || Number(a.quality !== "exact") - Number(b.quality !== "exact")
-      || a.from - b.from,
+    .sort(
+      (a, b) =>
+        a.to - a.from - (b.to - b.from) ||
+        Number(a.quality !== "exact") - Number(b.quality !== "exact") ||
+        a.from - b.from,
     );
   const selected: typeof candidates = [];
   for (const candidate of candidates) {
@@ -93,7 +110,6 @@ export function activeGeneratedMappings<T extends { sourceOffset: number; source
 ): (T & { active: boolean })[] {
   return mappings.map((mapping) => ({
     ...mapping,
-    active: mapping.sourceEnd !== undefined
-      && mapping.sourceOffset <= sourceOffset && sourceOffset < mapping.sourceEnd,
+    active: mapping.sourceEnd !== undefined && mapping.sourceOffset <= sourceOffset && sourceOffset < mapping.sourceEnd,
   }));
 }

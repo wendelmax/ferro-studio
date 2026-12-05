@@ -13,8 +13,7 @@ import type {
 export const openProjectPage = (page: "bug_report" | "releases" | "contribute") =>
   invoke<void>("open_project_page", { page });
 
-export const projectAlerts = () =>
-  invoke<{ title: string; message: string }[]>("project_alerts");
+export const projectAlerts = () => invoke<{ title: string; message: string }[]>("project_alerts");
 
 export const checkUpdates = () => invoke<UpdateInfo>("check_updates");
 

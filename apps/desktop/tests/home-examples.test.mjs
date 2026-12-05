@@ -8,7 +8,10 @@ const startPage = readFileSync(new URL("../src/learning/start-page.ts", import.m
 
 test("home examples tab controls its own accessible panel", () => {
   assert.match(html, /id="home-view-start"[^>]*aria-selected="true"/);
-  assert.match(html, /id="home-view-examples"[^>]*role="tab"[^>]*aria-controls="home-examples"[^>]*data-home-view="examples"/);
+  assert.match(
+    html,
+    /id="home-view-examples"[^>]*role="tab"[^>]*aria-controls="home-examples"[^>]*data-home-view="examples"/,
+  );
   assert.match(html, /id="home-examples"[^>]*role="tabpanel"[^>]*aria-labelledby="home-view-examples"/);
   assert.match(html, /data-example-search/);
   assert.match(html, /data-example-open/);
@@ -32,6 +35,6 @@ test("home and IDE expose independent root-scoped example browsers", () => {
 
   const examples = readFileSync(new URL("../src/learning/examples.ts", import.meta.url), "utf8");
   assert.match(examples, /mountExamples\(\s*root: HTMLElement/);
-  assert.match(examples, /root\.querySelector<HTMLInputElement>\("\[data-example-search\]"\)/);
-  assert.match(examples, /root\.querySelector<HTMLElement>\("\[data-example-preview\]"\)/);
+  assert.match(examples, /requiredElement<HTMLInputElement>\(root, "\[data-example-search\]"\)/);
+  assert.match(examples, /requiredElement<HTMLElement>\(root, "\[data-example-preview\]"\)/);
 });

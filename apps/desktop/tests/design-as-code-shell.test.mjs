@@ -35,7 +35,8 @@ test("ações atuais e layout responsivo do shell continuam disponíveis", () =>
   }
   assert.match(css, /\.activity-rail\s*\{[^}]*flex:\s*0 0 56px/s);
   assert.match(css, /\.utilities\s*\{[^}]*width:\s*clamp\(300px,\s*22vw,\s*380px\)/s);
-  assert.match(css, /@media\s*\(max-width:\s*1439px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*1280px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*960px\)/);
   assert.doesNotMatch(css, /\.code\.expanded\s+\.code-toolbar\s*\{[^}]*flex-direction:\s*row/s);
   assert.match(main, /setWorkspaceExplorerVisible\(window\.innerWidth\s*>=\s*1440\)/);
   assert.match(main, /showUtilities\(window\.innerWidth\s*>=\s*1440\)/);
@@ -46,9 +47,15 @@ test("aprender é servido pelo inspector; variáveis e ferramentas existentes co
   assert.match(html, /id="variable-inspector"/);
   assert.match(html, /id="utilities-insert"/);
   assert.match(html, /id="outline"/);
-  assert.match(readFileSync(new URL("../src/help/ferro-help.ts", import.meta.url), "utf8"), /atribuir uma cadeia cria uma cópia de valor/);
+  assert.match(
+    readFileSync(new URL("../src/help/ferro-help.ts", import.meta.url), "utf8"),
+    /atribuir uma cadeia cria uma cópia de valor/,
+  );
   assert.doesNotMatch(activityBar, /activateHome\("learn"\)/, "a trilha é acessada pela página inicial");
-  assert.match(readFileSync(new URL("../src/commands/ide-shortcuts.ts", import.meta.url), "utf8"), /command: "Abrir painel Aprender"/);
+  assert.match(
+    readFileSync(new URL("../src/commands/ide-shortcuts.ts", import.meta.url), "utf8"),
+    /command: "Abrir painel Aprender"/,
+  );
 });
 
 test("vista de exemplos ocupa a área central e mantém o editor como conteúdo de retorno", () => {

@@ -1,7 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { codeBehindCandidates, codeBehindPath, designPathForCode, isDesignTab, mountDesignerShell, textChange } from "../src/designer/designer-shell.ts";
+import {
+  codeBehindCandidates,
+  codeBehindPath,
+  designPathForCode,
+  isDesignTab,
+  mountDesignerShell,
+  textChange,
+} from "../src/designer/designer-shell.ts";
 
 function fakeElement() {
   const listeners = {};
@@ -15,17 +22,40 @@ function fakeElement() {
     firstElementChild: null,
     children: [],
     classList: { add() {}, remove() {} },
-    setAttribute(name, value) { attributes[name] = value; },
-    getAttribute(name) { return attributes[name]; },
-    addEventListener(type, listener) { listeners[type] = listener; },
-    replaceChildren(...children) { this.children = children; this.firstElementChild = children[0] ?? null; },
-    querySelector() { return null; },
-    click() { listeners.click?.({ target: null }); },
-    dispatch(type, event) { listeners[type]?.(event); },
+    setAttribute(name, value) {
+      attributes[name] = value;
+    },
+    getAttribute(name) {
+      return attributes[name];
+    },
+    addEventListener(type, listener) {
+      listeners[type] = listener;
+    },
+    replaceChildren(...children) {
+      this.children = children;
+      this.firstElementChild = children[0] ?? null;
+    },
+    querySelector() {
+      return null;
+    },
+    click() {
+      listeners.click?.({ target: null });
+    },
+    dispatch(type, event) {
+      listeners[type]?.(event);
+    },
   };
 }
 
-function setup({ files = [], tab, tree = null, editDesign = async (source) => source, history = [], schema = { window: {}, elements: [] }, codeTexts = {} }) {
+function setup({
+  files = [],
+  tab,
+  tree = null,
+  editDesign = async (source) => source,
+  history = [],
+  schema = { window: {}, elements: [] },
+  codeTexts = {},
+}) {
   const opened = [];
   const statuses = [];
   const edits = [];
@@ -54,7 +84,10 @@ function setup({ files = [], tab, tree = null, editDesign = async (source) => so
     openFile: async (_workspace, path) => {
       opened.push(path);
       if (path.endsWith(".design")) active = { id: 9, workspaceId: "w", workspacePath: path, path: `/p/${path}` };
-      else { active = { id: 10, workspaceId: "w", workspacePath: path, path: `/p/${path}` }; source = codeTexts[path] ?? ""; }
+      else {
+        active = { id: 10, workspaceId: "w", workspacePath: path, path: `/p/${path}` };
+        source = codeTexts[path] ?? "";
+      }
       return true;
     },
     createFile: async (_workspace, path) => {
@@ -72,18 +105,46 @@ function setup({ files = [], tab, tree = null, editDesign = async (source) => so
       edits.push(requested);
       return editDesign(current, requested);
     },
-    replaceSource: (next) => { source = next; },
+    replaceSource: (next) => {
+      source = next;
+    },
     canvas: { paint() {}, highlight() {} },
-    undo: () => { history.push("undo"); return true; },
-    redo: () => { history.push("redo"); return true; },
+    undo: () => {
+      history.push("undo");
+      return true;
+    },
+    redo: () => {
+      history.push("redo");
+      return true;
+    },
     setStatus: (message) => statuses.push(message),
     setTimeout: () => 1,
     clearTimeout: () => {},
   });
-  return { shell, viewport, buttons, area, toolbar, surface, opened, statuses, edits, source: () => source, cursor: () => cursorAt, setActive: (next) => { active = next; } };
+  return {
+    shell,
+    viewport,
+    buttons,
+    area,
+    toolbar,
+    surface,
+    opened,
+    statuses,
+    edits,
+    source: () => source,
+    cursor: () => cursorAt,
+    setActive: (next) => {
+      active = next;
+    },
+  };
 }
 
-const designTab = { id: 1, workspaceId: "w", workspacePath: "App/JanelaPrincipal.design", path: "/p/App/JanelaPrincipal.design" };
+const designTab = {
+  id: 1,
+  workspaceId: "w",
+  workspacePath: "App/JanelaPrincipal.design",
+  path: "/p/App/JanelaPrincipal.design",
+};
 
 test("caminhos do code-behind e do desenho de uma tela", () => {
   assert.equal(codeBehindPath("App/JanelaPrincipal.design"), "App/JanelaPrincipal.fer");
@@ -127,7 +188,7 @@ test("abas que não são telas escondem a barra", () => {
 
 test("F7 vai da vista dividida ao código e volta à vista anterior", async () => {
   const files = ["App/JanelaPrincipal.design", "App/JanelaPrincipal.fer"];
-  const { shell, buttons, opened, setActive, area } = setup({ files, tab: designTab });
+  const { shell, opened, setActive, area } = setup({ files, tab: designTab });
   shell.sync();
   assert.equal(await shell.toggleCode(), true);
   assert.deepEqual(opened, ["App/JanelaPrincipal.fer"]);
@@ -149,7 +210,7 @@ test("F7 numa tela sem código avisa e não abre nada; fora de telas não faz na
 
 test("textChange troca só o trecho alterado", () => {
   assert.equal(textChange("abc", "abc"), null);
-  assert.deepEqual(textChange("<A X=\"1\" />", "<A X=\"16\" />"), { from: 7, to: 7, insert: "6" });
+  assert.deepEqual(textChange('<A X="1" />', '<A X="16" />'), { from: 7, to: 7, insert: "6" });
   assert.deepEqual(textChange("abcdef", "abXYef"), { from: 2, to: 4, insert: "XY" });
   assert.deepEqual(textChange("aaa", "aaaa"), { from: 3, to: 3, insert: "a" });
 });
@@ -167,13 +228,24 @@ function treeNode(tag, path, attributes = {}, children = []) {
 }
 
 test("item da caixa de ferramentas insere em cascata na janela e troca o texto do editor", async () => {
-  const tree = treeNode("Janela", [], { Largura: "300", Altura: "200" }, [treeNode("Botao", [0], { X: "16", Y: "16" })]);
+  const tree = treeNode("Janela", [], { Largura: "300", Altura: "200" }, [
+    treeNode("Botao", [0], { X: "16", Y: "16" }),
+  ]);
   const { shell, edits, source } = setup({ tab: designTab, tree, editDesign: async () => "<Janela>novo</Janela>" });
   shell.screenOpened();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(await shell.insertTool("Rotulo"), true);
   assert.deepEqual(edits.at(-1), [
-    { kind: "insert", parent: [], index: 1, tag: "Rotulo", attributes: [["X", "32"], ["Y", "32"]] },
+    {
+      kind: "insert",
+      parent: [],
+      index: 1,
+      tag: "Rotulo",
+      attributes: [
+        ["X", "32"],
+        ["Y", "32"],
+      ],
+    },
   ]);
   assert.equal(source(), "<Janela>novo</Janela>");
 });
@@ -192,7 +264,9 @@ test("edição recusada pelo núcleo vira mensagem e não troca o texto", async 
   const { shell, statuses, source } = setup({
     tab: designTab,
     tree,
-    editDesign: async () => { throw "Posição fora da janela"; },
+    editDesign: async () => {
+      throw "Posição fora da janela";
+    },
   });
   shell.screenOpened();
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -204,7 +278,15 @@ test("edição recusada pelo núcleo vira mensagem e não troca o texto", async 
 test("desfazer e refazer no canvas usam o histórico do editor pelo teclado", () => {
   const history = [];
   const { viewport } = setup({ tab: designTab, history });
-  const key = (key, extra = {}) => ({ key, ctrlKey: true, metaKey: false, altKey: false, shiftKey: false, preventDefault() {}, ...extra });
+  const key = (key, extra = {}) => ({
+    key,
+    ctrlKey: true,
+    metaKey: false,
+    altKey: false,
+    shiftKey: false,
+    preventDefault() {},
+    ...extra,
+  });
   viewport.dispatch("keydown", key("z"));
   viewport.dispatch("keydown", key("y"));
   viewport.dispatch("keydown", key("Z", { shiftKey: true }));
@@ -215,7 +297,14 @@ test("desfazer e refazer no canvas usam o histórico do editor pelo teclado", ()
 const HANDLER_SCHEMA = {
   window: { name: "Janela", label: "Janela", defaultEvent: "AoAbrir", attributes: [] },
   elements: [
-    { name: "Botao", label: "Botão", defaultEvent: "AoClicar", defaultWidth: 100, defaultHeight: 32, attributes: [{ name: "AoAlterar", type: "event" }] },
+    {
+      name: "Botao",
+      label: "Botão",
+      defaultEvent: "AoClicar",
+      defaultWidth: 100,
+      defaultHeight: 32,
+      attributes: [{ name: "AoAlterar", type: "event" }],
+    },
     { name: "Rotulo", label: "Rótulo", defaultEvent: null, defaultWidth: 100, defaultHeight: 24, attributes: [] },
   ],
 };
@@ -253,7 +342,10 @@ test("handler explícito usa o evento solicitado em vez do padrão", async () =>
 test("duplo clique com a função já escrita só leva o cursor até ela", async () => {
   const existing = "funcao btnOk_clicar(tela: J) -> J {\n    retorne tela;\n}\n";
   const files = ["App/JanelaPrincipal.design", "App/JanelaPrincipal.fer"];
-  const { shell, edits, opened, source, cursor } = await handlerSetup({ files, codeTexts: { "App/JanelaPrincipal.fer": existing } });
+  const { shell, edits, opened, source, cursor } = await handlerSetup({
+    files,
+    codeTexts: { "App/JanelaPrincipal.fer": existing },
+  });
   assert.equal(await shell.createHandler("0"), true);
   assert.equal(edits.length, 1, "liga o evento que ainda não estava na marcação");
   assert.deepEqual(opened, ["App/JanelaPrincipal.fer"]);
@@ -271,12 +363,21 @@ test("controle sem evento padrão avisa e não muda nada", async () => {
 test("a IDE monta as vistas da tela sem botão Código e mantém o atalho F7", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /class="design-view-selector" role="group" aria-label="Modo de exibição"/);
-  for (const id of ["design-toolbar", "design-view-design", "design-view-split", "design-view-text", "design-surface", "design-toolbox", "design-viewport", "design-side"]) {
+  for (const id of [
+    "design-toolbar",
+    "design-view-design",
+    "design-view-split",
+    "design-view-text",
+    "design-surface",
+    "design-toolbox",
+    "design-viewport",
+    "design-side",
+  ]) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
   assert.doesNotMatch(html, /id="design-view-code"/);
   const shortcuts = readFileSync(new URL("../src/commands/ide-shortcuts.ts", import.meta.url), "utf8");
-  assert.match(shortcuts, /label: "F7", command: "Alternar desenho e código da tela"/);
+  assert.match(shortcuts, /label: "F7",\s+command: "Alternar desenho e código da tela"/);
 });
 
 test("a prévia visual numa tela abre o designer: Design no .design, e o .design a partir do código", async () => {

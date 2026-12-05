@@ -43,7 +43,7 @@ function createFakeElement(tag) {
     },
     append(...nodes) {
       for (const node of nodes) {
-        if (node && node.isFragment) el.children.push(...node.children);
+        if (node?.isFragment) el.children.push(...node.children);
         else el.children.push(node);
       }
     },
@@ -257,7 +257,7 @@ test("createPlaygroundRuntime valida exports obrigatórios e sanitiza orçamento
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   let nextPtr = 1024;
-  let resultPtr = 2048;
+  const resultPtr = 2048;
   let resultLen = 0;
   let lastBudget = null;
 
@@ -300,10 +300,7 @@ test("createPlaygroundRuntime valida exports obrigatórios e sanitiza orçamento
 });
 
 test("loadPlaygroundRuntime trata erro HTTP e usa fallback arrayBuffer quando streaming falha", async () => {
-  await assert.rejects(
-    () => loadPlaygroundRuntime(Promise.resolve({ ok: false, status: 503 })),
-    /HTTP 503/,
-  );
+  await assert.rejects(() => loadPlaygroundRuntime(Promise.resolve({ ok: false, status: 503 })), /HTTP 503/);
 
   const memory = new WebAssembly.Memory({ initial: 1 });
   const prevInstantiate = WebAssembly.instantiate;
@@ -375,7 +372,10 @@ test("carregar a página com #code=... restaura o código compartilhado e execut
     await h.load();
     assert.equal(h.get("pg-active-file").textContent, "compartilhado.fer");
     assert.equal(h.get("pg-editor").value, sharedSource);
-    assert.equal(h.runCalls.some((call) => call.source === sharedSource), true);
+    assert.equal(
+      h.runCalls.some((call) => call.source === sharedSource),
+      true,
+    );
   } finally {
     h.restore();
   }

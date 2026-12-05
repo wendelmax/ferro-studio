@@ -7,14 +7,17 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const source = ideSource();
 
 test("workspace file errors mark and focus the field that can fix the problem", () => {
-  const submit = source.match(/async function submitWorkspaceCreateDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
-  assert.match(submit, /api\.createWorkspaceFile\([\s\S]*?catch \(error\) \{[\s\S]*showWorkspaceCreateError\(message, "name"\);[\s\S]*name\.focus\(\)/);
+  const submit = source.match(/async function submitWorkspaceCreateDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
+  assert.match(
+    submit,
+    /api\.createWorkspaceFile\([\s\S]*?catch \(error\) \{[\s\S]*showWorkspaceCreateError\(message, "name"\);[\s\S]*name\.focus\(\)/,
+  );
   assert.match(submit, /showWorkspaceCreateError\(String\(error\)\.replace\(\/\^Error: \/, ""\), "folder"\)/);
   assert.match(submit, /folderInput\.focus\(\)/);
 });
 
 test("screen creation errors focus the name that needs correction", () => {
-  const submit = source.match(/async function submitScreenCreateDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  const submit = source.match(/async function submitScreenCreateDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
 
   assert.match(submit, /showScreenCreateError\(message\);[\s\S]*screen-create-name["']\)\.focus\(\)/);
   assert.match(html, /id="screen-create-name"[^>]*aria-describedby="screen-create-error"/);
@@ -22,7 +25,7 @@ test("screen creation errors focus the name that needs correction", () => {
 });
 
 test("project creation service errors are announced and keep the entered values", () => {
-  const submit = source.match(/async function submitDesktopProjectDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  const submit = source.match(/async function submitDesktopProjectDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
   const dialog = html.match(/<dialog id="desktop-project-dialog"[\s\S]*?<\/dialog>/)?.[0] ?? "";
 
   assert.match(submit, /showDesktopProjectError\(errorMessage\);[\s\S]*desktop-project-error["']\)\.focus\(\)/);
@@ -32,10 +35,13 @@ test("project creation service errors are announced and keep the entered values"
 });
 
 test("empty resource selection focuses an associated item and clears when corrected", () => {
-  const submit = source.match(/async function submitLibraryDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
+  const submit = source.match(/async function submitLibraryDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
   const dialog = html.match(/<dialog id="library-dialog"[\s\S]*?<\/dialog>/)?.[0] ?? "";
 
-  assert.match(submit, /firstItem\.setAttribute\("aria-invalid", "true"\);[\s\S]*showLibraryError\("Marque ao menos um recurso\."\);[\s\S]*firstItem\.focus\(\)/);
+  assert.match(
+    submit,
+    /firstItem\.setAttribute\("aria-invalid", "true"\);[\s\S]*showLibraryError\("Marque ao menos um recurso\."\);[\s\S]*firstItem\.focus\(\)/,
+  );
   assert.match(source, /check\.setAttribute\("aria-describedby", "library-error"\)/);
   assert.match(dialog, /id="library-error" role="alert"/);
   assert.match(source, /library-form["']\)\.addEventListener\("change"[\s\S]*aria-invalid/);

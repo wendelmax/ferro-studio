@@ -1,12 +1,12 @@
 import type { EditorView } from "@codemirror/view";
-import type * as api from "../api";
-import { $ } from "../dom";
-import type { Tab } from "../state/tab";
-import { createExecutionState } from "./execution-state";
-import { createExecutionPresentationShell } from "./execution-presentation";
-import { createExecutionControllerShell } from "./execution-controller-shell";
-import { mountRunEventsShell } from "./run-events-shell";
-import { mountRunToolbar } from "./toolbar";
+import type * as api from "../api/index.ts";
+import { $ } from "../dom.ts";
+import type { Tab } from "../state/tab.ts";
+import { createExecutionState } from "./execution-state.ts";
+import { createExecutionPresentationShell } from "./execution-presentation.ts";
+import { createExecutionControllerShell } from "./execution-controller-shell.ts";
+import { mountRunEventsShell } from "./run-events-shell.ts";
+import { mountRunToolbar } from "./toolbar.ts";
 
 export interface RunShellDependencies {
   activeTab: () => Tab | undefined;
@@ -58,11 +58,14 @@ export function createRunShell(dependencies: RunShellDependencies) {
     cargoAvailable: dependencies.cargoAvailable,
     view: dependencies.view,
     rustSourceMap: dependencies.rustSourceMap,
-    screenExecution: { handles: (tab) => Boolean(
-      dependencies.programaExecution?.handles(tab)
-        ? !dependencies.programaExecution.editorVm?.(tab)
-        : dependencies.screenExecution?.handles(tab),
-    ) },
+    screenExecution: {
+      handles: (tab) =>
+        Boolean(
+          dependencies.programaExecution?.handles(tab)
+            ? !dependencies.programaExecution.editorVm?.(tab)
+            : dependencies.screenExecution?.handles(tab),
+        ),
+    },
     activate: dependencies.activate,
     goTo: dependencies.goTo,
     setStatus: dependencies.setStatus,

@@ -1,13 +1,13 @@
 import type { EditorView } from "@codemirror/view";
-import { $ } from "../dom";
-import * as api from "../api";
-import { canDebugSource, canRunSource } from "./runtime-capabilities";
-import type { Tab } from "../state/tab";
-import type { ExecutionState } from "./execution-state";
-import { createRunControls } from "./controls";
-import { createDebuggerShell } from "./debugger-shell";
-import { clearDebugInfo, renderDebugInfo } from "./debug-view";
-import { breakpointLines, setDebugLine } from "../editor/decorations";
+import { $ } from "../dom.ts";
+import * as api from "../api/index.ts";
+import { canDebugSource, canRunSource } from "./runtime-capabilities.ts";
+import type { Tab } from "../state/tab.ts";
+import type { ExecutionState } from "./execution-state.ts";
+import { createRunControls } from "./controls.ts";
+import { createDebuggerShell } from "./debugger-shell.ts";
+import { clearDebugInfo, renderDebugInfo } from "./debug-view.ts";
+import { breakpointLines, setDebugLine } from "../editor/decorations.ts";
 
 export interface ExecutionPresentationDependencies {
   activeTab: () => Tab | undefined;
@@ -52,11 +52,21 @@ export function createExecutionPresentationShell(dependencies: ExecutionPresenta
     rustcAvailable: dependencies.rustcAvailable,
     runId: () => runState.runId,
     paused: () => runState.paused,
-    setButtonDisabled: (id, disabled) => { $<HTMLButtonElement>(id).disabled = disabled; },
-    setInputHidden: (hidden) => { inputForm.hidden = hidden; },
-    setDebugVarsHidden: (hidden) => { $("debug-vars").hidden = hidden; },
-    setInspectorEmptyHidden: (hidden) => { $("inspector-empty").hidden = hidden; },
-    setInspectorText: (text) => { $("inspector-empty").textContent = text; },
+    setButtonDisabled: (id, disabled) => {
+      $<HTMLButtonElement>(id).disabled = disabled;
+    },
+    setInputHidden: (hidden) => {
+      inputForm.hidden = hidden;
+    },
+    setDebugVarsHidden: (hidden) => {
+      $("debug-vars").hidden = hidden;
+    },
+    setInspectorEmptyHidden: (hidden) => {
+      $("inspector-empty").hidden = hidden;
+    },
+    setInspectorText: (text) => {
+      $("inspector-empty").textContent = text;
+    },
   });
   const setRunning = (running: boolean) => {
     runControls.setRunning(running);
@@ -71,7 +81,9 @@ export function createExecutionPresentationShell(dependencies: ExecutionPresenta
     setBreakpoints: api.debugSetBreakpoints,
     setDebugLine: (line) => dependencies.view.dispatch({ effects: setDebugLine.of(line) }),
     paused: () => runState.paused,
-    setPaused: (info) => { runState.paused = info; },
+    setPaused: (info) => {
+      runState.paused = info;
+    },
     setRunning,
     runLanguage: () => runTab()?.language ?? dependencies.activeTab()?.language,
     setStatus: dependencies.setStatus,

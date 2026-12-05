@@ -1,7 +1,7 @@
 import type { Completion } from "@codemirror/autocomplete";
-import type { SymbolInfo } from "../api";
-import type { SourceLanguage } from "../files/document-language";
-import type { Tab } from "../state/tab";
+import type { SymbolInfo } from "../api/index.ts";
+import type { SourceLanguage } from "../files/document-language.ts";
+import type { Tab } from "../state/tab.ts";
 
 type EditorButton = HTMLButtonElement;
 
@@ -40,7 +40,7 @@ export function createUtilityInsertions(dependencies: UtilityInsertionsDependenc
       button.title = `Inserir biblioteca Ferro ${name}.`;
       button.onclick = () => {
         const tab = dependencies.activeTab();
-        if (!tab || tab.language !== "ferro-rust" || dependencies.isRunning(tab)) return;
+        if (tab?.language !== "ferro-rust" || dependencies.isRunning(tab)) return;
         if (dependencies.insertText) {
           dependencies.insertText(`${name}.`);
           dependencies.focusEditor();
@@ -59,7 +59,7 @@ export function createUtilityInsertions(dependencies: UtilityInsertionsDependenc
       button.title = snippet.detail ?? snippet.label;
       button.onclick = () => {
         const tab = dependencies.activeTab();
-        if (!tab || tab.language !== "ferro-rust" || dependencies.isRunning(tab)) return;
+        if (tab?.language !== "ferro-rust" || dependencies.isRunning(tab)) return;
         if (snippet.label === "programa") {
           dependencies.createProgramTab();
           return;

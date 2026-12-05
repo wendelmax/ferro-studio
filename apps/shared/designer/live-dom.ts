@@ -108,7 +108,9 @@ function control(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement 
       input.type = box.kind;
       input.value = box.stamp?.iso ?? "";
       input.disabled = box.disabled;
-      input.addEventListener("change", () => { if (input.value) send("AoAlterar", input.value); });
+      input.addEventListener("change", () => {
+        if (input.value) send("AoAlterar", input.value);
+      });
       return input;
     }
     case "table": {
@@ -131,9 +133,13 @@ function control(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement 
           td.textContent = cell;
           tr.append(td);
         }
-        const choose = () => { if (!box.disabled) send("AoSelecionar", index); };
+        const choose = () => {
+          if (!box.disabled) send("AoSelecionar", index);
+        };
         tr.addEventListener("click", choose);
-        tr.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") choose(); });
+        tr.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") choose();
+        });
         body.append(tr);
       });
       table.append(thead, body);
@@ -177,8 +183,22 @@ function control(box: CanvasBox, emit: (event: LiveEvent) => void): HTMLElement 
 }
 
 const CONTROLS = new Set([
-  "button", "textbox", "checkbox", "radio", "combo", "list", "label", "image",
-  "slider", "spinbox", "switch", "progress", "spinner", "table", "date", "time",
+  "button",
+  "textbox",
+  "checkbox",
+  "radio",
+  "combo",
+  "list",
+  "label",
+  "image",
+  "slider",
+  "spinbox",
+  "switch",
+  "progress",
+  "spinner",
+  "table",
+  "date",
+  "time",
 ]);
 
 /** Lista de opções de um menu, para a barra e para o menu de contexto. */

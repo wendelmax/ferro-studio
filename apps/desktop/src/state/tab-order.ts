@@ -1,4 +1,4 @@
-import type { Tab } from "./tab";
+import type { Tab } from "./tab.ts";
 
 type Ordered = Pick<Tab, "id" | "pinned">;
 
@@ -30,12 +30,13 @@ export function tabsToClose<T extends Ordered>(
   isDirty: (tab: T) => boolean,
 ): number[] {
   const index = tabs.findIndex((tab) => tab.id === id);
-  const candidates = scope === "others"
-    ? tabs.filter((tab) => tab.id !== id)
-    : scope === "right"
-      ? tabs.slice(index + 1)
-      : scope === "saved"
-        ? tabs.filter((tab) => !isDirty(tab))
-        : [...tabs];
+  const candidates =
+    scope === "others"
+      ? tabs.filter((tab) => tab.id !== id)
+      : scope === "right"
+        ? tabs.slice(index + 1)
+        : scope === "saved"
+          ? tabs.filter((tab) => !isDirty(tab))
+          : [...tabs];
   return candidates.filter((tab) => !tab.pinned).map((tab) => tab.id);
 }

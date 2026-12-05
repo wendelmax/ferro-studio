@@ -70,9 +70,7 @@ function createDomEnvironment() {
   globalThis.document = {
     body,
     createElement(tagName) {
-      return tagName.toLowerCase() === "dialog"
-        ? new FakeDialogElement(tagName)
-        : new FakeElement(tagName);
+      return tagName.toLowerCase() === "dialog" ? new FakeDialogElement(tagName) : new FakeElement(tagName);
     },
     getElementById(id) {
       return byId.get(id) ?? null;

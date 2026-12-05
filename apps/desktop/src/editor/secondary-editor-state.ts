@@ -1,5 +1,5 @@
 import { EditorState, type ChangeSet, type Extension } from "@codemirror/state";
-import type { Tab } from "../state/tab";
+import type { Tab } from "../state/tab.ts";
 
 type SecondaryUpdate = {
   docChanged: boolean;
@@ -25,7 +25,5 @@ export function persistSecondaryEditorUpdate<T extends Pick<Tab, "state">>(
 
 /** Bloqueia alterações no painel secundário enquanto a aba estiver protegida. */
 export function protectSecondaryTab(isLocked: () => boolean): Extension {
-  return EditorState.transactionFilter.of((transaction) =>
-    transaction.docChanged && isLocked() ? [] : transaction,
-  );
+  return EditorState.transactionFilter.of((transaction) => (transaction.docChanged && isLocked() ? [] : transaction));
 }

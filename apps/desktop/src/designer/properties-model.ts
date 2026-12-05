@@ -3,8 +3,22 @@
  * elementos e as propriedades e eventos do elemento selecionado, lidas do
  * esquema (`design_schema`) e da árvore do `.design`.
  */
-import type { DataField, DesignAttributeInfo, DesignEdit, DesignElementInfo, DesignNode, DesignSchema } from "../api.ts";
-import { attributeOf, isComponentTag, layoutOf, nodeAt, pathKey, type ContainerLayout } from "../../../shared/designer/canvas-model.ts";
+import type {
+  DataField,
+  DesignAttributeInfo,
+  DesignEdit,
+  DesignElementInfo,
+  DesignNode,
+  DesignSchema,
+} from "../api.ts";
+import {
+  attributeOf,
+  isComponentTag,
+  layoutOf,
+  nodeAt,
+  pathKey,
+  type ContainerLayout,
+} from "../../../shared/designer/canvas-model.ts";
 
 export type TreeRow = { path: string; depth: number; tag: string; label: string };
 
@@ -21,7 +35,16 @@ export function elementTreeRows(root: DesignNode): TreeRow[] {
   return rows;
 }
 
-export type PropertyEditor = "number" | "text" | "bool" | "choice" | "anchors" | "thickness" | "names" | "tracks" | "image";
+export type PropertyEditor =
+  | "number"
+  | "text"
+  | "bool"
+  | "choice"
+  | "anchors"
+  | "thickness"
+  | "names"
+  | "tracks"
+  | "image";
 
 export type ThicknessSides = { left: number; top: number; right: number; bottom: number };
 export type ThicknessSideInputs = Record<keyof ThicknessSides, string>;
@@ -194,11 +217,14 @@ export function propertyRows(schema: DesignSchema, root: DesignNode, path: reado
       return {
         name: attribute.name,
         description: attribute.description,
-        editor: node.tag === "Imagem" && attribute.name === "Arquivo"
-          ? "image"
-          : node.tag === "Grade" && attribute.type === "tracks"
-            ? "tracks"
-            : attribute.name === "Colunas" && node.tag === "Tabela" ? "names" : editorFor(attribute, value),
+        editor:
+          node.tag === "Imagem" && attribute.name === "Arquivo"
+            ? "image"
+            : node.tag === "Grade" && attribute.type === "tracks"
+              ? "tracks"
+              : attribute.name === "Colunas" && node.tag === "Tabela"
+                ? "names"
+                : editorFor(attribute, value),
         value,
         required: attribute.required,
         min: attribute.min,
@@ -249,7 +275,17 @@ export function anchorsValue(choices: readonly string[], checked: ReadonlySet<st
 export const WRAPPERS = ["Painel", "Pilha", "Grade"] as const;
 export type WrapperTag = (typeof WRAPPERS)[number];
 
-const PLACEMENT_ATTRIBUTES = ["X", "Y", "Linha", "Coluna", "Encaixar", "Ancora", "Alinhamento", "AlinhamentoVertical", "Margem"];
+const PLACEMENT_ATTRIBUTES = [
+  "X",
+  "Y",
+  "Linha",
+  "Coluna",
+  "Encaixar",
+  "Ancora",
+  "Alinhamento",
+  "AlinhamentoVertical",
+  "Margem",
+];
 
 /**
  * Envolve o elemento num `Painel`, `Pilha` ou `Grade`: o contêiner novo entra
@@ -257,7 +293,12 @@ const PLACEMENT_ATTRIBUTES = ["X", "Y", "Linha", "Coluna", "Encaixar", "Ancora",
  * livre), e o elemento vai para dentro. O núcleo tira do elemento o que não
  * vale no contêiner novo.
  */
-export function planWrap(root: DesignNode, path: readonly number[], wrapper: WrapperTag, sizes: Readonly<Record<string, readonly [number, number]>>): { edits: DesignEdit[]; select: number[] } | null {
+export function planWrap(
+  root: DesignNode,
+  path: readonly number[],
+  wrapper: WrapperTag,
+  sizes: Readonly<Record<string, readonly [number, number]>>,
+): { edits: DesignEdit[]; select: number[] } | null {
   const node = nodeAt(root, path);
   if (!node || path.length === 0 || isComponentTag(node.tag)) return null;
   const index = path[path.length - 1];
@@ -278,7 +319,8 @@ export function planWrap(root: DesignNode, path: readonly number[], wrapper: Wra
   ];
   // Dentro do Painel (posição livre), o elemento fica no canto.
   for (const name of PLACEMENT_ATTRIBUTES.filter((n) => n !== "X" && n !== "Y")) {
-    if (attributeOf(node, name) !== undefined) edits.push({ kind: "removeAttribute", path: [...parent, index, 0], name });
+    if (attributeOf(node, name) !== undefined)
+      edits.push({ kind: "removeAttribute", path: [...parent, index, 0], name });
   }
   if (wrapper === "Painel") {
     edits.push(
@@ -309,7 +351,17 @@ export function sampleEdit(root: DesignNode, field: string, value: string): Desi
   const trimmed = value.trim();
   const sample = root.children.find((child) => child.tag === "DadosExemplo");
   if (!sample) {
-    return trimmed === "" ? null : [{ kind: "insert", parent: [], index: root.children.length, tag: "DadosExemplo", attributes: [[field, trimmed]] }];
+    return trimmed === ""
+      ? null
+      : [
+          {
+            kind: "insert",
+            parent: [],
+            index: root.children.length,
+            tag: "DadosExemplo",
+            attributes: [[field, trimmed]],
+          },
+        ];
   }
   const current = sample.attributes.find((attribute) => attribute.name === field);
   if (trimmed === "") {

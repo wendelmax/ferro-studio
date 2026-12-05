@@ -120,9 +120,9 @@ export function pathAfterMove(path: readonly number[], parent: readonly number[]
   if (sameParent) {
     if (last < position) position -= 1;
   } else if (
-    target.length > sourceParent.length
-    && sourceParent.every((value, i) => value === target[i])
-    && target[sourceParent.length] > last
+    target.length > sourceParent.length &&
+    sourceParent.every((value, i) => value === target[i]) &&
+    target[sourceParent.length] > last
   ) {
     target[sourceParent.length] -= 1;
   }

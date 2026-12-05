@@ -1,5 +1,5 @@
-import type { GameExport } from "../api";
-import type { ProgramaInfo } from "../workspace/workspace-explorer";
+import type { GameExport } from "../api/index.ts";
+import type { ProgramaInfo } from "../workspace/workspace-explorer.ts";
 
 /** Exporta um jogo para WebAssembly. O fluxo não gera ou entrega código Rust. */
 export function createGameWebExportAction(dependencies: {
@@ -13,12 +13,15 @@ export function createGameWebExportAction(dependencies: {
     const id = dependencies.currentWorkspace();
     if (!id) return;
     try {
-      if (!await dependencies.save(id)) return;
+      if (!(await dependencies.save(id))) return;
       const programa = await dependencies.load(id);
-      if (!programa || !programa.projects.some((project) => project.isInitial && project.kind === "game")) return;
+      if (!programa?.projects.some((project) => project.isInitial && project.kind === "game")) return;
       const result = await dependencies.exportWeb(id, programa.manifestPath);
       if (result.kind === "exportado") {
-        dependencies.setStatus(`Jogo "${result.packageName}" exportado para WebAssembly em ${result.projectDir}. Sirva a pasta dist/ por HTTP para jogar.`, "ok");
+        dependencies.setStatus(
+          `Jogo "${result.packageName}" exportado para WebAssembly em ${result.projectDir}. Sirva a pasta dist/ por HTTP para jogar.`,
+          "ok",
+        );
       }
     } catch (error) {
       dependencies.setStatus(String(error), "error");

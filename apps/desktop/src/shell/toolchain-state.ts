@@ -21,8 +21,14 @@ export function createToolchainState() {
     rustcAvailable: () => rustc,
     cargoAvailable: () => cargo,
     rustfmtAvailable: () => rustfmt,
-    setRustcAvailable: (available: ToolchainAvailability) => { rustc = available; },
-    setCargoAvailable: (available: ToolchainAvailability) => { cargo = available; },
-    setRustfmtAvailable: (available: ToolchainAvailability) => { rustfmt = available; },
+    setRustcAvailable: (available: ToolchainAvailability) => {
+      rustc = available;
+    },
+    setCargoAvailable: (available: ToolchainAvailability) => {
+      cargo = available;
+    },
+    setRustfmtAvailable: (available: ToolchainAvailability) => {
+      rustfmt = available;
+    },
   };
 }
