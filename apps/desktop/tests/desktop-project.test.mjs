@@ -147,13 +147,13 @@ test("renomear tela: botão em cada nó de tela, salva antes e recarrega as abas
   assert.match(html, /<dialog id="screen-rename-dialog"[\s\S]*id="screen-rename-name"[\s\S]*<\/dialog>/);
   assert.match(
     api,
-    /invoke<WorkspaceScreenResult & \{ changed: string\[\] \}>\("workspace_rename_screen", \{ workspaceId, designPath, newName \}\)/,
+    /invoke<WorkspaceScreenResult & \{ changed: string\[\] \}>\("workspace_rename_screen", \{\s*workspaceId,\s*designPath,\s*newName,?\s*\}\)/,
   );
   assert.match(tauri, /workspace::workspace_rename_screen,/);
   const source = ideSource();
   assert.match(source, /rename\.dataset\.action = "workspace-rename-screen";/);
   const submit = source.match(/async function submitScreenRenameDialog[\s\S]*?\n  }\n/)?.[0] ?? "";
-  assert.match(submit, /await saveOpenFiles\(workspace\.id, affected,/);
+  assert.match(submit, /await saveOpenFiles\(\s*workspace\.id,\s*affected,/);
   assert.match(submit, /applyWorkspaceRenameToTabs\(tabs, move\.from, move\.to\)/);
   assert.match(submit, /(?:host|deps)\.reloadTab\(tab, file\.source\);/);
 });
@@ -191,6 +191,6 @@ test("num programa, a Biblioteca cadastra os itens na biblioteca de recursos", (
   assert.match(tauri, /workspace::programa::library_add_to_programa,/);
   const source = ideSource();
   assert.match(source, /project\.kind === "library" && project\.purpose === "resources"/);
-  assert.match(source, /api\.addLibraryItemsToPrograma\(workspace\.id, library, paths/);
+  assert.match(source, /api\.addLibraryItemsToPrograma\(\s*workspace\.id,\s*library,\s*paths/);
   assert.match(source, /Prontos para usar: \$\{constants\}/);
 });

@@ -44,7 +44,7 @@ test("constrói árvore aninhada para categorias com separador e mantém a tela 
   assert.equal(tree[0].entries[0].entries[0].entries.length, 2);
 
   const examplesTs = readFileSync(new URL("../src/learning/examples.ts", import.meta.url), "utf8");
-  assert.match(examplesTs, /api\.listFerroExamples\(\)/);
+  assert.match(examplesTs, /api\s*\.listFerroExamples\(\)/);
   assert.doesNotMatch(examplesTs, /api\.exampleCatalog\(/);
   assert.doesNotMatch(examplesTs, /api\.openExample\(/);
   assert.doesNotMatch(examplesTs, /exemplo\.por/);

@@ -23,7 +23,10 @@ test("adicionar e remover enviam ao backend o caminho bloqueado pelo Explorador"
     ["removeProgramaReference", "workspace_remove_reference"],
   ]) {
     assert.match(explorer, new RegExp(`${wrapper}\\(id, projectKey, reference, target\\.workspacePath\\)`));
-    assert.match(api, new RegExp(`"${command}", \\{ workspaceId, projectKey, reference, manifestPath \\}`));
+    assert.match(
+      api,
+      new RegExp(`"${command}", \\{\\s*workspaceId,\\s*projectKey,\\s*reference,\\s*manifestPath,?\\s*\\}`),
+    );
   }
 });
 

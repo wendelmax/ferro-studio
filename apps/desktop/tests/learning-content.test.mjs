@@ -182,7 +182,7 @@ test("inspetor oferece pin acessível por aba sem confundir escolha manual com c
   const main = ideSource();
   assert.match(html, /id="learning-pin"[^>]*aria-pressed="false"[^>]*disabled>Fixar tópico/);
   assert.match(main, /learningPins\?: LearningPins/);
-  assert.match(main, /learningPinForMode\(tab\?\.learningPins, learningMode/);
+  assert.match(main, /learningPinForMode\(\s*tab\?\.learningPins,\s*learningMode/);
   assert.match(main, /Tópico fixado — escolha manual nesta aba/);
   assert.match(main, /\$<HTMLButtonElement>\("learning-pin"\)\.onclick/);
   assert.match(main, /if \(tab && learningPinForMode\(tab\.learningPins, learningMode/);

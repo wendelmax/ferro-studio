@@ -93,7 +93,7 @@ test("IDE applies derived language controls through the tested state module", as
   const view = await readFile(new URL("../src/state/language-controls-view.ts", import.meta.url), "utf8");
   assert.match(main, /createLanguageControlsView\(/);
   assert.match(main, /languageControlsView\.sync\(tab\)/);
-  assert.match(view, /deriveLanguageControls\(tab/);
+  assert.match(view, /deriveLanguageControls\(\s*tab/);
   assert.match(view, /controls\.buttons\[id\]/);
 });
 

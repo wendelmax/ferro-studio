@@ -144,7 +144,7 @@ test("command palette shortcut is advertised", () => {
   assert.match(commandShell, /createIdeShortcuts\(/);
   assert.match(commandShell, /mountKeyboardShortcutDispatch\(/);
   assert.match(commandShell, /renderShortcutList\(/);
-  assert.match(shortcuts, /label: "Ctrl\+Shift\+P", command: "Paleta de comandos"/i);
+  assert.match(shortcuts, /label: "Ctrl\+Shift\+P",\s+command: "Paleta de comandos"/i);
 });
 
 test("palette hides tab commands without a tab and Rust-unsupported commands in Rust files", () => {

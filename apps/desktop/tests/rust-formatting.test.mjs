@@ -10,7 +10,7 @@ const toolchainStatus = readFileSync(new URL("../src/shell/toolchain-status.ts",
 
 test("the IDE disables standalone .rs formatting", () => {
   assert.match(formatter, /Arquivos \.rs não são suportados pelo editor/);
-  assert.match(main, /deriveLanguageControls\(tab/);
+  assert.match(main, /deriveLanguageControls\(\s*tab/);
   assert.match(languageCapabilities, /canFormatSource\(tab\.language, state\.rustfmtAvailable\)/);
   assert.match(main, /checkRustfmt: api\.rustfmtAvailable/);
   assert.match(toolchainStatus, /dependencies\.checkRustfmt\(\)/);

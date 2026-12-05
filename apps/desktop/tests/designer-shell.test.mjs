@@ -377,7 +377,7 @@ test("a IDE monta as vistas da tela sem botão Código e mantém o atalho F7", (
   }
   assert.doesNotMatch(html, /id="design-view-code"/);
   const shortcuts = readFileSync(new URL("../src/commands/ide-shortcuts.ts", import.meta.url), "utf8");
-  assert.match(shortcuts, /label: "F7", command: "Alternar desenho e código da tela"/);
+  assert.match(shortcuts, /label: "F7",\s+command: "Alternar desenho e código da tela"/);
 });
 
 test("a prévia visual numa tela abre o designer: Design no .design, e o .design a partir do código", async () => {

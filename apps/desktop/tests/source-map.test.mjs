@@ -198,5 +198,5 @@ test("FERRO run response is discarded when its tab or document revision changes"
   assert.match(ferroExecution, /tempo máximo de 3 segundos/);
   assert.match(ferroExecution, /limite de saída de 1 MiB/);
   assert.match(ferroExecution, /limite de memória para cadeias de 16 MiB/);
-  assert.match(ferroExecution, /result\.diagnostics\.map\(dependencies\.sourceDiagnostic\)/);
+  assert.match(ferroExecution, /result\.diagnostics\s*\.map\(dependencies\.sourceDiagnostic\)/);
 });

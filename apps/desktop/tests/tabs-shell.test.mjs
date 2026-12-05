@@ -123,7 +123,7 @@ test("main delegates tab shell lifecycle to its composition module", async () =>
   const main = await readFile(new URL("../src/main.ts", import.meta.url), "utf8");
   assert.match(main, /createTabsShell\(/);
   assert.match(main, /const \{ tabCollection \} = tabsShell/);
-  assert.match(main, /function activeTab\(\) \{ return tabsShell\.activeTab\(\); \}/);
+  assert.match(main, /function activeTab\(\) \{\s*return tabsShell\.activeTab\(\);\s*\}/);
 });
 
 test("tab menu closes others but keeps pinned tabs, and pinning moves the tab left", async () => {
