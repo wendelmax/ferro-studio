@@ -2,9 +2,9 @@
 // tema ("preset:..." ou personalizados) definem uma base clara ou escura e
 // cores próprias. A escolha fica salva.
 
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 import { applyThemeColors, themeProfile } from "../themes/themes.ts";
 

@@ -3,12 +3,12 @@
 // "Exemplos" com o catálogo. A barra de lição acompanha o editor enquanto uma
 // lição da trilha está aberta, com Verificar, Dica e Próxima lição.
 
-import { icon } from "../icons.ts";
 import { $ } from "../dom.ts";
-import { createExerciseProgress } from "./exercise-progress.ts";
+import { icon } from "../icons.ts";
 import type { Tab } from "../state/tab.ts";
-import { continueLesson, findLesson, flatLessons, lessonLabel, nextLesson, type Lesson } from "./lessons.ts";
-import { nextHomeView, type HomeView } from "./home-view-state.ts";
+import { createExerciseProgress } from "./exercise-progress.ts";
+import { type HomeView, nextHomeView } from "./home-view-state.ts";
+import { continueLesson, findLesson, flatLessons, type Lesson, lessonLabel, nextLesson } from "./lessons.ts";
 import type { LearningStore } from "./progress-store.ts";
 import { LEARNING_TRAIL, type LearningTrailProjectExample } from "./trail.ts";
 

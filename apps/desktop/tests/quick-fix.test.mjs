@@ -1,9 +1,9 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
+import { setDiagnostics } from "@codemirror/lint";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { setDiagnostics } from "@codemirror/lint";
 import { actionsAt, quickFixActions, quickFixTitle, setQuickFixHandler } from "../src/editor/quick-fix.ts";
 
 test("a correção da permissão vira um botão no aviso e chama a IDE", () => {

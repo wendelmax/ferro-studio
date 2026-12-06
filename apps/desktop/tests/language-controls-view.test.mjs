@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { LANGUAGE_BUTTON_IDS } from "../src/state/language-capabilities.ts";
 import { createLanguageControlsView } from "../src/state/language-controls-view.ts";
 

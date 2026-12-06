@@ -1,14 +1,14 @@
-import type { SourceLanguage } from "./document-language.ts";
 import type { Tab } from "../state/tab.ts";
+import type { SourceLanguage } from "./document-language.ts";
+import { createFileEdits, sameFile } from "./file-edits.ts";
 import {
   acceptedExtensions,
   classifyFile,
+  type FileKind,
   fileExtension,
   fileFormat,
   stripFileExtension,
-  type FileKind,
 } from "./file-formats.ts";
-import { createFileEdits, sameFile } from "./file-edits.ts";
 
 export interface FileDialogFilter {
   name: string;

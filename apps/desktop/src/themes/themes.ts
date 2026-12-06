@@ -1,5 +1,5 @@
-import { BUILTIN_THEMES, THEME_COLOR_FIELDS, type Base, type Colors, type Theme } from "./theme-presets.ts";
 import { $ } from "../dom.ts";
+import { type Base, BUILTIN_THEMES, type Colors, THEME_COLOR_FIELDS, type Theme } from "./theme-presets.ts";
 
 const fields = {
   "--frame": "Moldura e tela inicial",

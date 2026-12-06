@@ -1,23 +1,23 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import {
   anchorsValue,
   elementTreeRows,
   eventRows,
+  gridTracks,
+  gridTracksValue,
   handlerSuggestion,
+  moveGridTrack,
+  moveTableColumn,
   parentLayout,
   planWrap,
   propertyEdit,
   propertyRows,
-  thicknessSides,
-  thicknessInputValue,
-  thicknessValue,
   tableColumnNames,
   tableColumnNamesValue,
-  moveTableColumn,
-  gridTracks,
-  gridTracksValue,
-  moveGridTrack,
+  thicknessInputValue,
+  thicknessSides,
+  thicknessValue,
 } from "../src/designer/properties-model.ts";
 import { SCENE_DESIGN_SCHEMA } from "../src/designer/scene-schema.ts";
 

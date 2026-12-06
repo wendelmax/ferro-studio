@@ -1,6 +1,6 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import test from "node:test";
 
 test("main composes workspace, recent files, and file I/O through one shell", async () => {
   const main = await readFile(new URL("../src/main.ts", import.meta.url), "utf8");

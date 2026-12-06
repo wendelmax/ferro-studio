@@ -1,20 +1,20 @@
+import { $ } from "../dom.ts";
+import { parseFerroSignature } from "../language/ferro-stdlib-catalog.ts";
 import {
   FERRO_HELP_DEFAULT_TOPIC,
   FERRO_HELP_LIBRARIES,
   FERRO_HELP_PROGRAM_ASSETS,
   FERRO_HELP_TOPICS,
-  filterFerroHelp,
   type FerroHelpLibrary,
+  filterFerroHelp,
 } from "./ferro-help.ts";
-import { parseFerroSignature } from "../language/ferro-stdlib-catalog.ts";
 import {
   buildSyntaxTopicTree,
   createHelpHistory,
+  type HelpTreeNode,
   parseInlineCodeRuns,
   tokenizeFerroCode,
-  type HelpTreeNode,
 } from "./help-navigation.ts";
-import { $ } from "../dom.ts";
 
 const html = import.meta.glob<string>("../help-assets/topicos/**/*.html", {
   eager: true,

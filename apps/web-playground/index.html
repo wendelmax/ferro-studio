@@ -8,10 +8,10 @@
   <title>Ferro Studio — Playground Web</title>
   <link rel="stylesheet" href="./style.css" />
   <script>
-    (function () {
+    (() => {
       try {
-        var saved = localStorage.getItem("pg-theme");
-        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const saved = localStorage.getItem("pg-theme");
+        const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
         document.documentElement.dataset.theme =
           saved === "light" || saved === "dark" ? saved : prefersDark ? "dark" : "light";
       } catch (_) {
@@ -58,7 +58,7 @@
       >Baixar IDE Desktop</a>
     </nav>
 
-    <header class="pg-toolbar" aria-label="Ações do playground">
+    <header class="pg-toolbar" role="toolbar" aria-label="Ações do playground">
       <h1 class="pg-toolbar-title">Playground Web</h1>
       <div class="pg-toolbar-actions">
         <button id="pg-new-file" type="button" class="pg-file-button" aria-label="Novo arquivo"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5l3 3v10H4z" /><path d="M9 1.5v3h3" /><path d="M8 7v4M6 9h4" /></svg>Novo</button>
@@ -83,7 +83,7 @@
           <section id="pg-section-file" class="pg-sidebar-section" data-collapsed="false">
             <h2>
               <button id="pg-section-file-toggle" class="pg-section-toggle" type="button" aria-expanded="true" aria-controls="pg-file-list">
-                <span class="pg-section-chevron" aria-hidden="true"><svg class="pg-toolbar-icon" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg></span>
+                <span class="pg-section-chevron" aria-hidden="true"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></span>
                 Arquivos
               </button>
             </h2>
@@ -92,7 +92,7 @@
           <section id="pg-section-example" class="pg-sidebar-section" data-collapsed="false">
             <h2>
               <button id="pg-section-example-toggle" class="pg-section-toggle" type="button" aria-expanded="true" aria-controls="pg-example-list">
-                <span class="pg-section-chevron" aria-hidden="true"><svg class="pg-toolbar-icon" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg></span>
+                <span class="pg-section-chevron" aria-hidden="true"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></span>
                 Exemplos
               </button>
             </h2>
@@ -101,7 +101,7 @@
           <section id="pg-section-lesson" class="pg-sidebar-section" data-collapsed="false">
             <h2>
               <button id="pg-section-lesson-toggle" class="pg-section-toggle" type="button" aria-expanded="true" aria-controls="pg-lesson-list">
-                <span class="pg-section-chevron" aria-hidden="true"><svg class="pg-toolbar-icon" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg></span>
+                <span class="pg-section-chevron" aria-hidden="true"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></span>
                 Trilha
               </button>
             </h2>
@@ -158,6 +158,7 @@
               </header>
               <div class="pg-editor-wrap">
                 <pre id="pg-highlight" class="pg-highlight" aria-hidden="true"></pre>
+                <!-- biome-ignore lint/a11y/useAriaPropsSupportedByRole: textarea não aceita o papel combobox; o JS alterna aria-expanded junto com o popup de sugestões -->
                 <textarea
                   id="pg-editor"
                   class="pg-editor"
@@ -167,6 +168,7 @@
                   aria-controls="pg-completions"
                   aria-expanded="false"
                 ></textarea>
+                <!-- biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: lista com role="listbox" é o popup de combobox do WAI-ARIA -->
                 <ul id="pg-completions" class="pg-completions" role="listbox" aria-label="Sugestões de sintaxe Ferro" hidden></ul>
               </div>
             </section>
@@ -190,7 +192,7 @@
               <div id="pg-panel-tabs" class="pg-panel-tabs" role="tablist" aria-label="Painéis de saída">
                 <button id="pg-tab-terminal" type="button" role="tab" data-panel="terminal" aria-controls="pg-panel-terminal" aria-selected="true"><svg class="pg-toolbar-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="m4 6 2 2-2 2m4 0h3"/></svg>Terminal</button>
               </div>
-              <div class="pg-panel-resize" aria-label="Altura do painel">
+              <div class="pg-panel-resize" role="group" aria-label="Altura do painel">
                 <button id="pg-panel-smaller" class="pg-panel-resize-button" type="button" aria-label="Diminuir painel inferior">−</button>
                 <button id="pg-panel-larger" class="pg-panel-resize-button" type="button" aria-label="Aumentar painel inferior">+</button>
               </div>
@@ -248,7 +250,7 @@
           <span id="pg-status-text">Carregando módulo WebAssembly…</span>
         </div>
         <div class="pg-status-meta">
-          <span class="pg-cursor" id="pg-cursor" aria-label="Posição do cursor">linha 1 · coluna 1</span>
+          <span class="pg-cursor" id="pg-cursor" role="note" aria-label="Posição do cursor">linha 1 · coluna 1</span>
           <span id="pg-lesson-progress" class="pg-sidebar-note">0 de 6 lições concluídas.</span>
         </div>
       </footer>

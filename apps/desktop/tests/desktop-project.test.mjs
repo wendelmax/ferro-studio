@@ -1,9 +1,9 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
 import { createIdeShortcuts } from "../src/commands/ide-shortcuts.ts";
-import { apiSource, ideSource } from "./support/ide-source.mjs";
 import { validateDesktopProjectName } from "../src/workspace/workspace-explorer.ts";
+import { apiSource, ideSource } from "./support/ide-source.mjs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const api = apiSource();

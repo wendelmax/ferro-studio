@@ -1,5 +1,5 @@
-import type { Tab } from "./tab.ts";
 import { deriveLanguageControls, LANGUAGE_BUTTON_IDS, type LanguageControlState } from "./language-capabilities.ts";
+import type { Tab } from "./tab.ts";
 
 type Button = Pick<HTMLButtonElement, "title" | "disabled" | "dataset" | "setAttribute">;
 

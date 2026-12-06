@@ -2,24 +2,23 @@
 // modo de editor expandido. Os tamanhos são frações do espaço disponível,
 // salvas por workspace.
 
-import { $ } from "../dom.ts";
+import { $, requiredElement } from "../dom.ts";
 import { setIcon } from "../icons.ts";
 import {
   calculateSidePaneMinimums,
-  DEFAULT_PANEL_PLACEMENT,
-  loadPanelPlacement,
-  savePanelPlacement,
-  type PanelPlacement,
   clampPaneSize,
   DEFAULT_PANE_LAYOUT,
+  DEFAULT_PANEL_PLACEMENT,
   loadPaneLayout,
+  loadPanelPlacement,
   normalizePaneLayout,
+  type PaneLayout,
+  type PanelPlacement,
   resetPaneLayout,
   resizePaneForKey,
   savePaneLayout,
-  type PaneLayout,
+  savePanelPlacement,
 } from "./pane-layout.ts";
-import { requiredElement } from "../dom.ts";
 
 type Orientation = "horizontal" | "vertical";
 type Bounds = { minimum: number; maximum: number; available: number };

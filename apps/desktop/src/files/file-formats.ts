@@ -3,7 +3,7 @@
  * `crates/ferro-formatos`, gerada em `file-formats.generated.ts`; aqui ficam
  * só as consultas. A IDE não compara extensões por conta própria.
  */
-import { FILE_FORMATS, RETIRED_EXTENSIONS, type FileFormat, type FileKind } from "./file-formats.generated.ts";
+import { FILE_FORMATS, type FileFormat, type FileKind, RETIRED_EXTENSIONS } from "./file-formats.generated.ts";
 
 export type { FileFormat, FileKind };
 export { FILE_FORMATS };

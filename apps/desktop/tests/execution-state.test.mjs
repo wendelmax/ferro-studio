@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createExecutionState, isExecutionBusy } from "../src/run/execution-state.ts";
 
 test("execution state starts idle and derives pending/running busy state", () => {

@@ -1,9 +1,9 @@
+import { $ } from "../dom.ts";
 import { tokenizeFerroCode } from "./help-navigation.ts";
 import { TIP_IDS_BY_CATEGORY, TIP_ITEMS, TIP_SNIPPETS } from "./syntax-tips.ts";
 import type { TipCategory, TipItem } from "./tips-catalog.ts";
 import type { TipsStateV1 } from "./tips-selection.ts";
 import { loadTipsState, pickRandomTip, saveTipsState, setTipsCategory } from "./tips-selection.ts";
-import { $ } from "../dom.ts";
 
 const startupKey = "ferro.tips.showOnStartup";
 const stateKey = "ferro.tips.state.v1";

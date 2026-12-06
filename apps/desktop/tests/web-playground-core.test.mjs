@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { LESSON_SOLUTIONS } from "../../web-playground/lessons.mjs";
 import {
-  MAX_SHARED_CODE_BYTES,
-  PLAYGROUND_EXAMPLES,
   createPlaygroundRuntime,
   decodeSharedCode,
   encodeSharedCode,
   loadPlaygroundRuntime,
+  MAX_SHARED_CODE_BYTES,
+  PLAYGROUND_EXAMPLES,
 } from "../../web-playground/playground-core.mjs";
-import { LESSON_SOLUTIONS } from "../../web-playground/lessons.mjs";
 
 function createFakeElement(tag) {
   const listeners = new Map();

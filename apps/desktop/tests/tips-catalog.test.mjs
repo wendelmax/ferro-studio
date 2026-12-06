@@ -1,9 +1,9 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import test from "node:test";
 import { FERRO_HELP_TOPICS } from "../src/help/ferro-help.ts";
-import { FERRO_STDLIB_MODULES } from "../src/language/ferro-stdlib-catalog.ts";
 import { SYNTAX_CONSTRUCT_IDS } from "../src/help/tips-catalog.ts";
+import { FERRO_STDLIB_MODULES } from "../src/language/ferro-stdlib-catalog.ts";
 
 const EXPECTED = [
   "literal.inteiro",

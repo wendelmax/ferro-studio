@@ -8,26 +8,26 @@
   <body class="start-window">
     <header class="titlebar">
       <div class="app-brand"><span class="app-brand-mark" aria-hidden="true">Fe</span>Ferro Studio</div>
-      <div class="titlebar-context" aria-label="Projeto">
+      <div class="titlebar-context" role="group" aria-label="Projeto">
         <button id="titlebar-workspace" class="titlebar-workspace-btn" type="button" data-testid="workspace-selector" title="Abrir pasta de projeto ou alternar o Explorador (Ctrl+Shift+E)"><span data-icon="folder"></span><span id="titlebar-workspace-name">Sem projeto</span></button>
       </div>
       <div class="titlebar-drag" data-tauri-drag-region></div>
       <nav class="titlebar-actions" aria-label="Execução e visualizações">
         <button id="btn-undo" class="titlebar-action-btn titlebar-history-btn" type="button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><span data-icon="undo"></span></button>
         <button id="btn-redo" class="titlebar-action-btn titlebar-history-btn" type="button" title="Refazer (Ctrl+Y)" aria-label="Refazer"><span data-icon="redo"></span></button>
-        <button id="btn-run" class="titlebar-run-btn" data-testid="run" title="Executar na VM do Ferro (Shift+F6)" aria-label="Executar"><span data-icon="play"></span><span>Executar</span></button>
-        <button id="btn-debug" class="titlebar-action-btn" data-testid="debug" title="Executar passo a passo (Shift+F5)" aria-label="Depurar"><span data-icon="step-forward"></span><span>Depurar</span></button>
-        <button id="btn-stop" class="titlebar-action-btn titlebar-stop-btn" data-testid="stop" title="Interromper a execução ou depuração (Shift+F7)" aria-label="Interromper" disabled><span data-icon="square"></span><span>Parar</span></button>
+        <button id="btn-run" class="titlebar-run-btn" data-testid="run" title="Executar na VM do Ferro (Shift+F6)" aria-label="Executar" type="button"><span data-icon="play"></span><span>Executar</span></button>
+        <button id="btn-debug" class="titlebar-action-btn" data-testid="debug" title="Executar passo a passo (Shift+F5)" aria-label="Depurar" type="button"><span data-icon="step-forward"></span><span>Depurar</span></button>
+        <button id="btn-stop" class="titlebar-action-btn titlebar-stop-btn" data-testid="stop" title="Interromper a execução ou depuração (Shift+F7)" aria-label="Interromper" disabled type="button"><span data-icon="square"></span><span>Parar</span></button>
         <div class="titlebar-split" role="group" aria-label="Compilar">
-          <button id="btn-export" class="titlebar-action-btn" data-testid="export" title="Gerar o executável do programa (Ctrl+Shift+B)" aria-label="Compilar" disabled><span data-icon="package"></span><span>Compilar</span></button>
+          <button id="btn-export" class="titlebar-action-btn" data-testid="export" title="Gerar o executável do programa (Ctrl+Shift+B)" aria-label="Compilar" disabled type="button"><span data-icon="package"></span><span>Compilar</span></button>
           <button id="btn-export-menu" class="titlebar-action-btn titlebar-split-toggle" type="button" data-testid="export-menu" title="Gerar executável, lançar release ou criar instalador" aria-label="Mais opções de compilação" aria-haspopup="menu" disabled><span data-icon="chevron-down"></span></button>
         </div>
         <span class="titlebar-divider" aria-hidden="true"></span>
       </nav>
       <div class="window-controls" role="group" aria-label="Controles da janela">
-        <button id="window-min" title="Minimizar" aria-label="Minimizar"><span data-icon="window-min"></span></button>
-        <button id="window-max" title="Maximizar ou restaurar" aria-label="Maximizar ou restaurar"><span data-icon="window-max"></span></button>
-        <button id="window-close" title="Fechar" aria-label="Fechar"><span data-icon="window-close"></span></button>
+        <button id="window-min" title="Minimizar" aria-label="Minimizar" type="button"><span data-icon="window-min"></span></button>
+        <button id="window-max" title="Maximizar ou restaurar" aria-label="Maximizar ou restaurar" type="button"><span data-icon="window-max"></span></button>
+        <button id="window-close" title="Fechar" aria-label="Fechar" type="button"><span data-icon="window-close"></span></button>
       </div>
     </header>
 
@@ -39,29 +39,29 @@
           <button type="button" data-activity="settings" aria-label="Configurações da IDE" aria-controls="settings-dialog" title="Configurações (Ctrl+,)"><span data-icon="settings"></span><span class="rail-label">Ajustes</span></button>
         </nav>
         <nav class="code-toolbar" aria-label="Comandos do editor">
-          <button id="btn-explorer" title="Mostrar ou ocultar o explorador (Ctrl+Shift+E)" aria-label="Explorador" aria-expanded="false"><span data-icon="folder"></span></button>
+          <button id="btn-explorer" title="Mostrar ou ocultar o explorador (Ctrl+Shift+E)" aria-label="Explorador" aria-expanded="false" type="button"><span data-icon="folder"></span></button>
           <hr />
-          <button id="btn-new-project" title="Novo projeto (Ctrl+Shift+N)" aria-label="Novo projeto"><span data-icon="folder-plus"></span></button>
+          <button id="btn-new-project" title="Novo projeto (Ctrl+Shift+N)" aria-label="Novo projeto" type="button"><span data-icon="folder-plus"></span></button>
           <hr />
-          <button id="btn-save" data-testid="save" title="Salvar (Ctrl+S)" aria-label="Salvar"><span data-icon="save"></span></button>
-          <button id="btn-save-as" title="Salvar como (Ctrl+Shift+S)" aria-label="Salvar como"><span data-icon="save-as"></span></button>
-          <button id="btn-open" data-testid="open" title="Abrir (Ctrl+O)" aria-label="Abrir"><span data-icon="folder-open"></span></button>
+          <button id="btn-save" data-testid="save" title="Salvar (Ctrl+S)" aria-label="Salvar" type="button"><span data-icon="save"></span></button>
+          <button id="btn-save-as" title="Salvar como (Ctrl+Shift+S)" aria-label="Salvar como" type="button"><span data-icon="save-as"></span></button>
+          <button id="btn-open" data-testid="open" title="Abrir (Ctrl+O)" aria-label="Abrir" type="button"><span data-icon="folder-open"></span></button>
           <hr />
-          <button id="btn-help" title="Ajuda da linguagem e das bibliotecas (F1)" aria-label="Ajuda"><span data-icon="book-open"></span></button>
-          <button id="btn-unexpand" title="Sair do modo expandido (Shift+Esc)" aria-label="Sair do modo expandido" hidden><span data-icon="minimize-2"></span></button>
+          <button id="btn-help" title="Ajuda da linguagem e das bibliotecas (F1)" aria-label="Ajuda" type="button"><span data-icon="book-open"></span></button>
+          <button id="btn-unexpand" title="Sair do modo expandido (Shift+Esc)" aria-label="Sair do modo expandido" hidden type="button"><span data-icon="minimize-2"></span></button>
         </nav>
       </aside>
       <aside id="workspace-explorer" data-testid="workspace-explorer" class="workspace-explorer" aria-labelledby="workspace-title" hidden>
         <header class="workspace-explorer-header">
           <h2 id="workspace-title">Explorador</h2>
           <div class="workspace-explorer-actions">
-            <button id="workspace-refresh" title="Atualizar lista de arquivos do projeto" aria-label="Atualizar projeto" disabled><span data-icon="refresh"></span></button>
-            <button id="workspace-export" title="Copiar arquivos do projeto para outra pasta" aria-label="Copiar arquivos do projeto" disabled><span data-icon="copy"></span></button>
-            <button id="workspace-new-file" title="Novo arquivo .fer ou .cena" aria-label="Novo arquivo" disabled><span data-icon="file-plus"></span></button>
-            <button id="workspace-new-screen" title="Nova tela: uma janela com desenho e código" aria-label="Nova tela" disabled><span data-icon="layout"></span></button>
-            <button id="workspace-library" title="Biblioteca de recursos: sprites e sons para o projeto" aria-label="Biblioteca de recursos" disabled><span data-icon="library"></span></button>
-            <button id="workspace-new-project" title="Novo projeto (Ctrl+Shift+N)" aria-label="Novo projeto"><span data-icon="folder-plus"></span></button>
-            <button id="workspace-open-folder" title="Abrir outra pasta" aria-label="Abrir outra pasta"><span data-icon="folder"></span></button>
+            <button id="workspace-refresh" title="Atualizar lista de arquivos do projeto" aria-label="Atualizar projeto" disabled type="button"><span data-icon="refresh"></span></button>
+            <button id="workspace-export" title="Copiar arquivos do projeto para outra pasta" aria-label="Copiar arquivos do projeto" disabled type="button"><span data-icon="copy"></span></button>
+            <button id="workspace-new-file" title="Novo arquivo .fer ou .cena" aria-label="Novo arquivo" disabled type="button"><span data-icon="file-plus"></span></button>
+            <button id="workspace-new-screen" title="Nova tela: uma janela com desenho e código" aria-label="Nova tela" disabled type="button"><span data-icon="layout"></span></button>
+            <button id="workspace-library" title="Biblioteca de recursos: sprites e sons para o projeto" aria-label="Biblioteca de recursos" disabled type="button"><span data-icon="library"></span></button>
+            <button id="workspace-new-project" title="Novo projeto (Ctrl+Shift+N)" aria-label="Novo projeto" type="button"><span data-icon="folder-plus"></span></button>
+            <button id="workspace-open-folder" title="Abrir outra pasta" aria-label="Abrir outra pasta" type="button"><span data-icon="folder"></span></button>
           </div>
         </header>
         <p id="workspace-name" class="workspace-name" hidden></p>
@@ -73,6 +73,7 @@
           <label id="programa-reopen-label" hidden>Mostrar projeto fechado <select id="programa-reopen"></select></label>
         </div>
         <button id="workspace-close" class="workspace-name" type="button" title="Fechar a pasta atual" hidden><span data-icon="folder-close"></span>Fechar pasta</button>
+        <!-- biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: lista com role="tree" é o padrão de árvore do WAI-ARIA -->
         <ul id="workspace-tree" role="tree" aria-label="Arquivos do projeto" data-testid="project-tree"></ul>
         <p id="workspace-tree-state" class="workspace-tree-state" role="status" aria-live="polite">Nenhum projeto aberto.</p>
         <section id="workspace-tree-guidance" class="workspace-tree-guidance" aria-label="Dica do Explorador" hidden>
@@ -95,11 +96,11 @@
             </div>
             <span id="home-version"></span>
           </header>
-          <nav class="home-views" role="tablist" aria-label="Página inicial">
+          <div class="home-views" role="tablist" aria-label="Página inicial">
             <button id="home-view-start" type="button" role="tab" aria-selected="true" aria-controls="home-start" data-home-view="start"><span data-icon="folder-open"></span>Começar</button>
             <button id="home-view-learn" type="button" role="tab" aria-selected="false" aria-controls="home-learn" data-home-view="learn"><span data-icon="graduation-cap"></span>Aprender</button>
             <button id="home-view-examples" type="button" role="tab" aria-selected="false" aria-controls="home-examples" data-home-view="examples"><span data-icon="sparkles"></span>Exemplos</button>
-          </nav>
+          </div>
 
           <section id="home-start" class="home-start" role="tabpanel" aria-labelledby="home-view-start">
             <section class="home-column home-recent-column" aria-labelledby="recent-title">
@@ -174,12 +175,14 @@
             <div class="home-learn-grid">
               <section class="home-column learn-trail-column" aria-labelledby="learn-trail-title">
                 <h2 id="learn-trail-title">Trilha de lições</h2>
+                <!-- biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: lista ordenada de etapas com role="tablist", padrão do WAI-ARIA -->
                 <ol id="learn-trail" class="learn-trail" role="tablist" aria-label="Etapas da trilha" aria-orientation="vertical" data-testid="learn-trail"></ol>
               </section>
               <section id="learn-stage-details" class="learn-stage-details" role="tabpanel" aria-labelledby="learn-stage-tab-logica">
                 <header class="learn-stage-detail-heading">
                   <div>
                     <p id="learn-stage-position" class="learn-stage-position"></p>
+                    <!-- biome-ignore lint/a11y/useHeadingContent: o título é preenchido pelo JS ao escolher o item -->
                     <h2 id="learn-stage-detail-title"></h2>
                   </div>
                   <p id="learn-stage-detail-description"></p>
@@ -209,26 +212,27 @@
               </div>
               <section data-example-preview aria-label="Prévia do exemplo selecionado">
                 <p data-example-empty role="status">Selecione um exemplo para ver a prévia.</p>
+                <!-- biome-ignore lint/a11y/useHeadingContent: o título é preenchido pelo JS ao escolher o item -->
                 <h2 id="home-example-title" data-example-title hidden></h2>
                 <small data-example-difficulty class="example-difficulty" hidden></small>
                 <p data-example-description hidden></p>
                 <img data-example-image alt="" hidden />
                 <p data-example-error role="alert" hidden></p>
                 <div class="example-actions">
-                  <button data-example-open class="primary" disabled>Abrir exemplo</button>
+                  <button data-example-open class="primary" disabled type="button">Abrir exemplo</button>
                 </div>
               </section>
             </section>
           </section>
 
           <footer class="home-links">
-            <button id="home-tips">Dicas da IDE (F3)</button>
-            <button id="home-shortcuts">Atalhos (F11)</button>
-            <button id="home-report">Relatar Bug</button>
-            <button id="home-contribute">Contribuir</button>
+            <button id="home-tips" type="button">Dicas da IDE (F3)</button>
+            <button id="home-shortcuts" type="button">Atalhos (F11)</button>
+            <button id="home-report" type="button">Relatar Bug</button>
+            <button id="home-contribute" type="button">Contribuir</button>
             <p id="home-contribute-error" class="home-link-error" role="status" aria-live="polite" hidden></p>
-            <button id="home-about">Sobre (F12)</button>
-            <button id="home-alerts">Alertas</button>
+            <button id="home-about" type="button">Sobre (F12)</button>
+            <button id="home-alerts" type="button">Alertas</button>
           </footer>
         </section>
         <div id="document-workbench">
@@ -269,21 +273,23 @@
                 </div>
                 <section data-example-preview aria-labelledby="ide-example-title" hidden>
                   <p data-example-empty role="status" hidden>Selecione um exemplo para ver a prévia.</p>
+                  <!-- biome-ignore lint/a11y/useHeadingContent: o título é preenchido pelo JS ao escolher o item -->
                   <h2 id="ide-example-title" data-example-title hidden></h2>
                   <small data-example-difficulty class="example-difficulty" hidden></small>
                   <p data-example-description hidden></p>
                   <img data-example-image alt="" hidden />
                   <p data-example-error role="alert" hidden></p>
                   <div class="example-actions">
-                    <button data-example-open class="primary">Abrir exemplo</button>
-                    <button data-example-back>Voltar</button>
+                    <button data-example-open class="primary" type="button">Abrir exemplo</button>
+                    <button data-example-back type="button">Voltar</button>
                   </div>
                 </section>
               </section>
             </section>
             <section id="design-surface" class="design-surface" aria-label="Designer da tela" hidden>
               <aside id="design-toolbox" class="design-toolbox" aria-label="Caixa de ferramentas"></aside>
-              <div id="design-viewport" class="design-viewport" tabindex="0" aria-label="Desenho da tela: clique num controle para selecioná-lo; setas movem, Delete apaga, Esc seleciona o contêiner, Ctrl+Z desfaz"></div>
+              <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: o desenho é operado pelo teclado (setas movem, Delete apaga, Esc sobe ao contêiner) -->
+              <div id="design-viewport" class="design-viewport" role="application" aria-roledescription="desenho da tela" tabindex="0" aria-label="Desenho da tela: clique num controle para selecioná-lo; setas movem, Delete apaga, Esc seleciona o contêiner, Ctrl+Z desfaz"></div>
               <aside id="design-side" class="design-side" aria-label="Estrutura e propriedades"></aside>
             </section>
             <section id="editor" data-testid="code-editor" class="editor"></section>
@@ -291,15 +297,15 @@
             <details id="editor-options" class="options editor-options">
               <summary title="Ações do editor" aria-label="Ações do editor"><span data-icon="settings"></span></summary>
               <div class="options-menu">
-                <button id="editor-search">Pesquisar e substituir</button>
-                <button id="editor-exercise" hidden>Corrigir solução</button>
-                <button id="editor-definition" title="F12">Ir à declaração</button>
-                <button id="editor-rename">Renomear símbolo</button>
-                <button id="editor-format">Formatar código-fonte</button>
-                <button id="editor-center" aria-pressed="false" title="Shift+Pause">Centralizar código-fonte</button>
-                <button id="editor-expand">Expandir ou restaurar</button>
-                <button id="btn-utilities" title="Ctrl+B" aria-controls="utilities" aria-expanded="false">Painel Utilitários</button>
-                <button id="editor-open-settings" title="Ctrl+,">Configurações…</button>
+                <button id="editor-search" type="button">Pesquisar e substituir</button>
+                <button id="editor-exercise" hidden type="button">Corrigir solução</button>
+                <button id="editor-definition" title="F12" type="button">Ir à declaração</button>
+                <button id="editor-rename" type="button">Renomear símbolo</button>
+                <button id="editor-format" type="button">Formatar código-fonte</button>
+                <button id="editor-center" aria-pressed="false" title="Shift+Pause" type="button">Centralizar código-fonte</button>
+                <button id="editor-expand" type="button">Expandir ou restaurar</button>
+                <button id="btn-utilities" title="Ctrl+B" aria-controls="utilities" aria-expanded="false" type="button">Painel Utilitários</button>
+                <button id="editor-open-settings" title="Ctrl+," type="button">Configurações…</button>
               </div>
             </details>
           </div>
@@ -307,18 +313,18 @@
         <div id="splitter" class="splitter" role="separator" aria-label="Redimensionar painel inferior" aria-controls="bottom-panel" aria-orientation="horizontal" aria-valuemin="90" aria-valuemax="600" aria-valuenow="220" aria-keyshortcuts="ArrowUp ArrowDown Home End" title="Arraste ou use as setas; Home e End definem os limites" tabindex="0"></div>
         <section id="bottom-panel" data-testid="output-panel" class="panel">
           <div class="panel-tabs" data-testid="output-tabs" role="tablist" aria-label="Painéis de saída">
-            <button id="tab-console" data-testid="tab-console" class="active" role="tab" aria-selected="true" aria-controls="console"><span data-icon="tree-console"></span>Console</button>
-            <button id="tab-tests" data-testid="tab-tests" role="tab" aria-selected="false" aria-controls="tests"><span data-icon="check-square"></span>Testes</button>
-            <button id="tab-messages" data-testid="tab-messages" role="tab" aria-selected="false" aria-controls="messages"><span data-icon="alert-circle"></span>Mensagens <span id="message-count"></span></button>
-            <button id="tab-debug" data-testid="tab-debug" role="tab" aria-selected="false" aria-controls="debug"><span data-icon="bug"></span>Depuração</button>
+            <button id="tab-console" data-testid="tab-console" class="active" role="tab" aria-selected="true" aria-controls="console" type="button"><span data-icon="tree-console"></span>Console</button>
+            <button id="tab-tests" data-testid="tab-tests" role="tab" aria-selected="false" aria-controls="tests" type="button"><span data-icon="check-square"></span>Testes</button>
+            <button id="tab-messages" data-testid="tab-messages" role="tab" aria-selected="false" aria-controls="messages" type="button"><span data-icon="alert-circle"></span>Mensagens <span id="message-count"></span></button>
+            <button id="tab-debug" data-testid="tab-debug" role="tab" aria-selected="false" aria-controls="debug" type="button"><span data-icon="bug"></span>Depuração</button>
             <details id="console-tools" class="options right">
               <summary title="Opções do console" aria-label="Opções do console"><span data-icon="settings"></span></summary>
               <div class="options-menu">
                 <label class="font-size" for="console-font">Tamanho da fonte
                   <input id="console-font" type="number" min="10" max="50" value="12" />
                 </label>
-                <button id="btn-copy" title="Copiar a saída do console">Copiar</button>
-                <button id="btn-clear" title="Limpar o console">Limpar</button>
+                <button id="btn-copy" title="Copiar a saída do console" type="button">Copiar</button>
+                <button id="btn-clear" title="Limpar o console" type="button">Limpar</button>
               </div>
             </details>
             <div class="panel-actions" role="group" aria-label="Painel">
@@ -327,6 +333,7 @@
               <button id="panel-close" type="button" title="Ocultar o painel (Ctrl+J)" aria-label="Ocultar o painel"><span data-icon="window-close"></span></button>
             </div>
           </div>
+          <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: tabpanel focável quando não tem controles, como recomenda o WAI-ARIA -->
           <div id="console" data-testid="console-panel" class="console" role="tabpanel" aria-labelledby="tab-console" tabindex="0">
             <pre id="console-output"></pre>
             <form id="console-form" class="console-input" hidden>
@@ -334,6 +341,7 @@
               <input id="console-input" type="text" spellcheck="false" autocomplete="off" aria-label="Entrada do programa" />
             </form>
           </div>
+          <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: tabpanel focável quando não tem controles, como recomenda o WAI-ARIA -->
           <section id="tests" data-testid="tests-panel" class="tests-panel" role="tabpanel" aria-labelledby="tab-tests" tabindex="0" hidden>
             <h2 id="tests-title">Testes do projeto</h2>
             <p id="tests-status" role="status">Nenhum teste configurado.</p>
@@ -353,11 +361,11 @@
           </section>
           <div id="debug" data-testid="debug-panel" class="debug" role="tabpanel" aria-labelledby="tab-debug" hidden>
           <div class="group" id="debug-controls" title="Durante a execução, clique na margem esquerda para criar pontos de parada">
-            <button id="btn-debug-pause" title="Pausar (F9)" disabled>⏸ Pausar</button>
-            <button id="btn-debug-continue" title="Continuar (F5)" disabled>▶ Continuar</button>
-            <button id="btn-debug-step-over" title="Passo por cima (F10)" disabled>↷ Passo</button>
-            <button id="btn-debug-step-into" title="Entrar na função (Alt+F11)" disabled>↳ Entrar</button>
-            <button id="btn-debug-step-out" title="Sair da função (Shift+F11)" disabled>↰ Sair</button>
+            <button id="btn-debug-pause" title="Pausar (F9)" disabled type="button">⏸ Pausar</button>
+            <button id="btn-debug-continue" title="Continuar (F5)" disabled type="button">▶ Continuar</button>
+            <button id="btn-debug-step-over" title="Passo por cima (F10)" disabled type="button">↷ Passo</button>
+            <button id="btn-debug-step-into" title="Entrar na função (Alt+F11)" disabled type="button">↳ Entrar</button>
+            <button id="btn-debug-step-out" title="Sair da função (Shift+F11)" disabled type="button">↰ Sair</button>
           </div>
           <aside id="debug-empty-guidance" class="debug-empty-guidance" aria-label="Como depurar um programa" hidden>
             <p id="debug-empty-guidance-copy"></p>
@@ -368,7 +376,7 @@
               <div id="debug-mapping" class="debug-mapping" hidden></div>
             </div>
           </div>
-          <section id="learning-panel" class="learning-panel" role="region" aria-labelledby="learning-heading" hidden>
+          <section id="learning-panel" class="learning-panel" aria-labelledby="learning-heading" hidden>
             <header class="learning-heading">
               <div>
                 <h2 id="learning-heading">Aprender programação</h2>
@@ -390,6 +398,7 @@
             </label>
             <article class="learning-card">
               <div class="learning-card-heading">
+                <!-- biome-ignore lint/a11y/useHeadingContent: o título é preenchido pelo JS ao escolher o item -->
                 <h3 id="learning-title" aria-live="polite" aria-atomic="true"></h3>
                 <button id="learning-pin" type="button" data-testid="learning-pin" aria-pressed="false" disabled>Fixar tópico</button>
               </div>
@@ -426,13 +435,13 @@
       <aside id="utilities" class="utilities" aria-labelledby="utilities-title" hidden>
         <header>
           <h2 id="utilities-title">Utilitários</h2>
-        <button id="utilities-close" aria-label="Fechar painel Utilitários" title="Fechar painel Utilitários"><span data-icon="window-close"></span></button>
+        <button id="utilities-close" aria-label="Fechar painel Utilitários" title="Fechar painel Utilitários" type="button"><span data-icon="window-close"></span></button>
         </header>
         <div id="learning-inspector-slot"></div>
         <section id="utilities-insert" class="utilities-insert" aria-label="Inserir bibliotecas e modelos">
           <div class="utilities-insert-tabs" role="tablist">
-            <button id="utilities-libraries-tab" role="tab" aria-selected="true" aria-controls="utilities-libraries"><span data-icon="library"></span>Bibliotecas</button>
-            <button id="utilities-models-tab" role="tab" aria-selected="false" aria-controls="utilities-models">Modelos</button>
+            <button id="utilities-libraries-tab" role="tab" aria-selected="true" aria-controls="utilities-libraries" type="button"><span data-icon="library"></span>Bibliotecas</button>
+            <button id="utilities-models-tab" role="tab" aria-selected="false" aria-controls="utilities-models" type="button">Modelos</button>
           </div>
           <div id="utilities-libraries" role="tabpanel" aria-labelledby="utilities-libraries-tab"></div>
           <div id="utilities-models" role="tabpanel" aria-labelledby="utilities-models-tab" hidden></div>
@@ -465,7 +474,7 @@
     </main>
 
     <main id="help" class="help" hidden>
-      <header class="help-header" aria-label="Navegação da ajuda">
+      <nav class="help-header" aria-label="Navegação da ajuda">
         <div class="help-header-actions">
           <button id="help-back-editor" type="button" hidden><span data-icon="chevron-left"></span>Voltar ao editor</button>
           <button id="help-go-home" type="button" title="Selecionar a guia Início (Alt+Home)">Início</button>
@@ -476,7 +485,7 @@
         </div>
         <nav id="help-breadcrumbs" class="help-breadcrumbs" aria-label="Caminho na ajuda"></nav>
         <button id="help-close" type="button" aria-label="Fechar ajuda" title="Fechar ajuda (Ctrl+Q)"><span data-icon="window-close"></span>Fechar</button>
-      </header>
+      </nav>
       <div class="help-body">
         <aside class="help-sidebar" aria-label="Tópicos de ajuda">
           <div class="help-search-bar">
@@ -703,7 +712,7 @@
         aria-controls="command-results" aria-expanded="true" autocomplete="off" spellcheck="false">
       <div id="command-results" role="listbox" aria-label="Comandos"></div>
       <p id="command-empty" role="status" hidden>Nenhum comando encontrado.</p>
-      <form method="dialog"><button>Fechar</button></form>
+      <form method="dialog"><button type="submit">Fechar</button></form>
     </dialog>
 
     <dialog id="exercises" aria-labelledby="exercises-title">
@@ -712,10 +721,10 @@
       <p id="exercise-statement" role="status"></p>
       <p id="exercise-error" role="status" hidden></p>
       <div class="dialog-actions">
-        <button id="exercise-solve" disabled>Resolver</button>
-        <button id="exercise-import">Importar exercício</button>
+        <button id="exercise-solve" disabled type="button">Resolver</button>
+        <button id="exercise-import" type="button">Importar exercício</button>
         <button id="exercise-author" type="button">Criar .licao</button>
-        <form method="dialog"><button>Fechar</button></form>
+        <form method="dialog"><button type="submit">Fechar</button></form>
       </div>
     </dialog>
 
@@ -756,7 +765,7 @@
         <button id="lesson-author-validate" type="button">Validar</button>
         <button id="lesson-author-open" type="button">Testar na IDE</button>
         <button id="lesson-author-save" type="button" class="primary">Salvar .licao</button>
-        <form method="dialog"><button>Fechar</button></form>
+        <form method="dialog"><button type="submit">Fechar</button></form>
       </div>
     </dialog>
 
@@ -769,7 +778,7 @@
         <h3 id="exercise-hints-title">Dicas do corretor</h3>
         <ul></ul>
       </section>
-      <form method="dialog"><button>Fechar</button></form>
+      <form method="dialog"><button type="submit">Fechar</button></form>
     </dialog>
 
     <dialog id="settings-dialog" data-testid="settings-view" aria-labelledby="settings-title">
@@ -862,7 +871,7 @@
           <button id="settings-reset-layout" type="button" data-testid="reset-layout">Restaurar layout padrão</button>
         </section>
       </div>
-      <form class="dialog-actions" method="dialog"><button class="primary">Concluir</button></form>
+      <form class="dialog-actions" method="dialog"><button class="primary" type="submit">Concluir</button></form>
     </dialog>
 
     <dialog id="theme-editor" aria-labelledby="theme-title">
@@ -919,13 +928,13 @@
       <div id="tips-visual"></div>
       <p id="tips-description"></p>
       <div class="tips-actions">
-        <button id="tips-previous" aria-label="Dica anterior" title="Dica anterior"><span data-icon="chevron-left"></span></button>
-        <button id="tips-next" aria-label="Próxima dica" title="Próxima dica"><span data-icon="chevron-right"></span></button>
+        <button id="tips-previous" aria-label="Dica anterior" title="Dica anterior" type="button"><span data-icon="chevron-left"></span></button>
+        <button id="tips-next" aria-label="Próxima dica" title="Próxima dica" type="button"><span data-icon="chevron-right"></span></button>
         <button id="tips-random" type="button" aria-label="Sortear outra dica">Sortear outra</button>
         <button id="tips-help" type="button" hidden>Abrir ajuda</button>
         <label><input id="tips-startup" type="checkbox" /> Mostrar dicas ao iniciar</label>
-        <button id="tips-theme">Trocar tema</button>
-        <form method="dialog"><button>Fechar</button></form>
+        <button id="tips-theme" type="button">Trocar tema</button>
+        <form method="dialog"><button type="submit">Fechar</button></form>
       </div>
     </dialog>
 
@@ -935,11 +944,11 @@
         <button id="statusbar-diagnostics" type="button" aria-label="Contagem de erros e avisos" hidden></button>
       </div>
       <div id="statusbar-context" class="statusbar-context" role="group" aria-label="Contexto do arquivo" hidden>
-        <span id="statusbar-language" aria-label="Linguagem ativa"></span>
-        <span id="statusbar-mode" aria-label="Prévia Rust" hidden></span>
-        <span id="statusbar-engines" aria-label="Motores de execução disponíveis" hidden></span>
-        <span id="statusbar-format" aria-label="Indentação e codificação"></span>
-        <span id="cursor" aria-label="Posição do cursor"></span>
+        <span id="statusbar-language" role="note" aria-label="Linguagem ativa"></span>
+        <span id="statusbar-mode" role="note" aria-label="Prévia Rust" hidden></span>
+        <span id="statusbar-engines" role="note" aria-label="Motores de execução disponíveis" hidden></span>
+        <span id="statusbar-format" role="note" aria-label="Indentação e codificação"></span>
+        <span id="cursor" role="note" aria-label="Posição do cursor"></span>
       </div>
     </footer>
 

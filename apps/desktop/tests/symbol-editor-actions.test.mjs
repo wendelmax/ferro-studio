@@ -1,6 +1,6 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import test from "node:test";
 
 test("symbol editor actions compose rename and navigation outside main", async () => {
   const actions = await readFile(new URL("../src/editor/symbol-editor-actions.ts", import.meta.url), "utf8");

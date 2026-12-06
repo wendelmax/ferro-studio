@@ -1,19 +1,3 @@
-import { runQuickFix } from "./quick-fix.ts";
-import { type Compartment, EditorState, type Extension } from "@codemirror/state";
-import {
-  EditorView,
-  highlightActiveLine,
-  highlightActiveLineGutter,
-  highlightSpecialChars,
-  drawSelection,
-  keymap,
-  lineNumbers,
-  type KeyBinding,
-  type ViewUpdate,
-} from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
-import { bracketMatching, foldGutter, foldKeymap, indentOnInput } from "@codemirror/language";
-import { highlightSelectionMatches } from "@codemirror/search";
 import {
   acceptCompletion,
   autocompletion,
@@ -25,8 +9,24 @@ import {
   prevSnippetField,
   snippetKeymap,
 } from "@codemirror/autocomplete";
+import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { bracketMatching, foldGutter, foldKeymap, indentOnInput } from "@codemirror/language";
 import { lintGutter } from "@codemirror/lint";
+import { highlightSelectionMatches } from "@codemirror/search";
+import { type Compartment, EditorState, type Extension } from "@codemirror/state";
+import {
+  drawSelection,
+  EditorView,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  highlightSpecialChars,
+  type KeyBinding,
+  keymap,
+  lineNumbers,
+  type ViewUpdate,
+} from "@codemirror/view";
 import type { SourceLanguage } from "../files/document-language.ts";
+import { runQuickFix } from "./quick-fix.ts";
 
 export interface EditorExtensionDependencies {
   sourceLanguage: Compartment;

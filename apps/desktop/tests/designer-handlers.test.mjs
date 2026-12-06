@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { codeBehindTemplate, handlerName, handlerStub, placeHandler } from "../src/designer/handlers.ts";
 import { inspectMarkupFile, inspectSource, isScreenFile, screenFileSource } from "../src/designer/screen-files.ts";
 

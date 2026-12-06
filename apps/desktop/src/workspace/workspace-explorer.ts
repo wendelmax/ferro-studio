@@ -1,3 +1,4 @@
+import type { ProgramaInfo, ProgramaInfoProject, ProgramaNamespace, WorkspaceEntry } from "../api/types.ts";
 import {
   classifyFile,
   describeExtensions,
@@ -5,7 +6,6 @@ import {
   isMarkupKind,
   stripFileExtension,
 } from "../files/file-formats.ts";
-import type { ProgramaInfo, ProgramaInfoProject, ProgramaNamespace, WorkspaceEntry } from "../api/types.ts";
 
 export type { ProgramaInfo, ProgramaInfoProject, ProgramaNamespace, WorkspaceEntry };
 

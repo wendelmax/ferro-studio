@@ -1,7 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { EditorState, Compartment } from "@codemirror/state";
+import test from "node:test";
+import { Compartment, EditorState } from "@codemirror/state";
 import { createEditorExtensionFactory } from "../src/editor/extensions.ts";
 
 function fixture() {

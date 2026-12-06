@@ -10,6 +10,10 @@
       "apps/**/*.ts",
       "apps/**/*.mjs",
       "apps/**/*.css",
+      "apps/desktop/index.html",
+      "apps/web-playground/index.html",
+      "crates/ferro-service/assets/game-runner.js",
+      "scripts/**/*.mjs",
       "!**/node_modules",
       "!**/dist",
       "!apps/desktop/src-tauri",
@@ -41,7 +45,9 @@
   "assist": {
     "enabled": true,
     "actions": {
-      "preset": "none"
+      "source": {
+        "organizeImports": "on"
+      }
     }
   },
   "overrides": [
@@ -54,6 +60,34 @@
           }
         }
       }
+    },
+    {
+      "includes": ["apps/desktop/index.html", "apps/web-playground/index.html"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useSemanticElements": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["crates/ferro-service/assets/game-runner.js"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noRedundantUseStrict": "off"
+          }
+        }
+      }
     }
-  ]
+  ],
+  "html": {
+    "formatter": {
+      "enabled": false
+    },
+    "linter": {
+      "enabled": true
+    }
+  }
 }

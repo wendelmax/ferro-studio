@@ -7,8 +7,8 @@
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { Tab } from "../state/tab.ts";
-import { createSplitOrientation, splitOrientationButtonState } from "./split-orientation.ts";
 import { persistSecondaryEditorUpdate, protectSecondaryTab } from "./secondary-editor-state.ts";
+import { createSplitOrientation, splitOrientationButtonState } from "./split-orientation.ts";
 
 export interface SplitEditorDependencies {
   /** `.editor-area`: o editor principal e o painel ao lado ficam nela. */

@@ -3,7 +3,7 @@
  * com controles de verdade — botões, campos, caixas de seleção e listas — que
  * avisam os eventos para a VM. Só `createElement` e `textContent`.
  */
-import { tableCells, type CanvasBox, type CanvasModel, type MenuEntry, type TextRun } from "./canvas-model.ts";
+import { type CanvasBox, type CanvasModel, type MenuEntry, type TextRun, tableCells } from "./canvas-model.ts";
 
 /** Espaço invisível do tamanho do conteúdo da `Rolagem`, para as barras aparecerem. */
 export function scrollSpace([width, height]: [number | null, number | null]): HTMLElement {

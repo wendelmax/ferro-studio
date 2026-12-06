@@ -1,3 +1,4 @@
+import type { ContextualHelpLevel } from "../help/contextual-guidance.ts";
 import type {
   CargoTestPanelState,
   CargoTestRun,
@@ -7,7 +8,6 @@ import type {
 } from "../learning/exercise-test-panel.ts";
 import type { ExerciseDocument, ExerciseGrade } from "../learning/exercises.ts";
 import type { Tab } from "../state/tab.ts";
-import type { ContextualHelpLevel } from "../help/contextual-guidance.ts";
 
 export interface TestsPanelView {
   clearResults: () => void;

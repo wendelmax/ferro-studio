@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createRunEventsController } from "../src/run/run-events.ts";
 
 function fixture() {

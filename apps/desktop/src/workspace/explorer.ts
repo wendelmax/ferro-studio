@@ -2,44 +2,44 @@ import { icon } from "../icons.ts";
 // Explorador do workspace: orquestra estado, árvore, ações de programa e diálogos.
 
 import { ask } from "@tauri-apps/plugin-dialog";
-import type { createFileEdits } from "../files/file-edits.ts";
 import * as api from "../api/index.ts";
-import type { RecentWorkspaceEntry, RecentWorkspaceKind } from "../files/recent-workspaces.ts";
 import { $ } from "../dom.ts";
+import type { createFileEdits } from "../files/file-edits.ts";
+import type { RecentWorkspaceEntry, RecentWorkspaceKind } from "../files/recent-workspaces.ts";
+import type { ContextualHelpLevel } from "../help/contextual-guidance.ts";
 import { ferroExerciseDocument } from "../learning/exercise-opening.ts";
 import type { ExerciseDocument } from "../learning/exercises.ts";
-import { setStatus } from "../shell/status.ts";
 import type { ContextMenuEntry } from "../shell/context-menu.ts";
+import { setStatus } from "../shell/status.ts";
 import type { Tab, WorkspaceFileRef } from "../state/tab.ts";
-import { applyWorkspaceRenameToTabs, prepareWorkspaceRename } from "./workspace-file-actions.ts";
+import { type WorkspaceContextActions, workspaceContextMenuEntries } from "./context-menu.ts";
+import { createWorkspaceDialogs } from "./dialogs.ts";
+import { bindWorkspaceTreeKeyboard, renderWorkspaceTree } from "./tree-view.ts";
 import {
+  closeWorkspaceTabs,
   collectWorkspaceFiles,
+  EXPLORER_VIEW_KEY,
+  type ExplorerEntry,
+  type ExplorerView,
   groupScreens,
   PROGRAMA_ROOT_PATH,
   PROJECT_ROOT_PATH,
+  type ProgramaInfo,
+  parseExplorerView,
+  programaNamespaces,
   programaProjectForPath,
   programaProjectPath,
+  projectStartFile,
+  type ScreenEntry,
   screensContaining,
+  type WorkspaceEntry,
+  workspaceCloseScope,
+  workspaceCreateFileOptions,
   workspaceFileKind,
   workspaceParentFolders,
-  workspaceCloseScope,
-  parseExplorerView,
-  EXPLORER_VIEW_KEY,
-  type ExplorerView,
-  type ExplorerEntry,
-  closeWorkspaceTabs,
-  type ScreenEntry,
-  type ProgramaInfo,
-  programaNamespaces,
   workspaceProjectForFolder,
-  workspaceCreateFileOptions,
-  projectStartFile,
-  type WorkspaceEntry,
 } from "./workspace-explorer.ts";
-import type { ContextualHelpLevel } from "../help/contextual-guidance.ts";
-import { workspaceContextMenuEntries, type WorkspaceContextActions } from "./context-menu.ts";
-import { createWorkspaceDialogs } from "./dialogs.ts";
-import { bindWorkspaceTreeKeyboard, renderWorkspaceTree } from "./tree-view.ts";
+import { applyWorkspaceRenameToTabs, prepareWorkspaceRename } from "./workspace-file-actions.ts";
 
 type WorkspaceFile = Extract<WorkspaceEntry, { kind: "file" }>;
 export const GAME_CARGO_RUN_HINT =

@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { moveTab, tabsToClose, withPinnedFirst } from "../src/state/tab-order.ts";
 
 const ids = (tabs) => tabs.map((tab) => tab.id);

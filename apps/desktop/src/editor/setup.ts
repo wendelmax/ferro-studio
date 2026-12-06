@@ -1,5 +1,5 @@
-import { Compartment } from "@codemirror/state";
 import { linter } from "@codemirror/lint";
+import { Compartment } from "@codemirror/state";
 import type { Inspection, SymbolInfo } from "../api/index.ts";
 import type { Tab } from "../state/tab.ts";
 import { createCenterSourceController } from "./center-source.ts";

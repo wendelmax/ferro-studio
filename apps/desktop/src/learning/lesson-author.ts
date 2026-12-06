@@ -1,7 +1,7 @@
-import { ferroExerciseDocument } from "./exercise-opening.ts";
-import type { ExerciseDocument } from "./exercises.ts";
 import type { FerroExerciseSummary } from "../api.ts";
 import { requiredElement } from "../dom.ts";
+import { ferroExerciseDocument } from "./exercise-opening.ts";
+import type { ExerciseDocument } from "./exercises.ts";
 
 export interface LessonAuthorCaseDraft {
   name: string;

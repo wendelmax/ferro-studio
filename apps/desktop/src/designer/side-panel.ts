@@ -3,34 +3,35 @@
  * "Envolver em", e o painel de propriedades com as abas *Propriedades* e
  * *Eventos*. Cada mudança vira edição estrutural, como no canvas.
  */
+
+import { type DefaultSizes, nodeAt, pathFromKey } from "../../../shared/designer/canvas-model.ts";
 import type { DataField, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
-import { showContextMenu, type ContextMenuEntry } from "../shell/context-menu.ts";
-import { nodeAt, pathFromKey, type DefaultSizes } from "../../../shared/designer/canvas-model.ts";
+import { type ContextMenuEntry, showContextMenu } from "../shell/context-menu.ts";
+import { chooseImageResource, imageChoiceOptions } from "./image-resource.ts";
 import {
-  WRAPPERS,
   anchorsValue,
+  type EventRow,
   elementTreeRows,
   eventRows,
-  planWrap,
-  propertyEdit,
-  propertyRows,
-  thicknessInputValue,
-  thicknessSides,
-  tableColumnNames,
-  tableColumnNamesValue,
-  moveTableColumn,
+  type GridTrack,
   gridTracks,
   gridTracksValue,
   moveGridTrack,
+  moveTableColumn,
+  type PropertyRow,
+  planWrap,
+  propertyEdit,
+  propertyRows,
   sampleEdit,
   sampleRows,
   schemaFor,
-  type EventRow,
-  type GridTrack,
-  type PropertyRow,
   type TreeRow,
+  tableColumnNames,
+  tableColumnNamesValue,
+  thicknessInputValue,
+  thicknessSides,
+  WRAPPERS,
 } from "./properties-model.ts";
-import { chooseImageResource, imageChoiceOptions } from "./image-resource.ts";
 
 export interface SidePanelHost {
   schema: () => DesignSchema | null;

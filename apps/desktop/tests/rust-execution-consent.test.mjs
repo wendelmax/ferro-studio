@@ -1,14 +1,12 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import {
-  hasRustExecutionConsent,
-  rememberRustExecutionConsent,
-  RUST_EXECUTION_CONSENT_KEY,
-} from "../src/run/rust-execution-consent.ts";
-import {
-  hasCargoExecutionConsent,
-  rememberCargoExecutionConsent,
   CARGO_EXECUTION_CONSENT_KEY,
+  hasCargoExecutionConsent,
+  hasRustExecutionConsent,
+  RUST_EXECUTION_CONSENT_KEY,
+  rememberCargoExecutionConsent,
+  rememberRustExecutionConsent,
 } from "../src/run/rust-execution-consent.ts";
 
 function memoryStorage() {

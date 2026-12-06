@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import { test } from "node:test";
 import { statusBarState } from "../src/shell/status-bar-state.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");

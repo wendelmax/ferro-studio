@@ -2,25 +2,25 @@
 // snippets, autocompletar e documentação de hover.
 
 import {
-  StreamLanguage,
-  LanguageSupport,
-  indentUnit,
-  type StreamParser,
-  type StringStream,
-} from "@codemirror/language";
-import {
   type Completion,
   type CompletionContext,
   type CompletionResult,
   snippetCompletion,
 } from "@codemirror/autocomplete";
+import {
+  indentUnit,
+  LanguageSupport,
+  StreamLanguage,
+  type StreamParser,
+  type StringStream,
+} from "@codemirror/language";
 import { hoverTooltip, type Tooltip } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
-import { FERRO_STDLIB_CATALOG, FERRO_STDLIB_MODULES } from "./ferro-stdlib-catalog.ts";
-import { resolveHelpTopicForEditor } from "../help/help-navigation.ts";
-import type { ProgramaNamespace } from "../workspace/workspace-explorer.ts";
 import type { DesignNode, DesignSchema } from "../api.ts";
 import { screenDeclarationsField } from "../designer/codebehind-declarations.ts";
+import { resolveHelpTopicForEditor } from "../help/help-navigation.ts";
+import type { ProgramaNamespace } from "../workspace/workspace-explorer.ts";
+import { FERRO_STDLIB_CATALOG, FERRO_STDLIB_MODULES } from "./ferro-stdlib-catalog.ts";
 
 export interface FerroDocEntry {
   readonly label: string;

@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { continueLesson, findLesson, flatLessons, lessonLabel, nextLesson } from "../src/learning/lessons.ts";
 import { LEARNING_TRAIL } from "../src/learning/trail.ts";
 

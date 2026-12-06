@@ -166,7 +166,9 @@ test("inspector Aprender oferece exemplos somente em Ferro e não sugere compara
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const main = ideSource();
   assert.match(html, /id="learning-inspector-slot"/);
-  assert.match(html, /id="learning-panel"[^>]*role="region"/);
+  // `<section>` com nome acessível já é uma região: o `role="region"` explícito seria redundante.
+  assert.match(html, /<section id="learning-panel"[^>]*aria-labelledby="learning-heading"/);
+  assert.doesNotMatch(html, /id="learning-panel"[^>]*role="region"/);
   assert.match(main, /\$\("learning-inspector-slot"\)\.append\(\$\("learning-panel"\)\)/);
   assert.match(html, /Conceito selecionado manualmente/);
   assert.doesNotMatch(html, /id="learning-rust-example"|id="learning-rust-peek"|Ver em Rust/);

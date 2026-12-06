@@ -1,17 +1,17 @@
+import { pointToInstaller } from "./desktop-download.mjs";
+import { completeFerro, FERRO_SYNTAX_ENTRIES, wordRangeAt } from "./ferro-language.mjs";
+import { openFerFile, saveFerFile } from "./file-system.mjs";
+import { icon } from "./icons.mjs";
+import { checkLesson, LESSONS } from "./lessons.mjs";
 import {
-  PLAYGROUND_EXAMPLES,
-  PLAYGROUND_SCREEN_EXAMPLES,
   decodeSharedCode,
   decodeSharedScreen,
   encodeSharedCode,
   encodeSharedScreen,
   loadPlaygroundRuntime,
+  PLAYGROUND_EXAMPLES,
+  PLAYGROUND_SCREEN_EXAMPLES,
 } from "./playground-core.mjs";
-import { FERRO_SYNTAX_ENTRIES, completeFerro, wordRangeAt } from "./ferro-language.mjs";
-import { pointToInstaller } from "./desktop-download.mjs";
-import { openFerFile, saveFerFile } from "./file-system.mjs";
-import { LESSONS, checkLesson } from "./lessons.mjs";
-import { icon } from "./icons.mjs";
 
 const byId = (id) => document.getElementById(id);
 

@@ -1,4 +1,4 @@
-import { EditorState, type ChangeSet, type Extension } from "@codemirror/state";
+import { type ChangeSet, EditorState, type Extension } from "@codemirror/state";
 import type { Tab } from "../state/tab.ts";
 
 type SecondaryUpdate = {

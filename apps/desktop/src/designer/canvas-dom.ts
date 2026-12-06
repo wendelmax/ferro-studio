@@ -5,7 +5,7 @@
  * `span`), não com `button` ou `input` reais: no designer, clicar seleciona o
  * controle em vez de acioná-lo.
  */
-import { tableCells, type CanvasBox, type CanvasModel, type TextRun } from "../../../shared/designer/canvas-model.ts";
+import { type CanvasBox, type CanvasModel, type TextRun, tableCells } from "../../../shared/designer/canvas-model.ts";
 import { scrollSpace } from "../../../shared/designer/live-dom.ts";
 
 const LABELS: Record<string, string> = {

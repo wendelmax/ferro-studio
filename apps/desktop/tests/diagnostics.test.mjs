@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { jumpToDiagnostic } from "../src/language/diagnostics.ts";
 
 test("diagnóstico abre seu arquivo antes de aplicar o offset", async () => {

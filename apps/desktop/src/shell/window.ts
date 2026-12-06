@@ -1,7 +1,7 @@
 // Botões da barra de título e confirmação ao fechar com alterações não salvas.
 
-import { ask } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { ask } from "@tauri-apps/plugin-dialog";
 import { $ } from "../dom.ts";
 import { setStatus } from "./status.ts";
 

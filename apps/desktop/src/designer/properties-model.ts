@@ -3,6 +3,15 @@
  * elementos e as propriedades e eventos do elemento selecionado, lidas do
  * esquema (`design_schema`) e da árvore do `.design`.
  */
+
+import {
+  attributeOf,
+  type ContainerLayout,
+  isComponentTag,
+  layoutOf,
+  nodeAt,
+  pathKey,
+} from "../../../shared/designer/canvas-model.ts";
 import type {
   DataField,
   DesignAttributeInfo,
@@ -11,14 +20,6 @@ import type {
   DesignNode,
   DesignSchema,
 } from "../api.ts";
-import {
-  attributeOf,
-  isComponentTag,
-  layoutOf,
-  nodeAt,
-  pathKey,
-  type ContainerLayout,
-} from "../../../shared/designer/canvas-model.ts";
 
 export type TreeRow = { path: string; depth: number; tag: string; label: string };
 

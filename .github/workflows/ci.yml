@@ -25,6 +25,7 @@ jobs:
       nucleo: ${{ steps.filtro.outputs.nucleo }}
       ide: ${{ steps.filtro.outputs.ide }}
       arch_pkg: ${{ steps.filtro.outputs.arch_pkg }}
+      biome: ${{ steps.filtro.outputs.biome }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v3
@@ -48,6 +49,12 @@ jobs:
               - 'Cargo.lock'
               - 'rust-toolchain*'
               - '.cargo/**'
+              - '.github/workflows/ci.yml'
+            biome:
+              - 'apps/**'
+              - 'crates/ferro-service/assets/**'
+              - 'scripts/**'
+              - 'biome.json'
               - '.github/workflows/ci.yml'
             arch_pkg:
               - 'packaging/arch/**'
@@ -145,7 +152,7 @@ jobs:
   biome:
     name: Frontend (Biome)
     needs: mudancas
-    if: needs.mudancas.outputs.ide == 'true'
+    if: needs.mudancas.outputs.biome == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

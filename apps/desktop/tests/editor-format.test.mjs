@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { EditorState } from "@codemirror/state";
 import { createEditorFormatter } from "../src/editor/format.ts";
 

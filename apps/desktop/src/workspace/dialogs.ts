@@ -9,26 +9,26 @@ import type { RecentWorkspaceKind } from "../files/recent-workspaces.ts";
 import { setStatus } from "../shell/status.ts";
 import type { Tab } from "../state/tab.ts";
 import {
-  applyWorkspaceRenameToTabs,
-  deleteWorkspaceFileFlow,
-  prepareWorkspaceRename,
-} from "./workspace-file-actions.ts";
-import {
   collectWorkspaceFiles,
   desktopProjectLibraryChoices,
   groupScreens,
+  type ProgramaInfo,
+  type ScreenEntry,
   screenOfFolder,
   screensContaining,
   validateDesktopProjectName,
+  type WorkspaceEntry,
   workspaceParentFolders,
   workspaceRenameFileName,
   workspaceSourceFileName,
   workspaceSubfolderPath,
-  type ProgramaInfo,
-  type ScreenEntry,
-  type WorkspaceEntry,
 } from "./workspace-explorer.ts";
 import { workspaceExportStatus } from "./workspace-export-state.ts";
+import {
+  applyWorkspaceRenameToTabs,
+  deleteWorkspaceFileFlow,
+  prepareWorkspaceRename,
+} from "./workspace-file-actions.ts";
 
 type WorkspaceFile = Extract<WorkspaceEntry, { kind: "file" }>;
 

@@ -10,28 +10,29 @@
  * Abrir o nó de tela no Explorador apresenta a vista selecionada: Tela quando
  * a tela já tem código, Dividido quando ainda não tem. O canvas e o painel lateral compartilham a seleção e as edições.
  */
-import type { DataField, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
-import { acceptedExtensions, fileExtension, fileKind, stripFileExtension } from "../files/file-formats.ts";
-import type { Tab } from "../state/tab.ts";
+
 import {
+  attributeOf,
   buildCanvasModel,
   buildSceneCanvasModel,
+  type DefaultSizes,
   hasTabs,
   imagePaths,
   nodeAt,
   pathAtOffset,
   pathFromKey,
   pathKey,
-  type DefaultSizes,
 } from "../../../shared/designer/canvas-model.ts";
+import type { DataField, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
+import { acceptedExtensions, fileExtension, fileKind, stripFileExtension } from "../files/file-formats.ts";
+import type { Tab } from "../state/tab.ts";
 import { markSelection, renderCanvas } from "./canvas-dom.ts";
+import { codeBehindTemplate, handlerName, placeHandler } from "./handlers.ts";
 import type { CanvasInteractionHost } from "./interactions.ts";
 import { insertPlan, keyboardTarget } from "./interactions.ts";
-import { codeBehindTemplate, handlerName, placeHandler } from "./handlers.ts";
 import { schemaFor } from "./properties-model.ts";
-import { attributeOf } from "../../../shared/designer/canvas-model.ts";
-import { renderSceneToolbox, renderToolbox } from "./toolbox.ts";
 import { SCENE_DESIGN_SCHEMA } from "./scene-schema.ts";
+import { renderSceneToolbox, renderToolbox } from "./toolbox.ts";
 
 export type DesignView = "design" | "split" | "text" | "tela";
 

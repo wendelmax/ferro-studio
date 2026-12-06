@@ -1,8 +1,8 @@
 // Preferências do editor (quebra de linha e recuo), salvas entre sessões.
 
+import { indentUnit } from "@codemirror/language";
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { indentUnit } from "@codemirror/language";
 
 export const TAB_SIZE_OPTIONS = [2, 4, 8] as const;
 export type TabSizeOption = (typeof TAB_SIZE_OPTIONS)[number];

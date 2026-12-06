@@ -15,8 +15,7 @@ mkdirSync(out, { recursive: true });
 const source = new URL("../apps/shared/designer/", import.meta.url);
 for (const name of MODULES) {
   const ts = readFileSync(new URL(`${name}.ts`, source), "utf8");
-  const js = stripTypeScriptTypes(ts, { mode: "strip" })
-    .replace(/from "\.\/([a-z-]+)\.ts"/g, 'from "./$1.mjs"');
+  const js = stripTypeScriptTypes(ts, { mode: "strip" }).replace(/from "\.\/([a-z-]+)\.ts"/g, 'from "./$1.mjs"');
   if (/from "\.\.\//.test(js)) {
     throw new Error(`${name}.ts importa algo de fora de designer/ em tempo de execução`);
   }

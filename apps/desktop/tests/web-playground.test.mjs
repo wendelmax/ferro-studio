@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { PLAYGROUND_EXAMPLES, createPlaygroundRuntime } from "../../web-playground/playground-core.mjs";
 import { LESSON_SOLUTIONS } from "../../web-playground/lessons.mjs";
+import { createPlaygroundRuntime, PLAYGROUND_EXAMPLES } from "../../web-playground/playground-core.mjs";
 
 test("web playground ships ten curated .fer examples without innerHTML", () => {
   assert.equal(PLAYGROUND_EXAMPLES.length, 10);

@@ -1,7 +1,7 @@
 // Paleta de comandos (Ctrl+Shift+P): busca, navegação por teclado e execução.
 
-import { filterCommands, nextCommandIndex, type CommandSearchItem } from "./command-palette.ts";
 import { $ } from "../dom.ts";
+import { type CommandSearchItem, filterCommands, nextCommandIndex } from "./command-palette.ts";
 
 export interface PaletteCommand extends CommandSearchItem {
   action: () => unknown;

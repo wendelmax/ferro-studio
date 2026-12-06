@@ -1,7 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { applySnapshot, attributeName, resolveBindings } from "../../shared/designer/live-tree.ts";
+import test from "node:test";
 import { buildCanvasModel } from "../../shared/designer/canvas-model.ts";
+import { applySnapshot, attributeName, resolveBindings } from "../../shared/designer/live-tree.ts";
 import { createScreenExecution } from "../src/designer/screen-execution.ts";
 
 function node(tag, path, attributes = {}, children = [], text = null) {

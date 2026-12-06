@@ -1,6 +1,6 @@
 import { isolateHistory } from "@codemirror/commands";
-import { $ } from "../dom.ts";
 import * as api from "../api/index.ts";
+import { $ } from "../dom.ts";
 import { semanticSymbolLanguage } from "../language/semantic-symbol-actions.ts";
 import { setStatus } from "../shell/status.ts";
 import type { EditorFormatterDependencies } from "./format.ts";

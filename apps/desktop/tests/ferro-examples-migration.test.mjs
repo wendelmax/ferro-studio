@@ -1,10 +1,10 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FERRO_STDLIB_CATALOG } from "../src/language/ferro-stdlib-catalog.ts";
-import { FERRO_HELP_LIBRARIES, FERRO_HELP_TOPICS } from "../src/help/ferro-help.ts";
-import { FERRO_TEMPLATE } from "../src/state/tabs.ts";
+import test from "node:test";
 import { PLAYGROUND_EXAMPLES } from "../../web-playground/playground-core.mjs";
+import { FERRO_HELP_LIBRARIES, FERRO_HELP_TOPICS } from "../src/help/ferro-help.ts";
+import { FERRO_STDLIB_CATALOG } from "../src/language/ferro-stdlib-catalog.ts";
+import { FERRO_TEMPLATE } from "../src/state/tabs.ts";
 
 const repoRoot = new URL("../../../", import.meta.url);
 const allowlistUrl = new URL("tests/fixtures/ferro-migration-allowlist.json", repoRoot);

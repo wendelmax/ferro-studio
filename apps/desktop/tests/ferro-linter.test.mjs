@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createFerroLintSourceCheck } from "../src/editor/ferro-linter.ts";
 
 const position = (offset) => ({ offset, line: 1, column: offset + 1 });

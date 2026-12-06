@@ -1,8 +1,8 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorState } from "@codemirror/state";
-import { syntaxTree } from "@codemirror/language";
+import test from "node:test";
 import { CompletionContext } from "@codemirror/autocomplete";
+import { syntaxTree } from "@codemirror/language";
+import { EditorState } from "@codemirror/state";
 import { ferroRust } from "../src/language/ferro-language.ts";
 
 test("FERRO highlighting recognizes the implemented while and counted loops", () => {

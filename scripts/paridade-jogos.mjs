@@ -16,8 +16,8 @@ import { execFileSync, spawn } from "node:child_process";
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ferro = resolve(process.env.FERRO ?? join(repo, "target/release/ferro"));
@@ -31,11 +31,21 @@ const HEIGHT = 192;
 
 /** As células do cenário (64×64), na ordem de Jogo/cena.fer. */
 const CELLS = [
-  ["retângulo", 0, 0], ["retângulo arredondado", 64, 0], ["elipse preenchida", 128, 0],
-  ["elipse vazada", 192, 0], ["linhas", 256, 0],
-  ["polígono", 0, 64], ["gradiente", 64, 64], ["rotação", 128, 64], ["opacidade", 192, 64], ["texto", 256, 64],
-  ["texto negrito", 0, 128], ["imagem", 64, 128], ["porção de imagem", 128, 128],
-  ["imagem transformada", 192, 128], ["imagem com opacidade", 256, 128],
+  ["retângulo", 0, 0],
+  ["retângulo arredondado", 64, 0],
+  ["elipse preenchida", 128, 0],
+  ["elipse vazada", 192, 0],
+  ["linhas", 256, 0],
+  ["polígono", 0, 64],
+  ["gradiente", 64, 64],
+  ["rotação", 128, 64],
+  ["opacidade", 192, 64],
+  ["texto", 256, 64],
+  ["texto negrito", 0, 128],
+  ["imagem", 64, 128],
+  ["porção de imagem", 128, 128],
+  ["imagem transformada", 192, 128],
+  ["imagem com opacidade", 256, 128],
 ].map(([name, x, y]) => ({ name, x, y, w: 64, h: 64 }));
 
 /** Diferença por canal acima disso conta como cor diferente. */
@@ -73,7 +83,9 @@ async function run(label, command, args, cwd) {
   let stderr = "";
   child.stdout.setEncoding("utf8");
   child.stderr.setEncoding("utf8");
-  child.stderr.on("data", (chunk) => { stderr += chunk; });
+  child.stderr.on("data", (chunk) => {
+    stderr += chunk;
+  });
   const exited = new Promise((done) => child.on("exit", (code) => done(code)));
   const ready = new Promise((done) => {
     child.stdout.on("data", (chunk) => {

@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createIdeShortcuts } from "../src/commands/ide-shortcuts.ts";
 import { visibleDialogShortcuts } from "../src/commands/shortcuts.ts";
 

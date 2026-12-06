@@ -4,7 +4,7 @@
  * (setas, Delete, Esc). Nada aqui escreve texto: tudo vira {@link DesignEdit}
  * e passa por `edit_design` no núcleo, que reescreve o `.design`.
  */
-import type { DesignEdit, DesignNode } from "../api.ts";
+
 import {
   attributeOf,
   isComponentTag,
@@ -13,26 +13,27 @@ import {
   pathFromKey,
   pathKey,
 } from "../../../shared/designer/canvas-model.ts";
+import type { DesignEdit, DesignNode } from "../api.ts";
 import {
+  type DropPlan,
+  type DropTarget,
   dockInsertIndex,
   elementCount,
   planInsert,
   planInsertComponent,
   planMove,
-  type DropPlan,
-  type DropTarget,
 } from "./drop-edits.ts";
 import {
   dockSide,
   freePosition,
   gridCell,
+  type Handle,
+  type Point,
   parseTracks,
+  type Rect,
   resizeRect,
   snap,
   stackIndex,
-  type Handle,
-  type Point,
-  type Rect,
 } from "./placement.ts";
 
 /** Tipo MIME do arrastar e soltar a partir da caixa de ferramentas. */
