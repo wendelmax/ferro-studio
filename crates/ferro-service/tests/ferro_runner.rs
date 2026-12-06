@@ -612,8 +612,13 @@ fn stops_an_infinite_ferro_rs_loop_with_a_typed_runtime_limit() {
 
 #[test]
 fn caps_combined_runtime_output() {
-    let result =
-        run_ferro_rs("funcao inicio() { enquanto (verdadeiro) { escreva(123); } }").unwrap();
+    // Escreve blocos de 10 KB: o limite de 1 MB de saída chega em ~100 escritas,
+    // bem antes do limite de tempo, mesmo nos runners Windows mais lentos.
+    let result = run_ferro_rs(
+        "funcao inicio() { seja mutavel bloco: cadeia = \"0123456789\"; seja mutavel i: inteiro = 0; \
+         enquanto (i < 10) { bloco += bloco; i += 1; } enquanto (verdadeiro) { escreva(bloco); } }",
+    )
+    .unwrap();
     match result {
         ferro_service::FerroRustRunResult::RuntimeLimit {
             stdout,
