@@ -246,6 +246,7 @@ pub async fn run_ferro_rs(
                 let _ = output_app.emit("run:output", OutputEvent { id, text });
             },
         )
+        .map_err(|error| error.to_string())
     })
     .await;
     runs.rust_source_cancellations
@@ -350,6 +351,7 @@ pub async fn programa_run_cargo(
             &[],
             &cancellation,
         )
+        .map_err(|error| error.to_string())
     })
     .await;
     runs.rust_source_cancellations

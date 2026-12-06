@@ -115,7 +115,7 @@ impl ScreenValue {
         }
     }
 
-    fn from_vm(value: &Value) -> Result<Self, String> {
+    fn from_vm(value: &Value) -> Result<Self, ScreenRunError> {
         Ok(match value {
             Value::Int(n) => ScreenValue::Int(*n),
             Value::Real(n) => ScreenValue::Real(*n),
@@ -130,10 +130,9 @@ impl ScreenValue {
                     .collect::<Result<_, _>>()?,
             ),
             other => {
-                return Err(format!(
-                    "A janela devolvida tem um valor inesperado: {}",
-                    other.display()
-                ));
+                return Err(ScreenRunError::UnexpectedVmValue {
+                    value: other.display(),
+                });
             }
         })
     }
@@ -210,7 +209,7 @@ struct Requests {
 }
 
 impl Requests {
-    fn from_vm(requests: Vec<ScreenRequest>) -> Result<Self, String> {
+    fn from_vm(requests: Vec<ScreenRequest>) -> Result<Self, ScreenRunError> {
         let mut result = Self::default();
         for request in requests {
             match request {
@@ -220,9 +219,7 @@ impl Requests {
                     callback,
                 } => {
                     if result.open.is_some() {
-                        return Err(
-                            "`Telas.abrir` foi chamado mais de uma vez no mesmo evento: abra uma tela por vez.".into(),
-                        );
+                        return Err(ScreenRunError::MultipleOpenRequests);
                     }
                     let data = match data {
                         Some((value, shape)) => Some((ScreenValue::from_vm(&value)?, shape)),
@@ -238,12 +235,41 @@ impl Requests {
             }
         }
         if result.open.is_some() && result.close.is_some() {
-            return Err(
-                "No mesmo evento, a tela pediu para abrir outra e para fechar: use `Telas.abrir` ou `Telas.concluir`/`Telas.fechar`.".into(),
-            );
+            return Err(ScreenRunError::ConflictingOpenAndClose);
         }
         Ok(result)
     }
+}
+
+/// Erro ao executar um evento ou transição de tela.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ScreenRunError {
+    #[error("A tela não tem um controle chamado `{control}`")]
+    UnknownControl { control: String },
+    #[error("Erro em `{handler}`: {message}")]
+    HandlerFailed { handler: String, message: String },
+    #[error("`{handler}` não devolveu a janela")]
+    InvalidWindowReturn { handler: String },
+    #[error("A janela devolvida tem um valor inesperado: {value}")]
+    UnexpectedVmValue { value: String },
+    #[error("`Telas.abrir` foi chamado mais de uma vez no mesmo evento: abra uma tela por vez.")]
+    MultipleOpenRequests,
+    #[error(
+        "No mesmo evento, a tela pediu para abrir outra e para fechar: use `Telas.abrir` ou `Telas.concluir`/`Telas.fechar`."
+    )]
+    ConflictingOpenAndClose,
+    #[error(
+        "A tela `{name}` não tem `Dados`: para receber os dados de `Telas.abrir`, acrescente `Dados=\"...\"` na `<Janela>` dela."
+    )]
+    MissingScreenData { name: String },
+    #[error(
+        "A tela `{name}` recebe `{expected}`, mas `Telas.abrir` entregou `{actual}`: declare o mesmo registro, com os mesmos campos e tipos, nas duas telas."
+    )]
+    IncompatibleScreenData {
+        name: String,
+        expected: String,
+        actual: String,
+    },
 }
 
 /// Por que a tela não pôde iniciar.
@@ -435,7 +461,7 @@ impl ScreenRun {
         &mut self,
         request: &ScreenOpen,
         answer: Option<ScreenValue>,
-    ) -> Result<ScreenStep, String> {
+    ) -> Result<ScreenStep, ScreenRunError> {
         let Some(callback) = &request.callback else {
             return Ok(self.current_step());
         };
@@ -523,7 +549,7 @@ impl ScreenRun {
         run.state = run.initial_window();
         if let Some((value, shape, name)) = data {
             run.receive(value, shape, name)
-                .map_err(ScreenStartError::Invalid)?;
+                .map_err(|error| ScreenStartError::Invalid(error.to_string()))?;
         }
         run.sync_bound();
         run.history.push(run.state.clone());
@@ -538,7 +564,7 @@ impl ScreenRun {
         if let Some(handler) = &opening {
             (output, requests) = run
                 .call(handler, Vec::new())
-                .map_err(ScreenStartError::Runtime)?;
+                .map_err(|error| ScreenStartError::Runtime(error.to_string()))?;
             run.history.push(run.state.clone());
         }
         let step = run.step_with(opening, output, requests);
@@ -547,7 +573,12 @@ impl ScreenRun {
 
     /// Põe os dados entregues por `Telas.abrir` no `dados` da janela, se o
     /// registro tiver a mesma forma nas duas telas.
-    fn receive(&mut self, value: &ScreenValue, shape: &str, name: &str) -> Result<(), String> {
+    fn receive(
+        &mut self,
+        value: &ScreenValue,
+        shape: &str,
+        name: &str,
+    ) -> Result<(), ScreenRunError> {
         let slot = self
             .screen
             .window
@@ -559,9 +590,9 @@ impl ScreenRun {
             _ => None,
         });
         let (Some(slot), Some(record)) = (slot, target) else {
-            return Err(format!(
-                "A tela `{name}` não tem `Dados`: para receber os dados de `Telas.abrir`, acrescente `Dados=\"...\"` na `<Janela>` dela."
-            ));
+            return Err(ScreenRunError::MissingScreenData {
+                name: name.to_owned(),
+            });
         };
         let expected = hir::type_shape(
             Type::Record(record.id),
@@ -569,9 +600,11 @@ impl ScreenRun {
             &self.enum_types,
         );
         if expected != shape {
-            return Err(format!(
-                "A tela `{name}` recebe `{expected}`, mas `Telas.abrir` entregou `{shape}`: declare o mesmo registro, com os mesmos campos e tipos, nas duas telas."
-            ));
+            return Err(ScreenRunError::IncompatibleScreenData {
+                name: name.to_owned(),
+                expected,
+                actual: shape.to_owned(),
+            });
         }
         if let Some(target) = self.state.list_mut().and_then(|w| w.get_mut(slot)) {
             *target = value.clone();
@@ -721,7 +754,11 @@ impl ScreenRun {
 
     /// Chama um handler com a janela atual e guarda a janela devolvida. Em
     /// erro, o estado continua o de antes.
-    fn call(&mut self, handler: &str, extra: Vec<Value>) -> Result<(String, Requests), String> {
+    fn call(
+        &mut self,
+        handler: &str,
+        extra: Vec<Value>,
+    ) -> Result<(String, Requests), ScreenRunError> {
         let mut io = BufferIo::default();
         let requests = Rc::new(RefCell::new(Vec::new()));
         let result = {
@@ -755,10 +792,15 @@ impl ScreenRun {
             arguments.extend(extra);
             vm.call_function(handler, arguments, self.step_budget)
         };
-        let value = result.map_err(|error| format!("Erro em `{handler}`: {}", error.message))?;
+        let value = result.map_err(|error| ScreenRunError::HandlerFailed {
+            handler: handler.to_owned(),
+            message: error.message,
+        })?;
         let next = ScreenValue::from_vm(&value)?;
         if next.list().map(<[ScreenValue]>::len) != self.state.list().map(<[ScreenValue]>::len) {
-            return Err(format!("`{handler}` não devolveu a janela"));
+            return Err(ScreenRunError::InvalidWindowReturn {
+                handler: handler.to_owned(),
+            });
         }
         let requests = Requests::from_vm(requests.take())?;
         self.state = next;
@@ -985,17 +1027,16 @@ impl ScreenRun {
 
     /// Trata um evento. Sem função ligada, só o valor digitado ou marcado
     /// muda; com erro na função, a janela continua como estava.
-    pub fn dispatch(&mut self, event: &ScreenEvent) -> Result<ScreenStep, String> {
+    pub fn dispatch(&mut self, event: &ScreenEvent) -> Result<ScreenStep, ScreenRunError> {
         let element = if event.control.is_empty() {
             Some(self.document.root.clone())
         } else {
             self.document.find(&event.control).cloned()
         };
         let Some(element) = element else {
-            return Err(format!(
-                "A tela não tem um controle chamado `{}`",
-                event.control
-            ));
+            return Err(ScreenRunError::UnknownControl {
+                control: event.control.clone(),
+            });
         };
         let before = self.state.clone();
         if let Some(value) = &event.value {

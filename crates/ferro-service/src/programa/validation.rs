@@ -253,7 +253,7 @@ pub(super) fn check_resources(
             let reason = match checked_path(root, &project.dir, &resource.path) {
                 Ok(path) if path.is_file() => continue,
                 Ok(_) => "o arquivo não existe".to_owned(),
-                Err(reason) => reason,
+                Err(reason) => reason.to_string(),
             };
             diagnostics.add_file(
                 Diagnostic::error(

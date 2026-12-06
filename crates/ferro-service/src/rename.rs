@@ -74,9 +74,10 @@ struct FerroRustFunctionReferences {
     occurrences: Vec<ferro_hir::Span>,
 }
 
-fn ferro_rs_bindings(source: &str) -> Result<FerroRustBindings, String> {
-    let program = ferro_frontend::lower(source)
-        .map_err(|_| "Corrija os erros de sintaxe e semântica antes de renomear.".to_string())?;
+fn ferro_rs_bindings(source: &str) -> Result<FerroRustBindings, RenameError> {
+    let program = ferro_frontend::lower(source).map_err(|_| {
+        RenameError::Analysis("Corrija os erros de sintaxe e semântica antes de renomear.".into())
+    })?;
     let mut declarations: Vec<_> = program
         .bindings
         .iter()
@@ -134,9 +135,12 @@ fn ferro_rs_bindings(source: &str) -> Result<FerroRustBindings, String> {
     })
 }
 
-fn ferro_rs_function_references(source: &str) -> Result<Vec<FerroRustFunctionReferences>, String> {
-    let program = ferro_frontend::lower(source)
-        .map_err(|_| "Corrija os erros de sintaxe e semântica antes de renomear.".to_string())?;
+fn ferro_rs_function_references(
+    source: &str,
+) -> Result<Vec<FerroRustFunctionReferences>, RenameError> {
+    let program = ferro_frontend::lower(source).map_err(|_| {
+        RenameError::Analysis("Corrija os erros de sintaxe e semântica antes de renomear.".into())
+    })?;
     let mut functions: Vec<_> = program
         .functions
         .iter()
@@ -817,14 +821,14 @@ fn locate_ferro_rs(
 
 pub fn rename_target_ferro_rs(source: &str, offset: u32) -> Result<RenameTarget, RenameError> {
     let index = LineIndex::new(source);
-    let functions = ferro_rs_function_references(source).map_err(RenameError::Analysis)?;
+    let functions = ferro_rs_function_references(source)?;
     if let Some((_, name, _, spans)) = selected_ferro_function(offset, &index, &functions) {
         return Ok(RenameTarget {
             name,
             occurrences: spans.len(),
         });
     }
-    let bindings = ferro_rs_bindings(source).map_err(RenameError::Analysis)?;
+    let bindings = ferro_rs_bindings(source)?;
     let (_, name, spans) = locate_ferro_rs(offset, &index, &bindings)?;
     Ok(RenameTarget {
         name,
@@ -834,14 +838,14 @@ pub fn rename_target_ferro_rs(source: &str, offset: u32) -> Result<RenameTarget,
 
 pub fn resolve_symbol_ferro_rs(source: &str, offset: u32) -> Result<SymbolLocation, RenameError> {
     let index = LineIndex::new(source);
-    let functions = ferro_rs_function_references(source).map_err(RenameError::Analysis)?;
+    let functions = ferro_rs_function_references(source)?;
     if let Some((_, _, declaration, _)) = selected_ferro_function(offset, &index, &functions) {
         return Ok(SymbolLocation {
             start: index.position(declaration.start),
             end: index.position(declaration.end),
         });
     }
-    let bindings = ferro_rs_bindings(source).map_err(RenameError::Analysis)?;
+    let bindings = ferro_rs_bindings(source)?;
     let (binding, _, _) = locate_ferro_rs(offset, &index, &bindings)?;
     let declaration = bindings
         .declarations
@@ -865,11 +869,11 @@ pub fn rename_symbol_ferro_rs(
     }
 
     let index = LineIndex::new(source);
-    let functions = ferro_rs_function_references(source).map_err(RenameError::Analysis)?;
+    let functions = ferro_rs_function_references(source)?;
     if let Some(selected) = selected_ferro_function(offset, &index, &functions) {
         return rename_ferro_function(source, &index, &functions, selected, name);
     }
-    let old = ferro_rs_bindings(source).map_err(RenameError::Analysis)?;
+    let old = ferro_rs_bindings(source)?;
     let (binding, old_name, spans) = locate_ferro_rs(offset, &index, &old)?;
     if name == old_name {
         return Ok(Vec::new());

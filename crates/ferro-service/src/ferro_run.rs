@@ -28,6 +28,81 @@ const STRING_BUDGET_EXIT_CODE: i32 = 78;
 type InputHandler<'a> = dyn FnMut(&str) -> Result<String, String> + 'a;
 type OutputHandler<'a> = dyn FnMut(&str) + 'a;
 
+/// Erro tipado na execução, verificação ou formatação via toolchain Rust/Ferro.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ToolchainError {
+    #[error("Não foi possível proteger os arquivos temporários: {reason}")]
+    ProtectTempDir { reason: String },
+    #[error("Não foi possível criar a pasta temporária: {reason}")]
+    CreateTempDir { reason: String },
+    #[error("Não foi possível reservar uma pasta temporária para a execução.")]
+    TempDirExhausted,
+    #[error("O arquivo {kind} excede o limite de 1 MiB para {action}.")]
+    SourceTooLarge {
+        kind: &'static str,
+        action: &'static str,
+    },
+    #[error("Rustc não foi encontrado. Instale a toolchain Rust para executar `{target}`.")]
+    RustcNotFound { target: &'static str },
+    #[error("rustfmt não foi encontrado. Instale com `rustup component add rustfmt`.")]
+    RustfmtNotFound,
+    #[error("Não foi possível {action}: {reason}")]
+    TempWrite {
+        action: &'static str,
+        reason: String,
+    },
+    #[error("Não foi possível iniciar {tool}: {reason}")]
+    SpawnTool { tool: &'static str, reason: String },
+    #[error("A análise Rust excedeu o limite de 5 segundos.")]
+    CheckTimedOut,
+    #[error("A saída da análise Rust excedeu o limite de 1 MiB.")]
+    CheckOutputLimit,
+    #[error("A análise Rust foi interrompida.")]
+    CheckInterrupted,
+    #[error("rustc encerrou a análise sem fornecer diagnósticos.")]
+    CheckNoDiagnostics,
+    #[error("rustfmt excedeu o limite de 5 segundos.")]
+    FormatTimedOut,
+    #[error("A saída do rustfmt excedeu o limite de 1 MiB.")]
+    FormatOutputLimit,
+    #[error("A formatação Rust foi interrompida.")]
+    FormatInterrupted,
+    #[error("{0}")]
+    FormatFailed(String),
+    #[error("rustfmt retornou texto que não é UTF-8 válido.")]
+    FormatInvalidUtf8,
+    #[error("{0}")]
+    FerroExport(String),
+    #[error("O programa Rust aceita no máximo 256 argumentos.")]
+    TooManyArguments,
+    #[error("Argumentos Rust não podem conter NUL.")]
+    ArgumentContainsNul,
+    #[error("Os argumentos Rust excedem o limite total de {max_kib} KiB.")]
+    ArgumentsTooLarge { max_kib: usize },
+    #[error("{0}")]
+    UnsupportedLimitReason(&'static str),
+    #[error("Cancelamento inesperado no executor Ferro.")]
+    UnexpectedCancel,
+    #[error("{stream} do processo não foi capturado")]
+    MissingPipe { stream: &'static str },
+    #[error("{0}")]
+    InputCallback(String),
+    #[error("A entrada excede o limite de 1 MiB por linha.")]
+    InputTooLong,
+    #[error("O canal de entrada do programa não está disponível.")]
+    InputUnavailable,
+    #[error("Não foi possível enviar a entrada: {reason}")]
+    SendInput { reason: String },
+    #[error("Não foi possível recolher o processo: {reason}")]
+    WaitProcess { reason: String },
+    #[error("Não foi possível acompanhar o processo: {reason}")]
+    PollProcess { reason: String },
+    #[error("A captura de {stream} falhou inesperadamente.")]
+    CaptureOutput { stream: &'static str },
+    #[error("Não foi possível capturar a saída do processo: {reason}")]
+    PipeRead { reason: String },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(
     tag = "status",
@@ -157,7 +232,7 @@ pub struct FerroRustCompileDiagnostic {
 struct TemporaryDirectory(PathBuf);
 
 impl TemporaryDirectory {
-    fn create() -> Result<Self, String> {
+    fn create() -> Result<Self, ToolchainError> {
         let root = std::env::temp_dir();
         for _ in 0..32 {
             let id = NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed);
@@ -170,9 +245,9 @@ impl TemporaryDirectory {
                         fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).map_err(
                             |error| {
                                 let _ = fs::remove_dir(&path);
-                                format!(
-                                    "Não foi possível proteger os arquivos temporários: {error}"
-                                )
+                                ToolchainError::ProtectTempDir {
+                                    reason: error.to_string(),
+                                }
                             },
                         )?;
                     }
@@ -180,13 +255,13 @@ impl TemporaryDirectory {
                 }
                 Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
                 Err(error) => {
-                    return Err(format!(
-                        "Não foi possível criar a pasta temporária: {error}"
-                    ));
+                    return Err(ToolchainError::CreateTempDir {
+                        reason: error.to_string(),
+                    });
                 }
             }
         }
-        Err("Não foi possível reservar uma pasta temporária para a execução.".into())
+        Err(ToolchainError::TempDirExhausted)
     }
 }
 
@@ -204,14 +279,19 @@ pub fn rust_toolchain_available() -> bool {
 }
 
 /// Analisa um arquivo Rust isolado com rustc sem executar o programa.
-pub fn check_rust_source(source: &str) -> Result<Vec<RustSourceCompileDiagnostic>, String> {
+pub fn check_rust_source(source: &str) -> Result<Vec<RustSourceCompileDiagnostic>, ToolchainError> {
     if source.len() > MAX_SOURCE_BYTES {
-        return Err("O arquivo Rust excede o limite de 1 MiB para análise.".into());
+        return Err(ToolchainError::SourceTooLarge {
+            kind: "Rust",
+            action: "análise",
+        });
     }
     let temporary = TemporaryDirectory::create()?;
     let source_path = temporary.0.join("buffer.rs");
-    fs::write(&source_path, source)
-        .map_err(|error| format!("Não foi possível preparar a fonte Rust temporária: {error}"))?;
+    fs::write(&source_path, source).map_err(|error| ToolchainError::TempWrite {
+        action: "preparar a fonte Rust temporária",
+        reason: error.to_string(),
+    })?;
 
     let mut command = Command::new("rustc");
     configure_process_tree(&mut command);
@@ -228,18 +308,17 @@ pub fn check_rust_source(source: &str) -> Result<Vec<RustSourceCompileDiagnostic
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| {
-            format!("Não foi possível iniciar rustc; instale a toolchain Rust: {error}")
+        .map_err(|error| ToolchainError::SpawnTool {
+            tool: "rustc; instale a toolchain Rust",
+            reason: error.to_string(),
         })?;
     let output = supervise(child, RUST_SOURCE_CHECK_LIMIT, None)?;
     if let Some(reason) = output.limit {
         return Err(match reason {
-            ProcessLimitReason::Time => "A análise Rust excedeu o limite de 5 segundos.".into(),
-            ProcessLimitReason::Output => {
-                "A saída da análise Rust excedeu o limite de 1 MiB.".into()
-            }
+            ProcessLimitReason::Time => ToolchainError::CheckTimedOut,
+            ProcessLimitReason::Output => ToolchainError::CheckOutputLimit,
             ProcessLimitReason::StringMemory | ProcessLimitReason::Cancelled => {
-                "A análise Rust foi interrompida.".into()
+                ToolchainError::CheckInterrupted
             }
         });
     }
@@ -249,7 +328,7 @@ pub fn check_rust_source(source: &str) -> Result<Vec<RustSourceCompileDiagnostic
     if output.status == Some(0) || !diagnostics.is_empty() {
         Ok(diagnostics)
     } else {
-        Err("rustc encerrou a análise sem fornecer diagnósticos.".into())
+        Err(ToolchainError::CheckNoDiagnostics)
     }
 }
 
@@ -262,23 +341,28 @@ pub fn rustfmt_available() -> bool {
 }
 
 /// Formata uma fonte Rust 2021 isolada sem alterar arquivos do usuário.
-pub fn format_rust_source(source: &str) -> Result<String, String> {
+pub fn format_rust_source(source: &str) -> Result<String, ToolchainError> {
     if source.len() > MAX_SOURCE_BYTES {
-        return Err("O arquivo Rust excede o limite de 1 MiB para formatação.".into());
+        return Err(ToolchainError::SourceTooLarge {
+            kind: "Rust",
+            action: "formatação",
+        });
     }
     if !rustfmt_available() {
-        return Err(
-            "rustfmt não foi encontrado. Instale com `rustup component add rustfmt`.".into(),
-        );
+        return Err(ToolchainError::RustfmtNotFound);
     }
 
     let temporary = TemporaryDirectory::create()?;
     let source_path = temporary.0.join("buffer.rs");
     let config_path = temporary.0.join("rustfmt.toml");
-    fs::write(&source_path, source)
-        .map_err(|error| format!("Não foi possível preparar a fonte Rust temporária: {error}"))?;
-    fs::write(&config_path, "")
-        .map_err(|error| format!("Não foi possível preparar a configuração do rustfmt: {error}"))?;
+    fs::write(&source_path, source).map_err(|error| ToolchainError::TempWrite {
+        action: "preparar a fonte Rust temporária",
+        reason: error.to_string(),
+    })?;
+    fs::write(&config_path, "").map_err(|error| ToolchainError::TempWrite {
+        action: "preparar a configuração do rustfmt",
+        reason: error.to_string(),
+    })?;
 
     let mut command = Command::new("rustfmt");
     configure_process_tree(&mut command);
@@ -295,32 +379,35 @@ pub fn format_rust_source(source: &str) -> Result<String, String> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| format!("Não foi possível iniciar rustfmt: {error}"))?;
+        .map_err(|error| ToolchainError::SpawnTool {
+            tool: "rustfmt",
+            reason: error.to_string(),
+        })?;
     let output = supervise(child, RUSTFMT_LIMIT, None)?;
     if let Some(reason) = output.limit {
         return Err(match reason {
-            ProcessLimitReason::Time => "rustfmt excedeu o limite de 5 segundos.".into(),
-            ProcessLimitReason::Output => "A saída do rustfmt excedeu o limite de 1 MiB.".into(),
+            ProcessLimitReason::Time => ToolchainError::FormatTimedOut,
+            ProcessLimitReason::Output => ToolchainError::FormatOutputLimit,
             ProcessLimitReason::StringMemory | ProcessLimitReason::Cancelled => {
-                "A formatação Rust foi interrompida.".into()
+                ToolchainError::FormatInterrupted
             }
         });
     }
     if output.status != Some(0) {
         let diagnostic = String::from_utf8_lossy(&output.stderr).trim().to_owned();
-        return Err(if diagnostic.is_empty() {
+        return Err(ToolchainError::FormatFailed(if diagnostic.is_empty() {
             "rustfmt não conseguiu formatar o arquivo Rust.".into()
         } else {
             format!("rustfmt não conseguiu formatar o arquivo Rust: {diagnostic}")
-        });
+        }));
     }
-    let formatted = String::from_utf8(output.stdout)
-        .map_err(|_| "rustfmt retornou texto que não é UTF-8 válido.".to_owned())?;
+    let formatted =
+        String::from_utf8(output.stdout).map_err(|_| ToolchainError::FormatInvalidUtf8)?;
     Ok(formatted.replace("\r\n", "\n"))
 }
 
 /// Compila e executa apenas o Rust gerado pelo subset validado de Ferro.
-pub fn run_ferro_rs(source: &str) -> Result<FerroRustRunResult, String> {
+pub fn run_ferro_rs(source: &str) -> Result<FerroRustRunResult, ToolchainError> {
     let cancel = AtomicBool::new(false);
     run_ferro_rs_with_cancel(source, &cancel)
 }
@@ -329,7 +416,7 @@ pub fn run_ferro_rs(source: &str) -> Result<FerroRustRunResult, String> {
 pub fn run_ferro_rs_with_cancel(
     source: &str,
     cancel: &AtomicBool,
-) -> Result<FerroRustRunResult, String> {
+) -> Result<FerroRustRunResult, ToolchainError> {
     run_ferro_rs_internal(source, cancel, None, None)
 }
 
@@ -339,7 +426,7 @@ pub fn run_ferro_rs_with_io<I, O>(
     cancel: &AtomicBool,
     mut on_input: I,
     mut on_output: O,
-) -> Result<FerroRustRunResult, String>
+) -> Result<FerroRustRunResult, ToolchainError>
 where
     I: FnMut(&str) -> Result<String, String>,
     O: FnMut(&str),
@@ -352,17 +439,18 @@ fn run_ferro_rs_internal(
     cancel: &AtomicBool,
     on_input: Option<&mut InputHandler<'_>>,
     on_output: Option<&mut OutputHandler<'_>>,
-) -> Result<FerroRustRunResult, String> {
+) -> Result<FerroRustRunResult, ToolchainError> {
     if source.len() > MAX_SOURCE_BYTES {
-        return Err("O arquivo Ferro excede o limite de 1 MiB para compilação.".into());
+        return Err(ToolchainError::SourceTooLarge {
+            kind: "Ferro",
+            action: "compilação",
+        });
     }
     if !rust_toolchain_available() {
-        return Err(
-            "Rustc não foi encontrado. Instale a toolchain Rust para executar `.fer`.".into(),
-        );
+        return Err(ToolchainError::RustcNotFound { target: ".fer" });
     }
     let generated = ferro_rust::export_ferro_rs_with_map(source).map_err(|diagnostics| {
-        diagnostics.first().map_or_else(
+        ToolchainError::FerroExport(diagnostics.first().map_or_else(
             || "Corrija os erros do Ferro antes de executar.".to_string(),
             |diagnostic| {
                 let index = LineIndex::new(source);
@@ -372,14 +460,14 @@ fn run_ferro_rs_internal(
                     diagnostic.message, diagnostic.start.line, diagnostic.start.column
                 )
             },
-        )
+        ))
     })?;
 
     compile_and_run_generated(&generated, source, Some(cancel), on_input, on_output)
 }
 
 /// Compiles and runs one standalone Rust 2021 source file with fixed rustc arguments.
-pub fn run_rust_source(source: &str) -> Result<RustSourceRunResult, String> {
+pub fn run_rust_source(source: &str) -> Result<RustSourceRunResult, ToolchainError> {
     let cancel = AtomicBool::new(false);
     run_rust_source_with_cancel(source, &cancel)
 }
@@ -388,7 +476,7 @@ pub fn run_rust_source(source: &str) -> Result<RustSourceRunResult, String> {
 pub fn run_rust_source_with_cancel(
     source: &str,
     cancel: &AtomicBool,
-) -> Result<RustSourceRunResult, String> {
+) -> Result<RustSourceRunResult, ToolchainError> {
     run_rust_source_with_args_and_cancel(source, &[], cancel)
 }
 
@@ -397,15 +485,16 @@ pub fn run_rust_source_with_args_and_cancel(
     source: &str,
     args: &[String],
     cancel: &AtomicBool,
-) -> Result<RustSourceRunResult, String> {
+) -> Result<RustSourceRunResult, ToolchainError> {
     if source.len() > MAX_SOURCE_BYTES {
-        return Err("O arquivo Rust excede o limite de 1 MiB para compilação.".into());
+        return Err(ToolchainError::SourceTooLarge {
+            kind: "Rust",
+            action: "compilação",
+        });
     }
     validate_rust_arguments(args)?;
     if !rust_toolchain_available() {
-        return Err(
-            "Rustc não foi encontrado. Instale a toolchain Rust para executar `.rs`.".into(),
-        );
+        return Err(ToolchainError::RustcNotFound { target: ".rs" });
     }
 
     let temporary = TemporaryDirectory::create()?;
@@ -415,8 +504,10 @@ pub fn run_rust_source_with_args_and_cancel(
     } else {
         "program"
     });
-    fs::write(&source_path, source)
-        .map_err(|error| format!("Não foi possível gravar o Rust temporário: {error}"))?;
+    fs::write(&source_path, source).map_err(|error| ToolchainError::TempWrite {
+        action: "gravar o Rust temporário",
+        reason: error.to_string(),
+    })?;
 
     let mut compiler = Command::new("rustc");
     configure_process_tree(&mut compiler);
@@ -431,7 +522,10 @@ pub fn run_rust_source_with_args_and_cancel(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| format!("Não foi possível iniciar rustc: {error}"))?;
+        .map_err(|error| ToolchainError::SpawnTool {
+            tool: "rustc",
+            reason: error.to_string(),
+        })?;
     let compilation = supervise(compilation, COMPILATION_LIMIT, Some(cancel))?;
     let compile_stdout = String::from_utf8_lossy(&compilation.stdout).into_owned();
     let compile_stderr = String::from_utf8_lossy(&compilation.stderr).into_owned();
@@ -468,7 +562,10 @@ pub fn run_rust_source_with_args_and_cancel(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| format!("Não foi possível executar o programa Rust: {error}"))?;
+        .map_err(|error| ToolchainError::SpawnTool {
+            tool: "o programa Rust",
+            reason: error.to_string(),
+        })?;
     let execution = supervise(execution, RUNTIME_LIMIT, Some(cancel))?;
     let stdout = String::from_utf8_lossy(&execution.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&execution.stderr).into_owned();
@@ -497,7 +594,7 @@ pub fn run_rust_source_with_args_and_cancel(
     })
 }
 
-pub(crate) fn validate_rust_arguments(args: &[String]) -> Result<(), String> {
+pub(crate) fn validate_rust_arguments(args: &[String]) -> Result<(), ToolchainError> {
     let max_bytes = if cfg!(windows) {
         MAX_WINDOWS_RUST_ARGUMENT_BYTES
     } else {
@@ -506,31 +603,39 @@ pub(crate) fn validate_rust_arguments(args: &[String]) -> Result<(), String> {
     validate_rust_arguments_with_limit(args, max_bytes)
 }
 
-fn validate_rust_arguments_with_limit(args: &[String], max_bytes: usize) -> Result<(), String> {
+fn validate_rust_arguments_with_limit(
+    args: &[String],
+    max_bytes: usize,
+) -> Result<(), ToolchainError> {
     if args.len() > 256 {
-        return Err("O programa Rust aceita no máximo 256 argumentos.".into());
+        return Err(ToolchainError::TooManyArguments);
     }
     if args.iter().any(|arg| arg.contains('\0')) {
-        return Err("Argumentos Rust não podem conter NUL.".into());
+        return Err(ToolchainError::ArgumentContainsNul);
     }
     let argument_bytes = args.iter().fold(0usize, |total, argument| {
         total.saturating_add(argument.len())
     });
     if argument_bytes > max_bytes {
-        return Err(format!(
-            "Os argumentos Rust excedem o limite total de {} KiB.",
-            max_bytes / 1024
-        ));
+        return Err(ToolchainError::ArgumentsTooLarge {
+            max_kib: max_bytes / 1024,
+        });
     }
     Ok(())
 }
 
-fn source_limit_reason(reason: ProcessLimitReason) -> Result<RustSourceLimitReason, String> {
+fn source_limit_reason(
+    reason: ProcessLimitReason,
+) -> Result<RustSourceLimitReason, ToolchainError> {
     match reason {
         ProcessLimitReason::Time => Ok(RustSourceLimitReason::Time),
         ProcessLimitReason::Output => Ok(RustSourceLimitReason::Output),
-        ProcessLimitReason::StringMemory => Err("Limite de memória exclusivo do Ferro.".into()),
-        ProcessLimitReason::Cancelled => Err("Cancelamento não é limite de execução.".into()),
+        ProcessLimitReason::StringMemory => Err(ToolchainError::UnsupportedLimitReason(
+            "Limite de memória exclusivo do Ferro.",
+        )),
+        ProcessLimitReason::Cancelled => Err(ToolchainError::UnsupportedLimitReason(
+            "Cancelamento não é limite de execução.",
+        )),
     }
 }
 
@@ -540,7 +645,7 @@ fn compile_and_run_generated(
     cancel: Option<&AtomicBool>,
     on_input: Option<&mut InputHandler<'_>>,
     on_output: Option<&mut OutputHandler<'_>>,
-) -> Result<FerroRustRunResult, String> {
+) -> Result<FerroRustRunResult, ToolchainError> {
     let temporary = TemporaryDirectory::create()?;
     let source_path = temporary.0.join("program.rs");
     let executable_path = temporary.0.join(if cfg!(windows) {
@@ -548,8 +653,10 @@ fn compile_and_run_generated(
     } else {
         "program"
     });
-    fs::write(&source_path, &generated.code)
-        .map_err(|error| format!("Não foi possível gravar o Rust temporário: {error}"))?;
+    fs::write(&source_path, &generated.code).map_err(|error| ToolchainError::TempWrite {
+        action: "gravar o Rust temporário",
+        reason: error.to_string(),
+    })?;
 
     let mut compiler = Command::new("rustc");
     configure_process_tree(&mut compiler);
@@ -564,7 +671,10 @@ fn compile_and_run_generated(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| format!("Não foi possível iniciar rustc: {error}"))?;
+        .map_err(|error| ToolchainError::SpawnTool {
+            tool: "rustc",
+            reason: error.to_string(),
+        })?;
     let compilation = supervise(compilation, COMPILATION_LIMIT, cancel)?;
     let compile_stdout = String::from_utf8_lossy(&compilation.stdout).into_owned();
     let compile_stderr = String::from_utf8_lossy(&compilation.stderr).into_owned();
@@ -607,7 +717,10 @@ fn compile_and_run_generated(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| format!("Não foi possível executar o programa compilado: {error}"))?;
+        .map_err(|error| ToolchainError::SpawnTool {
+            tool: "o programa compilado",
+            reason: error.to_string(),
+        })?;
     let execution = supervise_with_io(execution, RUNTIME_LIMIT, cancel, on_input, on_output)?;
     let stdout = String::from_utf8_lossy(&execution.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&execution.stderr).into_owned();
@@ -627,7 +740,7 @@ fn compile_and_run_generated(
                 ProcessLimitReason::Output => FerroRustRuntimeLimitReason::Output,
                 ProcessLimitReason::StringMemory => FerroRustRuntimeLimitReason::StringMemory,
                 ProcessLimitReason::Cancelled => {
-                    return Err("Cancelamento inesperado no executor Ferro.".into());
+                    return Err(ToolchainError::UnexpectedCancel);
                 }
             },
         });
@@ -782,7 +895,7 @@ pub(crate) fn supervise(
     child: Child,
     time_limit: Duration,
     cancel: Option<&AtomicBool>,
-) -> Result<SupervisedOutput, String> {
+) -> Result<SupervisedOutput, ToolchainError> {
     supervise_with_io(child, time_limit, cancel, None, None)
 }
 
@@ -792,7 +905,7 @@ fn supervise_with_io(
     cancel: Option<&AtomicBool>,
     mut on_input: Option<&mut InputHandler<'_>>,
     mut on_output: Option<&mut OutputHandler<'_>>,
-) -> Result<SupervisedOutput, String> {
+) -> Result<SupervisedOutput, ToolchainError> {
     let process_tree = ProcessTreeSupervisor::new(&child);
     let mut stdin = if on_input.is_some() {
         child.stdin.take()
@@ -802,11 +915,11 @@ fn supervise_with_io(
     let stdout = child
         .stdout
         .take()
-        .ok_or("stdout do processo não foi capturado")?;
+        .ok_or(ToolchainError::MissingPipe { stream: "stdout" })?;
     let stderr = child
         .stderr
         .take()
-        .ok_or("stderr do processo não foi capturado")?;
+        .ok_or(ToolchainError::MissingPipe { stream: "stderr" })?;
     let (sender, receiver) = mpsc::channel::<ProcessMessage>();
     let captured = Arc::new(AtomicUsize::new(0));
     let exceeded = Arc::new(AtomicBool::new(false));
@@ -864,7 +977,7 @@ fn supervise_with_io(
                         Err(error) => {
                             process_tree.terminate(&mut child);
                             let _ = child.wait();
-                            return Err(error);
+                            return Err(ToolchainError::InputCallback(error));
                         }
                     };
                     excluded_wait += wait_started.elapsed();
@@ -873,26 +986,28 @@ fn supervise_with_io(
                         process_tree.terminate(&mut child);
                         break 'supervise child
                             .wait()
-                            .map_err(|error| {
-                                format!("Não foi possível recolher o processo: {error}")
+                            .map_err(|error| ToolchainError::WaitProcess {
+                                reason: error.to_string(),
                             })?
                             .code();
                     }
                     if line.len() > MAX_RUNTIME_INPUT_LINE_BYTES {
                         process_tree.terminate(&mut child);
                         let _ = child.wait();
-                        return Err("A entrada excede o limite de 1 MiB por linha.".into());
+                        return Err(ToolchainError::InputTooLong);
                     }
                     let Some(input) = stdin.as_mut() else {
                         process_tree.terminate(&mut child);
                         let _ = child.wait();
-                        return Err("O canal de entrada do programa não está disponível.".into());
+                        return Err(ToolchainError::InputUnavailable);
                     };
                     input
                         .write_all(line.as_bytes())
                         .and_then(|_| input.write_all(b"\n"))
                         .and_then(|_| input.flush())
-                        .map_err(|error| format!("Não foi possível enviar a entrada: {error}"))?;
+                        .map_err(|error| ToolchainError::SendInput {
+                            reason: error.to_string(),
+                        })?;
                 }
             }
         }
@@ -901,7 +1016,9 @@ fn supervise_with_io(
             process_tree.terminate(&mut child);
             break child
                 .wait()
-                .map_err(|error| format!("Não foi possível recolher o processo: {error}"))?
+                .map_err(|error| ToolchainError::WaitProcess {
+                    reason: error.to_string(),
+                })?
                 .code();
         }
         if pipe_error
@@ -918,12 +1035,16 @@ fn supervise_with_io(
             process_tree.terminate(&mut child);
             break child
                 .wait()
-                .map_err(|error| format!("Não foi possível recolher o processo: {error}"))?
+                .map_err(|error| ToolchainError::WaitProcess {
+                    reason: error.to_string(),
+                })?
                 .code();
         }
         if let Some(status) = child
             .try_wait()
-            .map_err(|error| format!("Não foi possível acompanhar o processo: {error}"))?
+            .map_err(|error| ToolchainError::PollProcess {
+                reason: error.to_string(),
+            })?
         {
             break status.code();
         }
@@ -932,7 +1053,9 @@ fn supervise_with_io(
             process_tree.terminate(&mut child);
             break child
                 .wait()
-                .map_err(|error| format!("Não foi possível recolher o processo: {error}"))?
+                .map_err(|error| ToolchainError::WaitProcess {
+                    reason: error.to_string(),
+                })?
                 .code();
         }
         thread::sleep(Duration::from_millis(5));
@@ -940,16 +1063,16 @@ fn supervise_with_io(
     process_tree.terminate(&mut child);
     out_thread
         .join()
-        .map_err(|_| "A captura de stdout falhou inesperadamente.".to_string())?;
+        .map_err(|_| ToolchainError::CaptureOutput { stream: "stdout" })?;
     err_thread
         .join()
-        .map_err(|_| "A captura de stderr falhou inesperadamente.".to_string())?;
-    if let Some(error) = pipe_error
+        .map_err(|_| ToolchainError::CaptureOutput { stream: "stderr" })?;
+    if let Some(reason) = pipe_error
         .lock()
         .expect("erro do pipe deve estar acessível")
         .take()
     {
-        return Err(error);
+        return Err(ToolchainError::PipeRead { reason });
     }
     while let Ok(message) = receiver.try_recv() {
         if let ProcessMessage::Output(is_stdout, bytes) = message {
@@ -990,9 +1113,7 @@ fn pipe_reader<R: Read + Send + 'static>(
                 Err(error) => {
                     *pipe_error
                         .lock()
-                        .expect("erro do pipe deve estar acessível") = Some(format!(
-                        "Não foi possível capturar a saída do processo: {error}"
-                    ));
+                        .expect("erro do pipe deve estar acessível") = Some(error.to_string());
                     break;
                 }
             };

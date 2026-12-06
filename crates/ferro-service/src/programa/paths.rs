@@ -7,6 +7,23 @@ use ferro_projeto::project::{ResourceDecl, ResourceKind as ManifestResourceKind}
 
 use super::{Programa, Project};
 
+/// Erro tipado ao validar um caminho relativo à raiz de um `.programa`.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ProgramaPathError {
+    #[error("o caminho está vazio")]
+    Empty,
+    #[error("\"{value}\" não é relativo à pasta do projeto (sem `..` nem componente absoluto)")]
+    NotRelative { value: String },
+    #[error("\"{value}\" não existe")]
+    NotFound { value: String },
+    #[error("\"{value}\" contém um atalho simbólico")]
+    Symlink { value: String },
+    #[error("\"{value}\" não pôde ser resolvido")]
+    Unresolvable { value: String },
+    #[error("\"{value}\" sai da raiz do programa")]
+    EscapesRoot { value: String },
+}
+
 /// Caminho relativo à raiz do programa, com `/` também no Windows.
 pub(super) fn relative_name(root: &Path, path: &Path) -> String {
     path.strip_prefix(root)
@@ -33,9 +50,13 @@ pub(super) fn resource_ref(
 
 /// Valida um caminho do manifesto antes de qualquer leitura: componentes
 /// normais, sem atalho em nenhum nível e dentro da raiz canonicalizada.
-pub(super) fn checked_path(root: &Path, base: &Path, value: &str) -> Result<PathBuf, String> {
+pub(super) fn checked_path(
+    root: &Path,
+    base: &Path,
+    value: &str,
+) -> Result<PathBuf, ProgramaPathError> {
     if value.is_empty() {
-        return Err("o caminho está vazio".to_owned());
+        return Err(ProgramaPathError::Empty);
     }
     let normalized = value.replace('\\', "/");
     let relative = Path::new(&normalized);
@@ -44,23 +65,29 @@ pub(super) fn checked_path(root: &Path, base: &Path, value: &str) -> Result<Path
             .components()
             .any(|component| !matches!(component, Component::Normal(_)))
     {
-        return Err(format!(
-            "\"{value}\" não é relativo à pasta do projeto (sem `..` nem componente absoluto)"
-        ));
+        return Err(ProgramaPathError::NotRelative {
+            value: value.to_owned(),
+        });
     }
     let mut current = base.to_path_buf();
     for component in relative.components() {
         current.push(component.as_os_str());
-        let metadata =
-            fs::symlink_metadata(&current).map_err(|_| format!("\"{value}\" não existe"))?;
+        let metadata = fs::symlink_metadata(&current).map_err(|_| ProgramaPathError::NotFound {
+            value: value.to_owned(),
+        })?;
         if metadata.file_type().is_symlink() {
-            return Err(format!("\"{value}\" contém um atalho simbólico"));
+            return Err(ProgramaPathError::Symlink {
+                value: value.to_owned(),
+            });
         }
     }
-    let canonical =
-        fs::canonicalize(&current).map_err(|_| format!("\"{value}\" não pôde ser resolvido"))?;
+    let canonical = fs::canonicalize(&current).map_err(|_| ProgramaPathError::Unresolvable {
+        value: value.to_owned(),
+    })?;
     if !canonical.starts_with(root) {
-        return Err(format!("\"{value}\" sai da raiz do programa"));
+        return Err(ProgramaPathError::EscapesRoot {
+            value: value.to_owned(),
+        });
     }
     Ok(canonical)
 }

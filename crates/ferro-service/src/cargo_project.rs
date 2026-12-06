@@ -6,22 +6,66 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::ferro_run::{
-    COMPILATION_LIMIT, ProcessLimitReason, RUNTIME_LIMIT, configure_process_tree, supervise,
-    validate_rust_arguments,
+    COMPILATION_LIMIT, ProcessLimitReason, RUNTIME_LIMIT, ToolchainError, configure_process_tree,
+    supervise, validate_rust_arguments,
 };
 use crate::{Position, position::LineIndex};
 
 const MAX_CARGO_OUTPUT_BYTES: usize = 1_048_576;
 
-fn validated_manifest(project_root: &Path) -> Result<PathBuf, String> {
+/// Erro tipado ao inspecionar, verificar, testar ou executar um projeto Cargo.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum CargoProjectError {
+    #[error("Não foi possível acessar Cargo.toml: {reason}")]
+    ManifestAccess { reason: String },
+    #[error("Cargo.toml não pode ser um link simbólico.")]
+    ManifestSymlink,
+    #[error("Cargo.toml precisa ser um arquivo regular do projeto.")]
+    ManifestNotRegularFile,
+    #[error("Não foi possível acessar o projeto Rust: {reason}")]
+    ProjectAccess { reason: String },
+    #[error("A pasta do projeto Cargo não está disponível.")]
+    ProjectDirUnavailable,
+    #[error("Não foi possível acessar o arquivo Rust: {reason}")]
+    SourceAccess { reason: String },
+    #[error("O arquivo Rust precisa estar dentro do projeto Cargo aberto.")]
+    SourceOutsideProject,
+    #[error("Não foi possível iniciar Cargo; instale Rust/Cargo: {reason}")]
+    SpawnCargo { reason: String },
+    #[error("Não foi possível iniciar o programa Cargo: {reason}")]
+    SpawnProgram { reason: String },
+    #[error("Descoberta de alvos Cargo cancelada.")]
+    MetadataCancelled,
+    #[error("A descoberta de alvos Cargo excedeu 20 segundos.")]
+    MetadataTimedOut,
+    #[error("A saída de metadata Cargo excedeu 1 MiB.")]
+    MetadataOutputLimit,
+    #[error("Não foi possível identificar os alvos do projeto Cargo: {stderr}")]
+    MetadataFailed { stderr: String },
+    #[error("Cargo retornou metadata inválida: {reason}")]
+    InvalidMetadata { reason: String },
+    #[error("Cargo não retornou os pacotes do workspace.")]
+    MissingMetadataPackages,
+    #[error("O alvo binário selecionado não pertence a este projeto Cargo.")]
+    UnknownTarget,
+    #[error("Não foi possível ler a fonte Rust para mapear spans: {reason}")]
+    ReadSourceForDiagnostics { reason: String },
+    #[error(transparent)]
+    Toolchain(#[from] ToolchainError),
+}
+
+fn validated_manifest(project_root: &Path) -> Result<PathBuf, CargoProjectError> {
     let manifest = project_root.join("Cargo.toml");
-    let metadata = std::fs::symlink_metadata(&manifest)
-        .map_err(|error| format!("Não foi possível acessar Cargo.toml: {error}"))?;
+    let metadata = std::fs::symlink_metadata(&manifest).map_err(|error| {
+        CargoProjectError::ManifestAccess {
+            reason: error.to_string(),
+        }
+    })?;
     if metadata.file_type().is_symlink() {
-        return Err("Cargo.toml não pode ser um link simbólico.".into());
+        return Err(CargoProjectError::ManifestSymlink);
     }
     if !metadata.is_file() {
-        return Err("Cargo.toml precisa ser um arquivo regular do projeto.".into());
+        return Err(CargoProjectError::ManifestNotRegularFile);
     }
     Ok(manifest)
 }
@@ -98,11 +142,13 @@ pub fn cargo_available() -> bool {
 pub fn cargo_run_targets_with_cancel(
     project_root: &Path,
     cancel: &AtomicBool,
-) -> Result<CargoRunTargets, String> {
-    let project_root = std::fs::canonicalize(project_root)
-        .map_err(|error| format!("Não foi possível acessar o projeto Rust: {error}"))?;
+) -> Result<CargoRunTargets, CargoProjectError> {
+    let project_root =
+        std::fs::canonicalize(project_root).map_err(|error| CargoProjectError::ProjectAccess {
+            reason: error.to_string(),
+        })?;
     if !project_root.is_dir() {
-        return Err("A pasta do projeto Cargo não está disponível.".into());
+        return Err(CargoProjectError::ProjectDirUnavailable);
     }
     let manifest = validated_manifest(&project_root)?;
 
@@ -121,29 +167,33 @@ pub fn cargo_run_targets_with_cancel(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| format!("Não foi possível iniciar Cargo; instale Rust/Cargo: {error}"))?;
+        .map_err(|error| CargoProjectError::SpawnCargo {
+            reason: error.to_string(),
+        })?;
     let output = supervise(child, COMPILATION_LIMIT, Some(cancel))?;
     if let Some(reason) = output.limit {
         return Err(match reason {
-            ProcessLimitReason::Cancelled => "Descoberta de alvos Cargo cancelada.".into(),
-            ProcessLimitReason::Time => "A descoberta de alvos Cargo excedeu 20 segundos.".into(),
+            ProcessLimitReason::Cancelled => CargoProjectError::MetadataCancelled,
+            ProcessLimitReason::Time => CargoProjectError::MetadataTimedOut,
             ProcessLimitReason::Output | ProcessLimitReason::StringMemory => {
-                "A saída de metadata Cargo excedeu 1 MiB.".into()
+                CargoProjectError::MetadataOutputLimit
             }
         });
     }
     if output.status != Some(0) {
-        return Err(format!(
-            "Não foi possível identificar os alvos do projeto Cargo: {}",
-            bounded_output(&output.stderr)
-        ));
+        return Err(CargoProjectError::MetadataFailed {
+            stderr: bounded_output(&output.stderr),
+        });
     }
-    let metadata: Value = serde_json::from_slice(&output.stdout)
-        .map_err(|error| format!("Cargo retornou metadata inválida: {error}"))?;
+    let metadata: Value = serde_json::from_slice(&output.stdout).map_err(|error| {
+        CargoProjectError::InvalidMetadata {
+            reason: error.to_string(),
+        }
+    })?;
     let packages = metadata
         .get("packages")
         .and_then(Value::as_array)
-        .ok_or_else(|| "Cargo não retornou os pacotes do workspace.".to_string())?;
+        .ok_or(CargoProjectError::MissingMetadataPackages)?;
     let mut targets = packages
         .iter()
         .flat_map(|package| {
@@ -223,13 +273,17 @@ pub fn check_cargo_project_with_cancel(
     project_root: &Path,
     source_path: &Path,
     cancel: &AtomicBool,
-) -> Result<CargoProjectCheckResult, String> {
-    let project_root = std::fs::canonicalize(project_root)
-        .map_err(|error| format!("Não foi possível acessar o projeto Rust: {error}"))?;
-    let source_path = std::fs::canonicalize(source_path)
-        .map_err(|error| format!("Não foi possível acessar o arquivo Rust: {error}"))?;
+) -> Result<CargoProjectCheckResult, CargoProjectError> {
+    let project_root =
+        std::fs::canonicalize(project_root).map_err(|error| CargoProjectError::ProjectAccess {
+            reason: error.to_string(),
+        })?;
+    let source_path =
+        std::fs::canonicalize(source_path).map_err(|error| CargoProjectError::SourceAccess {
+            reason: error.to_string(),
+        })?;
     if !project_root.is_dir() || !source_path.is_file() || !source_path.starts_with(&project_root) {
-        return Err("O arquivo Rust precisa estar dentro do projeto Cargo aberto.".into());
+        return Err(CargoProjectError::SourceOutsideProject);
     }
     let manifest = validated_manifest(&project_root)?;
 
@@ -245,7 +299,9 @@ pub fn check_cargo_project_with_cancel(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| format!("Não foi possível iniciar Cargo; instale Rust/Cargo: {error}"))?;
+        .map_err(|error| CargoProjectError::SpawnCargo {
+            reason: error.to_string(),
+        })?;
     let output = supervise(child, COMPILATION_LIMIT, Some(cancel))?;
     let rendered = cargo_rendered_diagnostics(&output.stdout);
     let stderr = [bounded_output(&output.stderr), rendered]
@@ -293,11 +349,13 @@ pub fn check_cargo_project_with_cancel(
 pub fn test_cargo_project_with_cancel(
     project_root: &Path,
     cancel: &AtomicBool,
-) -> Result<CargoProjectTestResult, String> {
-    let project_root = std::fs::canonicalize(project_root)
-        .map_err(|error| format!("Não foi possível acessar o projeto Rust: {error}"))?;
+) -> Result<CargoProjectTestResult, CargoProjectError> {
+    let project_root =
+        std::fs::canonicalize(project_root).map_err(|error| CargoProjectError::ProjectAccess {
+            reason: error.to_string(),
+        })?;
     if !project_root.is_dir() {
-        return Err("A pasta do projeto Cargo não está disponível.".into());
+        return Err(CargoProjectError::ProjectDirUnavailable);
     }
     let manifest = validated_manifest(&project_root)?;
 
@@ -313,7 +371,9 @@ pub fn test_cargo_project_with_cancel(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| format!("Não foi possível iniciar Cargo; instale Rust/Cargo: {error}"))?;
+        .map_err(|error| CargoProjectError::SpawnCargo {
+            reason: error.to_string(),
+        })?;
     let output = supervise(child, COMPILATION_LIMIT + RUNTIME_LIMIT, Some(cancel))?;
     let stdout = bounded_output(&output.stdout);
     let stderr = bounded_output(&output.stderr);
@@ -390,7 +450,7 @@ fn parse_cargo_test_output(stdout: &str) -> (usize, usize, usize, Vec<String>) {
 pub fn run_cargo_project_with_cancel(
     project_root: &Path,
     cancel: &AtomicBool,
-) -> Result<CargoProjectRunResult, String> {
+) -> Result<CargoProjectRunResult, CargoProjectError> {
     run_cargo_project_target_with_cancel(project_root, None, cancel)
 }
 
@@ -398,7 +458,7 @@ pub fn run_cargo_project_target_with_cancel(
     project_root: &Path,
     target: Option<&CargoRunTarget>,
     cancel: &AtomicBool,
-) -> Result<CargoProjectRunResult, String> {
+) -> Result<CargoProjectRunResult, CargoProjectError> {
     run_cargo_project_target_with_args_and_cancel(project_root, target, &[], cancel)
 }
 
@@ -408,18 +468,20 @@ pub fn run_cargo_project_target_with_args_and_cancel(
     target: Option<&CargoRunTarget>,
     args: &[String],
     cancel: &AtomicBool,
-) -> Result<CargoProjectRunResult, String> {
+) -> Result<CargoProjectRunResult, CargoProjectError> {
     validate_rust_arguments(args)?;
-    let project_root = std::fs::canonicalize(project_root)
-        .map_err(|error| format!("Não foi possível acessar o projeto Rust: {error}"))?;
+    let project_root =
+        std::fs::canonicalize(project_root).map_err(|error| CargoProjectError::ProjectAccess {
+            reason: error.to_string(),
+        })?;
     if !project_root.is_dir() {
-        return Err("A pasta do projeto Cargo não está disponível.".into());
+        return Err(CargoProjectError::ProjectDirUnavailable);
     }
     let manifest = validated_manifest(&project_root)?;
     if let Some(target) = target {
         let available = cargo_run_targets_with_cancel(&project_root, cancel)?;
         if !available.targets.contains(target) {
-            return Err("O alvo binário selecionado não pertence a este projeto Cargo.".into());
+            return Err(CargoProjectError::UnknownTarget);
         }
     }
 
@@ -443,7 +505,9 @@ pub fn run_cargo_project_target_with_args_and_cancel(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| format!("Não foi possível iniciar Cargo; instale Rust/Cargo: {error}"))?;
+        .map_err(|error| CargoProjectError::SpawnCargo {
+            reason: error.to_string(),
+        })?;
     let build = supervise(child, COMPILATION_LIMIT, Some(cancel))?;
     let build_stdout = String::new();
     let build_stderr = bounded_output(&build.stderr);
@@ -494,7 +558,9 @@ pub fn run_cargo_project_target_with_args_and_cancel(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| format!("Não foi possível iniciar o programa Cargo: {error}"))?;
+        .map_err(|error| CargoProjectError::SpawnProgram {
+            reason: error.to_string(),
+        })?;
     let execution = supervise(child, RUNTIME_LIMIT, Some(cancel))?;
     let stdout = bounded_output(&execution.stdout);
     let stderr = bounded_output(&execution.stderr);
@@ -546,9 +612,12 @@ fn cargo_source_diagnostics(
     messages: &[u8],
     project_root: &Path,
     source_path: &Path,
-) -> Result<Vec<CargoProjectDiagnostic>, String> {
-    let source = std::fs::read_to_string(source_path)
-        .map_err(|error| format!("Não foi possível ler a fonte Rust para mapear spans: {error}"))?;
+) -> Result<Vec<CargoProjectDiagnostic>, CargoProjectError> {
+    let source = std::fs::read_to_string(source_path).map_err(|error| {
+        CargoProjectError::ReadSourceForDiagnostics {
+            reason: error.to_string(),
+        }
+    })?;
     let index = LineIndex::new(&source);
     let mut diagnostics = Vec::new();
     for message in messages

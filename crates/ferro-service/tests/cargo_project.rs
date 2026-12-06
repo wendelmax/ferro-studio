@@ -2,9 +2,9 @@ use std::fs;
 use std::sync::atomic::AtomicBool;
 
 use ferro_service::{
-    CargoRunTarget, cargo_run_targets_with_cancel, check_cargo_project_with_cancel,
-    run_cargo_project_target_with_args_and_cancel, run_cargo_project_target_with_cancel,
-    run_cargo_project_with_cancel,
+    CargoProjectError, CargoRunTarget, ToolchainError, cargo_run_targets_with_cancel,
+    check_cargo_project_with_cancel, run_cargo_project_target_with_args_and_cancel,
+    run_cargo_project_target_with_cancel, run_cargo_project_with_cancel,
 };
 
 struct TempDir(std::path::PathBuf);
@@ -223,12 +223,9 @@ fn cargo_runner_rejects_a_manifest_symlink_before_running_external_project() {
 
     let result = run_cargo_project_with_cancel(&workspace.0, &AtomicBool::new(false));
 
-    assert!(
-        result.is_err(),
-        "Cargo não deve seguir Cargo.toml simbólico"
-    );
-    assert!(
-        result.unwrap_err().contains("link simbólico"),
+    assert_eq!(
+        result.unwrap_err(),
+        CargoProjectError::ManifestSymlink,
         "a falha deve explicar a restrição do manifest"
     );
 }
@@ -293,7 +290,10 @@ fn cargo_run_rejects_invalid_program_arguments_before_starting_cargo() {
         &AtomicBool::new(false),
     );
 
-    assert!(result.unwrap_err().contains("NUL"));
+    assert_eq!(
+        result.unwrap_err(),
+        CargoProjectError::Toolchain(ToolchainError::ArgumentContainsNul)
+    );
 
     let many = vec!["arg".to_string(); 257];
     let result = run_cargo_project_target_with_args_and_cancel(
@@ -302,7 +302,10 @@ fn cargo_run_rejects_invalid_program_arguments_before_starting_cargo() {
         &many,
         &AtomicBool::new(false),
     );
-    assert!(result.unwrap_err().contains("256"));
+    assert_eq!(
+        result.unwrap_err(),
+        CargoProjectError::Toolchain(ToolchainError::TooManyArguments)
+    );
 
     let max_bytes = if cfg!(windows) { 8 * 1024 } else { 64 * 1024 };
     let oversized = vec!["x".repeat(max_bytes + 1)];
@@ -312,7 +315,12 @@ fn cargo_run_rejects_invalid_program_arguments_before_starting_cargo() {
         &oversized,
         &AtomicBool::new(false),
     );
-    assert!(result.unwrap_err().contains("limite total"));
+    assert_eq!(
+        result.unwrap_err(),
+        CargoProjectError::Toolchain(ToolchainError::ArgumentsTooLarge {
+            max_kib: max_bytes / 1024,
+        })
+    );
 }
 
 #[test]
@@ -433,7 +441,7 @@ fn rejects_a_binary_target_that_is_not_in_the_project_metadata() {
         run_cargo_project_target_with_cancel(&project.0, Some(&target), &AtomicBool::new(false))
             .unwrap_err();
 
-    assert!(error.contains("alvo binário"));
+    assert_eq!(error, CargoProjectError::UnknownTarget);
 }
 
 #[test]

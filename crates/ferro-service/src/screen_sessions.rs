@@ -21,6 +21,12 @@ struct Session {
     pending: Option<ScreenOpen>,
 }
 
+#[derive(Debug, thiserror::Error)]
+enum SessionInsertError {
+    #[error("Telas demais abertas ao mesmo tempo.")]
+    TooManySessions,
+}
+
 /// As telas abertas de uma execução, por número de sessão.
 #[derive(Default)]
 pub struct ScreenSessions {
@@ -49,9 +55,9 @@ impl ScreenSessions {
         run: ScreenRun,
         opener: Option<(u32, ScreenOpen)>,
         step: &ScreenStep,
-    ) -> Result<u32, String> {
+    ) -> Result<u32, SessionInsertError> {
         if self.sessions.len() >= MAX_SESSIONS {
-            return Err("Telas demais abertas ao mesmo tempo.".to_owned());
+            return Err(SessionInsertError::TooManySessions);
         }
         self.next = self.next.wrapping_add(1).max(1);
         let id = self.next;
@@ -84,7 +90,7 @@ impl ScreenSessions {
                 configure(&mut run);
                 match self.insert(run, None, &step) {
                     Ok(id) => opened(id, design, &step),
-                    Err(message) => error(message),
+                    Err(problem) => error(problem.to_string()),
                 }
             }
             Err(problem) => error(problem.to_string()),
@@ -101,7 +107,7 @@ impl ScreenSessions {
                 session.pending = step.open.clone();
                 json!({ "ok": true, "step": step })
             }
-            Err(message) => error(message),
+            Err(problem) => error(problem.to_string()),
         }
     }
 
@@ -117,7 +123,7 @@ impl ScreenSessions {
         match session.run.open(&request, design, code) {
             Ok((run, step)) => match self.insert(run, Some((parent, request)), &step) {
                 Ok(id) => opened(id, design, &step),
-                Err(message) => error(message),
+                Err(problem) => error(problem.to_string()),
             },
             Err(problem) => error(problem.to_string()),
         }
@@ -142,7 +148,7 @@ impl ScreenSessions {
                 below.pending = step.open.clone();
                 json!({ "ok": true, "session": parent, "step": step })
             }
-            Err(message) => json!({ "ok": false, "session": parent, "error": message }),
+            Err(problem) => json!({ "ok": false, "session": parent, "error": problem.to_string() }),
         }
     }
 

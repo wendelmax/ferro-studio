@@ -128,7 +128,11 @@ fn sem_host_o_dialogo_explica_onde_funciona() {
     let (mut run, _) = ScreenRun::start(DESIGN, CODE).unwrap();
     let error = run.dispatch(&click("btnApagar")).unwrap_err();
     assert!(
-        error.contains("`Dialogo.confirmar` só funciona numa tela desktop"),
+        matches!(
+            &error,
+            ferro_service::ScreenRunError::HandlerFailed { message, .. }
+                if message.contains("`Dialogo.confirmar` só funciona numa tela desktop")
+        ),
         "{error}"
     );
 }

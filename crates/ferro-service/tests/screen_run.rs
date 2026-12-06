@@ -130,7 +130,14 @@ fn erro_no_handler_mantem_a_janela_como_estava() {
     let error = run
         .dispatch(&event("cmb", "AoSelecionar", Some(json!(-1))))
         .unwrap_err();
-    assert!(error.starts_with("Erro em `cmb_selecionar`"), "{error}");
+    assert!(
+        matches!(
+            &error,
+            ferro_service::ScreenRunError::HandlerFailed { handler, .. }
+                if handler == "cmb_selecionar"
+        ),
+        "{error}"
+    );
     assert_eq!(run.history_len(), before);
     let ok = run
         .dispatch(&event("txtA", "AoAlterar", Some(json!("x"))))
@@ -149,7 +156,14 @@ fn laco_infinito_e_interrompido_pelo_orcamento() {
     let error = run
         .dispatch(&event("btnSomar", "AoClicar", None))
         .unwrap_err();
-    assert!(error.contains("limite"), "{error}");
+    assert!(
+        matches!(
+            &error,
+            ferro_service::ScreenRunError::HandlerFailed { message, .. }
+                if message.contains("limite")
+        ),
+        "{error}"
+    );
 }
 
 #[test]
@@ -176,9 +190,12 @@ fn nao_inicia_com_erros_e_explica_o_motivo() {
 #[test]
 fn controle_desconhecido_e_erro() {
     let (mut run, _) = ScreenRun::start(DESIGN, CODE).unwrap();
-    assert!(
+    assert_eq!(
         run.dispatch(&event("btnFantasma", "AoClicar", None))
-            .is_err()
+            .unwrap_err(),
+        ferro_service::ScreenRunError::UnknownControl {
+            control: "btnFantasma".into(),
+        }
     );
 }
 

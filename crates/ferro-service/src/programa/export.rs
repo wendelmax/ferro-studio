@@ -4,12 +4,12 @@ use std::fs;
 use ferro_projeto::project::ProjectKind;
 
 use super::Programa;
-use super::paths::{checked_path, relative_name, resource_ref};
+use super::paths::{ProgramaPathError, checked_path, relative_name, resource_ref};
 
 /// Descreve os crates usando o programa já carregado, na ordem do grafo.
 pub fn export_description(
     programa: &Programa,
-) -> Result<Vec<ferro_rust::programa::ProgramaCrate>, String> {
+) -> Result<Vec<ferro_rust::programa::ProgramaCrate>, ProgramaExportError> {
     programa
         .order
         .iter()
@@ -26,10 +26,14 @@ pub fn export_description(
                     let path = relative_name(&programa.root, &screen.design);
                     let design = checked_path(&programa.root, &programa.root, &path)?;
                     if !design.is_file() {
-                        return Err(format!("O design `{path}` não é um arquivo regular."));
+                        return Err(ProgramaExportError::InvalidDesignFile { path });
                     }
-                    let design = fs::read_to_string(design)
-                        .map_err(|error| format!("Não foi possível ler `{path}`: {error}"))?;
+                    let design = fs::read_to_string(design).map_err(|error| {
+                        ProgramaExportError::ReadDesign {
+                            path: path.clone(),
+                            reason: error.to_string(),
+                        }
+                    })?;
                     let code = sources
                         .clone()
                         .find(|source| source.path == screen.code)
@@ -75,6 +79,12 @@ pub fn export_description(
 pub enum ProgramaExportError {
     #[error("O projeto `{key}` está fora da raiz do programa.")]
     ProjectOutsideRoot { key: String },
+    #[error(transparent)]
+    InvalidPath(#[from] ProgramaPathError),
+    #[error("O design `{path}` não é um arquivo regular.")]
+    InvalidDesignFile { path: String },
+    #[error("Não foi possível ler `{path}`: {reason}")]
+    ReadDesign { path: String, reason: String },
     #[error("{0}")]
     Export(String),
 }
@@ -96,7 +106,7 @@ pub fn export_cargo(
         .collect::<Result<BTreeMap<_, _>, _>>()?;
     ferro_rust::programa::export_programa_cargo_with_project_dirs(
         &programa.root,
-        &export_description(programa).map_err(ProgramaExportError::Export)?,
+        &export_description(programa)?,
         &programa.initial,
         &dirs,
     )

@@ -27,7 +27,7 @@ pub(crate) use diagnostics::help_topic;
 pub use diagnostics::inspect_programa_sources;
 pub use export::{ProgramaExportError, export_cargo, export_description};
 pub use loader::{diagnose_programa, load_programa};
-pub use paths::{is_implicit_tree_excluded, is_programa_manifest_entry};
+pub use paths::{ProgramaPathError, is_implicit_tree_excluded, is_programa_manifest_entry};
 
 #[derive(Debug, Clone)]
 pub struct Project {
