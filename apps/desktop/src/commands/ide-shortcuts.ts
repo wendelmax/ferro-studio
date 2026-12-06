@@ -107,18 +107,6 @@ export function createIdeShortcuts(actions: IdeShortcutActions): Shortcut[] {
     },
     { label: "via paleta de comandos", command: "Executar como Rust", matches: () => false, action: actions.runAsRust },
     {
-      label: "via paleta de comandos",
-      command: "Analisar projeto Cargo",
-      matches: () => false,
-      action: actions.checkCargoProject,
-    },
-    {
-      label: "via paleta de comandos",
-      command: "Testar projeto Cargo",
-      matches: () => false,
-      action: actions.runCargoTests,
-    },
-    {
       label: "F3",
       command: "Dicas de interface",
       matches: (e) => !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && e.key === "F3",

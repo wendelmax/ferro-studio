@@ -99,7 +99,6 @@ function e2eHarnessScript(scenario, width, height, runId) {
         }
         case "rust_toolchain_available":
         case "cargo_toolchain_available":
-        case "rustfmt_available":
           return true;
         case "restore_workspace":
           return null;
@@ -418,7 +417,7 @@ function shotSetupScript(scenario) {
         const end = Math.max(1, src.length);
         return { code: MOCK_RUST, sourceMap: [{ sourceStart: { offset: 0, line: 1, column: 1 }, sourceEnd: { offset: end, line: 1, column: end + 1 }, generatedStart: { offset: 14, line: 2, column: 5 }, generatedEnd: { offset: 41, line: 2, column: 32 }, quality: "exact" }], diagnostics: [] };
       }
-      if (cmd === "rust_toolchain_available" || cmd === "cargo_toolchain_available" || cmd === "rustfmt_available") return true;
+      if (cmd === "rust_toolchain_available" || cmd === "cargo_toolchain_available") return true;
       if (cmd === "plugin:event|listen") return 1;
       return null;
     }

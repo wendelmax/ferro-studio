@@ -15,7 +15,6 @@ export function canDebugSource(language: SourceLanguage): boolean {
   return language === "ferro-rust";
 }
 
-export function canFormatSource(language: SourceLanguage, rustfmtAvailable: boolean | null): boolean {
-  void rustfmtAvailable;
+export function canFormatSource(language: SourceLanguage): boolean {
   return language === "ferro-rust" || language === "markup";
 }

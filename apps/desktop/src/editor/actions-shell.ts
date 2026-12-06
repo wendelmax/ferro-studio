@@ -13,7 +13,6 @@ export interface EditorActionsShellDependencies {
   activeTab: SymbolEditorActionsDependencies["activeTab"];
   runId: SymbolEditorActionsDependencies["runId"];
   runTabId: SymbolEditorActionsDependencies["runTabId"];
-  rustfmtAvailable: EditorFormatterDependencies["rustfmtAvailable"];
   /** Formatação Ferro; o padrão chama o formatador de programas comuns. */
   formatFerroRust?: EditorFormatterDependencies["formatFerroRust"];
   centerSelection: () => void;
@@ -53,7 +52,6 @@ export function createEditorActionsShell(dependencies: EditorActionsShellDepende
   const formatter = createEditorFormatter({
     activeTab: dependencies.activeTab,
     isRunningTab: (tab) => dependencies.runTabId() === tab.id && dependencies.runId() !== null,
-    rustfmtAvailable: dependencies.rustfmtAvailable,
     view: dependencies.view,
     formatFerroRust: dependencies.formatFerroRust ?? api.formatFerroRust,
     formatMarkup: api.formatMarkup,

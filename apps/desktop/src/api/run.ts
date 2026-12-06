@@ -17,7 +17,6 @@ import type {
 
 export const rustToolchainAvailable = () => invoke<boolean>("rust_toolchain_available");
 export const cargoToolchainAvailable = () => invoke<boolean>("cargo_toolchain_available");
-export const rustfmtAvailable = () => invoke<boolean>("rustfmt_available");
 export const registerFerroRustRun = () => invoke<number>("register_ferro_rs_run");
 export const runFerroRust = (id: number, source: string, workspaceId?: string, relativeSource?: string) =>
   invoke<FerroRustRunResult>("run_ferro_rs", { id, source, workspaceId, relativeSource });

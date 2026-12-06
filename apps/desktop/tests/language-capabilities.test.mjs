@@ -12,7 +12,6 @@ function fixture(overrides = {}) {
   const state = {
     rustcAvailable: true,
     cargoAvailable: true,
-    rustfmtAvailable: true,
     runId: null,
     paused: null,
     busy: false,
@@ -59,7 +58,7 @@ test("standalone Rust tabs are rejected by execution controls", () => {
 test("standalone Rust reports unsupported execution, formatting and symbol actions", () => {
   const controls = fixture({
     tab: { language: "rust", cargoProject: false },
-    state: { rustcAvailable: false, rustfmtAvailable: false },
+    state: { rustcAvailable: false },
   });
 
   assert.equal(controls.buttons["btn-run"].title, "Arquivos .rs não são suportados pelo editor. Abra um arquivo .fer.");

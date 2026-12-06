@@ -99,8 +99,7 @@ test("createShortcutsDialog builds accessible dialog and filters hidden commands
   renderShortcutList(
     [
       { label: "Ctrl+S", command: "Salvar", matches: () => false, action: () => {} },
-      { label: "via paleta de comandos", command: "Oculto", matches: () => false, action: () => {} },
-      { label: "Ctrl+R", command: "Executar como Rust", matches: () => false, action: () => {} },
+      { label: "via paleta de comandos", command: "Executar como Rust", matches: () => false, action: () => {} },
     ],
     list,
   );

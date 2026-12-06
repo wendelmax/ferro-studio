@@ -12,11 +12,10 @@ test("toolchain availability starts unknown and records independent checks", asy
   const { createToolchainState } = await loadToolchainState();
   const state = createToolchainState();
 
-  assert.deepEqual(state.snapshot(), { rustc: null, cargo: null, rustfmt: null });
+  assert.deepEqual(state.snapshot(), { rustc: null, cargo: null });
 
   state.setRustcAvailable(true);
   state.setCargoAvailable(false);
-  state.setRustfmtAvailable(true);
 
-  assert.deepEqual(state.snapshot(), { rustc: true, cargo: false, rustfmt: true });
+  assert.deepEqual(state.snapshot(), { rustc: true, cargo: false });
 });

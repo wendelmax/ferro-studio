@@ -15,7 +15,6 @@ export const LANGUAGE_BUTTON_IDS = [
 export interface LanguageControlState {
   rustcAvailable: boolean | null;
   cargoAvailable: boolean | null;
-  rustfmtAvailable: boolean | null;
   runId: number | null;
   paused: unknown | null;
   busy: boolean;
@@ -94,7 +93,7 @@ export function deriveLanguageControls(
           : "",
   };
   const format = {
-    disabled: !canFormatSource(tab.language, state.rustfmtAvailable),
+    disabled: !canFormatSource(tab.language),
     title: rustFile ? "Arquivos .rs não são suportados pelo editor." : "Formatar código-fonte",
   };
   // Os módulos vêm do catálogo da biblioteca padrão, a mesma lista do autocompletar.
