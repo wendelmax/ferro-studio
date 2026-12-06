@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## 0.10.2 (2026-12-06)
+
+### Novidades
+
+- **ferro:** aceitar tipos escalares na interpolação de cadeias (#583)
+
+### Correções
+
+- **desktop:** telas voltam a abrir no Linux e macOS instalados (#582)
+
+### Manutenção
+
+- remove labels status:* ao fechar issues automaticamente (#581)
+
+Comparação completa: https://github.com/wendelmax/ferro-studio/compare/v0.10.0...v0.10.2
+
 ## 0.10.0 (2026-12-06)
 
 ### Novidades
