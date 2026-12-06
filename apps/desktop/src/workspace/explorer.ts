@@ -4,7 +4,7 @@ import { icon } from "../icons.ts";
 import { ask } from "@tauri-apps/plugin-dialog";
 import * as api from "../api/index.ts";
 import { $ } from "../dom.ts";
-import type { createFileEdits } from "../files/file-edits.ts";
+import { applyWorkspaceReferenceFix, type createFileEdits } from "../files/file-edits.ts";
 import type { RecentWorkspaceEntry, RecentWorkspaceKind } from "../files/recent-workspaces.ts";
 import type { ContextualHelpLevel } from "../help/contextual-guidance.ts";
 import { ferroExerciseDocument } from "../learning/exercise-opening.ts";
@@ -426,6 +426,33 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
         resumeAutoSave: (tab) => host.scheduleAutoSave(tab.id),
       });
     });
+  }
+
+  async function addReferenceForTab(
+    tab: Tab,
+    reference: string,
+  ): Promise<{ status: "applied"; manifestPath: string } | { status: "unavailable" } | { status: "failed" }> {
+    if (!programa || !workspaceState || tab.workspaceId !== workspaceState.id) return { status: "unavailable" };
+    const projectKey =
+      tab.projectKey ?? (tab.workspacePath ? programaProjectForPath(programa, tab.workspacePath)?.key : undefined);
+    const manifestPath = projectKey
+      ? programa.projects.find((item) => item.key === projectKey)?.manifestPath
+      : undefined;
+    if (!projectKey || !manifestPath) return { status: "unavailable" };
+    let editedManifest: string | null = null;
+    const ok = await updatePrograma(async (id) => {
+      const result = await applyWorkspaceReferenceFix(host.fileEdits, id, projectKey, reference, manifestPath, {
+        rootPath: api.workspaceRootPath,
+        add: api.addProgramaReference,
+        tabs: host.tabs,
+        isDirty: host.isDirty,
+        refresh: host.reloadManifestTab,
+        resumeAutoSave: (item) => host.scheduleAutoSave(item.id),
+      });
+      editedManifest = result.manifestPath;
+      return result.info;
+    });
+    return ok && editedManifest ? { status: "applied", manifestPath: editedManifest } : { status: "failed" };
   }
 
   function closeScope() {
@@ -953,6 +980,7 @@ export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
     render: renderWorkspaceExplorer,
     renderProgramaControls,
     activeProjectKey,
+    addReferenceForTab,
     currentPrograma() {
       const initial = programaStart();
       return workspaceState && programa && initial ? { workspaceId: workspaceState.id, programa, initial } : null;

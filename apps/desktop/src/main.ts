@@ -1835,14 +1835,20 @@ mountSystemFilesShell({
   setStatus,
 });
 
-// Correções rápidas (Ctrl+.): a permissão que falta vai para o .projeto do projeto da tela.
+// Correções rápidas (Ctrl+.): a permissão ou referência que falta vai para o .projeto correspondente.
 setQuickFixHandler(async (fix) => {
-  if (fix.kind !== "add-permission") {
-    setStatus(`Adicione <Referencia Projeto="${fix.project}" /> ao .projeto do projeto.`);
-    return;
-  }
   const tab = activeTab();
   if (!tab?.workspaceId || !tab.workspacePath) return;
+  if (fix.kind === "add-reference") {
+    const result = await workspaceExplorer.addReferenceForTab(tab, fix.project);
+    if (result.status === "applied") {
+      setStatus(`Referência ${fix.project} adicionada ao projeto (${result.manifestPath}).`, "ok");
+      forceLinting(view);
+    } else if (result.status === "unavailable") {
+      setStatus(`Adicione <Referencia Projeto="${fix.project}" /> ao .projeto do projeto.`);
+    }
+    return;
+  }
   const design = fileKind(tab.workspacePath) === "design" ? tab.workspacePath : screenDesignFor(screenFiles, tab);
   if (!design) return;
   try {
