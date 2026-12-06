@@ -1,21 +1,21 @@
-import { setStatus } from "../shell/status.ts";
 import { EditorView } from "@codemirror/view";
-import type { EditorSetupDependencies } from "./setup.ts";
-import { createEditorSetup } from "./setup.ts";
+import type { LearningMode } from "../learning/learning-mode.ts";
 import type { LearningPanelHost } from "../learning/panel.ts";
 import { mountLearningPanel } from "../learning/panel.ts";
-import type { EditorUpdateDependencies } from "./update-controller.ts";
-import { createEditorUpdateController } from "./update-controller.ts";
-import type { EditorNavigationBindingsDependencies } from "./navigation-bindings.ts";
-import { createEditorNavigationBindings } from "./navigation-bindings.ts";
+import { createHelpLoader } from "../shell/help-loader.ts";
+import { setStatus } from "../shell/status.ts";
+import type { Tab } from "../state/tab.ts";
 import type { EditorExtensionDependencies } from "./extensions.ts";
 import { createEditorExtensionFactory } from "./extensions.ts";
+import type { EditorNavigationBindingsDependencies } from "./navigation-bindings.ts";
+import { createEditorNavigationBindings } from "./navigation-bindings.ts";
+import type { EditorSetupDependencies } from "./setup.ts";
+import { createEditorSetup } from "./setup.ts";
+import { editorColors, editorTheme } from "./theme.ts";
 import type { EditorThemeControllerDependencies } from "./theme-controller.ts";
 import { createEditorThemeController } from "./theme-controller.ts";
-import { createHelpLoader } from "../shell/help-loader.ts";
-import { editorColors, editorTheme } from "./theme.ts";
-import type { LearningMode } from "../learning/learning-mode.ts";
-import type { Tab } from "../state/tab.ts";
+import type { EditorUpdateDependencies } from "./update-controller.ts";
+import { createEditorUpdateController } from "./update-controller.ts";
 
 export interface EditorShellDependencies {
   parent: HTMLElement;

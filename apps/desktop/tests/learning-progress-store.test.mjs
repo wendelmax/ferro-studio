@@ -1,7 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { createLearningStore, decodeLearningFile, EXERCISE_PROGRESS_KEY } from "../src/learning/progress-store.ts";
+import test from "node:test";
 import { createExerciseProgress } from "../src/learning/exercise-progress.ts";
+import { createLearningStore, decodeLearningFile, EXERCISE_PROGRESS_KEY } from "../src/learning/progress-store.ts";
 
 function memoryBackend(initial = null) {
   const saved = [];

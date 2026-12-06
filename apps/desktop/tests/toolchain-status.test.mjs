@@ -1,6 +1,6 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
 import { createToolchainStatusController } from "../src/shell/toolchain-status.ts";
 
 test("main delegates toolchain status composition to its shell", () => {

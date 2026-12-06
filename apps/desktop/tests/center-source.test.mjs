@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createCenterSourceController } from "../src/editor/center-source.ts";
 
 function fixture({ stored = null, storageError = false, hasTab = true } = {}) {

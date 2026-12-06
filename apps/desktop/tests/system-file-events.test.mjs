@@ -1,6 +1,6 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
 import { mountSystemFileEvents } from "../src/files/system-file-events.ts";
 
 test("main composes incoming files and operating system events through a shell", () => {

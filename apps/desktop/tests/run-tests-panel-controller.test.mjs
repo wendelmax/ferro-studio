@@ -1,6 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { createTestsPanelController } from "../src/run/tests-panel.ts";
+import test from "node:test";
 import {
   cargoTestPanelState,
   cargoTestStatus,
@@ -8,6 +7,7 @@ import {
   exerciseTestStatus,
   isCurrentExerciseTestRequest,
 } from "../src/learning/exercise-test-panel.ts";
+import { createTestsPanelController } from "../src/run/tests-panel.ts";
 
 function fixture(overrides = {}) {
   const document = { text: "funcao inicio() {}" };

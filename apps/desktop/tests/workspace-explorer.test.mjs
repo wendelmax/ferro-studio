@@ -1,20 +1,20 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
 import {
   collectWorkspaceFiles,
+  desktopProjectLibraryChoices,
   explorerTree,
   flattenWorkspaceEntries,
+  programaNamespaces,
+  workspaceCreateFileOptions,
   workspaceFileKind,
   workspaceParentFolders,
+  workspaceProjectBadge,
+  workspaceProjectForFolder,
   workspaceRenameFileName,
   workspaceSourceFileName,
   workspaceSubfolderPath,
-  programaNamespaces,
-  workspaceProjectBadge,
-  desktopProjectLibraryChoices,
-  workspaceProjectForFolder,
-  workspaceCreateFileOptions,
 } from "../src/workspace/workspace-explorer.ts";
 
 test("cenas referenciadas expõem namespaces para o completador do projeto", () => {
@@ -127,6 +127,7 @@ test("o diálogo Novo arquivo oferece Cena somente no projeto de jogo selecionad
   assert.deepEqual(workspaceCreateFileOptions("library"), [{ value: "source", label: "Ferro (.fer)" }]);
   assert.deepEqual(workspaceCreateFileOptions(undefined), [{ value: "source", label: "Ferro (.fer)" }]);
 });
+
 import { apiSource, ideSource } from "./support/ide-source.mjs";
 import { ideStyles } from "./support/ide-styles.mjs";
 

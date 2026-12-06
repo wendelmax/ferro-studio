@@ -1,7 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorState } from "@codemirror/state";
 import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { EditorState } from "@codemirror/state";
 import { createTabsShell } from "../src/state/tabs-shell.ts";
 
 class FakeElement {

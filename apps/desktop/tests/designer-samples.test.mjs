@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { buildCanvasModel, sampleData } from "../../shared/designer/canvas-model.ts";
 import { sampleEdit, sampleRows } from "../src/designer/properties-model.ts";
 

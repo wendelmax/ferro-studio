@@ -1,15 +1,15 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
 import {
+  buildDesktopExampleFolder,
   buildFerroExampleCatalog,
   buildFerroExampleCatalogFolder,
-  buildDesktopExampleFolder,
   buildGameExampleFolder,
+  FERRO_EXAMPLE_PREFIX,
   formatFerroExerciseOptionValue,
   formatFerroExerciseOutcome,
   parseFerroExerciseOptionValue,
-  FERRO_EXAMPLE_PREFIX,
 } from "../src/language/ferro-catalog.ts";
 
 test("constrói árvore aninhada para categorias com separador e mantém a tela inicial somente em FERRO", () => {

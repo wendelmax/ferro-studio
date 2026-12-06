@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { EditorState } from "@codemirror/state";
 import { breakpointLines, breakpoints, toCodeMirror, toggleBreakpoint } from "../src/editor/decorations.ts";
 

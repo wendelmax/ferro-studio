@@ -1,9 +1,9 @@
 // Estado e decorações do editor ligados à execução: linha do erro de
 // execução, pontos de parada e linha onde o depurador está parado.
 
-import { RangeSet, StateEffect, StateField, type EditorState } from "@codemirror/state";
-import { Decoration, EditorView, GutterMarker, gutter, type DecorationSet } from "@codemirror/view";
 import type { Diagnostic } from "@codemirror/lint";
+import { type EditorState, RangeSet, StateEffect, StateField } from "@codemirror/state";
+import { Decoration, type DecorationSet, EditorView, GutterMarker, gutter } from "@codemirror/view";
 import type { DiagnosticInfo } from "../api/index.ts";
 import { quickFixActions } from "./quick-fix.ts";
 

@@ -1,9 +1,9 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { EditorState } from "@codemirror/state";
-import { syntaxTree } from "@codemirror/language";
+import test from "node:test";
 import { CompletionContext } from "@codemirror/autocomplete";
-import { ferroRust, ferroHoverInfo } from "../src/language/ferro-language.ts";
+import { syntaxTree } from "@codemirror/language";
+import { EditorState } from "@codemirror/state";
+import { ferroHoverInfo, ferroRust } from "../src/language/ferro-language.ts";
 
 function completeAt(doc, pos = doc.length) {
   const state = EditorState.create({ doc, extensions: [ferroRust()] });

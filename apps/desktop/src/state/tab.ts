@@ -3,8 +3,8 @@
 import type { EditorState } from "@codemirror/state";
 import type { CargoRunTarget, DiagnosticInfo, SymbolInfo } from "../api/index.ts";
 import type { SourceLanguage } from "../files/document-language.ts";
-import type { ExerciseDocument } from "../learning/exercises.ts";
 import type { CargoTestRun, ExerciseTestRun } from "../learning/exercise-test-panel.ts";
+import type { ExerciseDocument } from "../learning/exercises.ts";
 import type { LearningPins } from "../learning/learning-pins.ts";
 
 export interface Tab {

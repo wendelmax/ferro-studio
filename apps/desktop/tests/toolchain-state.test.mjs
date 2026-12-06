@@ -1,7 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
+import test from "node:test";
 
 async function loadToolchainState() {
   const source = await readFile(new URL("../src/shell/toolchain-state.ts", import.meta.url), "utf8");

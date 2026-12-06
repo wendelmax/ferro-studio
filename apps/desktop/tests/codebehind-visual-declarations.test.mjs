@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { EditorState } from "@codemirror/state";
 import {
-  screenDeclarationText,
   screenDeclarationsField,
+  screenDeclarationText,
   setScreenDeclarationsEffect,
 } from "../src/designer/codebehind-declarations.ts";
 

@@ -1,5 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
+import { dockInsertIndex, planInsert, planInsertComponent, planMove } from "../src/designer/drop-edits.ts";
+import { insertPlan, keyboardTarget } from "../src/designer/interactions.ts";
 import {
   dockSide,
   freePosition,
@@ -11,9 +13,7 @@ import {
   snap,
   stackIndex,
 } from "../src/designer/placement.ts";
-import { dockInsertIndex, planInsert, planInsertComponent, planMove } from "../src/designer/drop-edits.ts";
 import { toolboxGroups } from "../src/designer/toolbox.ts";
-import { keyboardTarget, insertPlan } from "../src/designer/interactions.ts";
 
 function node(tag, path, attributes = {}, children = []) {
   return {

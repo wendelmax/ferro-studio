@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createFerroRustExecutionController } from "../src/run/ferro-execution.ts";
 
 function fixture(overrides = {}) {

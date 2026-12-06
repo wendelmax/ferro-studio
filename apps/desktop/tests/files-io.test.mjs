@@ -1,7 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { createFileIO, FILE_FILTERS } from "../src/files/io.ts";
+import test from "node:test";
 import { detectSourceLanguage, ensureSourceExtension } from "../src/files/document-language.ts";
+import { createFileIO, FILE_FILTERS } from "../src/files/io.ts";
 
 function makeTab(overrides = {}) {
   return {

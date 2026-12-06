@@ -1,8 +1,8 @@
-import { isPaletteCommandAvailable, type PaletteContext } from "./command-palette.ts";
 import { $ } from "../dom.ts";
-import { mountCommandPalette } from "./palette.ts";
+import { isPaletteCommandAvailable, type PaletteContext } from "./command-palette.ts";
 import { createIdeShortcuts, type IdeShortcutActions } from "./ide-shortcuts.ts";
 import { mountKeyboardShortcutDispatch } from "./keyboard-dispatch.ts";
+import { mountCommandPalette } from "./palette.ts";
 import { createShortcutsDialog, renderShortcutList } from "./shortcuts.ts";
 
 export interface IdeCommandShellDependencies {

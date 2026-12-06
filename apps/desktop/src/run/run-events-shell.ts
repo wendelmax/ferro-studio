@@ -1,9 +1,9 @@
-import * as api from "../api/index.ts";
-import { setDebugLine, setRuntimeError } from "../editor/decorations.ts";
-import { $ } from "../dom.ts";
 import type { EditorView } from "@codemirror/view";
-import { createRunEventsController, type RunEventsDependencies } from "./run-events.ts";
+import * as api from "../api/index.ts";
+import { $ } from "../dom.ts";
+import { setDebugLine, setRuntimeError } from "../editor/decorations.ts";
 import type { ExecutionState } from "./execution-state.ts";
+import { createRunEventsController, type RunEventsDependencies } from "./run-events.ts";
 
 export interface RunEventsShellDependencies {
   state: ExecutionState;

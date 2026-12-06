@@ -1,8 +1,8 @@
+import { $ } from "../dom.ts";
 import type { LearningMode } from "../learning/learning-mode.ts";
 import type { Tab } from "../state/tab.ts";
+import { type StatusBarTab, statusBarState } from "./status-bar-state.ts";
 import type { ToolchainAvailability } from "./toolchain-state.ts";
-import { statusBarState, type StatusBarTab } from "./status-bar-state.ts";
-import { $ } from "../dom.ts";
 
 export interface StatusBarDependencies {
   activeTab: () => (Tab & StatusBarTab) | undefined;

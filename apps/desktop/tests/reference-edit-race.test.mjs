@@ -1,10 +1,10 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
 import { EditorState } from "@codemirror/state";
-import { createFileIO } from "../src/files/io.ts";
 import { createAutoSave } from "../src/editor/auto-save.ts";
 import * as fileEdits from "../src/files/file-edits.ts";
+import { createFileIO } from "../src/files/io.ts";
 import { apiSource } from "./support/ide-source.mjs";
 
 const deferred = () => {

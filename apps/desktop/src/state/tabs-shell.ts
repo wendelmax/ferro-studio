@@ -1,13 +1,13 @@
-import type { Extension, EditorState } from "@codemirror/state";
+import type { EditorState, Extension } from "@codemirror/state";
 import type { SourceLanguage } from "../files/document-language.ts";
 import type { ExerciseDocument } from "../learning/exercises.ts";
-import { createTabFactory, isTabDirty, FERRO_TEMPLATE, tabName } from "./tabs.ts";
-import { createTabCollection } from "./tab-collection.ts";
-import { createTabCloser } from "./tab-closer.ts";
-import { createTabsView } from "./tabs-view.ts";
-import type { Tab } from "./tab.ts";
-import { moveTab as reorderTab, tabsToClose, withPinnedFirst, type CloseScope } from "./tab-order.ts";
 import type { ContextMenuEntry } from "../shell/context-menu.ts";
+import type { Tab } from "./tab.ts";
+import { createTabCloser } from "./tab-closer.ts";
+import { createTabCollection } from "./tab-collection.ts";
+import { type CloseScope, moveTab as reorderTab, tabsToClose, withPinnedFirst } from "./tab-order.ts";
+import { createTabFactory, FERRO_TEMPLATE, isTabDirty, tabName } from "./tabs.ts";
+import { createTabsView } from "./tabs-view.ts";
 
 export interface TabsShellDependencies {
   homeId: number;

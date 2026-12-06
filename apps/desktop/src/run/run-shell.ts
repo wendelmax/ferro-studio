@@ -2,9 +2,9 @@ import type { EditorView } from "@codemirror/view";
 import type * as api from "../api/index.ts";
 import { $ } from "../dom.ts";
 import type { Tab } from "../state/tab.ts";
-import { createExecutionState } from "./execution-state.ts";
-import { createExecutionPresentationShell } from "./execution-presentation.ts";
 import { createExecutionControllerShell } from "./execution-controller-shell.ts";
+import { createExecutionPresentationShell } from "./execution-presentation.ts";
+import { createExecutionState } from "./execution-state.ts";
 import { mountRunEventsShell } from "./run-events-shell.ts";
 import { mountRunToolbar } from "./toolbar.ts";
 

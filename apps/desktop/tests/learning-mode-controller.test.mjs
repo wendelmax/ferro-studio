@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createLearningModeController } from "../src/learning/mode-controller.ts";
 
 function fixture(overrides = {}) {

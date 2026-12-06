@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LESSONS, LESSON_SOLUTIONS, checkLesson } from "../../web-playground/lessons.mjs";
+import { checkLesson, LESSON_SOLUTIONS, LESSONS } from "../../web-playground/lessons.mjs";
 
 test("trilha tem seis lições completas com soluções distintas do ponto de partida", () => {
   assert.deepEqual(

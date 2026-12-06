@@ -1,11 +1,13 @@
 // Renderização e navegação por teclado da árvore do Explorador de workspace.
 
 import type * as api from "../api/index.ts";
-import type { ContextualHelpLevel } from "../help/contextual-guidance.ts";
 import { $ } from "../dom.ts";
 import { ALL_FILE_KINDS, describeExtensions } from "../files/file-formats.ts";
+import type { ContextualHelpLevel } from "../help/contextual-guidance.ts";
 import { icon } from "../icons.ts";
 import {
+  type ExplorerEntry,
+  type ExplorerView,
   explorerFolderTree,
   explorerIconName,
   explorerIconTone,
@@ -14,14 +16,12 @@ import {
   isExplorerBranch,
   PROGRAMA_ROOT_PATH,
   PROJECT_ROOT_PATH,
-  screensContaining,
-  workspaceCloseScope,
-  workspaceProjectBadge,
-  type ExplorerEntry,
-  type ExplorerView,
   type ProgramaInfo,
   type ScreenEntry,
+  screensContaining,
   type WorkspaceEntry,
+  workspaceCloseScope,
+  workspaceProjectBadge,
 } from "./workspace-explorer.ts";
 
 type WorkspaceFile = Extract<WorkspaceEntry, { kind: "file" }>;

@@ -2,7 +2,7 @@
 // e Ctrl+. aplica a correção do diagnóstico sob o cursor (ou da linha dele),
 // como no Visual Studio e no IntelliJ.
 
-import { forEachDiagnostic, type Action, type Diagnostic } from "@codemirror/lint";
+import { type Action, type Diagnostic, forEachDiagnostic } from "@codemirror/lint";
 import type { EditorView } from "@codemirror/view";
 import type { QuickFix } from "../api/index.ts";
 

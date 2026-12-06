@@ -2,12 +2,12 @@
 // por aba e atalho para o exercício de prática.
 
 import { $ } from "../dom.ts";
+import type { Tab } from "../state/tab.ts";
 import { createExerciseProgress } from "./exercise-progress.ts";
 import { conceptsForMode, resolveConceptForMode } from "./learning-content.ts";
 import type { LearningMode } from "./learning-mode.ts";
 import { learningPinForMode, setLearningPin, toggleLearningPin } from "./learning-pins.ts";
 import { LEARNING_TRAIL, learningTrailProgress } from "./trail.ts";
-import type { Tab } from "../state/tab.ts";
 
 export interface LearningPanelHost {
   activeTab(): Tab | undefined;

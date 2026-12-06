@@ -1,5 +1,5 @@
-import type { ContextualHelpLevel } from "./contextual-guidance.ts";
 import type { DiagnosticInfo } from "../api/index.ts";
+import type { ContextualHelpLevel } from "./contextual-guidance.ts";
 
 export interface DiagnosticGuidance {
   summary?: string;

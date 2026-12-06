@@ -1,6 +1,6 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
 import { FERRO_STDLIB_CATALOG, parseFerroSignature } from "../src/language/ferro-stdlib-catalog.ts";
 
 const stdlibRs = readFileSync(new URL("../../../crates/ferro-frontend/src/parser/stdlib.rs", import.meta.url), "utf8");

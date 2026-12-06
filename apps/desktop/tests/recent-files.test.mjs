@@ -1,13 +1,13 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import {
   createRecentFiles,
   loadRecentFiles,
   RECENT_KEY,
   RECENT_LIMIT,
+  withoutRecentFile,
   withRecentFile,
   withRenamedRecentFile,
-  withoutRecentFile,
 } from "../src/files/recent.ts";
 
 function memoryStorage(initial = {}) {

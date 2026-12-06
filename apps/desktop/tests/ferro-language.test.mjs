@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FERRO_SYNTAX_ENTRIES, completeFerro, wordRangeAt } from "../../web-playground/ferro-language.mjs";
-import { EditorState } from "@codemirror/state";
 import { CompletionContext } from "@codemirror/autocomplete";
+import { EditorState } from "@codemirror/state";
+import { completeFerro, FERRO_SYNTAX_ENTRIES, wordRangeAt } from "../../web-playground/ferro-language.mjs";
 import { ferroRust } from "../src/language/ferro-language.ts";
 import * as workspace from "../src/workspace/workspace-explorer.ts";
 

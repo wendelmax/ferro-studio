@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 
 const moduleUrl = new URL("../src/run/process-arguments.ts", import.meta.url);
 

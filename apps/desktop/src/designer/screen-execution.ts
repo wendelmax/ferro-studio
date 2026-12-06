@@ -7,10 +7,10 @@ import { fileKind } from "../files/file-formats.ts";
 import type { Tab } from "../state/tab.ts";
 import {
   isScreenFile,
+  type ScreenFilesHost,
   screenCodeFor,
   screenDesignFor,
   screenFileSource,
-  type ScreenFilesHost,
 } from "./screen-files.ts";
 
 export interface ScreenExecutionHost {

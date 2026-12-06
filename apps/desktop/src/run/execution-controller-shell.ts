@@ -1,17 +1,16 @@
-import type { EditorView } from "@codemirror/view";
 import { setDiagnostics as applyDiagnostics } from "@codemirror/lint";
+import type { EditorView } from "@codemirror/view";
 import * as api from "../api/index.ts";
+import { $ } from "../dom.ts";
+import { breakpointLines, setDebugLine, setRuntimeError, toCodeMirror } from "../editor/decorations.ts";
 import { sourceDiagnostic } from "../language/source-map-ui.ts";
-import { toCodeMirror, setDebugLine, setRuntimeError } from "../editor/decorations.ts";
-import { replayRunEvents } from "./run-event-router.ts";
-import { createFerroRustExecutionController } from "./ferro-execution.ts";
+import type { Tab } from "../state/tab.ts";
 import { createRunDispatcher } from "./dispatcher.ts";
+import type { createExecutionPresentationShell } from "./execution-presentation.ts";
 import type { ExecutionState } from "./execution-state.ts";
 import { isExecutionBusy } from "./execution-state.ts";
-import type { Tab } from "../state/tab.ts";
-import type { createExecutionPresentationShell } from "./execution-presentation.ts";
-import { breakpointLines } from "../editor/decorations.ts";
-import { $ } from "../dom.ts";
+import { createFerroRustExecutionController } from "./ferro-execution.ts";
+import { replayRunEvents } from "./run-event-router.ts";
 
 type ExecutionPresentation = ReturnType<typeof createExecutionPresentationShell>;
 

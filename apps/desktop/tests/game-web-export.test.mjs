@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createGameWebExportAction } from "../src/run/game-web-export.ts";
 
 function fixture(initialKind = "game", result = { kind: "exportado", packageName: "jogo", projectDir: "/out" }) {

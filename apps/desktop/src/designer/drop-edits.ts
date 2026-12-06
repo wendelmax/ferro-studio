@@ -3,9 +3,10 @@
  * ou ao arrastar um controle que já está na tela. Sem DOM: recebe o destino
  * já calculado ({@link DropTarget}) e a árvore do `.design`.
  */
-import type { DesignEdit, DesignNode } from "../api.ts";
+
 import { attributeOf, isVisualTag, nodeAt } from "../../../shared/designer/canvas-model.ts";
-import { isWithin, pathAfterMove, type DockSide } from "./placement.ts";
+import type { DesignEdit, DesignNode } from "../api.ts";
+import { type DockSide, isWithin, pathAfterMove } from "./placement.ts";
 
 export type DropTarget =
   | { kind: "free"; parent: number[]; index: number; x: number; y: number }

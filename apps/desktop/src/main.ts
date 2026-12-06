@@ -1,8 +1,8 @@
-import { redo, undo } from "@codemirror/commands";
 import type { Completion } from "@codemirror/autocomplete";
+import { redo, undo } from "@codemirror/commands";
+import { createContextualGuidance } from "./help/contextual-guidance.ts";
 import { mountTips } from "./help/tips.ts";
 import { mountThemeEditor } from "./themes/themes.ts";
-import { createContextualGuidance } from "./help/contextual-guidance.ts";
 // IDE: abas de arquivos, editor CodeMirror, console e execução.
 //
 // Atalhos seguem convenções de IDEs educacionais:
@@ -10,25 +10,59 @@ import { createContextualGuidance } from "./help/contextual-guidance.ts";
 // Alt+←/→ troca de aba, Shift+Esc expande o editor.
 
 import "./style.css";
-import license from "../../../LICENSE?raw";
-import { version } from "../package.json";
-
-import { EditorView, lineNumbers } from "@codemirror/view";
-import { EditorState } from "@codemirror/state";
 import { forceLinting, setDiagnostics } from "@codemirror/lint";
 import { openSearchPanel } from "@codemirror/search";
-import { open as openDialog, save as saveDialog, ask } from "@tauri-apps/plugin-dialog";
-
-import { jumpToDiagnostic, renderDiagnostics } from "./language/diagnostics.ts";
-import { GAME_CARGO_RUN_HINT } from "./workspace/explorer.ts";
+import { EditorState } from "@codemirror/state";
+import { EditorView, lineNumbers } from "@codemirror/view";
+import { ask, open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
+import license from "../../../LICENSE?raw";
+import { version } from "../package.json";
+import * as api from "./api/index.ts";
+import { createPaletteContext } from "./commands/command-palette.ts";
+import { mountIdeCommandShell } from "./commands/ide-command-shell.ts";
+import { cycleIdeTab } from "./commands/keyboard-dispatch.ts";
+import { setScreenDeclarationsInEditor } from "./designer/codebehind-declarations.ts";
+import { mountDesignerShell, textChange } from "./designer/designer-shell.ts";
+import { workspaceRelativeImagePath } from "./designer/image-resource.ts";
+import { mountCanvasInteractions } from "./designer/interactions.ts";
+import { createScreenExecution } from "./designer/screen-execution.ts";
+import {
+  formatSource,
+  inspectMarkupFile,
+  inspectSource,
+  isScreenFile,
+  type ScreenFilesHost,
+  screenCodeFor,
+  screenDesignFor,
+  screenFileSource,
+} from "./designer/screen-files.ts";
+import { mountSidePanel } from "./designer/side-panel.ts";
+import { renderToolbox } from "./designer/toolbox.ts";
+import { $, requiredElement } from "./dom.ts";
+import { createEditorActionsShell } from "./editor/actions-shell.ts";
+import { createAutoSave } from "./editor/auto-save.ts";
+import { breakpoints, debugLine, runtimeError, setDebugLine } from "./editor/decorations.ts";
+import { createEditorShell } from "./editor/editor-shell.ts";
+import { markup } from "./editor/markup-language.ts";
+import {
+  type EditorPreferences,
+  editorPreferenceExtensions,
+  loadEditorPreferences,
+  normalizeTabSize,
+  saveEditorPreferences,
+} from "./editor/preferences.ts";
+import { runQuickFix, setQuickFixHandler } from "./editor/quick-fix.ts";
+import { createSplitEditor } from "./editor/split-editor.ts";
+import { applyPageTheme, editorColors, editorTheme, onSystemThemeChange, themeChoice } from "./editor/theme.ts";
+import { createUtilityInsertions } from "./editor/utility-insertions.ts";
+import { detectSourceLanguage, ensureSourceExtension, type SourceLanguage } from "./files/document-language.ts";
 import { applyWorkspacePermissionFix, reloadManifestDocument } from "./files/file-edits.ts";
-import { mountExamples } from "./learning/examples.ts";
-import { readExercise, type ExerciseDocument } from "./learning/exercises.ts";
-import { ferroFolding } from "./language/folding.ts";
-import { editorSearchKeys, findDialog } from "./language/find.ts";
+import { fileKind } from "./files/file-formats.ts";
+import { mountSystemFilesShell } from "./files/system-files-shell.ts";
+import { createWorkspaceFilesShell } from "./files/workspace-files-shell.ts";
+import { resolveHelpTopicForEditor } from "./help/help-navigation.ts";
 import { icon, mountIcons } from "./icons.ts";
-import { mountOutline } from "./language/outline.ts";
-import { panelContentId, panelNameForKey, type PanelName } from "./layout/panel-tabs.ts";
+import { jumpToDiagnostic, renderDiagnostics } from "./language/diagnostics.ts";
 import {
   FERRO_MODULES,
   FERRO_SNIPPETS,
@@ -36,82 +70,44 @@ import {
   screenComponentCompletions,
   screenPropertyCompletions,
 } from "./language/ferro-language.ts";
-import { markup } from "./editor/markup-language.ts";
-import { resolveHelpTopicForEditor } from "./help/help-navigation.ts";
-import { detectSourceLanguage, ensureSourceExtension, type SourceLanguage } from "./files/document-language.ts";
-import { canRunAsRust } from "./run/runtime-capabilities.ts";
-import { isExecutionBusy } from "./run/execution-state.ts";
-import { createRunShell } from "./run/run-shell.ts";
-import { learningModeFor, type LearningMode } from "./learning/learning-mode.ts";
-import { createPaletteContext } from "./commands/command-palette.ts";
-import { setScreenDeclarationsInEditor } from "./designer/codebehind-declarations.ts";
-import { workspaceRelativeImagePath } from "./designer/image-resource.ts";
-import * as api from "./api/index.ts";
-import type { Tab } from "./state/tab.ts";
-import { FERRO_TEMPLATE, tabName } from "./state/tabs.ts";
-import { createTabsShell } from "./state/tabs-shell.ts";
-import { createLanguageControlsView } from "./state/language-controls-view.ts";
-import { createBuildActions } from "./run/build-action.ts";
-import { createGameWebExportAction } from "./run/game-web-export.ts";
-import { installDesktopContextMenuPolicy, showContextMenu } from "./shell/context-menu.ts";
-import { createSplitEditor } from "./editor/split-editor.ts";
-import { editorColors } from "./editor/theme.ts";
-import { createTabActivationShell } from "./state/tab-activation-shell.ts";
-import type { WorkspaceExerciseRef } from "./state/exercise-tab.ts";
-import { mountLearningModeShell } from "./learning/mode-shell.ts";
+import { editorSearchKeys, findDialog } from "./language/find.ts";
+import { ferroFolding } from "./language/folding.ts";
+import { mountOutline } from "./language/outline.ts";
+import { createPanelNavigation } from "./layout/panel-navigation.ts";
+import { type PanelName, panelContentId, panelNameForKey } from "./layout/panel-tabs.ts";
+import { mountPaneLayout } from "./layout/panes.ts";
+import { mountExamples } from "./learning/examples.ts";
+import { notifyExerciseProgressChanged } from "./learning/exercise-progress.ts";
 import { createExerciseWorkbenchShell } from "./learning/exercise-workbench.ts";
+import { type ExerciseDocument, readExercise } from "./learning/exercises.ts";
+import { type LearningMode, learningModeFor } from "./learning/learning-mode.ts";
+import { mountLessonAuthor } from "./learning/lesson-author.ts";
+import { mountLearningModeShell } from "./learning/mode-shell.ts";
 import { browserLearningBackend, configureLearningStore, createLearningStore } from "./learning/progress-store.ts";
 import { mountLessonBar, mountStartPage } from "./learning/start-page.ts";
-import { mountLessonAuthor } from "./learning/lesson-author.ts";
-import { notifyExerciseProgressChanged } from "./learning/exercise-progress.ts";
-import { cycleIdeTab } from "./commands/keyboard-dispatch.ts";
-import { mountIdeCommandShell } from "./commands/ide-command-shell.ts";
-import { mountProjectDialogs } from "./shell/project-dialogs.ts";
-import { mountWindowControls } from "./shell/window.ts";
+import { createBuildActions } from "./run/build-action.ts";
+import { appendConsole, appendProcessOutput, clearConsole, consoleText } from "./run/console.ts";
+import { isExecutionBusy } from "./run/execution-state.ts";
+import { createGameWebExportAction } from "./run/game-web-export.ts";
+import { createRunShell } from "./run/run-shell.ts";
+import { canRunAsRust } from "./run/runtime-capabilities.ts";
 import { mountActivityBar } from "./shell/activity-bar.ts";
-import { mountToolchainStatusShell } from "./shell/toolchain-status-shell.ts";
-import { createToolchainState } from "./shell/toolchain-state.ts";
-import { $ } from "./dom.ts";
-import { createWorkspaceFilesShell } from "./files/workspace-files-shell.ts";
-import { mountSystemFilesShell } from "./files/system-files-shell.ts";
-import { mountPaneLayout } from "./layout/panes.ts";
-import { createPanelNavigation } from "./layout/panel-navigation.ts";
-import { setStatus } from "./shell/status.ts";
-import { runQuickFix, setQuickFixHandler } from "./editor/quick-fix.ts";
-import { fileKind } from "./files/file-formats.ts";
-import { mountStatusBar } from "./shell/status-bar.ts";
+import { installDesktopContextMenuPolicy, showContextMenu } from "./shell/context-menu.ts";
 import { applyFontSizePreference, mountFontSizeControls } from "./shell/font-size.ts";
 import { createPreferencesStore } from "./shell/preferences-store.ts";
-import { appendConsole, appendProcessOutput, clearConsole, consoleText } from "./run/console.ts";
-import { applyPageTheme, editorTheme, onSystemThemeChange, themeChoice } from "./editor/theme.ts";
-import { createEditorShell } from "./editor/editor-shell.ts";
-import { createAutoSave } from "./editor/auto-save.ts";
-import { mountDesignerShell, textChange } from "./designer/designer-shell.ts";
-import { mountCanvasInteractions } from "./designer/interactions.ts";
-import { mountSidePanel } from "./designer/side-panel.ts";
-import { renderToolbox } from "./designer/toolbox.ts";
-import {
-  inspectMarkupFile,
-  inspectSource,
-  isScreenFile,
-  screenCodeFor,
-  screenDesignFor,
-  screenFileSource,
-  formatSource,
-  type ScreenFilesHost,
-} from "./designer/screen-files.ts";
-import { createScreenExecution } from "./designer/screen-execution.ts";
-import { createEditorActionsShell } from "./editor/actions-shell.ts";
-import {
-  editorPreferenceExtensions,
-  loadEditorPreferences,
-  normalizeTabSize,
-  saveEditorPreferences,
-  type EditorPreferences,
-} from "./editor/preferences.ts";
-import { createUtilityInsertions } from "./editor/utility-insertions.ts";
-import { breakpoints, debugLine, runtimeError, setDebugLine } from "./editor/decorations.ts";
-import { requiredElement } from "./dom.ts";
+import { mountProjectDialogs } from "./shell/project-dialogs.ts";
+import { setStatus } from "./shell/status.ts";
+import { mountStatusBar } from "./shell/status-bar.ts";
+import { createToolchainState } from "./shell/toolchain-state.ts";
+import { mountToolchainStatusShell } from "./shell/toolchain-status-shell.ts";
+import { mountWindowControls } from "./shell/window.ts";
+import type { WorkspaceExerciseRef } from "./state/exercise-tab.ts";
+import { createLanguageControlsView } from "./state/language-controls-view.ts";
+import type { Tab } from "./state/tab.ts";
+import { createTabActivationShell } from "./state/tab-activation-shell.ts";
+import { FERRO_TEMPLATE, tabName } from "./state/tabs.ts";
+import { createTabsShell } from "./state/tabs-shell.ts";
+import { GAME_CARGO_RUN_HINT } from "./workspace/explorer.ts";
 
 // === Fase 1: Estado compartilhado, editor e abas ===
 

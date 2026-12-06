@@ -1,29 +1,29 @@
-import { describeExtensions, fileFormat, isRetiredFile } from "../files/file-formats.ts";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import {
   checkFerroExercise,
-  inspectFerroExercise,
-  listFerroExercises,
-  readFile,
   type Exercise,
   type ExerciseCheckResult,
   type FerroExerciseSummary,
+  inspectFerroExercise,
+  listFerroExercises,
+  readFile,
 } from "../api/index.ts";
-import { createFerroExerciseOpener, ferroExerciseDocument } from "./exercise-opening.ts";
-import {
-  createExerciseProgress,
-  createValidatedExerciseGrader,
-  exerciseOptionLabel,
-  exerciseResultSummary,
-  exerciseRevisionStatus,
-  type ExerciseProgressOutcome,
-} from "./exercise-progress.ts";
+import { $, requiredElement } from "../dom.ts";
+import { describeExtensions, fileFormat, isRetiredFile } from "../files/file-formats.ts";
 import {
   formatFerroExerciseOptionValue,
   formatFerroExerciseOutcome,
   parseFerroExerciseOptionValue,
 } from "../language/ferro-catalog.ts";
-import { $, requiredElement } from "../dom.ts";
+import { createFerroExerciseOpener, ferroExerciseDocument } from "./exercise-opening.ts";
+import {
+  createExerciseProgress,
+  createValidatedExerciseGrader,
+  type ExerciseProgressOutcome,
+  exerciseOptionLabel,
+  exerciseResultSummary,
+  exerciseRevisionStatus,
+} from "./exercise-progress.ts";
 
 export interface ExerciseDocument {
   exercise: Exercise;

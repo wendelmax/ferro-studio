@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createPausePresentation } from "../src/run/pause-presentation.ts";
 
 const info = { position: { offset: 12, line: 4, column: 2 }, stack: [], variables: [] };

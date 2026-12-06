@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createEditorUpdateController } from "../src/editor/update-controller.ts";
 
 function fixture({ language = "ferro", learningMode = "bridge", panelVisible = true, centerActive = true } = {}) {

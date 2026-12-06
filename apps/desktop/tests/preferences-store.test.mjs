@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createPreferencesStore } from "../src/shell/preferences-store.ts";
 
 test("createPreferencesStore lê, atualiza e notifica assinantes apenas quando o valor muda", () => {

@@ -8,8 +8,8 @@
 import type { Inspection } from "../api.ts";
 import { fileKind } from "../files/file-formats.ts";
 import type { Tab } from "../state/tab.ts";
-import { codeBehindCandidates, designPathForCode } from "./designer-shell.ts";
 import { screenOfFolder } from "../workspace/workspace-explorer.ts";
+import { codeBehindCandidates, designPathForCode } from "./designer-shell.ts";
 
 export interface ScreenFilesHost {
   tabs: () => Tab[];

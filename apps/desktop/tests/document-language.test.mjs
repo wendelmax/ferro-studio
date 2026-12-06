@@ -1,5 +1,5 @@
-import test from "node:test";
 import assert from "node:assert/strict";
+import test from "node:test";
 import { detectSourceLanguage, ensureSourceExtension } from "../src/files/document-language.ts";
 
 test("detects Ferro from case-insensitive .fer paths and rejects removed .fer", () => {
