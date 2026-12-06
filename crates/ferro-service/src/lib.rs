@@ -23,6 +23,7 @@ mod rename;
 mod run;
 mod screen_bindings;
 mod screen_run;
+mod screen_sessions;
 pub mod ts_types;
 
 use serde::Serialize;
@@ -82,6 +83,7 @@ pub use screen_run::{
     SCREEN_EVENT_STEP_BUDGET, ScreenEvent, ScreenHostFactory, ScreenOpen, ScreenRun,
     ScreenStartError, ScreenStep, ScreenValue,
 };
+pub use screen_sessions::ScreenSessions;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]

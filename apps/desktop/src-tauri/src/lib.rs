@@ -25,6 +25,7 @@ mod alerts;
 mod biblioteca;
 mod open_files;
 mod screen_app;
+mod screen_live;
 mod screen_window;
 mod updates;
 mod workspace;
@@ -945,6 +946,7 @@ pub fn run_app() {
         .plugin(tauri_plugin_dialog::init())
         .manage(Runs::default())
         .manage(workspace::WorkspaceSession::default())
+        .manage(screen_live::LiveScreens::default())
         .manage(open_files::PendingFiles::from_args())
         .invoke_handler(tauri::generate_handler![
             inspect_ferro_rs,
@@ -989,6 +991,11 @@ pub fn run_app() {
             biblioteca::library_add,
             biblioteca::library_import_files,
             screen_window::screen_run_start,
+            screen_live::screen_live_start,
+            screen_live::screen_live_dispatch,
+            screen_live::screen_live_open,
+            screen_live::screen_live_close,
+            screen_live::screen_live_stop,
             screen_window::screen_export_cargo,
             screen_window::programa_export_cargo,
             read_file,

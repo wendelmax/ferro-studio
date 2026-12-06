@@ -56,6 +56,7 @@ function setup({
   schema = { window: {}, elements: [] },
   codeTexts = {},
   codeBeside,
+  live,
 }) {
   const opened = [];
   const statuses = [];
@@ -69,6 +70,9 @@ function setup({
   const area = fakeElement();
   const toolbar = fakeElement();
   const surface = fakeElement();
+  const mode = live
+    ? { bar: fakeElement(), edit: fakeElement(), run: fakeElement(), restart: fakeElement(), live }
+    : undefined;
   const shell = mountDesignerShell({
     area,
     toolbar,
@@ -120,6 +124,7 @@ function setup({
       return true;
     },
     codeBeside,
+    mode,
     setStatus: (message) => statuses.push(message),
     setTimeout: () => 1,
     clearTimeout: () => {},
@@ -131,6 +136,7 @@ function setup({
     area,
     toolbar,
     surface,
+    mode,
     opened,
     statuses,
     edits,
@@ -466,4 +472,123 @@ test("a vista Tela põe o desenho à direita da marcação e do código", () => 
   assert.match(css, /@media \(max-width: 1280px\)\s*\{\s*\.editor-area\[data-design-view="tela"\]\.split/);
   const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
   assert.match(main, /codeBeside:\s*\{[\s\S]*splitEditor\?\.openToSide\(code\.id\)/);
+});
+
+function fakeLive() {
+  const calls = [];
+  return {
+    calls,
+    start: () => calls.push("start"),
+    schedule: () => calls.push("schedule"),
+    stop: () => calls.push("stop"),
+  };
+}
+
+test("o canvas da tela tem Editar | Executar; Executar roda a tela e Reiniciar volta ao início", () => {
+  const live = fakeLive();
+  const { shell, mode, surface } = setup({ tab: designTab, live });
+  shell.sync();
+  assert.equal(mode.bar.hidden, false);
+  assert.equal(surface.dataset.mode, "edit");
+  assert.equal(mode.edit.getAttribute("aria-pressed"), "true");
+  assert.equal(mode.run.getAttribute("aria-pressed"), "false");
+  assert.equal(mode.restart.hidden, true);
+  assert.deepEqual(live.calls, []);
+
+  mode.run.click();
+  assert.equal(surface.dataset.mode, "run");
+  assert.equal(mode.run.getAttribute("aria-pressed"), "true");
+  assert.equal(mode.restart.hidden, false);
+  assert.equal(shell.mode(), "run");
+  assert.deepEqual(live.calls, ["start"]);
+
+  // Sincronizar de novo não reinicia a execução.
+  shell.sync();
+  assert.deepEqual(live.calls, ["start"]);
+
+  mode.restart.click();
+  assert.deepEqual(live.calls, ["start", "start"]);
+});
+
+test("no Executar, editar a marcação ou o código-behind refaz a tela (com atraso)", () => {
+  const live = fakeLive();
+  const files = ["App/JanelaPrincipal.design", "App/JanelaPrincipal.fer"];
+  const { shell, mode } = setup({ files, tab: designTab, live });
+  shell.sync();
+  // No Editar, nada roda.
+  shell.editorChanged(true, false);
+  shell.codeChanged({ id: 2, workspaceId: "w", workspacePath: "App/JanelaPrincipal.fer" });
+  assert.deepEqual(live.calls, []);
+
+  mode.run.click();
+  shell.editorChanged(true, false);
+  shell.editorChanged(false, true);
+  shell.codeChanged({ id: 2, workspaceId: "w", workspacePath: "App/JanelaPrincipal.fer" });
+  // Código de outra tela ou de outro workspace não refaz esta.
+  shell.codeChanged({ id: 3, workspaceId: "w", workspacePath: "App/Outra.fer" });
+  shell.codeChanged({ id: 4, workspaceId: "x", workspacePath: "App/JanelaPrincipal.fer" });
+  assert.deepEqual(live.calls, ["start", "schedule", "schedule"]);
+});
+
+test("voltar para Editar, ir para Marcação ou trocar de aba para a tela em execução", () => {
+  const live = fakeLive();
+  const { shell, mode, buttons, surface, setActive } = setup({ tab: designTab, live });
+  shell.sync();
+  mode.run.click();
+  mode.edit.click();
+  assert.equal(surface.dataset.mode, "edit");
+  assert.deepEqual(live.calls, ["start", "stop"]);
+
+  mode.run.click();
+  buttons.text.click();
+  assert.deepEqual(live.calls, ["start", "stop", "start", "stop"]);
+  // O modo fica guardado: de volta ao desenho, a tela roda de novo.
+  buttons.design.click();
+  assert.deepEqual(live.calls, ["start", "stop", "start", "stop", "start"]);
+
+  setActive({ id: 2, path: "/p/main.fer" });
+  shell.sync();
+  assert.equal(live.calls.at(-1), "stop");
+  setActive(designTab);
+  shell.sync();
+  assert.equal(live.calls.at(-1), "start");
+  shell.forget(designTab.id);
+  setActive({ ...designTab, id: 7 });
+  shell.sync();
+  assert.equal(live.calls.at(-1), "stop");
+  assert.equal(surface.dataset.mode, "edit");
+});
+
+test("cenas não têm o seletor Editar | Executar", () => {
+  const live = fakeLive();
+  const sceneTab = { id: 5, workspaceId: "w", workspacePath: "Jogo/Fase.cena", path: "/p/Jogo/Fase.cena" };
+  const { shell, mode, surface } = setup({ tab: sceneTab, live });
+  shell.sync();
+  assert.equal(mode.bar.hidden, true);
+  assert.equal(surface.dataset.mode, "edit");
+  mode.run.click();
+  shell.setMode("run");
+  shell.editorChanged(true, false);
+  assert.equal(surface.dataset.mode, "edit");
+  assert.equal(shell.mode(), "edit");
+  assert.deepEqual(live.calls, []);
+});
+
+test("a IDE liga Editar | Executar no canvas com a tela ao vivo", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const surface = html.match(/<section id="design-surface"[\s\S]*?<\/section>\s*<section id="editor"/)?.[0] ?? "";
+  assert.match(
+    surface,
+    /id="design-mode-edit"[^>]*>Editar<\/button>\s*<button id="design-mode-run"[^>]*>Executar<\/button>/,
+  );
+  assert.match(surface, /id="design-live-restart"[^>]*hidden>Reiniciar<\/button>/);
+  assert.match(surface, /id="design-live-error"[^>]*role="alert"/);
+  assert.match(surface, /id="design-live-stage"/);
+  const css = readFileSync(new URL("../src/styles/designer.css", import.meta.url), "utf8");
+  assert.match(css, /\.design-surface\[data-mode="run"\] > \.design-viewport/);
+  assert.match(css, /\.design-live-stage\[data-stale="true"\]\s*\{[^}]*opacity/);
+  const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+  assert.match(main, /createLiveRun\(\{[\s\S]*start: api\.startLiveScreen/);
+  assert.match(main, /mode:\s*\{[\s\S]*live: liveRun/);
+  assert.match(main, /documentChanged: \(tab\) => \{[\s\S]*designer\?\.codeChanged\(tab\)/);
 });

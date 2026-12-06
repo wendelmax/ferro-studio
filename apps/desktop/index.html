@@ -287,10 +287,22 @@
               </section>
             </section>
             <section id="design-surface" class="design-surface" aria-label="Designer da tela" hidden>
+              <div id="design-mode" class="design-mode" role="toolbar" aria-label="Modo do desenho">
+                <div class="design-view-selector" role="group" aria-label="Editar ou executar a tela">
+                  <button id="design-mode-edit" type="button" aria-pressed="true" title="Editar o desenho da tela">Editar</button>
+                  <button id="design-mode-run" type="button" aria-pressed="false" title="Executar a tela ao vivo no desenho">Executar</button>
+                </div>
+                <button id="design-live-restart" type="button" title="Voltar a tela ao estado inicial" hidden>Reiniciar</button>
+                <span id="design-live-state" class="design-live-state" role="status" aria-live="polite"></span>
+              </div>
               <aside id="design-toolbox" class="design-toolbox" aria-label="Caixa de ferramentas"></aside>
               <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: o desenho é operado pelo teclado (setas movem, Delete apaga, Esc sobe ao contêiner) -->
               <div id="design-viewport" class="design-viewport" role="application" aria-roledescription="desenho da tela" tabindex="0" aria-label="Desenho da tela: clique num controle para selecioná-lo; setas movem, Delete apaga, Esc seleciona o contêiner, Ctrl+Z desfaz"></div>
               <aside id="design-side" class="design-side" aria-label="Estrutura e propriedades"></aside>
+              <section id="design-live" class="design-live" aria-label="Tela em execução">
+                <p id="design-live-error" class="design-live-error" role="alert" hidden></p>
+                <div id="design-live-stage" class="design-live-stage"></div>
+              </section>
             </section>
             <section id="editor" data-testid="code-editor" class="editor"></section>
             <aside class="error-strip" aria-label="Diagnósticos por linha"><div id="error-strip"></div></aside>
