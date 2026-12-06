@@ -2,7 +2,6 @@ import type { Completion } from "@codemirror/autocomplete";
 import { redo, undo } from "@codemirror/commands";
 import { createContextualGuidance } from "./help/contextual-guidance.ts";
 import { mountTips } from "./help/tips.ts";
-import { mountThemeEditor } from "./themes/themes.ts";
 // IDE: abas de arquivos, editor CodeMirror, console e execução.
 //
 // Atalhos seguem convenções de IDEs educacionais:
@@ -50,7 +49,6 @@ import {
   type EditorPreferences,
   editorPreferenceExtensions,
   loadEditorPreferences,
-  normalizeTabSize,
   saveEditorPreferences,
 } from "./editor/preferences.ts";
 import { runQuickFix, setQuickFixHandler } from "./editor/quick-fix.ts";
@@ -87,6 +85,7 @@ import { mountLearningModeShell } from "./learning/mode-shell.ts";
 import { browserLearningBackend, configureLearningStore, createLearningStore } from "./learning/progress-store.ts";
 import { mountLessonBar, mountStartPage } from "./learning/start-page.ts";
 import { createBuildActions } from "./run/build-action.ts";
+import { mountBuildDialogs } from "./run/build-dialogs.ts";
 import { appendConsole, appendProcessOutput, clearConsole, consoleText } from "./run/console.ts";
 import { isExecutionBusy } from "./run/execution-state.ts";
 import { createGameWebExportAction } from "./run/game-web-export.ts";
@@ -94,9 +93,8 @@ import { createRunShell } from "./run/run-shell.ts";
 import { canRunAsRust } from "./run/runtime-capabilities.ts";
 import { mountActivityBar } from "./shell/activity-bar.ts";
 import { installDesktopContextMenuPolicy, showContextMenu } from "./shell/context-menu.ts";
-import { applyFontSizePreference, mountFontSizeControls } from "./shell/font-size.ts";
-import { createPreferencesStore } from "./shell/preferences-store.ts";
 import { mountProjectDialogs } from "./shell/project-dialogs.ts";
+import { mountSettingsShell } from "./shell/settings-shell.ts";
 import { setStatus } from "./shell/status.ts";
 import { mountStatusBar } from "./shell/status-bar.ts";
 import { createToolchainState } from "./shell/toolchain-state.ts";
@@ -597,24 +595,6 @@ const workspaceFilesShell = createWorkspaceFilesShell({
 });
 const { fileIO, recentWorkspaces, recentWorkspacesView, workspaceExplorer } = workspaceFilesShell;
 autoSave = createAutoSave({ saveTab: (tabId) => fileIO.saveTab(tabId), delayMs: 1000 });
-const guidanceLevel = $<HTMLSelectElement>("settings-guidance-level");
-guidanceLevel.value = contextualGuidance.level();
-guidanceLevel.onchange = () => {
-  if (guidanceLevel.value === "complete" || guidanceLevel.value === "reduced" || guidanceLevel.value === "off") {
-    contextualGuidance.setLevel(guidanceLevel.value);
-    workspaceExplorer.render();
-    exerciseWorkbench?.renderTests();
-    renderMessages();
-    renderDebugEmptyGuidance();
-  }
-};
-$("settings-guidance-reset").addEventListener("click", () => {
-  contextualGuidance.restore();
-  workspaceExplorer.render();
-  exerciseWorkbench?.renderTests();
-  renderMessages();
-  renderDebugEmptyGuidance();
-});
 
 /** Executar no canvas do designer (#558): a tela roda ao vivo dentro do desenho. */
 const liveRun = createLiveRun({
@@ -1012,21 +992,7 @@ const buildActions = createBuildActions({
   busy: () => runState.runId !== null || runState.ferroRunPending,
   showMenu: showContextMenu,
   setStatus,
-  dom: {
-    releaseDialog: $<HTMLDialogElement>("release-dialog"),
-    releaseForm: $<HTMLFormElement>("release-form"),
-    releaseVersion: $<HTMLInputElement>("release-version"),
-    releaseTargets: $("release-targets"),
-    releaseError: $("release-error"),
-    releaseSubmit: $<HTMLButtonElement>("release-submit"),
-    releaseCancel: $<HTMLButtonElement>("release-cancel"),
-    resultDialog: $<HTMLDialogElement>("build-result-dialog"),
-    resultTitle: $("build-result-title"),
-    resultDetail: $("build-result-detail"),
-    resultFiles: $<HTMLUListElement>("build-result-files"),
-    resultOpen: $<HTMLButtonElement>("build-result-open"),
-    resultClose: $<HTMLButtonElement>("build-result-close"),
-  },
+  dom: mountBuildDialogs(),
 });
 // Compilar gera o executável Ferro, sem exportar o código gerado.
 $("btn-export").onclick = () => void buildActions.build();
@@ -1418,17 +1384,10 @@ lessonBar = mountLessonBar({
   showTrail: () => startPage.show("learn"),
   setStatus,
 });
-const settingsDialog = $<HTMLDialogElement>("settings-dialog");
-function openSettings(focusId = "theme") {
-  editorOptions.open = false;
-  if (!settingsDialog.open) settingsDialog.showModal();
-  $(focusId)?.focus();
-}
 function resetLayout() {
   panes.reset();
   setStatus("Layout dos painéis restaurado para o padrão.", "ok");
 }
-$("settings-reset-layout").onclick = resetLayout;
 
 editorMenuAction("editor-exercise", () => exerciseWorkbench?.gradeActiveExercise());
 editorMenuAction("editor-search", () => openSearchPanel(view));
@@ -1480,8 +1439,7 @@ function applyEditorPreferences(next: EditorPreferences) {
   editorPreferences = next;
   saveEditorPreferences(localStorage, next);
   splitEditor?.restyle();
-  $<HTMLInputElement>("editor-word-wrap").checked = next.wordWrap;
-  $<HTMLSelectElement>("editor-tab-size").value = String(next.tabSize);
+  settingsShell.syncEditorPreferences(next);
   const effect = preferences.reconfigure(editorPreferenceExtensions(next));
   const current = activeTab();
   if (current) {
@@ -1512,14 +1470,32 @@ const activityBarControls = mountActivityBar(document.querySelectorAll<HTMLButto
   showPanel,
   activateHome: () => startPage.show("start"),
   showUtilities,
-  openSettings: () => openSettings("theme"),
+  openSettings: () => settingsShell.openSettings("theme"),
   isDebugActive: () => panes.panelVisible() && !$<HTMLElement>("debug").hidden,
   hidePanel: () => panes.togglePanel(),
 });
-settingsDialog.addEventListener("close", () => {
-  const onHome = tabCollection.activeId() === homeId;
-  activityBarControls.setPressed(onHome ? "home" : null);
+const settingsShell = mountSettingsShell({
+  contextualGuidance,
+  onGuidanceChanged: () => {
+    workspaceExplorer.render();
+    exerciseWorkbench?.renderTests();
+    renderMessages();
+    renderDebugEmptyGuidance();
+  },
+  closeEditorOptions: () => {
+    editorOptions.open = false;
+  },
+  resetLayout,
+  onSettingsClose: () => {
+    const onHome = tabCollection.activeId() === homeId;
+    activityBarControls.setPressed(onHome ? "home" : null);
+  },
+  getEditorPreferences: () => editorPreferences,
+  applyEditorPreferences,
+  applyTheme,
+  restyleSplitEditor: () => splitEditor?.restyle(),
 });
+const openSettings = settingsShell.openSettings;
 $("utilities-close").onclick = () => {
   showUtilities(false);
   activityBarControls.setPressed(null);
@@ -1647,10 +1623,7 @@ mountIdeCommandShell({
     openLessonAuthor: () => {
       void openLessonAuthor();
     },
-    openThemeEditor: () => {
-      if (settingsDialog.open) settingsDialog.close();
-      themeEditor.open();
-    },
+    openThemeEditor: () => settingsShell.openThemeEditor(),
     openLearningPanel: () => {
       showPanel("learning");
     },
@@ -1713,34 +1686,6 @@ mountWindowControls(() => {
   return tabCollection.tabs().filter(isDirty).map(tabName);
 });
 
-const themeSelect = $<HTMLSelectElement>("theme");
-const themeEditor = mountThemeEditor(themeSelect, applyTheme);
-themeSelect.value = themeChoice();
-themeSelect.onchange = () => {
-  applyTheme(themeSelect.value);
-  splitEditor?.restyle();
-};
-$("editor-themes").onclick = () => {
-  if (settingsDialog.open) settingsDialog.close();
-  themeEditor.open();
-};
-
-mountFontSizeControls(["editor-font", "console-font"]);
-const consoleFontInput = $<HTMLInputElement>("console-font");
-const settingsConsoleFontInput = $<HTMLInputElement>("settings-console-font");
-const tipsStartupInput = $<HTMLInputElement>("tips-startup");
-const settingsTipsStartupInput = $<HTMLInputElement>("settings-tips-startup");
-
-{
-  const wordWrapInput = $<HTMLInputElement>("editor-word-wrap");
-  const tabSizeSelect = $<HTMLSelectElement>("editor-tab-size");
-  wordWrapInput.checked = editorPreferences.wordWrap;
-  tabSizeSelect.value = String(editorPreferences.tabSize);
-  wordWrapInput.onchange = () => applyEditorPreferences({ ...editorPreferences, wordWrap: wordWrapInput.checked });
-  tabSizeSelect.onchange = () =>
-    applyEditorPreferences({ ...editorPreferences, tabSize: normalizeTabSize(tabSizeSelect.value) });
-}
-
 installDesktopContextMenuPolicy();
 mountIcons();
 recentWorkspacesView.render(recentWorkspaces.list());
@@ -1788,43 +1733,6 @@ const tips = mountTips(
   },
 );
 $("home-tips").onclick = tips.open;
-{
-  const sharedPreferences = createPreferencesStore({
-    consoleFont: consoleFontInput.value,
-    tipsStartup: tipsStartupInput.checked,
-  });
-
-  const applyConsoleFont = (rawValue: string) => {
-    const normalized = applyFontSizePreference("console-font", Number(rawValue));
-    consoleFontInput.value = normalized;
-    settingsConsoleFontInput.value = normalized;
-    return normalized;
-  };
-
-  settingsConsoleFontInput.value = consoleFontInput.value;
-  sharedPreferences.subscribe("consoleFont", (value) => {
-    applyConsoleFont(value);
-  });
-  consoleFontInput.onchange = () => {
-    sharedPreferences.set("consoleFont", applyConsoleFont(consoleFontInput.value));
-  };
-  settingsConsoleFontInput.onchange = () => {
-    sharedPreferences.set("consoleFont", applyConsoleFont(settingsConsoleFontInput.value));
-  };
-
-  settingsTipsStartupInput.checked = tipsStartupInput.checked;
-  sharedPreferences.subscribe("tipsStartup", (checked) => {
-    tipsStartupInput.checked = checked;
-    settingsTipsStartupInput.checked = checked;
-    try {
-      localStorage.setItem("ferro.tips.showOnStartup", String(checked));
-    } catch {
-      // A preferência vale nesta sessão.
-    }
-  });
-  tipsStartupInput.onchange = () => sharedPreferences.set("tipsStartup", tipsStartupInput.checked);
-  settingsTipsStartupInput.onchange = () => sharedPreferences.set("tipsStartup", settingsTipsStartupInput.checked);
-}
 
 mountSystemFilesShell({
   readExercise,

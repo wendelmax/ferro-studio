@@ -1,14 +1,60 @@
 // Paleta de comandos (Ctrl+Shift+P): busca, navegação por teclado e execução.
 
 import { $ } from "../dom.ts";
+import {
+  createCloseDialogForm,
+  createDialogElement,
+  createInput,
+  createLabeledControl,
+  createMessageParagraph,
+  el,
+} from "../shell/dialog-dom.ts";
 import { type CommandSearchItem, filterCommands, nextCommandIndex } from "./command-palette.ts";
 
 export interface PaletteCommand extends CommandSearchItem {
   action: () => unknown;
 }
 
+/** Cria o diálogo da paleta de comandos fora do HTML estático. */
+export function createCommandPaletteDialog(parent: HTMLElement = document.body): HTMLDialogElement {
+  const existing = document.getElementById("command-palette");
+  if (existing instanceof HTMLDialogElement) return existing;
+
+  const dialog = createDialogElement({
+    id: "command-palette",
+    labelledBy: "command-palette-title",
+  });
+  const title = el("h2", { id: "command-palette-title", text: "Paleta de comandos" });
+  const label = createLabeledControl("Pesquisar comandos", undefined, { htmlFor: "command-search" });
+  const search = createInput({
+    id: "command-search",
+    type: "search",
+    autocomplete: "off",
+    spellcheck: false,
+    attrs: {
+      role: "combobox",
+      "aria-autocomplete": "list",
+      "aria-controls": "command-results",
+      "aria-expanded": "true",
+    },
+  });
+  const results = el("div", {
+    id: "command-results",
+    attrs: { role: "listbox", "aria-label": "Comandos" },
+  });
+  const empty = createMessageParagraph("command-empty", "status", {
+    hidden: true,
+    text: "Nenhum comando encontrado.",
+  });
+
+  dialog.append(title, label, search, results, empty, createCloseDialogForm("Fechar"));
+  parent.append(dialog);
+  return dialog;
+}
+
 /** `availableCommands` é consultado a cada abertura e antes de executar. */
 export function mountCommandPalette<T extends PaletteCommand>(availableCommands: () => T[]) {
+  createCommandPaletteDialog();
   const commandPalette = $<HTMLDialogElement>("command-palette");
   const commandSearch = $<HTMLInputElement>("command-search");
   const commandResults = $("command-results");

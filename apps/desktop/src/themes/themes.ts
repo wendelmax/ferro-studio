@@ -1,4 +1,5 @@
 import { $ } from "../dom.ts";
+import { createThemeEditorDialog } from "./theme-editor-dialog.ts";
 import { type Base, BUILTIN_THEMES, type Colors, THEME_COLOR_FIELDS, type Theme } from "./theme-presets.ts";
 
 const fields = {
@@ -79,6 +80,7 @@ export function applyThemeColors(element: HTMLElement, colors: Colors = {}) {
 }
 
 export function mountThemeEditor(select: HTMLSelectElement, apply: (choice: string) => void) {
+  createThemeEditorDialog();
   const dialog = $<HTMLDialogElement>("theme-editor");
   const form = $<HTMLFormElement>("theme-form");
   const list = $<HTMLSelectElement>("theme-profiles");

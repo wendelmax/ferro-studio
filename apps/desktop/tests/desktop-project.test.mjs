@@ -26,15 +26,23 @@ test("novo projeto na tela inicial, no editor, no Explorador e em Ctrl+Shift+N",
   assert.deepEqual(calls, ["newProject"]);
 });
 
-test("o diálogo oferece programa de console, aplicativo com janelas ou jogo 2D", () => {
-  const dialog = html.match(/<dialog id="desktop-project-dialog"[\s\S]*?<\/dialog>/)?.[0] ?? "";
-  assert.match(dialog, /name="project-kind" value="programa" checked/);
-  assert.match(dialog, /name="project-kind" value="janelas"/);
-  assert.match(dialog, /name="project-kind" value="jogo"/);
+test("o diálogo oferece programa de console, aplicativo com janelas ou jogo 2D", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createDesktopProjectDialog } = await import("../src/workspace/dialog-elements.ts");
+  const dialog = createDesktopProjectDialog(body);
+  const kinds = dialog.querySelectorAll("input").filter((input) => input.name === "project-kind");
+  assert.equal(kinds.find((input) => input.value === "programa")?.checked, true);
+  assert.ok(kinds.some((input) => input.value === "janelas"));
+  assert.ok(kinds.some((input) => input.value === "jogo"));
   // Aplicativo e jogo nascem num programa: nome do projeto e do programa, como no Visual Studio.
-  assert.doesNotMatch(dialog, /value="programa-com-projetos"/);
-  assert.match(dialog, /id="desktop-project-name"[\s\S]*id="desktop-programa-name"/);
-  assert.match(dialog, /id="desktop-programa-logic"[\s\S]*id="desktop-programa-resources"/);
+  assert.equal(
+    kinds.some((input) => input.value === "programa-com-projetos"),
+    false,
+  );
+  assert.ok(byId.get("desktop-project-name"));
+  assert.ok(byId.get("desktop-programa-name"));
+  assert.ok(byId.get("desktop-programa-logic"));
+  assert.ok(byId.get("desktop-programa-resources"));
   const open = ideSource().match(/function openDesktopProjectDialog[\s\S]*?\n {2}}\n/)?.[0] ?? "";
   assert.match(open, /\$\("desktop-project-kind"\)\.hidden = Boolean\(example\);/);
   // `$` só acha por id: o seletor do tipo precisa de querySelector (o exemplo dava "null").
@@ -47,12 +55,15 @@ test("o diálogo oferece programa de console, aplicativo com janelas ou jogo 2D"
   );
 });
 
-test("the dialog asks for the name before the system folder picker", () => {
-  assert.match(
-    html,
-    /<dialog id="desktop-project-dialog"[\s\S]*id="desktop-project-name"[\s\S]*Escolher local e criar[\s\S]*<\/dialog>/,
-  );
-  assert.match(html, /id="desktop-project-name" type="text" required maxlength="64"/);
+test("the dialog asks for the name before the system folder picker", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createDesktopProjectDialog } = await import("../src/workspace/dialog-elements.ts");
+  createDesktopProjectDialog(body);
+  const nameInput = byId.get("desktop-project-name");
+  assert.equal(nameInput.type, "text");
+  assert.equal(nameInput.required, true);
+  assert.equal(nameInput.getAttribute("maxlength"), "64");
+  assert.equal(byId.get("desktop-project-submit").textContent, "Escolher local e criar");
   assert.match(
     api,
     /invoke<DesktopProjectCreated \| null>\("workspace_create_desktop_project", \{ name, example, kind, programa \}\)/,
@@ -120,9 +131,12 @@ test("projetos de exemplo abrem o mesmo diálogo, com o nome já preenchido", ()
   assert.match(tauri, /desktop_example_projects,/);
 });
 
-test("nova tela: diálogo, botão no Explorador, paleta e comando do Tauri", () => {
-  const dialog = html.match(/<dialog id="screen-create-dialog"[\s\S]*?<\/dialog>/)?.[0] ?? "";
-  assert.match(dialog, /id="screen-create-name" type="text" required/);
+test("nova tela: diálogo, botão no Explorador, paleta e comando do Tauri", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createScreenCreateDialog } = await import("../src/workspace/dialog-elements.ts");
+  createScreenCreateDialog(body);
+  assert.equal(byId.get("screen-create-name").type, "text");
+  assert.equal(byId.get("screen-create-name").required, true);
   assert.match(html, /id="workspace-new-screen" title="Nova tela/);
   assert.match(api, /invoke<WorkspaceScreenResult>\("workspace_create_screen", \{ workspaceId, name, folder \}\)/);
   assert.match(api, /invoke<WorkspaceScreenResult>\("workspace_convert_screen", \{ workspaceId, designPath \}\)/);
@@ -143,8 +157,11 @@ test("nova tela: diálogo, botão no Explorador, paleta e comando do Tauri", () 
   assert.match(source, /applyWorkspaceRenameToTabs\(openTabs, move\.from, move\.to\)/);
 });
 
-test("renomear tela: botão em cada nó de tela, salva antes e recarrega as abas", () => {
-  assert.match(html, /<dialog id="screen-rename-dialog"[\s\S]*id="screen-rename-name"[\s\S]*<\/dialog>/);
+test("renomear tela: botão em cada nó de tela, salva antes e recarrega as abas", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createScreenRenameDialog } = await import("../src/workspace/dialog-elements.ts");
+  createScreenRenameDialog(body);
+  assert.ok(byId.get("screen-rename-name"));
   assert.match(
     api,
     /invoke<WorkspaceScreenResult & \{ changed: string\[\] \}>\("workspace_rename_screen", \{\s*workspaceId,\s*designPath,\s*newName,?\s*\}\)/,
@@ -158,12 +175,14 @@ test("renomear tela: botão em cada nó de tela, salva antes e recarrega as abas
   assert.match(submit, /(?:host|deps)\.reloadTab\(tab, file\.source\);/);
 });
 
-test("biblioteca de recursos: botão no Explorador, diálogo e comandos do Tauri", () => {
+test("biblioteca de recursos: botão no Explorador, diálogo e comandos do Tauri", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createLibraryDialog } = await import("../src/workspace/dialog-elements.ts");
+  const dialog = createLibraryDialog(body);
   assert.match(html, /id="workspace-library" title="Biblioteca de recursos/);
-  const dialog = html.match(/<dialog id="library-dialog"[\s\S]*?<\/dialog>/)?.[0] ?? "";
-  assert.match(dialog, /id="library-sprites"/);
-  assert.match(dialog, /id="library-sounds"/);
-  assert.match(dialog, /recursos\/sprites\//);
+  assert.ok(byId.get("library-sprites"));
+  assert.ok(byId.get("library-sounds"));
+  assert.match(dialog.textContent, /recursos\/sprites\//);
   assert.match(api, /invoke<LibraryItem\[\]>\("library_items"\)/);
   assert.match(api, /invoke<string\[\]>\("library_add", \{ workspaceId, paths \}\)/);
   assert.match(tauri, /biblioteca::library_items,/);
@@ -182,8 +201,12 @@ test("o Explorador tem o alternador Programa | Pastas, lembrado neste computador
   assert.match(source, /explorerView === "pastas"\s*\? explorerFolderTree/);
 });
 
-test("num programa, a Biblioteca cadastra os itens na biblioteca de recursos", () => {
-  assert.match(html, /<dialog id="library-dialog"[\s\S]*id="library-target-label" hidden[\s\S]*id="library-target"/);
+test("num programa, a Biblioteca cadastra os itens na biblioteca de recursos", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createLibraryDialog } = await import("../src/workspace/dialog-elements.ts");
+  createLibraryDialog(body);
+  assert.equal(byId.get("library-target-label").hidden, true);
+  assert.ok(byId.get("library-target"));
   assert.match(
     api,
     /invoke<LibraryProgramaAdded>\("library_add_to_programa", \{ workspaceId, libraryKey, paths, usedBy \}\)/,

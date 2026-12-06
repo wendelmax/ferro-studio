@@ -102,12 +102,15 @@ test("presets populares têm IDs estáveis e cores para todos os tokens da IDE",
   assert.match(themeSource, /export const DEFAULT_THEME = "system";/);
 });
 
-test("seletor mantém os temas do sistema e oferece cada preset pelo ID estável", () => {
-  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(
-    !html.includes('value="preset:ferro-studio-next"'),
-    "ID de tema antigo não deve aparecer como preset de cor",
-  );
+test("seletor mantém os temas do sistema e oferece cada preset pelo ID estável", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createSettingsDialog } = await import("../src/shell/settings-dialog.ts");
+  createSettingsDialog(body);
+  const options = byId
+    .get("theme")
+    .querySelectorAll("option")
+    .map((opt) => opt.value);
+  assert.ok(!options.includes("preset:ferro-studio-next"), "ID de tema antigo não deve aparecer como preset de cor");
   for (const value of [
     "system",
     "light",
@@ -126,7 +129,7 @@ test("seletor mantém os temas do sistema e oferece cada preset pelo ID estável
       "preset:high-contrast",
     ],
   ])
-    assert.ok(html.includes(`value="${value}"`), `seletor deve conter ${value}`);
+    assert.ok(options.includes(value), `seletor deve conter ${value}`);
 });
 
 test("paletas originais clara e escura atendem ao contraste de texto e indicadores", () => {

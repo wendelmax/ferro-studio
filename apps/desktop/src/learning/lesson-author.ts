@@ -2,6 +2,7 @@ import type { FerroExerciseSummary } from "../api.ts";
 import { requiredElement } from "../dom.ts";
 import { ferroExerciseDocument } from "./exercise-opening.ts";
 import type { ExerciseDocument } from "./exercises.ts";
+import { createLessonAuthorDialog } from "./lesson-author-dialog.ts";
 
 export interface LessonAuthorCaseDraft {
   name: string;
@@ -112,10 +113,7 @@ export function serializeFerroExercise(definition: FerroExerciseDefinition): str
 }
 
 export function mountLessonAuthor(dependencies: LessonAuthorDependencies) {
-  const dialog = document.querySelector<HTMLDialogElement>("#lesson-author");
-  if (!dialog) {
-    return { open: () => {} };
-  }
+  const dialog = createLessonAuthorDialog();
 
   const titleInput = requiredElement<HTMLInputElement>(dialog, "#lesson-author-title-input");
   const idInput = requiredElement<HTMLInputElement>(dialog, "#lesson-author-id-input");

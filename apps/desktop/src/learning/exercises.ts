@@ -15,6 +15,7 @@ import {
   formatFerroExerciseOutcome,
   parseFerroExerciseOptionValue,
 } from "../language/ferro-catalog.ts";
+import { createExerciseResultsDialog, createExercisesDialog } from "./exercise-dialogs.ts";
 import { createFerroExerciseOpener, ferroExerciseDocument } from "./exercise-opening.ts";
 import {
   createExerciseProgress,
@@ -49,6 +50,8 @@ export async function readExercise(path: string): Promise<ExerciseDocument> {
 }
 
 export function mountExercises(openSource: (document: ExerciseDocument) => void, onAuthorLesson?: () => void) {
+  createExercisesDialog();
+  createExerciseResultsDialog();
   const chooser = $<HTMLDialogElement>("exercises");
   const list = $<HTMLSelectElement>("exercise-list");
   const statement = $<HTMLElement>("exercise-statement");

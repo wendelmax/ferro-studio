@@ -9,14 +9,18 @@ const css = ideStyles();
 const main = ideSource();
 const activityBar = readFileSync(new URL("../src/shell/activity-bar.ts", import.meta.url), "utf8");
 
-test("shell tem marca, contexto de projeto, configurações dedicadas e tabs dentro do workspace", () => {
+test("shell tem marca, contexto de projeto, configurações dedicadas e tabs dentro do workspace", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createSettingsDialog } = await import("../src/shell/settings-dialog.ts");
+  const settingsDialog = createSettingsDialog(body);
   assert.match(html, /class="app-brand"/);
   assert.match(html, /<title>Ferro Studio<\/title>/);
   assert.match(html, /class="app-brand-mark"[^>]*>Fe<\/span>Ferro Studio/);
   assert.match(html, /id="titlebar-workspace"[^>]*data-testid="workspace-selector"/);
   assert.doesNotMatch(html, /learning-mode-switcher/, "sem seletor de modos: o botão Rust abre a prévia");
-  assert.match(html, /<dialog id="settings-dialog" data-testid="settings-view"/);
-  assert.match(html, /id="settings-reset-layout"[^>]*data-testid="reset-layout"/);
+  assert.equal(settingsDialog.id, "settings-dialog");
+  assert.equal(settingsDialog.getAttribute("data-testid"), "settings-view");
+  assert.equal(byId.get("settings-reset-layout").getAttribute("data-testid"), "reset-layout");
   assert.match(html, /<aside[^>]*class="activity-rail"[^>]*aria-label="Atividades"/);
   for (const activity of ["home", "debug", "settings"]) {
     assert.match(html, new RegExp(`data-activity="${activity}"`));

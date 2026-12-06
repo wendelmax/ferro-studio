@@ -36,7 +36,10 @@ test("todos os data-icon do HTML resolvem para ícones vetoriais SVG próprios",
   }
 });
 
-test("dicas da IDE são proprietárias de Ferro sem imagens legadas nem fluxos Rust removidos", () => {
+test("dicas da IDE são proprietárias de Ferro sem imagens legadas nem fluxos Rust removidos", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createTipsDialog } = await import("../src/help/tips-dialog.ts");
+  createTipsDialog(body);
   assert.ok(Array.isArray(tipsJson) && tipsJson.length >= 6);
   for (const tip of tipsJson) {
     assert.ok(tip.id && tip.badge && tip.title && tip.shortcut && tip.visual && tip.description);
@@ -48,15 +51,18 @@ test("dicas da IDE são proprietárias de Ferro sem imagens legadas nem fluxos R
   }
   const tipsSource = readFileSync(new URL("../src/help/tips.ts", import.meta.url), "utf8");
   assert.doesNotMatch(tipsSource, /rust-bridge|Rust gerado|Cargo\.toml|src\/main\.rs|Cargo & Rust nativo/);
-  assert.match(html, /id="tips-visual"/);
-  assert.doesNotMatch(html, /id="tips-image"/);
+  assert.ok(byId.get("tips-visual"));
+  assert.equal(byId.get("tips-image") ?? null, null);
 });
 
-test("tela inicial e prévia de temas usam identidade própria de Ferro", () => {
+test("tela inicial e prévia de temas usam identidade própria de Ferro", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createThemeEditorDialog } = await import("../src/themes/theme-editor-dialog.ts");
+  createThemeEditorDialog(body);
   assert.doesNotMatch(homeCss, /border:\s*9px\s+solid\s+var\(--home-border\)/);
   assert.match(html, /class="home-tagline"/);
   assert.match(html, /class="titlebar-actions"[\s\S]*?id="btn-run"/);
-  const preview = html.match(/id="theme-preview"[\s\S]*?<\/pre>/)?.[0] ?? "";
+  const preview = byId.get("theme-preview")?.querySelector("pre")?.textContent ?? "";
   assert.match(preview, /\bseja\b/);
   assert.doesNotMatch(preview, /\bprograma\b/);
 });

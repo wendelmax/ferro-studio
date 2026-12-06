@@ -8,6 +8,7 @@ import { $ } from "../dom.ts";
 import type { RecentWorkspaceKind } from "../files/recent-workspaces.ts";
 import { setStatus } from "../shell/status.ts";
 import type { Tab } from "../state/tab.ts";
+import { mountWorkspaceDialogElements } from "./dialog-elements.ts";
 import {
   collectWorkspaceFiles,
   desktopProjectLibraryChoices,
@@ -89,6 +90,7 @@ export interface WorkspaceDialogsDeps {
 
 /** Monta e liga todos os diálogos modais gerenciados pelo Explorador. */
 export function createWorkspaceDialogs(deps: WorkspaceDialogsDeps) {
+  mountWorkspaceDialogElements();
   const { openWorkspaceFile, refreshWorkspace } = deps;
   let workspaceFileCreationPending = false;
   let desktopProjectCreationPending = false;
