@@ -11,16 +11,16 @@ import {
   setSearchQuery,
 } from "@codemirror/search";
 import type { Command } from "@codemirror/view";
-import { $, requiredElement } from "../dom.ts";
+import { requiredElement } from "../dom.ts";
+import { createFindDialogElement } from "./find-dialog.ts";
 
 export const editorSearchKeys = searchKeymap.filter(({ key }) => key !== "F3");
 
 export const findDialog = search({
   createPanel(view) {
-    const template = $<HTMLTemplateElement>("find-template");
     const dom = document.createElement("div");
-    dom.append(template.content.cloneNode(true));
-    const dialog = requiredElement(dom, "dialog");
+    const dialog = createFindDialogElement();
+    dom.append(dialog);
     const form = requiredElement(dom, "form");
     const input = requiredElement<HTMLInputElement>(dom, "[main-field]");
     const replacement = requiredElement<HTMLInputElement>(dom, "[name=replace]");

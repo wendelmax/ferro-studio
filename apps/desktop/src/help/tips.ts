@@ -2,6 +2,7 @@ import { $ } from "../dom.ts";
 import { tokenizeFerroCode } from "./help-navigation.ts";
 import { TIP_IDS_BY_CATEGORY, TIP_ITEMS, TIP_SNIPPETS } from "./syntax-tips.ts";
 import type { TipCategory, TipItem } from "./tips-catalog.ts";
+import { createTipsDialog } from "./tips-dialog.ts";
 import type { TipsStateV1 } from "./tips-selection.ts";
 import { loadTipsState, pickRandomTip, saveTipsState, setTipsCategory } from "./tips-selection.ts";
 
@@ -135,6 +136,7 @@ function renderTipVisual(kind: string): SVGSVGElement {
 }
 
 export function mountTips(toggleTheme: () => void, openHelp?: (topicId?: string) => void): { open: () => void } {
+  createTipsDialog();
   const dialog = $<HTMLDialogElement>("tips");
   const title = $<HTMLElement>("tips-title");
   const description = $<HTMLElement>("tips-description");

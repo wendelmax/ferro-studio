@@ -10,16 +10,20 @@ const main = ideSource();
 const workspaceRust = readFileSync(new URL("../src-tauri/src/workspace.rs", import.meta.url), "utf8");
 const libRust = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
 
-test("workspace export exposes a selectable local-copy dialog", () => {
+test("workspace export exposes a selectable local-copy dialog", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createWorkspaceExportDialog } = await import("../src/workspace/dialog-elements.ts");
+  const dialog = createWorkspaceExportDialog(body);
   assert.match(html, /id="workspace-export"[^>]*disabled/);
-  assert.match(html, /id="workspace-export-dialog"[^>]*aria-labelledby="workspace-export-title"/);
-  assert.match(html, /id="workspace-export-files"[^>]*role="group"/);
-  assert.match(html, /id="workspace-export-empty"[^>]*role="status"/);
-  assert.match(html, /id="workspace-export-status"[^>]*role="status"/);
-  assert.match(html, /id="workspace-export-error"[^>]*role="alert"/);
+  assert.equal(dialog.id, "workspace-export-dialog");
+  assert.equal(dialog.getAttribute("aria-labelledby"), "workspace-export-title");
+  assert.equal(byId.get("workspace-export-files").getAttribute("role"), "group");
+  assert.equal(byId.get("workspace-export-empty").getAttribute("role"), "status");
+  assert.equal(byId.get("workspace-export-status").getAttribute("role"), "status");
+  assert.equal(byId.get("workspace-export-error").getAttribute("role"), "alert");
   assert.match(html, /id="status" role="status" aria-live="polite"/);
-  assert.match(html, /cópia local/i);
-  assert.doesNotMatch(html, /publicar|upload|nuvem/i);
+  assert.match(byId.get("workspace-export-description").textContent, /cópia local/i);
+  assert.doesNotMatch(dialog.textContent, /publicar|upload|nuvem/i);
 });
 
 test("export sends only checked relative paths through the typed Tauri command", () => {

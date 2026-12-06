@@ -88,13 +88,15 @@ function splitTopLevel(args) {
   return parts.map((part) => part.trim()).filter((part) => part.length > 0);
 }
 
-test("index.html tem abas de categoria, sorteio e ajuda", () => {
-  const html = read("index.html");
-  assert.match(html, /class="tips-tabs"/);
-  assert.match(html, /data-tips-category="syntax"/);
-  assert.match(html, /data-tips-category="ide"/);
-  assert.match(html, /id="tips-random"/);
-  assert.match(html, /id="tips-help"/);
+test("diálogo de dicas tem abas de categoria, sorteio e ajuda", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createTipsDialog } = await import("../src/help/tips-dialog.ts");
+  const dialog = createTipsDialog(body);
+  assert.ok(dialog.querySelector(".tips-tabs"));
+  assert.equal(byId.get("tips-tab-syntax").getAttribute("data-tips-category"), "syntax");
+  assert.equal(byId.get("tips-tab-ide").getAttribute("data-tips-category"), "ide");
+  assert.ok(byId.get("tips-random"));
+  assert.ok(byId.get("tips-help"));
 });
 
 test("tips.ts usa o catálogo, o estado persistido e o sorteio", () => {

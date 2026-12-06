@@ -12,12 +12,15 @@ test("a visão vem do tipo de arquivo e não oferece comparação Rust", async (
   assert.equal(learningModeFor(undefined), "ferro");
 });
 
-test("a IDE não oferece comparação Rust", () => {
+test("a IDE não oferece comparação Rust", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createSettingsDialog } = await import("../src/shell/settings-dialog.ts");
+  createSettingsDialog(body);
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const modeShell = readFileSync(new URL("../src/learning/mode-shell.ts", import.meta.url), "utf8");
   const main = ideSource();
   assert.doesNotMatch(html, /id="titlebar-learning-mode"|id="learning-mode"|value="bridge"/);
-  assert.match(html, /id="settings-rust-status"/);
+  assert.ok(byId.get("settings-rust-status"));
   assert.doesNotMatch(html, /id="btn-rust"/);
   assert.doesNotMatch(modeShell, /btn-rust|rust-close|setRustPreview|rustPreviewOpen/);
   assert.match(main, /applyForTab: \(tab\) => learningView\.refresh\(tab\.language\)/);

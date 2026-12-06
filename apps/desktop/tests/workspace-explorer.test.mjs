@@ -203,9 +203,15 @@ test("builds new Ferro and scene filenames from the selected type", () => {
   assert.equal(workspaceSourceFileName("Fase2.CENA", "scene"), "Fase2.CENA");
 });
 
-test("the workspace create dialog offers 2D scene files", () => {
-  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html, /<option value="scene">Cena 2D \(\.cena\)<\/option>/);
+test("the workspace create dialog offers 2D scene files", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createWorkspaceCreateDialog } = await import("../src/workspace/dialog-elements.ts");
+  createWorkspaceCreateDialog(body);
+  const sceneOption = byId
+    .get("workspace-create-language")
+    .querySelectorAll("option")
+    .find((opt) => opt.value === "scene");
+  assert.equal(sceneOption?.textContent, "Cena 2D (.cena)");
 });
 
 test("workspace create dialog derives file types from the selected project's kind", () => {
@@ -265,18 +271,28 @@ test("home start page creates Ferro directly without offering new Rust files", (
   assert.doesNotMatch(css, /\.home-new-menu|\.home-new-file-group/);
 });
 
-test("workspace create dialog exposes Ferro and scene choices, but no Rust choice", () => {
+test("workspace create dialog exposes Ferro and scene choices, but no Rust choice", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createWorkspaceCreateDialog } = await import("../src/workspace/dialog-elements.ts");
+  const dialog = createWorkspaceCreateDialog(body);
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /id="workspace-new-file"/);
-  assert.match(html, /id="workspace-create-dialog"[^>]*aria-labelledby="workspace-create-title"/);
-  assert.match(html, /id="workspace-create-name"[^>]*aria-describedby="workspace-create-error"/);
-  assert.match(html, /<option value="source" selected>[^<]*\.fer\)<\/option>/);
-  assert.match(html, /<option value="scene">[^<]*\.cena\)<\/option>/);
-  assert.doesNotMatch(html, /<option value="rust">/);
-  assert.doesNotMatch(html, /<option value="por">/);
-  assert.match(html, /id="workspace-create-error"[^>]*role="alert"/);
-  assert.match(html, /id="workspace-create-submit"/);
-  assert.match(html, /id="workspace-create-cancel"/);
+  assert.equal(dialog.id, "workspace-create-dialog");
+  assert.equal(dialog.getAttribute("aria-labelledby"), "workspace-create-title");
+  assert.equal(byId.get("workspace-create-name").getAttribute("aria-describedby"), "workspace-create-error");
+  const options = byId.get("workspace-create-language").querySelectorAll("option");
+  assert.equal(options[0].value, "source");
+  assert.equal(options[0].selected, true);
+  assert.match(options[0].textContent, /\.fer\)$/);
+  assert.equal(options[1].value, "scene");
+  assert.match(options[1].textContent, /\.cena\)$/);
+  assert.equal(
+    options.some((opt) => opt.value === "rust" || opt.value === "por"),
+    false,
+  );
+  assert.equal(byId.get("workspace-create-error").getAttribute("role"), "alert");
+  assert.ok(byId.get("workspace-create-submit"));
+  assert.ok(byId.get("workspace-create-cancel"));
 });
 
 test("startup has a typed Tauri route to restore the last workspace", () => {
@@ -287,37 +303,42 @@ test("startup has a typed Tauri route to restore the last workspace", () => {
   assert.match(main, /api\.restoreWorkspace\(\)/);
 });
 
-test("workspace rename has an accessible dialog and a typed Tauri route", () => {
-  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+test("workspace rename has an accessible dialog and a typed Tauri route", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createWorkspaceRenameDialog } = await import("../src/workspace/dialog-elements.ts");
+  const dialog = createWorkspaceRenameDialog(body);
   const api = apiSource();
   const main = ideSource();
   const css = ideStyles();
   assert.match(main, /workspace-rename-file/);
-  assert.match(html, /id="workspace-rename-dialog"[^>]*aria-labelledby="workspace-rename-title"/);
-  assert.match(html, /id="workspace-rename-name"[^>]*aria-describedby="workspace-rename-error"/);
-  assert.match(html, /id="workspace-rename-error"[^>]*role="status"/);
-  assert.match(html, /id="workspace-rename-submit"/);
-  assert.match(html, /id="workspace-rename-cancel"/);
+  assert.equal(dialog.id, "workspace-rename-dialog");
+  assert.equal(dialog.getAttribute("aria-labelledby"), "workspace-rename-title");
+  assert.equal(byId.get("workspace-rename-name").getAttribute("aria-describedby"), "workspace-rename-error");
+  assert.equal(byId.get("workspace-rename-error").getAttribute("role"), "status");
+  assert.ok(byId.get("workspace-rename-submit"));
+  assert.ok(byId.get("workspace-rename-cancel"));
   assert.match(api, /renameWorkspaceFile/);
   assert.match(api, /"workspace_rename_file"/);
   assert.match(main, /prepareWorkspaceRename/);
   assert.match(css, /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.workspace-file-actions\s*\{\s*opacity: 1;/);
 });
 
-test("workspace delete has an accessible destructive confirmation and typed Tauri route", () => {
-  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+test("workspace delete has an accessible destructive confirmation and typed Tauri route", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createWorkspaceDeleteDialog } = await import("../src/workspace/dialog-elements.ts");
+  const dialog = createWorkspaceDeleteDialog(body);
   const api = apiSource();
   const main = ideSource();
 
   assert.match(main, /workspace-delete-file/);
-  assert.match(
-    html,
-    /id="workspace-delete-dialog"[^>]*aria-labelledby="workspace-delete-title"[^>]*aria-describedby="workspace-delete-description"/,
-  );
-  assert.match(html, /id="workspace-delete-warning"[^>]*role="status"[^>]*aria-live="polite"/);
-  assert.match(html, /id="workspace-delete-save"/);
-  assert.match(html, /id="workspace-delete-submit"/);
-  assert.match(html, /id="workspace-delete-cancel"/);
+  assert.equal(dialog.id, "workspace-delete-dialog");
+  assert.equal(dialog.getAttribute("aria-labelledby"), "workspace-delete-title");
+  assert.equal(dialog.getAttribute("aria-describedby"), "workspace-delete-description");
+  assert.equal(byId.get("workspace-delete-warning").getAttribute("role"), "status");
+  assert.equal(byId.get("workspace-delete-warning").getAttribute("aria-live"), "polite");
+  assert.ok(byId.get("workspace-delete-save"));
+  assert.ok(byId.get("workspace-delete-submit"));
+  assert.ok(byId.get("workspace-delete-cancel"));
   assert.match(api, /deleteWorkspaceFile/);
   assert.match(api, /"workspace_delete_file"/);
   assert.match(main, /deleteWorkspaceFileFlow/);
@@ -359,14 +380,17 @@ test("validates relative subfolder paths and computes parent folders for expansi
   assert.deepEqual(workspaceParentFolders("aulas/modulo1/ola.fer"), ["aulas", "aulas/modulo1"]);
 });
 
-test("workspace refresh, subfolder creation, and Cargo scaffold export expose accessible controls and IPC", () => {
+test("workspace refresh, subfolder creation, and Cargo scaffold export expose accessible controls and IPC", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createWorkspaceCreateDialog } = await import("../src/workspace/dialog-elements.ts");
+  createWorkspaceCreateDialog(body);
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const api = apiSource();
   const libRust = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
   const main = ideSource();
 
   assert.match(html, /id="workspace-refresh"[^>]*aria-label="Atualizar projeto"/);
-  assert.match(html, /id="workspace-create-folder"[^>]*aria-describedby="workspace-create-error"/);
+  assert.equal(byId.get("workspace-create-folder").getAttribute("aria-describedby"), "workspace-create-error");
   assert.match(html, /id="btn-export"[^>]*aria-label="Compilar"/);
   assert.match(html, /id="btn-export-menu"[^>]*aria-haspopup="menu"/);
   assert.doesNotMatch(html, /id="rust-export-cargo"|id="design-export"|id="design-run"/);

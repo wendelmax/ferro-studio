@@ -5,6 +5,7 @@ import { semanticSymbolLanguage } from "../language/semantic-symbol-actions.ts";
 import { setStatus } from "../shell/status.ts";
 import type { EditorFormatterDependencies } from "./format.ts";
 import { createEditorFormatter } from "./format.ts";
+import { createRenameDialog } from "./rename-dialog.ts";
 import type { SymbolEditorActionsDependencies } from "./symbol-editor-actions.ts";
 import { createSymbolEditorActions } from "./symbol-editor-actions.ts";
 
@@ -21,6 +22,7 @@ export interface EditorActionsShellDependencies {
 
 /** Compõe navegação semântica, renomeação, formatação e ações de seleção do editor. */
 export function createEditorActionsShell(dependencies: EditorActionsShellDependencies) {
+  createRenameDialog();
   const symbolActions = createSymbolEditorActions({
     activeTab: dependencies.activeTab,
     view: dependencies.view,

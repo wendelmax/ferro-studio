@@ -128,12 +128,16 @@ test("FERRO palette debugger commands follow VM state while Rust keeps them unav
   }
 });
 
-test("palette dialog exposes an accessible search, listbox, and empty state", () => {
-  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html, /id="command-palette"[^>]*aria-labelledby="command-palette-title"/);
-  assert.match(html, /id="command-search"[^>]*role="combobox"[^>]*aria-controls="command-results"/);
-  assert.match(html, /id="command-results"[^>]*role="listbox"/);
-  assert.match(html, /id="command-empty"[^>]*role="status"/);
+test("palette dialog exposes an accessible search, listbox, and empty state", async () => {
+  const { body, byId } = (await import("./support/dom-env.mjs")).createDomEnvironment();
+  const { createCommandPaletteDialog } = await import("../src/commands/palette.ts");
+  const dialog = createCommandPaletteDialog(body);
+  assert.equal(dialog.id, "command-palette");
+  assert.equal(dialog.getAttribute("aria-labelledby"), "command-palette-title");
+  assert.equal(byId.get("command-search").getAttribute("role"), "combobox");
+  assert.equal(byId.get("command-search").getAttribute("aria-controls"), "command-results");
+  assert.equal(byId.get("command-results").getAttribute("role"), "listbox");
+  assert.equal(byId.get("command-empty").getAttribute("role"), "status");
 });
 
 test("command palette shortcut is advertised", () => {
