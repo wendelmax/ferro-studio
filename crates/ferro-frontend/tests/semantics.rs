@@ -547,9 +547,17 @@ fn rejects_invalid_interpolation_content_at_the_inner_span() {
         "1 +"
     );
 
-    let number = "funcao inicio() { escreva(\"{42}\"); }";
+    for scalar in [
+        "funcao inicio() { escreva(\"{42}\"); }",
+        "funcao inicio() { escreva(\"{3.5}\"); }",
+        "funcao inicio() { escreva(\"{verdadeiro}\"); }",
+    ] {
+        assert!(lower(scalar).is_ok(), "{scalar}");
+    }
+
+    let composite = "funcao inicio() { seja v: vetor<inteiro> = [1, 2]; escreva(\"{v}\"); }";
     assert!(
-        lower(number)
+        lower(composite)
             .unwrap_err()
             .iter()
             .any(|d| d.code == "ferro.interpolation-non-string")

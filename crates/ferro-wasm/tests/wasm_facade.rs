@@ -258,3 +258,100 @@ fn executes_canonical_syntax_evolution_program_through_wasm_facade() {
         "{\"ok\":true,\"stdout\":\"Olá, Ada!\\n\",\"diagnostics\":[]}"
     );
 }
+
+#[test]
+fn executes_scalar_string_interpolation_through_wasm_facade() {
+    let source = r#"
+funcao inicio() {
+    seja inteiro_v: inteiro = 42;
+    seja real_v: real = 3.5;
+    seja logico_v: logico = verdadeiro;
+    seja char_v: caracter = 'F';
+    seja texto_v: cadeia = "Ferro";
+    escreval("{inteiro_v} {real_v} {logico_v} {char_v} {texto_v}");
+}
+"#;
+    let json = run_ferro_json(source, "", RunBudget::default());
+    assert_eq!(
+        json,
+        "{\"ok\":true,\"stdout\":\"42 3.5 true F Ferro\\n\",\"diagnostics\":[]}"
+    );
+}
+
+#[test]
+fn executes_all_web_playground_console_examples_without_diagnostics() {
+    let core_js = include_str!("../../../apps/web-playground/playground-core.mjs");
+    let array_end = core_js
+        .find("export const PLAYGROUND_SCREEN_EXAMPLES")
+        .expect("PLAYGROUND_SCREEN_EXAMPLES marker");
+    let block = &core_js[..array_end];
+
+    let mut count = 0;
+    let mut rest = block;
+    while let Some(pos) = rest.find("id: \"") {
+        rest = &rest[pos + 5..];
+        let id_end = rest.find('"').expect("closing quote for id");
+        let id = &rest[..id_end];
+
+        let input_start = rest.find("input: \"").expect("input field");
+        rest = &rest[input_start + 8..];
+        let input_end = rest.find('"').expect("closing quote for input");
+        let input = unescape_js_string(&rest[..input_end]);
+
+        let source_marker = rest.find("source:").expect("source field");
+        rest = rest[source_marker + 7..].trim_start();
+        let quote = rest.chars().next().expect("source quote");
+        assert!(quote == '\'' || quote == '"', "unexpected quote for {id}");
+        let (raw_source, after) = extract_js_quoted(&rest[1..], quote);
+        rest = after;
+        let source = unescape_js_string(raw_source);
+
+        let json = run_ferro_json(&source, &input, RunBudget::default());
+        assert!(
+            json.contains("\"ok\":true") && json.contains("\"diagnostics\":[]"),
+            "playground example `{id}` failed: {json}"
+        );
+        count += 1;
+    }
+    assert_eq!(count, 10, "expected all 10 PLAYGROUND_EXAMPLES");
+}
+
+fn extract_js_quoted(s: &str, quote: char) -> (&str, &str) {
+    let mut escaped = false;
+    for (idx, ch) in s.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if ch == '\\' {
+            escaped = true;
+        } else if ch == quote {
+            return (&s[..idx], &s[idx + 1..]);
+        }
+    }
+    panic!("unterminated JS string literal");
+}
+
+fn unescape_js_string(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut chars = raw.chars();
+    while let Some(ch) = chars.next() {
+        if ch == '\\' {
+            match chars.next().expect("dangling escape") {
+                'n' => out.push('\n'),
+                'r' => out.push('\r'),
+                't' => out.push('\t'),
+                '\\' => out.push('\\'),
+                '\'' => out.push('\''),
+                '"' => out.push('"'),
+                other => {
+                    out.push('\\');
+                    out.push(other);
+                }
+            }
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
