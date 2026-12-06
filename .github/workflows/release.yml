@@ -140,18 +140,21 @@ jobs:
 
       - name: Construir executor
         shell: bash
+        env:
+          ALVO: ${{ matrix.target }}
+          ID: ${{ matrix.id }}
+          EXT: ${{ matrix.ext }}
         run: |
           set -euo pipefail
           # No Windows, o runtime do C vai dentro do executável (+crt-static):
           # o app não depende do Visual C++ Redistributable.
-          if [[ "${{ matrix.target }}" == *windows* ]]; then
+          if [[ "$ALVO" == *windows* ]]; then
             export RUSTFLAGS="-C target-feature=+crt-static"
           fi
           # Perfil `executor` (Cargo.toml): otimizado para tamanho.
-          cargo build --profile executor --locked -p ferro-executor --target "${{ matrix.target }}"
+          cargo build --profile executor --locked -p ferro-executor --target "$ALVO"
           mkdir -p executor
-          cp "target/${{ matrix.target }}/executor/ferro-executor${{ matrix.ext }}" \
-            "executor/ferro-executor-${{ matrix.id }}${{ matrix.ext }}"
+          cp "target/$ALVO/executor/ferro-executor$EXT" "executor/ferro-executor-$ID$EXT"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -210,6 +213,7 @@ jobs:
           merge-multiple: true
 
       - name: Construir CLI Ferro
+        shell: pwsh
         run: |
           # O runtime do C vai dentro do ferro.exe: não depende do Visual C++ Redistributable.
           $env:RUSTFLAGS = "-C target-feature=+crt-static"
@@ -221,6 +225,22 @@ jobs:
       - name: Dependências do frontend
         working-directory: apps/desktop
         run: npm ci
+
+      # Secrets AZURE_* cadastrados pela metade deixam ASSINAR_WINDOWS vazia e o
+      # release sairia sem assinatura sem ninguém notar: avisa no resumo do job.
+      - name: Conferir configuração de assinatura (Windows)
+        if: env.ASSINAR_WINDOWS == ''
+        shell: pwsh
+        run: |
+          $nomes = 'AZURE_CLIENT_ID', 'AZURE_CLIENT_SECRET', 'AZURE_TENANT_ID', 'AZURE_SIGNING_ENDPOINT', 'AZURE_SIGNING_ACCOUNT', 'AZURE_CERTIFICATE_PROFILE'
+          $faltam = @($nomes | Where-Object { -not [Environment]::GetEnvironmentVariable("$($_)_SECRET") })
+          if ($faltam.Count -gt 0 -and $faltam.Count -lt $nomes.Count) {
+            Write-Host "::warning::Assinatura Windows desativada: faltam os secrets $($faltam -join ', ')."
+          } elseif ($env:WINDOWS_CERTIFICATE_PASSWORD_SECRET) {
+            Write-Host "::warning::WINDOWS_CERTIFICATE_PASSWORD existe, mas WINDOWS_CERTIFICATE não: instaladores sem assinatura."
+          } else {
+            Write-Host "Sem secrets de assinatura: instaladores Windows sem assinatura."
+          }
 
       # Opção 1: certificado .pfx (OV/EV) em base64 no secret WINDOWS_CERTIFICATE.
       - name: Assinatura Windows com certificado .pfx
@@ -245,6 +265,23 @@ jobs:
         if: env.ASSINAR_WINDOWS != '' && env.WINDOWS_CERTIFICATE_SECRET == ''
         shell: pwsh
         run: |
+          # O artifact-signing-cli espera o signtool do Windows SDK 10.0.26100
+          # e o Azure CLI em caminhos fixos. Os runners (sobretudo o ARM64)
+          # podem ter outra versão do SDK: localiza o signtool x64 mais novo
+          # (a dlib do Artifact Signing é x64) e o az.cmd, e falha com mensagem
+          # clara se faltar algum.
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $signtool = Get-ChildItem -Path $kits -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.Directory.Name -eq 'x64' -and $_.Directory.Parent.Name -match '^\d+(\.\d+){3}$' } |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending |
+            Select-Object -First 1
+          if (-not $signtool) { throw "signtool.exe x64 não encontrado em $kits" }
+          $az = Get-Command az.cmd -ErrorAction SilentlyContinue
+          if (-not $az) { throw "Azure CLI (az.cmd) não encontrado no runner" }
+          Write-Host "signtool: $($signtool.FullName)"
+          Write-Host "az: $($az.Source)"
+          "SIGNTOOL_PATH=$($signtool.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "AZURE_CLI_PATH=$($az.Source)" | Out-File -FilePath $env:GITHUB_ENV -Append
           cargo install artifact-signing-cli --locked
           "AZURE_CLIENT_ID=$env:AZURE_CLIENT_ID_SECRET" | Out-File -FilePath $env:GITHUB_ENV -Append
           "AZURE_CLIENT_SECRET=$env:AZURE_CLIENT_SECRET_SECRET" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -423,7 +460,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          pkg_file="$(ls "$GITHUB_WORKSPACE"/dist-arch/ferro-studio-*.pkg.tar.zst | head -n 1)"
+          pkg_file="$(find "$GITHUB_WORKSPACE/dist-arch" -maxdepth 1 -name 'ferro-studio-*.pkg.tar.zst' -print -quit)"
+          if [[ -z "$pkg_file" ]]; then
+            echo "Nenhum .pkg.tar.zst em $GITHUB_WORKSPACE/dist-arch" >&2
+            exit 1
+          fi
           asset_name="$(basename "$pkg_file")"
           release_id="$(curl -fsSL \
             -H "Authorization: Bearer $GITHUB_TOKEN" \
@@ -519,6 +560,17 @@ jobs:
         working-directory: apps/desktop
         run: npm ci
 
+      # Só um dos dois secrets do certificado deixa ASSINAR_MACOS vazia e o
+      # .dmg sairia sem assinatura sem ninguém notar: avisa no resumo do job.
+      - name: Conferir configuração de assinatura (macOS)
+        if: env.ASSINAR_MACOS == ''
+        run: |
+          if [[ -n "$APPLE_CERTIFICATE_SECRET" || -n "$APPLE_CERTIFICATE_PASSWORD_SECRET" ]]; then
+            echo "::warning::Assinatura macOS desativada: cadastre APPLE_CERTIFICATE e APPLE_CERTIFICATE_PASSWORD juntos."
+          else
+            echo "Sem secrets de assinatura: .dmg sem assinatura."
+          fi
+
       # Sem certificado, nenhuma variável APPLE_* é definida e o Tauri gera um
       # .dmg sem assinatura nem notarização (instalável após abrir com botão
       # direito → Abrir no macOS).
@@ -534,8 +586,13 @@ jobs:
           keychain="$RUNNER_TEMP/assinatura.keychain-db"
           senha_keychain="$(openssl rand -hex 24)"
           p12="$RUNNER_TEMP/certificado.p12"
+          # O .p12 decodificado nunca fica no disco, nem se um passo falhar.
+          trap 'rm -f "$p12"' EXIT
           printf '%s' "$APPLE_CERTIFICATE_SECRET" | base64 --decode > "$p12"
           security create-keychain -p "$senha_keychain" "$keychain"
+          # Exportado logo após a criação, para a limpeza no fim do job achar o
+          # keychain mesmo se a importação abaixo falhar.
+          echo "KEYCHAIN_ASSINATURA=$keychain" >> "$GITHUB_ENV"
           security set-keychain-settings -lut 21600 "$keychain"
           security unlock-keychain -p "$senha_keychain" "$keychain"
           security import "$p12" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD_SECRET" \
@@ -544,7 +601,13 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s \
             -k "$senha_keychain" "$keychain" >/dev/null
           # Põe o keychain novo na frente da busca, mantendo os do sistema.
-          mapfile -t atuais < <(security list-keychains -d user | tr -d '" ')
+          # Sem mapfile: funciona também no bash 3.2 do macOS.
+          atuais=()
+          while IFS= read -r linha; do
+            linha="${linha#"${linha%%[![:space:]]*}"}"
+            linha="${linha//\"/}"
+            if [[ -n "$linha" ]]; then atuais+=("$linha"); fi
+          done < <(security list-keychains -d user)
           security list-keychains -d user -s "$keychain" "${atuais[@]}"
 
           identidade="$APPLE_SIGNING_IDENTITY_SECRET"
@@ -557,20 +620,23 @@ jobs:
             exit 1
           fi
           echo "APPLE_SIGNING_IDENTITY=$identidade" >> "$GITHUB_ENV"
-          echo "KEYCHAIN_ASSINATURA=$keychain" >> "$GITHUB_ENV"
 
           if [[ -n "$APPLE_API_ISSUER_SECRET" && -n "$APPLE_API_KEY_SECRET" && -n "$APPLE_API_PRIVATE_KEY_SECRET" ]]; then
             chave="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_SECRET}.p8"
-            printf '%s\n' "$APPLE_API_PRIVATE_KEY_SECRET" > "$chave"
-            echo "APPLE_API_ISSUER=$APPLE_API_ISSUER_SECRET" >> "$GITHUB_ENV"
-            echo "APPLE_API_KEY=$APPLE_API_KEY_SECRET" >> "$GITHUB_ENV"
-            echo "APPLE_API_KEY_PATH=$chave" >> "$GITHUB_ENV"
-            echo "NOTARIZAR_MACOS=sim" >> "$GITHUB_ENV"
+            (umask 077 && printf '%s\n' "$APPLE_API_PRIVATE_KEY_SECRET" > "$chave")
+            {
+              echo "APPLE_API_ISSUER=$APPLE_API_ISSUER_SECRET"
+              echo "APPLE_API_KEY=$APPLE_API_KEY_SECRET"
+              echo "APPLE_API_KEY_PATH=$chave"
+              echo "NOTARIZAR_MACOS=sim"
+            } >> "$GITHUB_ENV"
           elif [[ -n "$APPLE_ID_SECRET" && -n "$APPLE_PASSWORD_SECRET" && -n "$APPLE_TEAM_ID_SECRET" ]]; then
-            echo "APPLE_ID=$APPLE_ID_SECRET" >> "$GITHUB_ENV"
-            echo "APPLE_PASSWORD=$APPLE_PASSWORD_SECRET" >> "$GITHUB_ENV"
-            echo "APPLE_TEAM_ID=$APPLE_TEAM_ID_SECRET" >> "$GITHUB_ENV"
-            echo "NOTARIZAR_MACOS=sim" >> "$GITHUB_ENV"
+            {
+              echo "APPLE_ID=$APPLE_ID_SECRET"
+              echo "APPLE_PASSWORD=$APPLE_PASSWORD_SECRET"
+              echo "APPLE_TEAM_ID=$APPLE_TEAM_ID_SECRET"
+              echo "NOTARIZAR_MACOS=sim"
+            } >> "$GITHUB_ENV"
           else
             echo "::warning::Sem credenciais de notarização: o app sai assinado, mas não notarizado."
           fi
@@ -583,14 +649,22 @@ jobs:
         working-directory: apps/desktop/src-tauri
         run: |
           set -euo pipefail
+          assinados=0
           while IFS= read -r -d '' arquivo; do
-            if file -b "$arquivo" | grep -q 'Mach-O'; then
+            if [[ "$(file -b "$arquivo")" == *Mach-O* ]]; then
               echo "Assinando $arquivo"
               codesign --force --options runtime --timestamp \
                 --keychain "$KEYCHAIN_ASSINATURA" \
                 --sign "$APPLE_SIGNING_IDENTITY" "$arquivo"
+              assinados=$((assinados + 1))
             fi
           done < <(find binaries executores -type f -print0)
+          # A CLI ferro e os dois executores macOS: menos que isso indica que
+          # algum binário não chegou e a notarização falharia mais adiante.
+          if (( assinados < 3 )); then
+            echo "::error::Esperava ao menos 3 binários Mach-O (ferro e executores macOS); assinados: $assinados."
+            exit 1
+          fi
 
       - name: Gerar instaladores macOS
         uses: tauri-apps/tauri-action@v0
@@ -627,3 +701,13 @@ jobs:
             echo "== $(basename "$dmg")"
             codesign -dv --verbose=2 "$dmg" 2>&1 || echo "(o .dmg não leva assinatura própria; o .app dentro dele leva)"
           done
+
+      # Roda sempre, mesmo se a assinatura, o build ou a verificação falharem:
+      # apaga o keychain temporário (com o certificado) e a chave .p8 da API.
+      - name: Limpar keychain de assinatura (macOS)
+        if: always() && env.KEYCHAIN_ASSINATURA != ''
+        run: |
+          security delete-keychain "$KEYCHAIN_ASSINATURA" || true
+          if [[ -n "${APPLE_API_KEY_PATH:-}" ]]; then
+            rm -f "$APPLE_API_KEY_PATH"
+          fi
