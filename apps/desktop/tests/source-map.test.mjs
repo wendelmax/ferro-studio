@@ -36,7 +36,7 @@ test("FERRO run API distinguishes execution, compiler diagnostics, limits and ca
 });
 
 test("FERRO execution uses the shared registered cancellation token", () => {
-  const tauri = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
+  const tauri = readFileSync(new URL("../src-tauri/src/commands/run.rs", import.meta.url), "utf8");
   const ferroExecution = readFileSync(new URL("../src/run/ferro-execution.ts", import.meta.url), "utf8");
   assert.match(tauri, /async fn run_ferro_rs\([\s\S]*id: u32,[\s\S]*run_ferro_rs_with_io[\s\S]*remove\(&id\)/);
   assert.match(main, /registerRun: api\.registerFerroRustRun/);

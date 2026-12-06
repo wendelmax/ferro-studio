@@ -11,7 +11,7 @@ test("Ferro routes leia through the console input IPC", async () => {
     read("../src/main.ts"),
     read("../src/run/execution-controller-shell.ts"),
     read("../src/run/toolbar.ts"),
-    read("../../../apps/desktop/src-tauri/src/lib.rs"),
+    read("../../../apps/desktop/src-tauri/src/commands/run.rs"),
     read("../src/run/ferro-execution.ts"),
     read("../src/run/run-events.ts"),
   ]);

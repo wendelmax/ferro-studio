@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const read = (relativePath) => readFileSync(new URL(relativePath, import.meta.url), "utf8");
@@ -18,7 +18,11 @@ test("api/types.ts re-exports every generated ferro-service DTO", () => {
 
 test("every ferro_service DTO referenced in Tauri commands exists in service-types.generated.ts", () => {
   const generated = read("../src/api/service-types.generated.ts");
-  const tauriLib = read("../src-tauri/src/lib.rs");
+  const commandsDir = new URL("../src-tauri/src/commands/", import.meta.url);
+  const commandSources = readdirSync(commandsDir)
+    .filter((file) => file.endsWith(".rs"))
+    .map((file) => read(`../src-tauri/src/commands/${file}`));
+  const tauriLib = [read("../src-tauri/src/lib.rs"), ...commandSources].join("\n");
 
   const serviceDtos = new Set([...tauriLib.matchAll(/ferro_service::([A-Z][A-Za-z0-9_]*)/g)].map(([, name]) => name));
   // FerroExample in Rust is exposed as FerroExampleInfo in TS (mapped via is_visual in Tauri).
@@ -39,7 +43,7 @@ test("every ferro_service DTO referenced in Tauri commands exists in service-typ
     assert.match(
       generated,
       new RegExp(`export (?:interface|type) ${tsName}\\b`),
-      `DTO ferro_service::${rustName} (${tsName}) usado em src-tauri/src/lib.rs precisa estar em service-types.generated.ts`,
+      `DTO ferro_service::${rustName} (${tsName}) usado em src-tauri/src/lib.rs ou commands/ precisa estar em service-types.generated.ts`,
     );
   }
 });
