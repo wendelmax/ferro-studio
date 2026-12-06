@@ -7,6 +7,9 @@
  * - *Tela*: marcação, code-behind e desenho lado a lado, o desenho à direita;
  * - F7: abre o code-behind `.fer` da tela.
  *
+ * No canvas, *Editar | Executar* (#558): Editar é o designer; Executar roda a
+ * tela ao vivo ali mesmo (`live-run.ts`). Cenas (`.cena`) só têm Editar.
+ *
  * Abrir o nó de tela no Explorador apresenta a vista selecionada: Tela quando
  * a tela já tem código, Dividido quando ainda não tem. O canvas e o painel lateral compartilham a seleção e as edições.
  */
@@ -35,6 +38,14 @@ import { SCENE_DESIGN_SCHEMA } from "./scene-schema.ts";
 import { renderSceneToolbox, renderToolbox } from "./toolbox.ts";
 
 export type DesignView = "design" | "split" | "text" | "tela";
+export type DesignMode = "edit" | "run";
+
+/** A tela ao vivo no canvas, vista pelo shell (`createLiveRun`). */
+export interface DesignerLiveRun {
+  start: () => unknown;
+  schedule: () => void;
+  stop: () => void;
+}
 
 /** O que o canvas e o painel lateral recebem do shell. */
 export type DesignerHost = CanvasInteractionHost & {
@@ -103,6 +114,16 @@ export interface DesignerShellDependencies {
     show: (workspaceId: string | undefined, path: string) => Promise<boolean>;
     close: () => void;
   };
+  /**
+   * Editar | Executar no canvas. Sem `mode`, o canvas só edita.
+   */
+  mode?: {
+    bar: HTMLElement;
+    edit: HTMLButtonElement;
+    run: HTMLButtonElement;
+    restart: HTMLButtonElement;
+    live: DesignerLiveRun;
+  };
   setStatus: (message: string, kind?: "error" | "ok") => void;
   setTimeout?: (callback: () => void, delay: number) => unknown;
   clearTimeout?: (handle: unknown) => void;
@@ -170,6 +191,9 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
   const setTimer = dependencies.setTimeout ?? ((callback, delay) => setTimeout(callback, delay));
   const clearTimer = dependencies.clearTimeout ?? ((handle) => clearTimeout(handle as number));
   const views = new Map<number, DesignView>();
+  const modes = new Map<number, DesignMode>();
+  /** Aba cuja tela está rodando no canvas agora. */
+  let liveTabId: number | null = null;
   const selections = new Map<number, string | null>();
   let tree: DesignNode | null = null;
   let sizes: DefaultSizes = {};
@@ -224,6 +248,29 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
   }
 
   const viewOf = (tab: Tab) => views.get(tab.id) ?? defaultView(tab);
+  const modeOf = (tab: Tab): DesignMode => (isSceneTab(tab) ? "edit" : (modes.get(tab.id) ?? "edit"));
+
+  /** Executar só vale com o canvas à vista: em Marcação, numa cena ou fora das telas, a sessão para. */
+  function syncLive(tab: Tab | undefined) {
+    const mode = dependencies.mode;
+    if (!mode) return;
+    const wanted = tab && isDesignTab(tab) && viewOf(tab) !== "text" && modeOf(tab) === "run" ? tab.id : null;
+    if (wanted === liveTabId) return;
+    liveTabId = wanted;
+    if (wanted === null) mode.live.stop();
+    else mode.live.start();
+  }
+
+  function applyMode(tab: Tab) {
+    const mode = dependencies.mode;
+    if (!mode) return;
+    const current = modeOf(tab);
+    mode.bar.hidden = isSceneTab(tab);
+    dependencies.surface.dataset.mode = current;
+    mode.edit.setAttribute("aria-pressed", String(current === "edit"));
+    mode.run.setAttribute("aria-pressed", String(current === "run"));
+    mode.restart.hidden = current !== "run";
+  }
 
   let codeBesideOpening = false;
 
@@ -252,6 +299,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     if (!tab || !isDesignTab(tab)) {
       dependencies.surface.hidden = true;
       delete dependencies.area.dataset.designView;
+      syncLive(tab);
       return;
     }
     if (dependencies.toolbox && schema) {
@@ -271,7 +319,9 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
       button.setAttribute("aria-pressed", String(name === view));
     }
     if (dependencies.buttons.tela) dependencies.buttons.tela.hidden = isSceneTab(tab);
+    applyMode(tab);
     syncCodeBeside(tab, view);
+    syncLive(dependencies.activeTab());
   }
 
   async function render() {
@@ -368,6 +418,15 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     dependencies.setStatus(`Vista ${VIEW_LABELS[view]}`, "ok");
   }
 
+  function setMode(mode: DesignMode) {
+    const tab = dependencies.activeTab();
+    if (!tab || !isDesignTab(tab) || isSceneTab(tab) || !dependencies.mode) return;
+    modes.set(tab.id, mode);
+    applyView(tab);
+    if (mode === "edit") refresh();
+    dependencies.setStatus(mode === "run" ? "Executando a tela no desenho" : "Editando o desenho da tela", "ok");
+  }
+
   function select(path: string | null, moveCursor: boolean) {
     const tab = dependencies.activeTab();
     if (!tab) return;
@@ -446,6 +505,12 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
   dependencies.buttons.split.addEventListener("click", () => setView("split"));
   dependencies.buttons.text.addEventListener("click", () => setView("text"));
   dependencies.buttons.tela?.addEventListener("click", () => setView("tela"));
+  dependencies.mode?.edit.addEventListener("click", () => setMode("edit"));
+  dependencies.mode?.run.addEventListener("click", () => setMode("run"));
+  dependencies.mode?.restart.addEventListener("click", () => {
+    const tab = dependencies.activeTab();
+    if (tab && liveTabId === tab.id) dependencies.mode?.live.start();
+  });
 
   interactions =
     dependencies.mountInteractions?.({
@@ -572,12 +637,30 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     editorChanged(docChanged: boolean, selectionSet: boolean) {
       const tab = dependencies.activeTab();
       if (!tab || !isDesignTab(tab) || viewOf(tab) === "text") return;
-      if (docChanged) scheduleRender();
-      else if (selectionSet && tree) {
+      if (docChanged) {
+        scheduleRender();
+        if (liveTabId === tab.id) dependencies.mode?.live.schedule();
+      } else if (selectionSet && tree) {
         const path = pathAtOffset(tree, dependencies.cursorOffset());
         select(path ? pathKey(path) : null, false);
       }
     },
+    /** O code-behind mudou (no editor ao lado ou em outra aba): a tela em execução se refaz. */
+    codeChanged(codeTab: Tab) {
+      const tab = dependencies.activeTab();
+      if (!tab || liveTabId !== tab.id || !codeTab.workspacePath) return;
+      if (codeTab.workspaceId !== tab.workspaceId) return;
+      if (designPathForCode(codeTab.workspacePath) !== tab.workspacePath) return;
+      dependencies.mode?.live.schedule();
+    },
+    /** Tamanhos padrão e imagens já carregadas, para a tela em execução desenhar igual. */
+    canvasResources: () => ({ sizes, images: imageSources }),
+    /** Modo do canvas da aba ativa: Editar ou Executar. */
+    mode(): DesignMode | null {
+      const tab = dependencies.activeTab();
+      return tab && isDesignTab(tab) ? modeOf(tab) : null;
+    },
+    setMode,
     toggleCode,
     createHandler,
     /**
@@ -601,6 +684,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     /** Esquece a vista e a seleção de uma aba fechada. */
     forget(tabId: number) {
       views.delete(tabId);
+      modes.delete(tabId);
       selections.delete(tabId);
     },
   };

@@ -25,12 +25,14 @@ import { setScreenDeclarationsInEditor } from "./designer/codebehind-declaration
 import { mountDesignerShell, textChange } from "./designer/designer-shell.ts";
 import { workspaceRelativeImagePath } from "./designer/image-resource.ts";
 import { mountCanvasInteractions } from "./designer/interactions.ts";
+import { createLiveRun, createLiveView } from "./designer/live-run.ts";
 import { createScreenExecution } from "./designer/screen-execution.ts";
 import {
   formatSource,
   inspectMarkupFile,
   inspectSource,
   isScreenFile,
+  projectFolderOf,
   type ScreenFilesHost,
   screenCodeFor,
   screenDesignFor,
@@ -451,6 +453,7 @@ splitEditor = createSplitEditor({
   isLocked: (tab) => fileIO.fileEdits.isLocked(tab) || workspaceExplorer.isClosingRootTab(tab),
   documentChanged: (tab) => {
     if (tab.path || (tab.workspaceId && tab.workspacePath)) autoSave?.schedule(tab.id);
+    designer?.codeChanged(tab);
   },
   tabName,
   changed: () => tabsShell.renderTabs(),
@@ -615,6 +618,59 @@ $("settings-guidance-reset").addEventListener("click", () => {
   renderDebugEmptyGuidance();
 });
 
+/** Executar no canvas do designer (#558): a tela roda ao vivo dentro do desenho. */
+const liveRun = createLiveRun({
+  api: {
+    start: api.startLiveScreen,
+    dispatch: api.dispatchLiveScreen,
+    open: api.openLiveScreen,
+    close: api.closeLiveScreen,
+    stop: api.stopLiveScreens,
+  },
+  sources: async () => {
+    const tab = activeTab();
+    if (!tab?.workspaceId || !tab.workspacePath) return null;
+    const code = screenCodeFor(screenFiles, tab);
+    const codeSource = code ? await screenFileSource(screenFiles, tab.workspaceId, code) : null;
+    return {
+      design: view.state.doc.toString(),
+      code: codeSource ?? "",
+      workspaceId: tab.workspaceId,
+      designPath: tab.workspacePath,
+      name: tab.workspacePath.split("/").pop() ?? tab.workspacePath,
+    };
+  },
+  screenSources: async (name) => {
+    const tab = activeTab();
+    if (!tab?.workspaceId || !tab.workspacePath) return null;
+    const folder = projectFolderOf(tab.workspacePath);
+    const prefix = folder ? `${folder}/` : "";
+    const design = [`${prefix}${name}.design`, `${prefix}${name}.tela/${name}.design`].find((path) =>
+      screenFiles.hasFile(tab.workspaceId, path),
+    );
+    if (!design) return null;
+    const designSource = await screenFileSource(screenFiles, tab.workspaceId, design);
+    if (designSource === null) return null;
+    const code = screenCodeFor(screenFiles, { ...tab, workspacePath: design });
+    const codeSource = code ? await screenFileSource(screenFiles, tab.workspaceId, code) : null;
+    return { design: designSource, code: codeSource ?? "" };
+  },
+  view: createLiveView({
+    stage: $("design-live-stage"),
+    error: $("design-live-error"),
+    state: $("design-live-state"),
+    sizes: () => designer?.canvasResources().sizes ?? {},
+    images: () => designer?.canvasResources().images ?? new Map(),
+  }),
+  clock: {
+    setInterval: (callback, ms) => window.setInterval(callback, ms),
+    clearInterval: (handle) => window.clearInterval(handle as number),
+  },
+  setTimeout: (callback, delay) => window.setTimeout(callback, delay),
+  clearTimeout: (handle) => window.clearTimeout(handle as number),
+  output: (text, error) => appendConsole(text, error ? "error" : undefined),
+  setStatus,
+});
 designer = mountDesignerShell({
   area: requiredElement<HTMLElement>(document, ".editor-area"),
   toolbar: $("design-toolbar"),
@@ -706,6 +762,13 @@ designer = mountDesignerShell({
       return true;
     },
     close: () => splitEditor?.close(),
+  },
+  mode: {
+    bar: $("design-mode"),
+    edit: $<HTMLButtonElement>("design-mode-edit"),
+    run: $<HTMLButtonElement>("design-mode-run"),
+    restart: $<HTMLButtonElement>("design-live-restart"),
+    live: liveRun,
   },
   editActive: (insert, cursor) => {
     view.dispatch({

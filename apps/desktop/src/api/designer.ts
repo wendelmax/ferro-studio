@@ -2,6 +2,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { ScreenSnapshot } from "../../../shared/designer/live-tree.ts";
 import type { DataField, DesignEdit, DesignNode, DesignSchema } from "./types.ts";
 
 export const designTree = (source: string) => invoke<DesignNode | null>("design_tree", { source });
@@ -25,3 +26,45 @@ export const startScreenRun = (
 /** Saída de `escreva` e erros das telas em execução, para o console. */
 export const listenScreenOutput = (handler: (output: { label: string; text: string; error: boolean }) => void) =>
   listen<{ label: string; text: string; error: boolean }>("screen-run:output", (event) => handler(event.payload));
+
+/**
+ * Resposta da tela ao vivo no canvas (#558), no formato do playground:
+ * `{ ok, session, tree, step }` ao abrir, `{ ok, step }` num evento e
+ * `{ ok: false, error }` quando não deu.
+ */
+export type LiveScreenResult = {
+  ok: boolean;
+  error?: string;
+  session?: number | null;
+  tree?: DesignNode | null;
+  step?: LiveScreenStep;
+};
+
+export type LiveScreenStep = {
+  snapshot: ScreenSnapshot;
+  handler: string | null;
+  output: string;
+  step: number;
+  open?: { screen: string; callback: string | null };
+  close?: boolean;
+};
+
+/** Inicia a tela no canvas, encerrando a execução anterior. */
+export const startLiveScreen = (
+  designSource: string,
+  codeSource: string,
+  workspaceId: string | null = null,
+  designPath: string | null = null,
+) => invoke<LiveScreenResult>("screen_live_start", { designSource, codeSource, workspaceId, designPath });
+
+export const dispatchLiveScreen = (id: number, event: { control: string; event: string; value?: unknown }) =>
+  invoke<LiveScreenResult>("screen_live_dispatch", { id, event });
+
+export const openLiveScreen = (parent: number, designSource: string, codeSource: string) =>
+  invoke<LiveScreenResult>("screen_live_open", { parent, designSource, codeSource });
+
+export const closeLiveScreen = (id: number, accept: boolean) =>
+  invoke<LiveScreenResult>("screen_live_close", { id, accept });
+
+/** Encerra as telas do canvas. */
+export const stopLiveScreens = () => invoke<void>("screen_live_stop");
