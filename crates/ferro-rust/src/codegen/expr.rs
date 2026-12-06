@@ -608,10 +608,11 @@ fn web_host_call_is_async(module: &str, name: &str) -> bool {
 }
 
 fn ferro_string_view(value: MappedExpression, ty: Type) -> MappedExpression {
-    let (prefix, suffix) = if ty == Type::Character {
-        ("__ferro_char(", ").as_str()")
-    } else {
-        ("(", ").as_str()")
+    let (prefix, suffix) = match ty {
+        Type::Character => ("__ferro_char(", ").as_str()"),
+        Type::Integer | Type::Boolean => ("(", ").to_string().as_str()"),
+        Type::Real => ("__ferro_java_double(", ").as_str()"),
+        _ => ("(", ").as_str()"),
     };
     compose_expression(
         vec![

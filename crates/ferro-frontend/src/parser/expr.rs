@@ -1230,10 +1230,17 @@ impl Parser {
                         }
                         if complete && !unresolved_name {
                             let expr = parsed.expect("expressão de interpolação válida");
-                            if !matches!(expr.ty, hir::Type::String | hir::Type::Character) {
+                            if !matches!(
+                                expr.ty,
+                                hir::Type::String
+                                    | hir::Type::Character
+                                    | hir::Type::Integer
+                                    | hir::Type::Real
+                                    | hir::Type::Boolean
+                            ) {
                                 return self.fail(
                                     "ferro.interpolation-non-string",
-                                    "A interpolação exige um valor `cadeia` ou `caracter`",
+                                    "A interpolação exige um valor escalar (`cadeia`, `caracter`, `inteiro`, `real` ou `logico`)",
                                     span,
                                 );
                             }

@@ -97,7 +97,7 @@ export const PLAYGROUND_EXAMPLES = [
     mode: "console",
     input: "",
     source:
-      'funcao resumo_mes(ano: inteiro, mes_num: inteiro) -> Resultado<cadeia, cadeia> {\n    seja dias: inteiro = Calendario.dias_no_mes(ano, mes_num)?;\n    seja mes: cadeia = Calendario.nome_mes(mes_num)?;\n    seja titulo: cadeia = Texto.maiusculas(mes);\n    seja raiz: real = Matematica.arredondar(Matematica.raiz(dias * 1.0), 2);\n    retorne Resultado::Ok("{titulo}/{ano}: {dias} dias (raiz={raiz})");\n}\n\nfuncao inicio() {\n    escolha resumo_mes(2024, Calendario.MES_FEVEREIRO) {\n        caso Resultado::Ok(texto) => {\n            escreval(texto);\n        }\n        caso Resultado::Erro(e) => {\n            escreval("erro={e}");\n        }\n    }\n}\n',
+      'funcao resumo_mes(ano: inteiro, mes_num: inteiro) -> Resultado<cadeia, cadeia> {\n    seja dias: inteiro = Calendario.dias_no_mes(ano, mes_num)?;\n    seja mes: cadeia = Calendario.nome_mes(mes_num)?;\n    seja titulo: cadeia = Texto.maiusculas(mes);\n    seja raiz: real = Matematica.arredondar(Matematica.raiz(Tipos.inteiro_para_real(dias), 2.0), 2);\n    retorne Resultado::Ok("{titulo}/{ano}: {dias} dias (raiz={raiz})");\n}\n\nfuncao inicio() {\n    escolha resumo_mes(2024, Calendario.MES_FEVEREIRO) {\n        caso Resultado::Ok(texto) => {\n            escreval(texto);\n        }\n        caso Resultado::Erro(e) => {\n            escreval("erro={e}");\n        }\n    }\n}\n',
   },
 ];
 
