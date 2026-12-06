@@ -33,11 +33,11 @@ use ferro_rust::{GeneratedRust, SourceMapQuality as RustSourceMapQuality};
 
 #[cfg(feature = "os-runner")]
 pub use cargo_project::{
-    CargoProjectCheckResult, CargoProjectDiagnostic, CargoProjectRunResult, CargoProjectTestResult,
-    CargoRunTarget, CargoRunTargets, cargo_available, cargo_run_targets_with_cancel,
-    check_cargo_project_with_cancel, run_cargo_project_target_with_args_and_cancel,
-    run_cargo_project_target_with_cancel, run_cargo_project_with_cancel,
-    test_cargo_project_with_cancel,
+    CargoProjectCheckResult, CargoProjectDiagnostic, CargoProjectError, CargoProjectRunResult,
+    CargoProjectTestResult, CargoRunTarget, CargoRunTargets, cargo_available,
+    cargo_run_targets_with_cancel, check_cargo_project_with_cancel,
+    run_cargo_project_target_with_args_and_cancel, run_cargo_project_target_with_cancel,
+    run_cargo_project_with_cancel, test_cargo_project_with_cancel,
 };
 pub use designer::{
     AttributeInfo, DataField, DesignAttribute, DesignEdit, DesignNode, DesignSchema, DesignerError,
@@ -57,7 +57,7 @@ pub use ferro_frontend::rename_screen as rename_screen_in_code;
 pub use ferro_run::{
     FerroRustRunPhase, FerroRustRunResult, FerroRustRuntimeLimitReason,
     RustSourceCompileDiagnostic, RustSourceLimitReason, RustSourceRunPhase, RustSourceRunResult,
-    check_rust_source, format_rust_source, run_ferro_rs, run_ferro_rs_with_cancel,
+    ToolchainError, check_rust_source, format_rust_source, run_ferro_rs, run_ferro_rs_with_cancel,
     run_ferro_rs_with_io, run_rust_source, run_rust_source_with_args_and_cancel,
     run_rust_source_with_cancel, rust_toolchain_available, rustfmt_available,
 };
@@ -81,7 +81,7 @@ pub use run::{
 };
 pub use screen_run::{
     SCREEN_EVENT_STEP_BUDGET, ScreenEvent, ScreenHostFactory, ScreenOpen, ScreenRun,
-    ScreenStartError, ScreenStep, ScreenValue,
+    ScreenRunError, ScreenStartError, ScreenStep, ScreenValue,
 };
 pub use screen_sessions::ScreenSessions;
 

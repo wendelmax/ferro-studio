@@ -166,7 +166,10 @@ fn pedidos_em_conflito_no_mesmo_evento() {
     );
     let (mut run, _) = ScreenRun::start(PRINCIPAL, &code).unwrap();
     let error = run.dispatch(&click("btnSobre")).unwrap_err();
-    assert!(error.contains("abrir outra e para fechar"), "{error}");
+    assert_eq!(
+        error,
+        ferro_service::ScreenRunError::ConflictingOpenAndClose
+    );
 }
 
 #[test]

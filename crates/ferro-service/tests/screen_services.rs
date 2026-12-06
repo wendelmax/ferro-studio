@@ -90,7 +90,11 @@ fn fora_de_uma_tela_os_servicos_explicam_onde_funcionam() {
     let (mut run, _) = ScreenRun::start(DESIGN, CODE).unwrap();
     let error = run.dispatch(&click("btnCopiar")).unwrap_err();
     assert!(
-        error.contains("`AreaTransferencia.copiar` só funciona numa tela desktop"),
+        matches!(
+            &error,
+            ferro_service::ScreenRunError::HandlerFailed { message, .. }
+                if message.contains("`AreaTransferencia.copiar` só funciona numa tela desktop")
+        ),
         "{error}"
     );
     for (source, expected) in [

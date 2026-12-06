@@ -177,7 +177,13 @@ fn rejects_source_larger_than_one_mib_before_compilation() {
     let source = " ".repeat(1_048_577);
     let error = run_rust_source(&source).expect_err("fonte acima do limite deve ser rejeitada");
 
-    assert!(error.contains("1 MiB"));
+    assert_eq!(
+        error,
+        ferro_service::ToolchainError::SourceTooLarge {
+            kind: "Rust",
+            action: "compilação",
+        }
+    );
 }
 
 #[test]
@@ -210,7 +216,7 @@ fn rejects_too_many_rust_arguments_before_compilation() {
     let error = run_rust_source_with_args_and_cancel("fn main() {}", &args, &cancel)
         .expect_err("mais de 256 argumentos devem ser recusados");
 
-    assert!(error.contains("256"));
+    assert_eq!(error, ferro_service::ToolchainError::TooManyArguments);
 }
 
 #[test]
@@ -220,8 +226,13 @@ fn rejects_rust_arguments_over_the_platform_budget_before_compilation() {
     let error = run_rust_source_with_args_and_cancel("fn main() {}", &args, &cancel)
         .expect_err("mais de 64 KiB de argumentos devem ser recusados");
 
-    let expected_limit = if cfg!(windows) { "8 KiB" } else { "64 KiB" };
-    assert!(error.contains(expected_limit));
+    let expected_kib = if cfg!(windows) { 8 } else { 64 };
+    assert_eq!(
+        error,
+        ferro_service::ToolchainError::ArgumentsTooLarge {
+            max_kib: expected_kib,
+        }
+    );
 }
 
 #[test]
@@ -231,5 +242,5 @@ fn rejects_nul_in_rust_arguments_before_compilation() {
     let error = run_rust_source_with_args_and_cancel("fn main() {}", &args, &cancel)
         .expect_err("NUL não pode ser passado como argumento de processo");
 
-    assert!(error.contains("NUL"));
+    assert_eq!(error, ferro_service::ToolchainError::ArgumentContainsNul);
 }

@@ -1,4 +1,4 @@
-use ferro_service::{format_rust_source, rustfmt_available};
+use ferro_service::{ToolchainError, format_rust_source, rustfmt_available};
 
 #[test]
 fn formats_standalone_rust_source_with_installed_rustfmt() {
@@ -34,7 +34,7 @@ fn preserves_unicode_in_a_long_rust_literal_while_formatting_around_it() {
 fn rejects_invalid_rust_instead_of_returning_partial_source() {
     let error = format_rust_source("fn main( {").unwrap_err();
 
-    assert!(error.contains("rustfmt"));
+    assert!(matches!(error, ToolchainError::FormatFailed(_)));
 }
 
 #[test]
@@ -43,5 +43,11 @@ fn rejects_rust_source_larger_than_one_mib_before_formatting() {
 
     let error = format_rust_source(&source).unwrap_err();
 
-    assert!(error.contains("1 MiB"));
+    assert_eq!(
+        error,
+        ToolchainError::SourceTooLarge {
+            kind: "Rust",
+            action: "formatação",
+        }
+    );
 }

@@ -69,7 +69,11 @@ fn servico_declarado_roda_e_o_nao_declarado_explica_o_que_acrescentar() {
     );
     let error = run.dispatch(&click("btnCopiar")).unwrap_err();
     assert!(
-        error.contains("acrescente `AreaTransferencia` em `Permissoes` no .projeto"),
+        matches!(
+            &error,
+            ferro_service::ScreenRunError::HandlerFailed { message, .. }
+                if message.contains("acrescente `AreaTransferencia` em `Permissoes` no .projeto")
+        ),
         "{error}"
     );
 }

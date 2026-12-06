@@ -1,4 +1,4 @@
-use ferro_service::check_rust_source;
+use ferro_service::{ToolchainError, check_rust_source};
 
 #[test]
 fn checks_valid_rust_and_keeps_compiler_warnings() {
@@ -37,5 +37,11 @@ fn returns_type_errors_at_utf16_offsets_after_non_bmp_text() {
 fn rejects_source_larger_than_one_mib_before_rustc() {
     let source = " ".repeat(1_048_577);
 
-    assert!(check_rust_source(&source).unwrap_err().contains("1 MiB"));
+    assert!(matches!(
+        check_rust_source(&source),
+        Err(ToolchainError::SourceTooLarge {
+            kind: "Rust",
+            action: "análise"
+        })
+    ));
 }

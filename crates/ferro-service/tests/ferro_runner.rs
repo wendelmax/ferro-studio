@@ -502,7 +502,7 @@ fn rejects_an_input_line_larger_than_one_mib() {
         |_| {},
     )
     .unwrap_err();
-    assert!(error.contains("1 MiB por linha"));
+    assert_eq!(error, ferro_service::ToolchainError::InputTooLong);
 }
 
 #[test]
