@@ -13,6 +13,7 @@ import type { ContextMenuEntry } from "../shell/context-menu.ts";
 import { setStatus } from "../shell/status.ts";
 import type { Tab, WorkspaceFileRef } from "../state/tab.ts";
 import { type WorkspaceContextActions, workspaceContextMenuEntries } from "./context-menu.ts";
+import { mountWorkspaceDialogElements } from "./dialog-elements.ts";
 import { createWorkspaceDialogs } from "./dialogs.ts";
 import { bindWorkspaceTreeKeyboard, renderWorkspaceTree } from "./tree-view.ts";
 import {
@@ -88,6 +89,7 @@ export interface WorkspaceExplorerHost {
 }
 
 export function mountWorkspaceExplorer(host: WorkspaceExplorerHost) {
+  mountWorkspaceDialogElements();
   let workspaceState: api.WorkspaceListing | null = null;
   let programa: ProgramaInfo | null = null;
   let programaUpdating = false;
