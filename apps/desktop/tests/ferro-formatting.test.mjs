@@ -6,7 +6,7 @@ import { apiSource } from "./support/ide-source.mjs";
 const shell = readFileSync(new URL("../src/editor/actions-shell.ts", import.meta.url), "utf8");
 const formatter = readFileSync(new URL("../src/editor/format.ts", import.meta.url), "utf8");
 const api = apiSource();
-const tauri = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
+const tauri = readFileSync(new URL("../src-tauri/src/commands/editor.rs", import.meta.url), "utf8");
 
 test(".fer formatting uses the FERRO backend command and applies only to the captured editor document", () => {
   assert.match(shell, /formatFerroRust: dependencies\.formatFerroRust \?\? api\.formatFerroRust/);
