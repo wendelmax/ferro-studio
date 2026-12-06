@@ -26,6 +26,7 @@ jobs:
       ide: ${{ steps.filtro.outputs.ide }}
       arch_pkg: ${{ steps.filtro.outputs.arch_pkg }}
       biome: ${{ steps.filtro.outputs.biome }}
+      workflows: ${{ steps.filtro.outputs.workflows }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v3
@@ -56,6 +57,8 @@ jobs:
               - 'scripts/**'
               - 'biome.json'
               - '.github/workflows/ci.yml'
+            workflows:
+              - '.github/workflows/**'
             arch_pkg:
               - 'packaging/arch/**'
               - '.github/workflows/release.yml'
@@ -166,6 +169,21 @@ jobs:
         run: npm ci
       - name: Lint e formatação de TS, JS e CSS
         run: apps/desktop/node_modules/.bin/biome ci --reporter=github .
+
+  # Valida a sintaxe, as expressões e os scripts (shellcheck) dos workflows.
+  # Barato: pega erros do release e da assinatura sem precisar disparar um.
+  workflows:
+    name: Workflows (actionlint)
+    needs: mudancas
+    if: needs.mudancas.outputs.workflows == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: actionlint
+        run: |
+          set -euo pipefail
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+          ./actionlint -color
 
   ide:
     name: IDE (frontend + Tauri)
@@ -308,7 +326,7 @@ jobs:
   concluido:
     name: CI concluído
     if: always()
-    needs: [mudancas, nucleo, biome, ide, ide_multiplataforma, arch_pkg]
+    needs: [mudancas, nucleo, biome, workflows, ide, ide_multiplataforma, arch_pkg]
     runs-on: ubuntu-latest
     steps:
       - name: Conferir resultados

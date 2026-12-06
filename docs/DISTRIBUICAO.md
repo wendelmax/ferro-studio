@@ -163,7 +163,8 @@ mensal e baixo. Exige validação de identidade da organização ou pessoa.
    *client secret* e dê ao aplicativo o papel **Trusted Signing Certificate
    Profile Signer** na conta (em *Access control (IAM)*).
 3. Cadastre os seis secrets (todos são necessários; com algum faltando a
-   assinatura fica desligada):
+   assinatura fica desligada e o passo "Conferir configuração de assinatura"
+   avisa quais faltam):
 
 | Secret | Valor |
 |---|---|
@@ -179,6 +180,10 @@ O workflow instala o
 (o mesmo indicado no guia de assinatura do Tauri v2) e o passa ao Tauri como
 `bundle.windows.signCommand`, num arquivo de configuração extra gerado na hora.
 O Tauri chama o comando para o executável do app e para cada instalador.
+O `artifact-signing-cli` usa o `signtool` do Windows SDK e o Azure CLI; o
+workflow localiza o `signtool` x64 mais novo e o `az.cmd` do runner e os passa
+em `SIGNTOOL_PATH` e `AZURE_CLI_PATH`, em vez de depender dos caminhos fixos
+da ferramenta.
 
 ### Opção B — certificado de assinatura de código (.pfx)
 
@@ -266,7 +271,8 @@ credenciais de notarização (`APPLE_API_*` ou `APPLE_ID`/`APPLE_PASSWORD`/
 `APPLE_TEAM_ID`). O Tauri assina o `.app`, envia para notarização, grampeia o
 ticket e gera o `.dmg`. Só com o certificado e sem credenciais de notarização,
 o app sai assinado mas não notarizado (o workflow avisa) e o Gatekeeper ainda
-mostra o alerta.
+mostra o alerta. No fim do job, sempre, mesmo com falha, o passo "Limpar
+keychain de assinatura" apaga o keychain temporário e a chave `.p8`.
 
 ## Renovação e expiração
 
