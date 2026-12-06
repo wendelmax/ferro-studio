@@ -26,7 +26,6 @@ function fixture() {
   const state = {
     rustcAvailable: true,
     cargoAvailable: true,
-    rustfmtAvailable: true,
     runId: null,
     paused: null,
     busy: false,
@@ -63,7 +62,6 @@ test("refreshes controls when the active tab becomes Rust with missing tools", (
   const run = f.buttons.get("btn-run");
   f.view.sync({ language: "ferro-rust", symbols: [] });
   f.state.rustcAvailable = false;
-  f.state.rustfmtAvailable = false;
 
   f.view.sync({ language: "rust", cargoProject: false, symbols: [] });
 

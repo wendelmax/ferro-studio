@@ -468,7 +468,6 @@ const languageControlsView = createLanguageControlsView({
   state: () => ({
     rustcAvailable: toolchainState.rustcAvailable(),
     cargoAvailable: toolchainState.cargoAvailable(),
-    rustfmtAvailable: toolchainState.rustfmtAvailable(),
     runId: runState.runId,
     paused: runState.paused,
     busy: isExecutionBusy(runState),
@@ -1271,7 +1270,6 @@ const editorActions = createEditorActionsShell({
   activeTab,
   runId: () => runState.runId,
   runTabId: () => runState.runTabId,
-  rustfmtAvailable: () => toolchainState.rustfmtAvailable() === true,
   formatFerroRust: (source) => formatSource(screenFiles, api, source, activeTab()),
   centerSelection: () =>
     view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "center" }) }),
@@ -1560,7 +1558,7 @@ function paletteContext() {
       const current = workspaceExplorer.currentPrograma();
       return (
         current?.workspaceId === tab.workspaceId &&
-        current?.initial.kind === "desktop" &&
+        current?.initial.kind !== "game" &&
         toolchainState.cargoAvailable() === true
       );
     },

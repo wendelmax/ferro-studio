@@ -3,10 +3,8 @@ import type { Tab } from "../state/tab.ts";
 export interface ToolchainStatusDependencies {
   checkRust: () => Promise<boolean>;
   checkCargo: () => Promise<boolean>;
-  checkRustfmt: () => Promise<boolean>;
   setRustcAvailable: (available: boolean) => void;
   setCargoAvailable: (available: boolean) => void;
-  setRustfmtAvailable: (available: boolean) => void;
   setRustHelpText: (text: string) => void;
   restoreLearningMode: () => void;
   activeTab: () => Tab | undefined;
@@ -50,20 +48,8 @@ export function createToolchainStatusController(dependencies: ToolchainStatusDep
     if (tab) dependencies.syncLanguageControls(tab);
   }
 
-  async function checkRustfmt() {
-    let available = false;
-    try {
-      available = await dependencies.checkRustfmt();
-    } catch {
-      // A IDE continua disponível quando rustfmt não pode ser detectado.
-    }
-    dependencies.setRustfmtAvailable(available);
-    const tab = dependencies.activeTab();
-    if (tab) dependencies.syncLanguageControls(tab);
-  }
-
   async function initialize() {
-    await Promise.all([checkRust(), checkCargo(), checkRustfmt()]);
+    await Promise.all([checkRust(), checkCargo()]);
   }
 
   return { initialize };

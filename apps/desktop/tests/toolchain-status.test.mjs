@@ -15,24 +15,15 @@ test("main delegates toolchain status composition to its shell", () => {
   assert.doesNotMatch(shell, /learning-mode-rust-option/);
 });
 
-function fixture({
-  rustResult = true,
-  cargoResult = true,
-  rustfmtResult = true,
-  rustError,
-  cargoError,
-  rustfmtError,
-} = {}) {
+function fixture({ rustResult = true, cargoResult = true, rustError, cargoError } = {}) {
   const calls = [];
   let tab = { id: 1, language: "rust", workspacePreferenceKey: "course" };
   const resolve = (value, error) => (error ? Promise.reject(error) : Promise.resolve(value));
   const controller = createToolchainStatusController({
     checkRust: () => resolve(rustResult, rustError),
     checkCargo: () => resolve(cargoResult, cargoError),
-    checkRustfmt: () => resolve(rustfmtResult, rustfmtError),
     setRustcAvailable: (value) => calls.push(["rustc", value]),
     setCargoAvailable: (value) => calls.push(["cargo", value]),
-    setRustfmtAvailable: (value) => calls.push(["rustfmt", value]),
     setRustHelpText: (text) => calls.push(["rustHelp", text]),
     restoreLearningMode: () => calls.push(["learningMode"]),
     activeTab: () => tab,
@@ -58,8 +49,6 @@ test("reports optional rustc status without claiming it is required to run Ferro
     ["sync", { id: 1, language: "rust", workspacePreferenceKey: "course" }],
     ["forceLint"],
     ["cargo", true],
-    ["sync", { id: 1, language: "rust", workspacePreferenceKey: "course" }],
-    ["rustfmt", true],
     ["sync", { id: 1, language: "rust", workspacePreferenceKey: "course" }],
   ]);
 });
@@ -94,13 +83,12 @@ test("reports a failed Rust check and keeps the editor state usable", async () =
   assert.ok(f.calls.some(([name]) => name === "forceLint"));
 });
 
-test("records Cargo and rustfmt failures and still refreshes the active language controls", async () => {
-  const f = fixture({ cargoError: new Error("cargo missing"), rustfmtError: new Error("rustfmt missing") });
+test("records Cargo failures and still refreshes the active language controls", async () => {
+  const f = fixture({ cargoError: new Error("cargo missing") });
   f.setTab({ id: 3, language: "ferro-rust" });
   await f.controller.initialize();
   assert.ok(f.calls.some(([name, value]) => name === "cargo" && value === false));
-  assert.ok(f.calls.some(([name, value]) => name === "rustfmt" && value === false));
-  assert.equal(f.calls.filter(([name]) => name === "sync").length, 3);
+  assert.equal(f.calls.filter(([name]) => name === "sync").length, 2);
   assert.equal(
     f.calls.some(([name]) => name === "forceLint"),
     false,

@@ -54,7 +54,6 @@ pub fn run_app() {
             commands::design::design_schema,
             commands::design::desktop_example_projects,
             commands::design::screen_data_fields,
-            commands::run::rustfmt_available,
             commands::run::rust_toolchain_available,
             commands::run::run_ferro_rs,
             commands::run::register_rust_source_run,

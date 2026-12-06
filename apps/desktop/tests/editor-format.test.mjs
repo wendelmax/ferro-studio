@@ -22,9 +22,7 @@ function fixture(language = "ferro-rust", overrides = {}) {
   const dependencies = {
     activeTab: () => active,
     isRunningTab: () => false,
-    rustfmtAvailable: () => true,
     view,
-    formatRust: async () => "formatado",
     formatFerroRust: async () => [{ from: 0, to: 6, insert: "formatado" }],
     setStatus: (message, kind) => events.push(["status", message, kind]),
     ...overrides,

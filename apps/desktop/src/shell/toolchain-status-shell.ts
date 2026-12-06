@@ -8,7 +8,7 @@ export interface ToolchainStatusShellDependencies
     ToolchainStatusDependencies,
     "activeTab" | "syncLanguageControls" | "restoreLearningMode" | "forceRustLint"
   > {
-  state: Pick<ToolchainStatusDependencies, "setRustcAvailable" | "setCargoAvailable" | "setRustfmtAvailable">;
+  state: Pick<ToolchainStatusDependencies, "setRustcAvailable" | "setCargoAvailable">;
 }
 
 /** Liga as verificações de toolchain aos adaptadores de API e interface. */
@@ -16,10 +16,8 @@ export function mountToolchainStatusShell(dependencies: ToolchainStatusShellDepe
   const controller = createToolchainStatusController({
     checkRust: api.rustToolchainAvailable,
     checkCargo: api.cargoToolchainAvailable,
-    checkRustfmt: api.rustfmtAvailable,
     setRustcAvailable: dependencies.state.setRustcAvailable,
     setCargoAvailable: dependencies.state.setCargoAvailable,
-    setRustfmtAvailable: dependencies.state.setRustfmtAvailable,
     // A toolchain só decide se arquivos .rs rodam; o texto fica nas Configurações.
     setRustHelpText: (text) => {
       $("settings-rust-status").textContent = text;

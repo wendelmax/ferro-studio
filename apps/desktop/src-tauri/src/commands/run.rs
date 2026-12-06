@@ -179,11 +179,6 @@ impl RunObserver for EventSink {
 }
 
 #[tauri::command]
-pub fn rustfmt_available() -> bool {
-    ferro_service::rustfmt_available()
-}
-
-#[tauri::command]
 pub fn rust_toolchain_available() -> bool {
     ferro_service::rust_toolchain_available()
 }

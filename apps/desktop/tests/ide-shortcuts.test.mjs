@@ -69,7 +69,7 @@ test("shortcuts have unique key labels and respect modifier guards", () => {
   assert.equal(stepOver.matches(keyboardEvent({ key: "F10" })), true);
 });
 
-test("F11 shortcut dialog omits palette-only commands and residual Cargo/Rust commands", () => {
+test("F11 shortcut dialog omits palette-only commands and dead Cargo commands are absent from the catalog", () => {
   const { shortcuts } = fixture();
   const visible = visibleDialogShortcuts(shortcuts);
   assert.ok(visible.length > 0);
@@ -77,9 +77,13 @@ test("F11 shortcut dialog omits palette-only commands and residual Cargo/Rust co
     visible.some(({ label }) => label === "via paleta de comandos"),
     false,
   );
-  for (const command of ["Executar como Rust", "Analisar projeto Cargo", "Testar projeto Cargo"]) {
+  assert.equal(
+    visible.some((item) => item.command === "Executar como Rust"),
+    false,
+  );
+  for (const command of ["Analisar projeto Cargo", "Testar projeto Cargo"]) {
     assert.equal(
-      visible.some((item) => item.command === command),
+      shortcuts.some((item) => item.command === command),
       false,
     );
   }

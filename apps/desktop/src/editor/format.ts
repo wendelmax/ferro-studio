@@ -11,9 +11,7 @@ export interface FormatChange {
 export interface EditorFormatterDependencies {
   activeTab: () => Tab | undefined;
   isRunningTab: (tab: Tab) => boolean;
-  rustfmtAvailable: () => boolean;
   view: Pick<EditorViewType, "state" | "dispatch" | "focus">;
-  formatRust?: (source: string) => Promise<string>;
   formatFerroRust: (source: string) => Promise<FormatChange[] | null>;
   /** Formatação de .design e .projeto; opcional para quem não abre marcação. */
   formatMarkup?: (source: string) => Promise<FormatChange[] | null>;
