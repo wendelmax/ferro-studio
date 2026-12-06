@@ -212,6 +212,14 @@ jobs:
           path: apps/desktop/src-tauri/executores
           merge-multiple: true
 
+      # Os artefatos do Actions não guardam permissões: sem isto, os executores
+      # vão para o instalador sem o bit de execução e a IDE não abre as telas
+      # ("Permissão negada (os error 13)").
+      - name: Permissão de execução dos executores
+        if: runner.os != 'Windows'
+        shell: bash
+        run: chmod +x apps/desktop/src-tauri/executores/*
+
       - name: Construir CLI Ferro
         shell: pwsh
         run: |
@@ -367,6 +375,14 @@ jobs:
           path: apps/desktop/src-tauri/executores
           merge-multiple: true
 
+      # Os artefatos do Actions não guardam permissões: sem isto, os executores
+      # vão para o instalador sem o bit de execução e a IDE não abre as telas
+      # ("Permissão negada (os error 13)").
+      - name: Permissão de execução dos executores
+        if: runner.os != 'Windows'
+        shell: bash
+        run: chmod +x apps/desktop/src-tauri/executores/*
+
       - name: Construir CLI Ferro
         run: |
           cargo build --release --locked -p ferro-cli
@@ -451,6 +467,14 @@ jobs:
           pattern: executor-*
           path: apps/desktop/src-tauri/executores
           merge-multiple: true
+
+      # Os artefatos do Actions não guardam permissões: sem isto, os executores
+      # vão para o instalador sem o bit de execução e a IDE não abre as telas
+      # ("Permissão negada (os error 13)").
+      - name: Permissão de execução dos executores
+        if: runner.os != 'Windows'
+        shell: bash
+        run: chmod +x apps/desktop/src-tauri/executores/*
 
       - name: Gerar pacote Arch Linux (.pkg.tar.zst)
         run: bash packaging/arch/build-package.sh "$RELEASE_TAG" "$GITHUB_WORKSPACE/dist-arch"
@@ -549,6 +573,14 @@ jobs:
           pattern: executor-*
           path: apps/desktop/src-tauri/executores
           merge-multiple: true
+
+      # Os artefatos do Actions não guardam permissões: sem isto, os executores
+      # vão para o instalador sem o bit de execução e a IDE não abre as telas
+      # ("Permissão negada (os error 13)").
+      - name: Permissão de execução dos executores
+        if: runner.os != 'Windows'
+        shell: bash
+        run: chmod +x apps/desktop/src-tauri/executores/*
 
       - name: Construir CLI Ferro
         run: |

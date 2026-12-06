@@ -131,7 +131,58 @@ pub(crate) fn find_executor(app: &AppHandle, target: &Target) -> Option<PathBuf>
 /// O executor do sistema atual, para rodar as telas na IDE com o mesmo motor
 /// do app gerado.
 pub(crate) fn host_executor(app: &AppHandle) -> Option<PathBuf> {
-    host_target().and_then(|target| find_executor(app, target))
+    let executor = host_target().and_then(|target| find_executor(app, target))?;
+    let cache = app.path().app_cache_dir().ok();
+    Some(runnable_executor(executor, cache.as_deref()))
+}
+
+/// O executor pronto para rodar. Se veio sem o bit de execução (instaladores
+/// até a v0.10.0), tenta dar a permissão no lugar; se a pasta não deixa (o
+/// AppImage é montado só para leitura e o `.deb` instala como root), roda uma
+/// cópia executável no cache da IDE.
+#[cfg(unix)]
+fn runnable_executor(executor: PathBuf, cache: Option<&Path>) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    if is_runnable(&executor)
+        || fs::set_permissions(&executor, fs::Permissions::from_mode(0o755)).is_ok()
+            && is_runnable(&executor)
+    {
+        return executor;
+    }
+    match cache {
+        Some(cache) => runnable_copy(&executor, cache).unwrap_or(executor),
+        None => executor,
+    }
+}
+
+#[cfg(unix)]
+fn is_runnable(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
+}
+
+/// Cópia executável de `executor` em `cache/executores/`, reaproveitada
+/// enquanto o tamanho bater com o original.
+#[cfg(unix)]
+fn runnable_copy(executor: &Path, cache: &Path) -> Option<PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+    let copy = cache.join("executores").join(executor.file_name()?);
+    let same = fs::metadata(&copy)
+        .and_then(|copied| Ok(copied.len() == fs::metadata(executor)?.len()))
+        .unwrap_or(false);
+    if same && is_runnable(&copy) {
+        return Some(copy);
+    }
+    fs::create_dir_all(cache.join("executores"))
+        .and_then(|()| fs::copy(executor, &copy))
+        .and_then(|_| fs::set_permissions(&copy, fs::Permissions::from_mode(0o755)))
+        .ok()?;
+    Some(copy)
+}
+
+#[cfg(not(unix))]
+fn runnable_executor(executor: PathBuf, _cache: Option<&Path>) -> PathBuf {
+    executor
 }
 
 #[derive(Serialize)]
@@ -581,6 +632,50 @@ pub async fn reveal_folder(path: String) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(unix)]
+    fn executor_sem_permissao_roda_por_uma_copia_no_cache() {
+        // O caminho do AppImage (só leitura) e do `.deb` (dono root): a permissão
+        // não muda no lugar e a IDE roda uma cópia executável no cache.
+        use std::os::unix::fs::PermissionsExt;
+        let temp = tempfile::tempdir().unwrap();
+        let executor = temp.path().join("ferro-executor-linux-x64");
+        fs::write(&executor, b"#!/bin/sh\n").unwrap();
+        fs::set_permissions(&executor, fs::Permissions::from_mode(0o644)).unwrap();
+        let cache = temp.path().join("cache");
+
+        let copia = runnable_copy(&executor, &cache).unwrap();
+        assert_eq!(
+            copia,
+            cache.join("executores").join("ferro-executor-linux-x64")
+        );
+        assert_eq!(
+            fs::metadata(&copia).unwrap().permissions().mode() & 0o777,
+            0o755
+        );
+        assert_eq!(fs::read(&copia).unwrap(), b"#!/bin/sh\n");
+        // Da segunda vez, reaproveita a cópia; se o original mudar, copia de novo.
+        assert_eq!(runnable_copy(&executor, &cache), Some(copia.clone()));
+        fs::write(&executor, b"#!/bin/sh\necho novo\n").unwrap();
+        runnable_copy(&executor, &cache).unwrap();
+        assert_eq!(fs::read(&copia).unwrap(), b"#!/bin/sh\necho novo\n");
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn executor_sem_permissao_numa_pasta_gravavel_ganha_o_bit_no_lugar() {
+        use std::os::unix::fs::PermissionsExt;
+        let temp = tempfile::tempdir().unwrap();
+        let executor = temp.path().join("ferro-executor-linux-x64");
+        fs::write(&executor, b"x").unwrap();
+        fs::set_permissions(&executor, fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(runnable_executor(executor.clone(), None), executor);
+        assert_eq!(
+            fs::metadata(&executor).unwrap().permissions().mode() & 0o777,
+            0o755
+        );
+    }
 
     #[test]
     fn nome_do_executavel_vem_do_arquivo() {
