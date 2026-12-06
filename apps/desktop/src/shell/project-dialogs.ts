@@ -1,12 +1,8 @@
 // Diálogos sobre o projeto: Sobre, verificação de atualizações, alertas
 // publicados, relato de problema e página para contribuir.
 
-import type * as ApiModule from "../api/index.ts";
+import { checkUpdates, openProjectPage, projectAlerts } from "../api/index.ts";
 import { $ } from "../dom.ts";
-
-async function loadApi(): Promise<typeof ApiModule> {
-  return await import("../api/index.ts");
-}
 
 function createCloseForm(): HTMLFormElement {
   const form = document.createElement("form");
@@ -153,17 +149,17 @@ export function createAboutDialog(parent: HTMLElement = document.body) {
 }
 
 export interface ProjectDialogsDeps {
-  checkUpdates?: typeof ApiModule.checkUpdates;
-  openProjectPage?: typeof ApiModule.openProjectPage;
-  projectAlerts?: typeof ApiModule.projectAlerts;
+  checkUpdates?: typeof checkUpdates;
+  openProjectPage?: typeof openProjectPage;
+  projectAlerts?: typeof projectAlerts;
   parent?: HTMLElement;
 }
 
 export function mountProjectDialogs(info: { version: string; license: string }, deps: ProjectDialogsDeps = {}) {
   const parent = deps.parent ?? document.body;
-  const checkUpdatesFn = deps.checkUpdates ?? (async () => (await loadApi()).checkUpdates());
-  const openProjectPageFn = deps.openProjectPage ?? (async (page) => (await loadApi()).openProjectPage(page));
-  const projectAlertsFn = deps.projectAlerts ?? (async () => (await loadApi()).projectAlerts());
+  const checkUpdatesFn = deps.checkUpdates ?? checkUpdates;
+  const openProjectPageFn = deps.openProjectPage ?? openProjectPage;
+  const projectAlertsFn = deps.projectAlerts ?? projectAlerts;
 
   const about = createAboutDialog(parent);
   const report = createReportDialog(parent);

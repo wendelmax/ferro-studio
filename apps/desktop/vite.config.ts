@@ -37,6 +37,21 @@ export default defineConfig({
               test: /node_modules[\\/]@tauri-apps[\\/]/,
               priority: 10,
             },
+            {
+              name: "designer",
+              test: /src[\\/]designer[\\/]/,
+              priority: 5,
+            },
+            {
+              name: "learning",
+              test: /src[\\/]learning[\\/]/,
+              priority: 5,
+            },
+            {
+              name: "workspace",
+              test: /src[\\/]workspace[\\/]/,
+              priority: 5,
+            },
           ],
         },
       },

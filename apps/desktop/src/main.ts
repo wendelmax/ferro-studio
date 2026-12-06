@@ -81,7 +81,6 @@ import { notifyExerciseProgressChanged } from "./learning/exercise-progress.ts";
 import { createExerciseWorkbenchShell } from "./learning/exercise-workbench.ts";
 import { type ExerciseDocument, readExercise } from "./learning/exercises.ts";
 import { type LearningMode, learningModeFor } from "./learning/learning-mode.ts";
-import { mountLessonAuthor } from "./learning/lesson-author.ts";
 import { mountLearningModeShell } from "./learning/mode-shell.ts";
 import { browserLearningBackend, configureLearningStore, createLearningStore } from "./learning/progress-store.ts";
 import { mountLessonBar, mountStartPage } from "./learning/start-page.ts";
@@ -1264,26 +1263,46 @@ exerciseWorkbench = createExerciseWorkbenchShell({
   contextualHelpLevel: () => contextualGuidance.level(),
   exerciseBrowseUsed: () => contextualGuidance.isUsed("tests-exercises"),
   markExerciseBrowseUsed: () => contextualGuidance.markUsed("tests-exercises"),
-  onAuthorLesson: () => lessonAuthor.open(),
+  onAuthorLesson: () => {
+    void openLessonAuthor();
+  },
 });
-const lessonAuthor = mountLessonAuthor({
-  inspectExercise: api.inspectFerroExercise,
-  saveLessonFile: async (suggestedFileName, contents) => {
-    const path = await saveDialog({
-      defaultPath: suggestedFileName,
-      filters: [{ name: "Lição Ferro (.licao)", extensions: ["licao"] }],
+type LessonAuthor = ReturnType<typeof import("./learning/lesson-author.ts").mountLessonAuthor>;
+let lessonAuthor: LessonAuthor | undefined;
+let lessonAuthorLoading: Promise<LessonAuthor> | undefined;
+async function openLessonAuthor() {
+  if (!lessonAuthor) {
+    lessonAuthorLoading ??= import("./learning/lesson-author.ts").then(({ mountLessonAuthor }) => {
+      lessonAuthor = mountLessonAuthor({
+        inspectExercise: api.inspectFerroExercise,
+        saveLessonFile: async (suggestedFileName, contents) => {
+          const path = await saveDialog({
+            defaultPath: suggestedFileName,
+            filters: [{ name: "Lição Ferro (.licao)", extensions: ["licao"] }],
+          });
+          if (typeof path !== "string") return null;
+          await api.writeFile(path, contents);
+          return path;
+        },
+        openExercise: (document) => {
+          leaveStartWindow();
+          returnToEditor();
+          exerciseWorkbench?.openExercise(document);
+        },
+        setStatus,
+      });
+      return lessonAuthor;
     });
-    if (typeof path !== "string") return null;
-    await api.writeFile(path, contents);
-    return path;
-  },
-  openExercise: (document) => {
-    leaveStartWindow();
-    returnToEditor();
-    exerciseWorkbench.openExercise(document);
-  },
-  setStatus,
-});
+    try {
+      await lessonAuthorLoading;
+    } catch (error) {
+      lessonAuthorLoading = undefined;
+      setStatus(String(error), "error");
+      return;
+    }
+  }
+  lessonAuthor?.open();
+}
 async function openCatalogExample(fileName: string) {
   const examples = await api.listFerroExamples();
   const example = examples.find((item) => item.file_name === fileName);
@@ -1309,7 +1328,9 @@ const startPage = mountStartPage({
     returnToEditor();
     showPanel("learning");
   },
-  openLessonAuthor: () => lessonAuthor.open(),
+  openLessonAuthor: () => {
+    void openLessonAuthor();
+  },
   setStatus,
 });
 learningStore.setErrorHandler((message) => setStatus(message, "error"));
@@ -1562,7 +1583,9 @@ mountIdeCommandShell({
     quickFix: () => runQuickFix(view, (message) => setStatus(message)),
     toggleScreenCode: () => designer?.toggleCode(),
     openExercises: () => $<HTMLButtonElement>("home-exercises").click(),
-    openLessonAuthor: () => lessonAuthor.open(),
+    openLessonAuthor: () => {
+      void openLessonAuthor();
+    },
     openThemeEditor: () => {
       if (settingsDialog.open) settingsDialog.close();
       themeEditor.open();
