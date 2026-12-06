@@ -127,5 +127,42 @@ export async function applyWorkspacePermissionFix<TTab extends FileTarget>(
   );
 }
 
+/** A referência é uma mutação do `.projeto` do projeto consumidor ativo. */
+export async function applyWorkspaceReferenceFix<TTab extends FileTarget, TInfo = unknown>(
+  fileEdits: ReturnType<typeof createFileEdits>,
+  workspaceId: string,
+  projectKey: string,
+  reference: string,
+  manifestPath: string,
+  deps: {
+    rootPath: (workspaceId: string) => Promise<string>;
+    add: (
+      workspaceId: string,
+      projectKey: string,
+      reference: string,
+      manifestPath: string,
+    ) => Promise<{ info: TInfo; source: string }>;
+    tabs: () => TTab[];
+    isDirty: (tab: TTab) => boolean;
+    refresh: (tab: TTab, source: string) => void;
+    resumeAutoSave: (tab: TTab) => void;
+  },
+): Promise<{ info: TInfo; manifestPath: string }> {
+  const root = await deps.rootPath(workspaceId);
+  const target: FileTarget = {
+    workspaceId,
+    workspacePath: manifestPath,
+    path: `${root.replace(/[\\/]$/, "")}/${manifestPath}`,
+  };
+  const info = await fileEdits.editManifest(target, {
+    tabs: deps.tabs,
+    isDirty: deps.isDirty,
+    mutate: () => deps.add(workspaceId, projectKey, reference, manifestPath),
+    refresh: deps.refresh,
+    resumeAutoSave: deps.resumeAutoSave,
+  });
+  return { info, manifestPath };
+}
+
 import { EditorState, type Extension } from "@codemirror/state";
 import type { Tab } from "../state/tab.ts";
