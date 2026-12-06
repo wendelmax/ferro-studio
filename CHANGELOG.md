@@ -1,17 +1,5 @@
 # Histórico de versões
 
-## 0.10.1 (2026-12-06)
-
-### Correções
-
-- **desktop:** telas voltam a abrir no Linux e macOS instalados (#582)
-
-### Manutenção
-
-- remove labels status:* ao fechar issues automaticamente (#581)
-
-Comparação completa: https://github.com/wendelmax/ferro-studio/compare/v0.10.0...v0.10.1
-
 ## 0.10.0 (2026-12-06)
 
 ### Novidades
