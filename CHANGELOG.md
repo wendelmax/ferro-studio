@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.10.3 (2026-12-06)
+
+### Correções
+
+- **release:** AppImage sem o libxkbcommon embutido (#585)
+
+Comparação completa: https://github.com/wendelmax/ferro-studio/compare/v0.10.2...v0.10.3
+
 ## 0.10.2 (2026-12-06)
 
 ### Novidades
