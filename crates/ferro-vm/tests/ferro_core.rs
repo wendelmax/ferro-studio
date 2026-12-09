@@ -1290,7 +1290,7 @@ fn escreval_emits_one_newline_without_duplication() {
 
 #[test]
 fn executes_interpolated_string_through_bytecode_and_vm() {
-    let source = include_str!("../../../tests/fixtures/interpolacao-escalares.fer");
+    let source = include_str!("../../ferro-service/tests/fixtures/interpolacao-escalares.fer");
     let module = compile_ferro_source(source);
     let mut io = BufferIo::default();
     run(&module, &mut io).expect("execução de interpolação");

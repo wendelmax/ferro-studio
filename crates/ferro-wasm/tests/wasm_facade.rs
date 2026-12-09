@@ -261,7 +261,7 @@ fn executes_canonical_syntax_evolution_program_through_wasm_facade() {
 
 #[test]
 fn executes_scalar_string_interpolation_through_wasm_facade() {
-    let source = include_str!("../../../tests/fixtures/interpolacao-escalares.fer");
+    let source = include_str!("../../ferro-service/tests/fixtures/interpolacao-escalares.fer");
     let json = run_ferro_json(source, "", RunBudget::default());
     assert_eq!(
         json,

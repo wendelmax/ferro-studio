@@ -389,7 +389,8 @@ pub(crate) mod tests {
 
     #[test]
     fn interpolation_is_consistent_in_cli_game_and_window_code() {
-        let cli_source = include_str!("../../../tests/fixtures/interpolacao-escalares.fer");
+        let cli_source =
+            include_str!("../../ferro-service/tests/fixtures/interpolacao-escalares.fer");
         let cli_program = ferro_frontend::lower(cli_source).expect("CLI deve analisar a cadeia");
         let cli_module = ferro_bytecode::compile_ferro(&cli_program).expect("bytecode CLI");
         let mut cli_io = ferro_vm::BufferIo::default();
