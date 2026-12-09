@@ -222,7 +222,7 @@ export function completeMarkup(context: CompletionContext, schema: DesignSchema)
 
   const tagName = openTag[1];
   const attributesSource = openTag[2];
-  if (attributesSource.trim() === "") {
+  if (attributesSource === "") {
     return {
       from: context.pos - tagName.length,
       options: tagCompletions(schema, tagName, includeWindow),
