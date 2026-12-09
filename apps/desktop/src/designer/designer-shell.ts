@@ -623,6 +623,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     if (!tab || !isDesignTab(tab) || isSceneTab(tab) || !dependencies.mode) return;
     modes.set(tab.id, mode);
     applyView(tab);
+    updateOverflow(tab);
     if (mode === "edit") refresh();
     dependencies.setStatus(mode === "run" ? "Executando a tela no desenho" : "Editando o desenho da tela", "ok");
   }

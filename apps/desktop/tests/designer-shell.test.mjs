@@ -283,6 +283,7 @@ test("overflow warning selects the control in the designer tree", async () => {
   const { shell, viewport, interactionHost, source } = setup({
     tab: designTab,
     tree: root,
+    live: fakeLive(),
     preview,
     canvas: { paint() {}, highlight() {} },
   });
@@ -303,6 +304,8 @@ test("overflow warning selects the control in the designer tree", async () => {
   assert.match(selectButton.textContent, /btnFora/);
   selectButton.click();
   assert.equal(interactionHost().selected(), "0");
+  shell.setMode("run");
+  assert.equal(preview.overflow.hidden, true);
   delete globalThis.document;
 });
 
@@ -665,6 +668,7 @@ test("a vista Tela põe o desenho à direita da marcação e do código", () => 
     /id="design-view-text"[^>]*>Marcação<\/button>\s*<button id="design-view-tela"[^>]*>Tela<\/button>/,
   );
   const css = readFileSync(new URL("../src/styles/designer.css", import.meta.url), "utf8");
+  assert.match(css, /\.design-mode\s*\{[^}]*flex-wrap:\s*wrap/);
   assert.match(css, /\.editor-area\[data-design-view="tela"\] > #editor\s*\{[^}]*grid-column:\s*1;/);
   assert.match(css, /\.editor-area\[data-design-view="tela"\] > #editor-secondary\s*\{[^}]*grid-column:\s*3;/);
   assert.match(css, /\.editor-area\[data-design-view="tela"\] > #design-surface\s*\{[^}]*grid-column:\s*4;/);
