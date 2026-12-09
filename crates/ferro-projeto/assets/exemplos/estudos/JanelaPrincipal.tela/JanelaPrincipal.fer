@@ -24,7 +24,8 @@ funcao numero(texto: cadeia) -> inteiro {
     }
 }
 
-// Número em texto, para montar frases: a interpolação "{x}" só aceita texto.
+// Número em texto para formatação explícita. Interpolação aceita tipos escalares:
+// cadeia, caracter, inteiro, real e logico.
 funcao texto(valor: inteiro) -> cadeia {
     retorne Tipos.inteiro_para_cadeia(valor);
 }

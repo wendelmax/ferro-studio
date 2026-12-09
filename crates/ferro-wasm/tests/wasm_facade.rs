@@ -261,20 +261,11 @@ fn executes_canonical_syntax_evolution_program_through_wasm_facade() {
 
 #[test]
 fn executes_scalar_string_interpolation_through_wasm_facade() {
-    let source = r#"
-funcao inicio() {
-    seja inteiro_v: inteiro = 42;
-    seja real_v: real = 3.5;
-    seja logico_v: logico = verdadeiro;
-    seja char_v: caracter = 'F';
-    seja texto_v: cadeia = "Ferro";
-    escreval("{inteiro_v} {real_v} {logico_v} {char_v} {texto_v}");
-}
-"#;
+    let source = include_str!("../../ferro-service/tests/fixtures/interpolacao-escalares.fer");
     let json = run_ferro_json(source, "", RunBudget::default());
     assert_eq!(
         json,
-        "{\"ok\":true,\"stdout\":\"42 3.5 true F Ferro\\n\",\"diagnostics\":[]}"
+        "{\"ok\":true,\"stdout\":\"Oi, Ada!|42|3.5|true|F|Ferro\",\"diagnostics\":[]}"
     );
 }
 
