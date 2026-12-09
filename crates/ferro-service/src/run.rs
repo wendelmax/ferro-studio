@@ -156,6 +156,7 @@ pub struct RunOptions {
     pub conditional_breakpoints: Vec<ConditionalBreakpoint>,
     pub breakpoint_source: Option<String>,
     pub breakpoint_source_revision: Option<u32>,
+    pub breakpoint_source_id: Option<SourceId>,
     /// Solicita uma pausa antes da primeira instrução.
     pub pause_on_start: bool,
     /// Num projeto de jogo, o título, a largura e a altura da `<Janela>`.
@@ -221,6 +222,7 @@ pub struct RunHandle {
     thread: Option<JoinHandle<()>>,
     debug: DebugControl,
     sources: Arc<Sources>,
+    conditional_source_id: Option<SourceId>,
 }
 
 impl RunHandle {
@@ -256,11 +258,11 @@ impl RunHandle {
         source_revision: u32,
         breakpoints: &[ConditionalBreakpoint],
     ) -> Result<(), String> {
-        let Some((source_id, _)) = self
-            .sources
-            .iter()
-            .find(|(_, (_, run_source))| run_source.as_str() == source)
-        else {
+        let Some(source_id) = self.conditional_source_id.filter(|source_id| {
+            self.sources
+                .get(source_id)
+                .is_some_and(|(_, text)| text == source)
+        }) else {
             self.debug.set_conditional_breakpoints(Vec::new());
             return Err("A fonte da execução não está disponível.".to_owned());
         };
@@ -276,7 +278,7 @@ impl RunHandle {
             .filter(|breakpoint| !breakpoint.condition.trim().is_empty())
             .map(|breakpoint| {
                 (
-                    line_span(*source_id, &index, breakpoint.line),
+                    line_span(source_id, &index, breakpoint.line),
                     breakpoint.condition.clone(),
                 )
             })
@@ -490,11 +492,24 @@ fn start_module(
             );
             return Err(vec![describe_in_sources(&sources, &diagnostic)]);
         }
-        let Some(source_id) = sources
+        let matching_ids: Vec<_> = sources
             .iter()
-            .find(|(_, (_, source_text))| source_text.as_str() == source)
+            .filter(|(_, (_, source_text))| source_text.as_str() == source)
             .map(|(source_id, _)| *source_id)
-        else {
+            .collect();
+        let source_id = match options.breakpoint_source_id {
+            Some(source_id)
+                if sources
+                    .get(&source_id)
+                    .is_some_and(|(_, text)| text == source) =>
+            {
+                Some(source_id)
+            }
+            Some(_) => None,
+            None if matching_ids.len() == 1 => matching_ids.first().copied(),
+            None => None,
+        };
+        let Some(source_id) = source_id else {
             let diagnostic = Diagnostic::error(
                 "ferro.stale-breakpoint-condition",
                 "A fonte das condições não pertence a esta execução",
@@ -678,6 +693,15 @@ fn start_module(
         interrupt,
         thread: Some(thread),
         debug: handle_debug,
+        conditional_source_id: options.breakpoint_source_id.or_else(|| {
+            let source = options.breakpoint_source.as_deref()?;
+            let mut ids = sources
+                .iter()
+                .filter(|(_, (_, text))| text == source)
+                .map(|(id, _)| *id);
+            let id = ids.next()?;
+            ids.next().is_none().then_some(id)
+        }),
         sources,
     })
 }

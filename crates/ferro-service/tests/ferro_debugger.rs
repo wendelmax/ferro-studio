@@ -1251,3 +1251,51 @@ fn breakpoint_in_another_source_reports_its_file() {
     handle.stop();
     handle.join();
 }
+
+#[test]
+fn conditional_breakpoint_uses_source_id_when_files_have_identical_text() {
+    let source = "funcao inicio() {\n seja valor = 1;\n escreva(valor);\n}";
+    let sources = BTreeMap::from([
+        (SourceId(0), ("A/app.fer".to_owned(), source.to_owned())),
+        (SourceId(3), ("B/app.fer".to_owned(), source.to_owned())),
+    ]);
+    let program = lower_with(
+        source,
+        &LowerOptions {
+            source_id: SourceId(3),
+            ..LowerOptions::default()
+        },
+    )
+    .expect("fonte válida");
+    let (tx, rx) = mpsc::channel();
+    let observer = Arc::new(Recorder(Mutex::new(tx)));
+    let handle = start_programa_with_host(
+        &sources,
+        &program,
+        &[],
+        RunOptions {
+            conditional_breakpoints: vec![ferro_service::ConditionalBreakpoint {
+                line: 3,
+                condition: "valor == 1".to_owned(),
+            }],
+            breakpoint_source: Some(source.to_owned()),
+            breakpoint_source_revision: Some(ferro_service::source_revision_hash(source)),
+            breakpoint_source_id: Some(SourceId(3)),
+            ..RunOptions::default()
+        },
+        observer,
+        |_| Box::new(EmptyHost),
+    )
+    .expect("programa com fontes iguais deve associar condição pela identidade");
+
+    let Event::Paused(paused) = rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("condição deve pausar na fonte selecionada")
+    else {
+        panic!("esperava pausa")
+    };
+    assert_eq!(paused.file.as_deref(), Some("B/app.fer"));
+    handle.continue_run();
+    assert_eq!(run_outcome(&rx), RunOutcome::Finished);
+    handle.join();
+}
