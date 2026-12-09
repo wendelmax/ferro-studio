@@ -63,6 +63,7 @@ function setup({
   const edits = [];
   let source = "<Janela />";
   let cursorAt = -1;
+  let selectedRange = null;
   let active = tab;
   const buttons = { design: fakeElement(), split: fakeElement(), text: fakeElement() };
   if (codeBeside) buttons.tela = fakeElement();
@@ -84,6 +85,9 @@ function setup({
     source: () => source,
     cursorOffset: () => 0,
     selectInEditor: () => {},
+    selectRangeInEditor: (from, to) => {
+      selectedRange = { from, to };
+    },
     designTree: async () => tree,
     designSchema: async () => schema,
     hasFile: (_workspace, path) => files.includes(path),
@@ -142,6 +146,7 @@ function setup({
     edits,
     source: () => source,
     cursor: () => cursorAt,
+    selectedRange: () => selectedRange,
     setActive: (next) => {
       active = next;
     },
@@ -154,6 +159,13 @@ const designTab = {
   workspacePath: "App/JanelaPrincipal.design",
   path: "/p/App/JanelaPrincipal.design",
 };
+
+test("selectElement abre a vista Design e preserva o span exato do evento", async () => {
+  const child = treeNode("Botao", [0]);
+  const { shell, selectedRange } = setup({ tab: designTab, tree: treeNode("Janela", [], {}, [child]) });
+  assert.equal(await shell.selectElement([0], "<Janela />", { from: 18, to: 29 }), true);
+  assert.deepEqual(selectedRange(), { from: 18, to: 29 });
+});
 
 test("caminhos do code-behind e do desenho de uma tela", () => {
   assert.equal(codeBehindPath("App/JanelaPrincipal.design"), "App/JanelaPrincipal.fer");

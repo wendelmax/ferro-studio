@@ -25,6 +25,7 @@ import { mountDesignerShell, textChange } from "./designer/designer-shell.ts";
 import { workspaceRelativeImagePath } from "./designer/image-resource.ts";
 import { mountCanvasInteractions } from "./designer/interactions.ts";
 import { createLiveRun, createLiveView } from "./designer/live-run.ts";
+import { createScreenEventNavigator } from "./designer/screen-event-navigation.ts";
 import { createScreenExecution } from "./designer/screen-execution.ts";
 import {
   formatSource,
@@ -137,6 +138,23 @@ const screenFiles: ScreenFilesHost = {
   filesIn: (workspaceId, folder) => workspaceExplorer.filesIn(workspaceId, folder),
   readFile: async (workspaceId, path) => (await api.readWorkspaceFile(workspaceId, path)).source,
 };
+const screenEventNavigator = createScreenEventNavigator({
+  resolveName: api.screenEventHandlerAt,
+  references: api.screenEventReferences,
+  openDesign: (workspaceId, path) => workspaceExplorer.openFile(workspaceId, path),
+  select: (path, source, range) => designer?.selectElement(path, source, range) ?? Promise.resolve(false),
+  choose: async (references) => {
+    const labels = references.map(
+      (reference, index) => `${index + 1}. ${reference.event} — elemento ${reference.path.join(".") || "raiz"}`,
+    );
+    const answer = window.prompt(
+      `Este handler está ligado a vários eventos. Escolha a referência:\n${labels.join("\n")}`,
+      "1",
+    );
+    const index = Number(answer) - 1;
+    return Number.isInteger(index) && index >= 0 ? (references[index] ?? null) : null;
+  },
+});
 let screenComponentCompletionCache:
   | { workspaceId: string; path: string; source: string; windowType: string; memberPath: string; options: Completion[] }
   | undefined;
@@ -696,6 +714,9 @@ designer = mountDesignerShell({
     const anchor = Math.min(from, view.state.doc.length);
     view.dispatch({ selection: { anchor }, scrollIntoView: true });
   },
+  selectRangeInEditor: (from, to) => {
+    view.dispatch({ selection: { anchor: from, head: to }, effects: EditorView.scrollIntoView(from, { y: "center" }) });
+  },
   designTree: api.designTree,
   designSchema: api.designSchema,
   editDesign: api.editDesign,
@@ -1246,8 +1267,31 @@ function renameAt(offset: number) {
   return editorActions.renameAt(offset);
 }
 
-function goToDeclarationAt(offset: number, quiet = false) {
-  return editorActions.goToDeclarationAt(offset, quiet);
+async function goToDeclarationAt(offset: number, quiet = false): Promise<void> {
+  const tab = activeTab();
+  const designPath = screenDesignFor(screenFiles, tab);
+  if (tab?.language === "ferro-rust" && tab.workspaceId && designPath) {
+    const doc = view.state.doc;
+    const codeSource = doc.toString();
+    const designTab = tab;
+    const designSource = await screenFileSource(screenFiles, tab.workspaceId, designPath).catch(() => null);
+    if (designSource === null || activeTab() !== designTab || view.state.doc !== doc) return;
+    const result = await screenEventNavigator(
+      codeSource,
+      offset,
+      designSource,
+      () => {
+        const currentDoc = activeTab() === designTab ? view.state.doc : designTab.state.doc;
+        return currentDoc === doc && currentDoc.toString() === codeSource;
+      },
+      tab.workspaceId as string,
+      designPath,
+    );
+    if (result === "navigated" || result === "stale") return;
+    if (activeTab() === designTab && view.state.doc === doc) await editorActions.goToDeclarationAt(offset, quiet);
+    return;
+  }
+  await editorActions.goToDeclarationAt(offset, quiet);
 }
 
 function renameSelection() {
@@ -1255,7 +1299,7 @@ function renameSelection() {
 }
 
 function goToDeclarationSelection() {
-  return editorActions.goToDeclarationSelection();
+  return goToDeclarationAt(view.state.selection.main.head);
 }
 
 function formatCode() {

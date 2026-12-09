@@ -3,7 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { ScreenSnapshot } from "../../../shared/designer/live-tree.ts";
-import type { DataField, DesignEdit, DesignNode, DesignSchema } from "./types.ts";
+import type { DataField, DesignEdit, DesignNode, DesignSchema, ScreenEventReference } from "./types.ts";
 
 export const designTree = (source: string) => invoke<DesignNode | null>("design_tree", { source });
 
@@ -13,6 +13,11 @@ export const editScene = (source: string, edits: DesignEdit[]) => invoke<string>
 export const designSchema = () => invoke<DesignSchema>("design_schema");
 export const screenDataFields = (designSource: string, codeSource: string) =>
   invoke<DataField[]>("screen_data_fields", { designSource, codeSource });
+
+export const screenEventReferences = (designSource: string, handler: string) =>
+  invoke<ScreenEventReference[]>("screen_event_references", { designSource, handler });
+export const screenEventHandlerAt = (codeSource: string, designSource: string, offset: number) =>
+  invoke<string>("screen_event_handler_at", { codeSource, designSource, offset });
 
 /** Executa uma tela numa janela própria; devolve o rótulo da janela. */
 /** Num workspace, `workspaceId` e `designPath` deixam valer as permissões do `.projeto`. */

@@ -180,6 +180,8 @@ export type DesignSchema = { window: DesignElementInfo; elements: DesignElementI
 /** Campo do registro de `Dados` de uma tela, para os dados de exemplo. */
 export type DataField = { name: string; type: string; editable: boolean };
 
+export type ScreenEventReference = { handler: string; event: string; path: number[]; from: number; to: number };
+
 export interface FerroRustCompileDiagnostic {
   severity: string;
   code: string | null;
@@ -375,6 +377,7 @@ mod tests {
             "DesignElementInfo",
             "DesignSchema",
             "DataField",
+            "ScreenEventReference",
             "FerroRustCompileDiagnostic",
             "FerroRustRunResult",
             "CargoProjectRunResult",

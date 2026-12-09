@@ -29,6 +29,24 @@ pub fn screen_data_fields(
     ferro_service::screen_data_fields(&design_source, &code_source)
 }
 
+#[tauri::command]
+pub fn screen_event_references(
+    design_source: String,
+    handler: String,
+) -> Vec<ferro_service::ScreenEventReference> {
+    ferro_service::screen_event_references(&design_source, &handler)
+}
+
+#[tauri::command]
+pub fn screen_event_handler_at(
+    code_source: String,
+    design_source: String,
+    offset: u32,
+) -> Result<String, String> {
+    ferro_service::screen_event_handler_at(&code_source, &design_source, offset)
+        .map_err(|error| error.to_string())
+}
+
 /// Projeto desktop de exemplo, para a lista de exemplos da IDE.
 #[derive(serde::Serialize)]
 pub struct DesktopExample {

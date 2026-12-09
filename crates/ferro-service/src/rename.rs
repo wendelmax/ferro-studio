@@ -138,7 +138,18 @@ fn ferro_rs_bindings(source: &str) -> Result<FerroRustBindings, RenameError> {
 fn ferro_rs_function_references(
     source: &str,
 ) -> Result<Vec<FerroRustFunctionReferences>, RenameError> {
-    let program = ferro_frontend::lower(source).map_err(|_| {
+    ferro_rs_function_references_with_options(source, None)
+}
+
+fn ferro_rs_function_references_with_options(
+    source: &str,
+    options: Option<&ferro_frontend::LowerOptions>,
+) -> Result<Vec<FerroRustFunctionReferences>, RenameError> {
+    let lowered = match options {
+        Some(options) => ferro_frontend::lower_with(source, options),
+        None => ferro_frontend::lower(source),
+    };
+    let program = lowered.map_err(|_| {
         RenameError::Analysis("Corrija os erros de sintaxe e semântica antes de renomear.".into())
     })?;
     let mut functions: Vec<_> = program
@@ -164,6 +175,18 @@ fn ferro_rs_function_references(
         function.occurrences.sort_by_key(|span| span.start);
     }
     Ok(functions)
+}
+
+pub(crate) fn resolve_function_name_ferro_rs_with_options(
+    source: &str,
+    offset: u32,
+    options: &ferro_frontend::LowerOptions,
+) -> Result<String, RenameError> {
+    let index = LineIndex::new(source);
+    let functions = ferro_rs_function_references_with_options(source, Some(options))?;
+    selected_ferro_function(offset, &index, &functions)
+        .map(|(_, name, _, _)| name)
+        .ok_or(RenameError::NoSymbolAtCursor)
 }
 
 fn collect_ferro_function_calls(
