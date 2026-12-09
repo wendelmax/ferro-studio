@@ -427,6 +427,15 @@ pub struct ProgramaVmContext {
     workspace_id: String,
     manifest_path: String,
     relative_source: String,
+    #[serde(default)]
+    source_overrides: Vec<ProgramaSourceOverride>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProgramaSourceOverride {
+    relative_source: String,
+    source: String,
 }
 
 #[tauri::command]
@@ -494,10 +503,50 @@ pub fn debug_ferro_rs(
             false,
         )
         .map_err(diagnostic)?;
-        Some(
-            ferro_service::programa_run::prepare_loaded_programa(programa, Some((&file, &source)))?
+        let source_overrides = context
+            .source_overrides
+            .into_iter()
+            .map(|override_source| {
+                workspace::checked_file(
+                    &programa.root,
+                    std::path::Path::new(&override_source.relative_source),
+                    false,
+                )
+                .map_err(diagnostic)?;
+                Ok((
+                    std::path::PathBuf::from(override_source.relative_source),
+                    override_source.source,
+                ))
+            })
+            .collect::<Result<Vec<_>, Vec<DiagnosticInfo>>>()?;
+        if file
+            .extension()
+            .is_some_and(|extension| extension.to_string_lossy().eq_ignore_ascii_case("cena"))
+        {
+            let prepared = ferro_service::prepare_programa_with_scene_and_sources(
+                &programa.root,
+                std::path::Path::new(&context.relative_source),
+                &source,
+                &source_overrides,
+            )?
+            .ok_or_else(|| diagnostic("A cena não pertence ao programa aberto.".into()))?;
+            if !prepared.scene_is_referenced(std::path::Path::new(&context.relative_source)) {
+                return Err(diagnostic(
+                    "A entrada do jogo não usa a cena aberta; ela não será incluída nesta execução."
+                        .into(),
+                ));
+            }
+            Some(prepared)
+        } else {
+            Some(
+                ferro_service::prepare_loaded_programa_with_source_overrides(
+                    programa,
+                    Some((&file, &source)),
+                    &source_overrides,
+                )?
                 .ok_or_else(|| diagnostic("A fonte não pertence ao programa aberto.".into()))?,
-        )
+            )
+        }
     } else if let Some(file) = file
         && let Some(root) = file.parent().and_then(ferro_service::programa_root_of)
         && let Some(prepared) = ferro_service::prepare_programa(&root, Some((file, &source)))?

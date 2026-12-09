@@ -7,11 +7,14 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 use ferro_formatos::Kind;
-use ferro_hir::SourceId;
+use ferro_hir::{Expr, ExprKind, Program, SourceId, Stmt, StmtKind, StringPart};
 use ferro_projeto::project::ProjectKind;
 use ferro_vm::Host;
 
-use crate::programa::{AnalyzedPrograma, Programa, analyze_programa_sources, load_programa};
+use crate::programa::{
+    AnalyzedPrograma, Programa, analyze_programa_sources, load_programa,
+    load_programa_with_scene_override,
+};
 use crate::run::{RunHandle, RunObserver, RunOptions, Sources};
 use crate::{DiagnosticInfo, LineIndex, describe_with};
 
@@ -72,6 +75,168 @@ impl PreparedPrograma {
             ProjectKind::Game | ProjectKind::Console
         ) || same_or_inside(file, &initial.dir)
     }
+
+    /// Indica se alguma fonte analisada do programa inicial realmente usa o
+    /// namespace derivado do nome da cena selecionada.
+    pub fn scene_is_referenced(&self, relative_scene: &Path) -> bool {
+        let Some(name) = relative_scene.file_stem().and_then(|name| name.to_str()) else {
+            return false;
+        };
+        program_references_scene(&self.analyzed.program, &self.analyzed.sources, name)
+    }
+}
+
+fn program_references_scene(program: &Program, sources: &Sources, scene_name: &str) -> bool {
+    program
+        .body
+        .iter()
+        .any(|stmt| stmt_references_scene(stmt, sources, scene_name))
+        || program.functions.iter().any(|function| {
+            function
+                .body
+                .iter()
+                .any(|stmt| stmt_references_scene(stmt, sources, scene_name))
+                || function
+                    .tail_expression
+                    .as_ref()
+                    .is_some_and(|expr| expr_references_scene(expr, sources, scene_name))
+        })
+}
+
+fn span_references_scene(span: ferro_hir::Span, sources: &Sources, scene_name: &str) -> bool {
+    let Some((_, source)) = sources.get(&span.source) else {
+        return false;
+    };
+    let start = span.start as usize;
+    let end = span.end as usize;
+    source.get(start..end).is_some_and(|text| {
+        text.starts_with(scene_name) && text.as_bytes().get(scene_name.len()) == Some(&b'.')
+    })
+}
+
+fn expr_references_scene(expr: &Expr, sources: &Sources, scene_name: &str) -> bool {
+    if span_references_scene(expr.span, sources, scene_name) {
+        return true;
+    }
+    match &expr.kind {
+        ExprKind::Call { arguments, .. }
+        | ExprKind::HostCall { arguments, .. }
+        | ExprKind::LibraryCall { arguments, .. }
+        | ExprKind::VectorLiteral(arguments) => arguments
+            .iter()
+            .any(|expr| expr_references_scene(expr, sources, scene_name)),
+        ExprKind::ContractCall {
+            receiver,
+            arguments,
+            ..
+        } => {
+            expr_references_scene(receiver, sources, scene_name)
+                || arguments
+                    .iter()
+                    .any(|expr| expr_references_scene(expr, sources, scene_name))
+        }
+        ExprKind::RecordLiteral { fields, .. }
+        | ExprKind::EnumConstructor {
+            payload: fields, ..
+        } => fields
+            .iter()
+            .any(|expr| expr_references_scene(expr, sources, scene_name)),
+        ExprKind::Field { value, .. }
+        | ExprKind::Parenthesized(value)
+        | ExprKind::Try { operand: value }
+        | ExprKind::Unary { operand: value, .. } => {
+            expr_references_scene(value, sources, scene_name)
+        }
+        ExprKind::Index { index, .. } | ExprKind::VectorGet { index, .. } => {
+            expr_references_scene(index, sources, scene_name)
+        }
+        ExprKind::InterpolatedString { parts } => parts.iter().any(|part| match part {
+            StringPart::Literal(..) => false,
+            StringPart::Expression(expr, _) => expr_references_scene(expr, sources, scene_name),
+        }),
+        ExprKind::Binary { left, right, .. } => {
+            expr_references_scene(left, sources, scene_name)
+                || expr_references_scene(right, sources, scene_name)
+        }
+        ExprKind::Resource(..)
+        | ExprKind::Binding(..)
+        | ExprKind::Length { .. }
+        | ExprKind::VectorPop { .. }
+        | ExprKind::Integer(..)
+        | ExprKind::Real(..)
+        | ExprKind::Boolean(..)
+        | ExprKind::String(..)
+        | ExprKind::Read { .. }
+        | ExprKind::Character(..) => false,
+    }
+}
+
+fn stmt_references_scene(stmt: &Stmt, sources: &Sources, scene_name: &str) -> bool {
+    match &stmt.kind {
+        StmtKind::Expression(expr)
+        | StmtKind::Assign { value: expr, .. }
+        | StmtKind::FieldAssign { value: expr, .. }
+        | StmtKind::Return { value: Some(expr) }
+        | StmtKind::VectorPush { value: expr, .. } => {
+            expr_references_scene(expr, sources, scene_name)
+        }
+        StmtKind::Declare { initializer, .. } => initializer
+            .as_ref()
+            .is_some_and(|expr| expr_references_scene(expr, sources, scene_name)),
+        StmtKind::Choose { value, arms } => {
+            expr_references_scene(value, sources, scene_name)
+                || arms.iter().any(|arm| {
+                    arm.body
+                        .iter()
+                        .any(|stmt| stmt_references_scene(stmt, sources, scene_name))
+                })
+        }
+        StmtKind::Call { arguments, .. }
+        | StmtKind::HostCall { arguments, .. }
+        | StmtKind::LibraryCall { arguments, .. }
+        | StmtKind::Write(arguments) => arguments
+            .iter()
+            .any(|expr| expr_references_scene(expr, sources, scene_name)),
+        StmtKind::If {
+            condition,
+            then_branch,
+            else_branch,
+        } => {
+            expr_references_scene(condition, sources, scene_name)
+                || then_branch
+                    .iter()
+                    .any(|stmt| stmt_references_scene(stmt, sources, scene_name))
+                || else_branch.as_ref().is_some_and(|branch| {
+                    branch
+                        .iter()
+                        .any(|stmt| stmt_references_scene(stmt, sources, scene_name))
+                })
+        }
+        StmtKind::While { condition, body } | StmtKind::DoWhile { body, condition } => {
+            expr_references_scene(condition, sources, scene_name)
+                || body
+                    .iter()
+                    .any(|stmt| stmt_references_scene(stmt, sources, scene_name))
+        }
+        StmtKind::For {
+            initializer,
+            condition,
+            step,
+            body,
+        } => {
+            stmt_references_scene(initializer, sources, scene_name)
+                || expr_references_scene(condition, sources, scene_name)
+                || stmt_references_scene(step, sources, scene_name)
+                || body
+                    .iter()
+                    .any(|stmt| stmt_references_scene(stmt, sources, scene_name))
+        }
+        StmtKind::Return { value: None }
+        | StmtKind::Read { .. }
+        | StmtKind::LoopControl { .. }
+        | StmtKind::IndexAssign { .. }
+        | StmtKind::VectorPop { .. } => false,
+    }
 }
 
 fn same_or_inside(file: &Path, dir: &Path) -> bool {
@@ -88,6 +253,27 @@ pub fn prepare_programa(
     edited: Option<(&Path, &str)>,
 ) -> Result<Option<PreparedPrograma>, Vec<DiagnosticInfo>> {
     prepare_programa_with(root, edited, None)
+}
+
+/// Prepara um jogo usando o conteúdo não salvo de uma cena aberta no editor.
+pub fn prepare_programa_with_scene(
+    root: &Path,
+    relative_scene: &Path,
+    scene_source: &str,
+) -> Result<Option<PreparedPrograma>, Vec<DiagnosticInfo>> {
+    prepare_programa_with_scene_and_sources(root, relative_scene, scene_source, &[])
+}
+
+/// Como [`prepare_programa_with_scene`], aplicando os buffers `.fer` abertos
+/// no workspace antes de analisar e executar o grafo.
+pub fn prepare_programa_with_scene_and_sources(
+    root: &Path,
+    relative_scene: &Path,
+    scene_source: &str,
+    source_overrides: &[(PathBuf, String)],
+) -> Result<Option<PreparedPrograma>, Vec<DiagnosticInfo>> {
+    let programa = load_programa_with_scene_override(root, relative_scene, scene_source)?;
+    prepare_loaded_programa_with_source_overrides(programa, None, source_overrides)
 }
 
 /// Como [`prepare_programa`], rodando outro projeto executável no lugar do
@@ -133,8 +319,19 @@ pub fn prepare_programa_with(
 
 /// Prepara o grafo já validado, inclusive com a escolha de partida da sessão.
 pub fn prepare_loaded_programa(
+    programa: Programa,
+    edited: Option<(&Path, &str)>,
+) -> Result<Option<PreparedPrograma>, Vec<DiagnosticInfo>> {
+    prepare_loaded_programa_with_source_overrides(programa, edited, &[])
+}
+
+/// Prepara um grafo já carregado aplicando o arquivo ativo e outros buffers
+/// Ferro ainda não salvos. Todos os caminhos precisam identificar fontes do
+/// próprio programa.
+pub fn prepare_loaded_programa_with_source_overrides(
     mut programa: Programa,
     edited: Option<(&Path, &str)>,
+    source_overrides: &[(PathBuf, String)],
 ) -> Result<Option<PreparedPrograma>, Vec<DiagnosticInfo>> {
     let mut edited_id = None;
     if let Some((path, text)) = edited {
@@ -153,6 +350,27 @@ pub fn prepare_loaded_programa(
             }
             None => return Ok(None),
         }
+    }
+    for (path, text) in source_overrides {
+        let wanted = if path.is_absolute() {
+            path.canonicalize().unwrap_or_else(|_| path.clone())
+        } else {
+            programa
+                .root
+                .join(path)
+                .canonicalize()
+                .unwrap_or_else(|_| programa.root.join(path))
+        };
+        let Some(source) = programa.sources.iter_mut().find(|source| {
+            source
+                .path
+                .canonicalize()
+                .unwrap_or_else(|_| source.path.clone())
+                == wanted
+        }) else {
+            return Ok(None);
+        };
+        source.text = text.clone();
     }
     let sources: Sources = programa
         .sources

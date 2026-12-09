@@ -57,6 +57,7 @@ function setup({
   codeTexts = {},
   codeBeside,
   live,
+  sceneGame,
 }) {
   const opened = [];
   const statuses = [];
@@ -129,6 +130,7 @@ function setup({
     },
     codeBeside,
     mode,
+    sceneGame,
     setStatus: (message) => statuses.push(message),
     setTimeout: () => 1,
     clearTimeout: () => {},
@@ -141,6 +143,7 @@ function setup({
     toolbar,
     surface,
     mode,
+    sceneGame,
     opened,
     statuses,
     edits,
@@ -165,6 +168,47 @@ test("selectElement abre a vista Design e preserva o span exato do evento", asyn
   const { shell, selectedRange } = setup({ tab: designTab, tree: treeNode("Janela", [], {}, [child]) });
   assert.equal(await shell.selectElement([0], "<Janela />", { from: 18, to: 29 }), true);
   assert.deepEqual(selectedRange(), { from: 18, to: 29 });
+});
+
+test("cena de jogo mostra ações de execução e encaminha o buffer atual", () => {
+  const sceneTab = { id: 20, workspaceId: "w", workspacePath: "Jogo/Fase1.cena", path: "/p/Jogo/Fase1.cena" };
+  const calls = [];
+  const sceneGame = {
+    bar: fakeElement(),
+    runButton: fakeElement(),
+    restartButton: fakeElement(),
+    eligible: () => true,
+    run: (...args) => calls.push(args),
+  };
+  const { shell } = setup({ tab: sceneTab, sceneGame });
+  shell.sync();
+
+  assert.equal(sceneGame.bar.hidden, false);
+  sceneGame.runButton.click();
+  sceneGame.restartButton.click();
+  assert.deepEqual(calls, [
+    [sceneTab, false],
+    [sceneTab, true],
+  ]);
+});
+
+test("cena fora de jogo não oferece ação de execução", () => {
+  const sceneTab = { id: 21, workspaceId: "w", workspacePath: "Jogo/Fase1.cena", path: "/p/Jogo/Fase1.cena" };
+  const sceneGame = {
+    bar: fakeElement(),
+    runButton: fakeElement(),
+    restartButton: fakeElement(),
+    eligible: () => false,
+    run() {
+      assert.fail("ação indisponível não deve executar");
+    },
+  };
+  const { shell } = setup({ tab: sceneTab, sceneGame });
+  shell.sync();
+
+  assert.equal(sceneGame.bar.hidden, true);
+  assert.equal(sceneGame.runButton.disabled, true);
+  assert.equal(sceneGame.restartButton.disabled, true);
 });
 
 test("caminhos do code-behind e do desenho de uma tela", () => {

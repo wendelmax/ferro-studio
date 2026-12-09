@@ -695,6 +695,7 @@ const liveRun = createLiveRun({
   output: (text, error) => appendConsole(text, error ? "error" : undefined),
   setStatus,
 });
+let runSceneGame: ((tab: Tab, restart: boolean) => void) | null = null;
 designer = mountDesignerShell({
   area: requiredElement<HTMLElement>(document, ".editor-area"),
   toolbar: $("design-toolbar"),
@@ -797,6 +798,19 @@ designer = mountDesignerShell({
     restart: $<HTMLButtonElement>("design-live-restart"),
     live: liveRun,
   },
+  sceneGame: {
+    bar: $("design-scene-mode"),
+    runButton: $<HTMLButtonElement>("design-scene-run"),
+    restartButton: $<HTMLButtonElement>("design-scene-restart"),
+    eligible: (tab) => Boolean(editorProgramaVm(tab, false)),
+    run: (tab, restart) => {
+      setStatus(
+        "O jogo usa o buffer da cena e os arquivos .fer não salvos. Se a entrada não usar esta cena, ela não aparecerá na execução.",
+        "ok",
+      );
+      runSceneGame?.(tab, restart);
+    },
+  },
   editActive: (insert, cursor) => {
     view.dispatch({
       changes: insert ?? undefined,
@@ -834,14 +848,15 @@ const screenExecution = createScreenExecution({
 });
 function editorProgramaVm(tab: Tab, debug = true): api.ProgramaVmContext | undefined {
   const current = workspaceExplorer.currentPrograma();
+  const scene = fileKind(tab.workspacePath ?? tab.path ?? "") === "scene";
   if (
     !current ||
     current.workspaceId !== tab.workspaceId ||
-    (current.initial.kind !== "game" && current.initial.kind !== "console") ||
+    (scene ? current.initial.kind !== "game" : current.initial.kind !== "game" && current.initial.kind !== "console") ||
     !tab.workspacePath ||
-    tab.language !== "ferro-rust" ||
+    (!scene && tab.language !== "ferro-rust") ||
     !current.programa.projects.some(
-      (project) => project.key === tab.projectKey && (debug || project.kind !== "library"),
+      (project) => project.key === tab.projectKey && (scene || debug || project.kind !== "library"),
     )
   )
     return;
@@ -849,6 +864,21 @@ function editorProgramaVm(tab: Tab, debug = true): api.ProgramaVmContext | undef
     workspaceId: current.workspaceId,
     manifestPath: current.programa.manifestPath,
     relativeSource: tab.workspacePath,
+    sourceOverrides: tabCollection
+      .tabs()
+      .filter(
+        (candidate) =>
+          candidate.id !== tab.id &&
+          candidate.workspaceId === current.workspaceId &&
+          candidate.language === "ferro-rust" &&
+          candidate.workspacePath !== undefined &&
+          isDirty(candidate),
+      )
+      .flatMap((candidate) =>
+        candidate.workspacePath
+          ? [{ relativeSource: candidate.workspacePath, source: candidate.state.doc.toString() }]
+          : [],
+      ),
   };
 }
 
@@ -1015,7 +1045,9 @@ const runShell = createRunShell({
   renderDebugGuidance: renderDebugEmptyGuidance,
   screenExecution,
   programaExecution,
+  sceneExecution: { handles: (tab) => Boolean(editorProgramaVm(tab, false)) },
 });
+runSceneGame = (tab, restart) => void runShell.runSceneGame(tab, restart);
 renderDebugEmptyGuidance(false);
 void api.listenScreenOutput((output) => appendConsole(output.text, output.error ? "error" : undefined));
 const buildActions = createBuildActions({

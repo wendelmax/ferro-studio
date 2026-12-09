@@ -100,6 +100,41 @@ test("Ferro VM starts with active breakpoints and replays early events", async (
   assert.equal(getPendingEvents(), null);
 });
 
+test("discards and stops a VM started after the editor switched workspace", async () => {
+  let resolveStart;
+  let signalStarted;
+  const started = new Promise((resolve) => {
+    signalStarted = resolve;
+  });
+  const stopped = [];
+  const { controller, tab, document, events, setCurrent, getRunId } = fixture({
+    dependencies: {
+      startVm: () =>
+        new Promise((resolve) => {
+          resolveStart = resolve;
+          signalStarted();
+        }),
+      stopVm: async (id) => {
+        stopped.push(id);
+        return true;
+      },
+    },
+  });
+
+  const pending = controller.run(tab, document, [], false, false);
+  await started;
+  setCurrent({ id: 44, language: "ferro-rust", path: "outro.fer" });
+  resolveStart(77);
+  await pending;
+
+  assert.deepEqual(stopped, [77]);
+  assert.equal(getRunId(), null);
+  assert.equal(
+    events.some(([name, value]) => name === "running" && value === false),
+    true,
+  );
+});
+
 test("VM compile diagnostics are displayed as a Ferro debug error", async () => {
   const diagnostics = [{ severity: "error", code: "FERRO001", message: "erro", help: null, start: {}, end: {} }];
   const { controller, events, tab, document } = fixture({

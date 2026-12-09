@@ -5,7 +5,10 @@ use std::fs;
 use std::path::Path;
 
 use ferro_projeto::project::Template;
-use ferro_service::{export_programa_game_web, prepare_programa, programa_root_of};
+use ferro_service::{
+    export_programa_game_web, prepare_programa, prepare_programa_with_scene,
+    prepare_programa_with_scene_and_sources, programa_root_of,
+};
 use tempfile::TempDir;
 
 #[cfg(feature = "stdlib")]
@@ -105,6 +108,142 @@ fn fixture(files: &[(&str, &str)]) -> TempDir {
         fs::write(file, content).unwrap();
     }
     root
+}
+
+#[cfg(feature = "stdlib")]
+#[test]
+fn cena_nao_salva_substitui_a_cena_carregada_sem_escrever_no_disco() {
+    use ferro_service::{RunObserver, RunOptions, RunOutcome, start_prepared_programa};
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Default)]
+    struct Output(Mutex<String>);
+    impl RunObserver for Output {
+        fn output(&self, text: &str) {
+            self.0.lock().unwrap().push_str(text);
+        }
+        fn clear(&self) {}
+        fn input_requested(&self, _: &'static str) {}
+        fn finished(&self, _: RunOutcome) {}
+    }
+    struct Host;
+    impl ferro_vm::Host for Host {}
+
+    let root = fixture(&[
+        (
+            "a.programa",
+            r#"<Programa Nome="J" Formato="1" ProjetoInicial="Jogo"><Projeto Nome="Jogo" Caminho="Jogo/jogo.projeto" /></Programa>"#,
+        ),
+        (
+            "Jogo/jogo.projeto",
+            r#"<Projeto Nome="Jogo" Tipo="Jogo" Entrada="principal.fer"><Janela Titulo="J" Largura="320" Altura="200" /></Projeto>"#,
+        ),
+        (
+            "Jogo/principal.fer",
+            "funcao inicio() { escreva(Fase1.jogador.vidas); }",
+        ),
+        ("Jogo/Fase1.cena", "cena salva incompleta"),
+    ]);
+    let disk_scene = fs::read_to_string(root.path().join("Jogo/Fase1.cena")).unwrap();
+    let edited_scene = r#"<Cena Nome="Fase1" Largura="320" Altura="200" Formato="1"><Objeto Nome="jogador" Tipo="Retangulo" X="0" Y="0" Largura="1" Altura="1"><Propriedade Nome="vidas" Tipo="inteiro" Valor="9" /></Objeto></Cena>"#;
+    let edited_entry = "funcao inicio() { escreva(Fase1.jogador.vidas + 2); }";
+    let prepared = prepare_programa_with_scene_and_sources(
+        root.path(),
+        Path::new("Jogo/Fase1.cena"),
+        edited_scene,
+        &[(
+            Path::new("Jogo/principal.fer").to_path_buf(),
+            edited_entry.to_owned(),
+        )],
+    )
+    .unwrap()
+    .unwrap();
+    assert!(prepared.scene_is_referenced(Path::new("Jogo/Fase1.cena")));
+    let output = Arc::new(Output::default());
+    start_prepared_programa(
+        &prepared,
+        &[],
+        RunOptions::default(),
+        output.clone(),
+        |_| Box::new(Host),
+    )
+    .unwrap()
+    .join();
+
+    assert_eq!(&*output.0.lock().unwrap(), "11");
+    assert_eq!(
+        fs::read_to_string(root.path().join("Jogo/Fase1.cena")).unwrap(),
+        disk_scene
+    );
+    assert_eq!(
+        fs::read_to_string(root.path().join("Jogo/principal.fer")).unwrap(),
+        "funcao inicio() { escreva(Fase1.jogador.vidas); }"
+    );
+}
+
+#[test]
+fn cena_nao_referenciada_pela_entrada_nao_finge_ser_aplicada() {
+    let root = fixture(&[
+        (
+            "a.programa",
+            r#"<Programa Nome="J" Formato="1" ProjetoInicial="Jogo"><Projeto Nome="Jogo" Caminho="Jogo/jogo.projeto" /></Programa>"#,
+        ),
+        (
+            "Jogo/jogo.projeto",
+            r#"<Projeto Nome="Jogo" Tipo="Jogo" Entrada="principal.fer"><Janela Titulo="J" Largura="320" Altura="200" /></Projeto>"#,
+        ),
+        ("Jogo/principal.fer", "funcao inicio() {}"),
+        (
+            "Jogo/Fase1.cena",
+            r#"<Cena Nome="Fase1" Largura="320" Altura="200" Formato="1"></Cena>"#,
+        ),
+    ]);
+    let prepared = prepare_programa_with_scene(
+        root.path(),
+        Path::new("Jogo/Fase1.cena"),
+        r#"<Cena Nome="Fase1" Largura="320" Altura="200" Formato="1"></Cena>"#,
+    )
+    .unwrap()
+    .unwrap();
+
+    assert!(!prepared.scene_is_referenced(Path::new("Jogo/Fase1.cena")));
+}
+
+#[test]
+fn cena_aberta_invalida_retorna_diagnostico_no_buffer_do_editor() {
+    let root = fixture(&[
+        (
+            "a.programa",
+            r#"<Programa Nome="J" Formato="1" ProjetoInicial="Jogo"><Projeto Nome="Jogo" Caminho="Jogo/jogo.projeto" /></Programa>"#,
+        ),
+        (
+            "Jogo/jogo.projeto",
+            r#"<Projeto Nome="Jogo" Tipo="Jogo" Entrada="principal.fer"><Janela Titulo="J" Largura="320" Altura="200" /></Projeto>"#,
+        ),
+        ("Jogo/principal.fer", "funcao inicio() {}"),
+        (
+            "Jogo/Fase1.cena",
+            r#"<Cena Nome="Fase1" Largura="320" Altura="200" Formato="1"></Cena>"#,
+        ),
+    ]);
+    let edited_scene = "<Cena Formato=\"1\">";
+    let errors = match prepare_programa_with_scene(
+        root.path(),
+        Path::new("Jogo/Fase1.cena"),
+        edited_scene,
+    ) {
+        Err(errors) => errors,
+        Ok(_) => panic!("uma cena inválida não deve iniciar o jogo"),
+    };
+
+    assert!(!errors.is_empty());
+    assert_ne!(errors[0].code, "programa.scene-override-not-in-game");
+    assert_eq!(errors[0].file.as_deref(), Some("Jogo/Fase1.cena"));
+    assert_eq!(errors[0].start.line, 1);
+    assert_eq!(
+        fs::read_to_string(root.path().join("Jogo/Fase1.cena")).unwrap(),
+        r#"<Cena Nome="Fase1" Largura="320" Altura="200" Formato="1"></Cena>"#
+    );
 }
 
 fn codes(root: &Path) -> Vec<String> {

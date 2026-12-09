@@ -33,6 +33,7 @@ export interface RunShellDependencies {
   /** Execução das telas desktop numa janela própria (ADR 0018). */
   screenExecution?: import("./dispatcher").RunDispatcherDependencies["screenExecution"];
   programaExecution?: import("./dispatcher").RunDispatcherDependencies["programaExecution"];
+  sceneExecution?: import("./dispatcher").RunDispatcherDependencies["sceneExecution"];
   appendProcessOutput: (result: api.FerroRustRunResult | api.CargoProjectRunResult | api.RustSourceRunResult) => void;
   consoleText: () => string;
   copyText: (text: string) => Promise<void>;
@@ -94,6 +95,7 @@ export function createRunShell(dependencies: RunShellDependencies) {
     appendProcessOutput: dependencies.appendProcessOutput,
     screenExecution: dependencies.screenExecution,
     programaExecution: dependencies.programaExecution,
+    sceneExecution: dependencies.sceneExecution,
     renderMessages: dependencies.renderMessages,
     renderExerciseTests: dependencies.renderExerciseTests,
   });
