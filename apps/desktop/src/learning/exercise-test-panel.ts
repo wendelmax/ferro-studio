@@ -79,6 +79,8 @@ export interface CargoTestSummary {
   failed: number;
   ignored: number;
   failures: string[];
+  stdout?: string;
+  stderr?: string;
   reason?: "time" | "output" | "memory" | "cancelled" | null;
 }
 

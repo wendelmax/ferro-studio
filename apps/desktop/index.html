@@ -367,6 +367,11 @@
               <button id="tests-guidance-browse" type="button">Ver exercícios</button>
             </aside>
             <button id="tests-run" type="button" hidden>Executar casos</button>
+            <div class="tests-toolbar" role="toolbar" aria-label="Ações de teste">
+              <button id="tests-run-all" type="button">Executar todos</button>
+              <button id="tests-rerun-failed" type="button">Reexecutar falhas</button>
+            </div>
+            <ul id="tests-targets" aria-label="Alvos de teste"></ul>
             <ul id="tests-results" aria-label="Falhas dos casos de teste" hidden></ul>
           </section>
           <section id="messages" data-testid="messages-panel" class="messages" role="tabpanel" aria-labelledby="tab-messages" hidden>

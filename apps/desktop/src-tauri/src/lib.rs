@@ -60,6 +60,7 @@ pub fn run_app() {
             commands::run::rust_toolchain_available,
             commands::run::run_ferro_rs,
             commands::run::register_rust_source_run,
+            commands::run::cargo_test_project,
             commands::run::register_ferro_rs_run,
             commands::run::cargo_toolchain_available,
             commands::run::programa_run_cargo,

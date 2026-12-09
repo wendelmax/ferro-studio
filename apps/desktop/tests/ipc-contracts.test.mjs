@@ -65,3 +65,14 @@ test("Tauri-local DTOs in types.ts preserve expected fields and tags", () => {
   assert.match(bibliotecaRs, /pub struct LibraryItem/);
   assert.match(typesTs, /export type LibraryItem =/);
 });
+
+test("Cargo Test Explorer API registers, runs and can cancel a Cargo test session", () => {
+  const runApi = read("../src/api/run.ts");
+  const tauriLib = read("../src-tauri/src/lib.rs");
+  const commandSource = read("../src-tauri/src/commands/run.rs");
+
+  assert.match(runApi, /export const testCargoProject = .*invoke<CargoProjectTestResult>\("cargo_test_project"/s);
+  assert.match(tauriLib, /commands::run::cargo_test_project/);
+  assert.match(commandSource, /pub async fn cargo_test_project\(/);
+  assert.match(commandSource, /test_cargo_project_with_cancel/);
+});

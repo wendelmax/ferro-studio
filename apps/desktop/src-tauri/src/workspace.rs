@@ -1326,7 +1326,7 @@ fn checked_existing_file(root: &Path, relative: &Path) -> Result<PathBuf, String
 }
 
 /// Descobre o Cargo.toml mais próximo do arquivo Rust sem sair do workspace aberto.
-pub(super) fn cargo_project_for_source(
+pub(crate) fn cargo_project_for_source(
     session: &WorkspaceSession,
     workspace_id: &str,
     relative_source: &str,
