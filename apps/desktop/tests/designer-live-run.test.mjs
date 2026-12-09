@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createLiveRun, LIVE_RUN_DELAY_MS } from "../src/designer/live-run.ts";
+import { createLiveRun, createLiveView, LIVE_RUN_DELAY_MS } from "../src/designer/live-run.ts";
 
 const tree = (name, children = []) => ({
   tag: "Janela",
@@ -109,6 +109,93 @@ function harness({
     },
   };
 }
+
+test("live window uses the selected preview size while keeping logical controls", () => {
+  globalThis.document = {
+    activeElement: null,
+    createElement(tagName) {
+      const element = {
+        tagName,
+        children: [],
+        attributes: {},
+        dataset: {},
+        style: {
+          values: {},
+          setProperty(name, value) {
+            this.values[name] = value;
+          },
+        },
+        classList: { add() {} },
+        append(...children) {
+          this.children.push(...children);
+        },
+        setAttribute(name, value) {
+          this.attributes[name] = value;
+        },
+        addEventListener() {},
+      };
+      return element;
+    },
+  };
+  const stage = {
+    children: [],
+    replaceChildren(...children) {
+      this.children = children;
+    },
+    append(...children) {
+      this.children.push(...children);
+    },
+  };
+  const view = createLiveView({
+    stage,
+    error: { hidden: true, textContent: "" },
+    state: { textContent: "", dataset: {} },
+    sizes: () => ({}),
+    images: () => new Map(),
+    previewSize: () => ({ width: 320, height: 240 }),
+  });
+  const liveTree = {
+    tag: "Janela",
+    path: [],
+    attributes: [
+      { name: "Nome", value: "Janela" },
+      { name: "Titulo", value: "Teste" },
+      { name: "Largura", value: "500" },
+      { name: "Altura", value: "400" },
+    ],
+    text: null,
+    from: 0,
+    to: 0,
+    children: [
+      {
+        tag: "Botao",
+        path: [0],
+        attributes: [
+          { name: "Nome", value: "salvar" },
+          { name: "Texto", value: "Salvar" },
+          { name: "X", value: "8" },
+          { name: "Y", value: "12" },
+        ],
+        text: null,
+        from: 0,
+        to: 0,
+        children: [],
+      },
+    ],
+  };
+
+  view.paint([{ tree: liveTree, snapshot: { janela: { titulo: "Teste" }, controles: {}, dados: null } }], {
+    close() {},
+    dispatch() {},
+  });
+
+  const liveWindow = stage.children[0].children[1].children[0];
+  assert.equal(liveWindow.style.values.width, "320px");
+  assert.equal(liveWindow.style.values.height, "240px");
+  assert.equal(liveWindow.children[0].style.values.left, "8px");
+  assert.equal(liveWindow.children[0].style.values.width, "100px");
+  delete globalThis.document;
+});
 
 test("Executar roda a tela com o .design e o code-behind e desenha a janela", async () => {
   const h = harness();

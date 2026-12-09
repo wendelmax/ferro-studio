@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  attributeOf,
   buildCanvasModel,
   buildSceneCanvasModel,
   imagePaths,
@@ -65,6 +66,19 @@ test("canvas monta a imagem disponível como recurso visual", async () => {
   assert.match(source, /case "image"[\s\S]*?if \(box\.imageUrl\)/);
   assert.match(source, /image\.src = box\.imageUrl/);
   assert.match(source, /image\.className = "design-image-preview"/);
+});
+
+test("canvas preview overrides the window size without mutating the design tree", () => {
+  const root = node("Janela", { Nome: "J", Titulo: "Conta", Largura: "360", Altura: "240" }, [
+    el("Pilha", {}, [el("Botao", { Nome: "ok", Texto: "OK" })]),
+  ]);
+  const model = buildCanvasModel(root, SIZES, true, null, new Map(), { width: 320, height: 700 });
+
+  assert.equal(model.window.style.width, "320px");
+  assert.equal(model.window.style.height, "700px");
+  assert.equal(attributeOf(root, "Largura"), "360");
+  assert.equal(attributeOf(root, "Altura"), "240");
+  assert.equal(model.window.children[0].style.height, "100%");
 });
 
 test("texto com tecla de acesso, sublinhado duplo, vínculos e chaves escapadas", () => {

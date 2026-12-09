@@ -22,6 +22,7 @@ import { captureFocus, type LiveEvent, renderLive, restoreFocus } from "../../..
 import { applySnapshot, type ScreenSnapshot } from "../../../shared/designer/live-tree.ts";
 import { createTimers, type TimerClock, timerSpecs } from "../../../shared/designer/timers.ts";
 import type { LiveScreenResult, LiveScreenStep } from "../api/designer.ts";
+import type { PreviewSize } from "./window-viewport.ts";
 
 /** Atraso entre a última edição e a nova execução, como na prévia do playground. */
 export const LIVE_RUN_DELAY_MS = 450;
@@ -284,6 +285,7 @@ export function createLiveView(elements: {
   state: HTMLElement;
   sizes: () => DefaultSizes;
   images: () => ReadonlyMap<string, string>;
+  previewSize: () => PreviewSize | undefined;
 }): LiveView {
   const { stage, error, state } = elements;
   return {
@@ -318,8 +320,9 @@ export function createLiveView(elements: {
         body.className = "design-live-body";
         const live = entry.snapshot ? applySnapshot(entry.tree, entry.snapshot) : entry.tree;
         body.append(
-          renderLive(buildCanvasModel(live, elements.sizes(), false, null, elements.images()), (event) =>
-            actions.dispatch(entry, event),
+          renderLive(
+            buildCanvasModel(live, elements.sizes(), false, null, elements.images(), elements.previewSize()),
+            (event) => actions.dispatch(entry, event),
           ),
         );
         frame.append(title, body);

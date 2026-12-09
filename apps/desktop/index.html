@@ -294,6 +294,24 @@
                 </div>
                 <button id="design-live-restart" type="button" title="Voltar a tela ao estado inicial" hidden>Reiniciar</button>
                 <span id="design-live-state" class="design-live-state" role="status" aria-live="polite"></span>
+                <label class="design-preview-choice" for="design-preview-size">Prévia da janela
+                  <select id="design-preview-size" aria-label="Tamanho da prévia da janela">
+                    <option value="original">Original</option>
+                    <option value="small">Pequena — 320 × 240</option>
+                    <option value="vga">VGA — 640 × 480</option>
+                    <option value="svga">Padrão — 800 × 600</option>
+                    <option value="hd">HD — 1024 × 768</option>
+                    <option value="custom">Personalizada</option>
+                  </select>
+                </label>
+                <span id="design-preview-custom" class="design-preview-custom" hidden>
+                  <label for="design-preview-width">Largura</label>
+                  <input id="design-preview-width" type="number" min="1" max="4096" step="1" inputmode="numeric" />
+                  <label for="design-preview-height">Altura</label>
+                  <input id="design-preview-height" type="number" min="1" max="4096" step="1" inputmode="numeric" />
+                </span>
+                <span id="design-preview-dimensions" class="design-preview-dimensions" role="status" aria-live="polite"></span>
+                <div id="design-preview-overflow" class="design-preview-overflow" role="region" aria-label="Controles fora da janela" hidden></div>
               </div>
               <div id="design-scene-mode" class="design-mode" role="toolbar" aria-label="Execução do jogo" hidden>
                 <button id="design-scene-run" type="button" title="Executar o jogo com a cena aberta">Executar jogo</button>

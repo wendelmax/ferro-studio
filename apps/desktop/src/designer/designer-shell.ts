@@ -36,6 +36,14 @@ import { insertPlan, keyboardTarget } from "./interactions.ts";
 import { schemaFor } from "./properties-model.ts";
 import { SCENE_DESIGN_SCHEMA } from "./scene-schema.ts";
 import { renderSceneToolbox, renderToolbox } from "./toolbox.ts";
+import {
+  findOverflowingControls,
+  type OverflowControl,
+  PREVIEW_PRESETS,
+  type PreviewSize,
+  parseCustomPreviewSize,
+} from "./window-viewport.ts";
+import { renderOverflowList } from "./window-viewport-view.ts";
 
 export type DesignView = "design" | "split" | "text" | "tela";
 export type DesignMode = "edit" | "run";
@@ -65,6 +73,14 @@ export interface DesignerShellDependencies {
   /** Onde a janela desenhada é montada, ao lado da caixa de ferramentas. */
   viewport: HTMLElement;
   status: HTMLElement;
+  preview?: {
+    select: HTMLSelectElement;
+    width: HTMLInputElement;
+    height: HTMLInputElement;
+    custom: HTMLElement;
+    dimensions: HTMLElement;
+    overflow: HTMLElement;
+  };
   toolbox?: HTMLElement;
   sceneResources?: (tab: Tab) => string[];
   imageFiles?: (tab: Tab) => string[];
@@ -99,6 +115,7 @@ export interface DesignerShellDependencies {
       sizes: DefaultSizes,
       selected: string | null,
       images?: ReadonlyMap<string, string>,
+      previewSize?: PreviewSize,
     ) => void;
     highlight: (selected: string | null) => void;
   };
@@ -142,6 +159,13 @@ export interface DesignerShellDependencies {
 
 const RENDER_DELAY_MS = 120;
 const VIEW_LABELS: Record<DesignView, string> = { design: "Design", split: "Dividido", text: "Marcação", tela: "Tela" };
+
+type PreviewSelection = {
+  preset: string;
+  size?: PreviewSize;
+  customWidth: string;
+  customHeight: string;
+};
 
 /** Se a aba é o desenho de uma tela (e não o manifesto). */
 export function isDesignTab(tab: Tab | undefined): boolean {
@@ -203,6 +227,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
   const clearTimer = dependencies.clearTimeout ?? ((handle) => clearTimeout(handle as number));
   const views = new Map<number, DesignView>();
   const modes = new Map<number, DesignMode>();
+  const previewSelections = new Map<number, PreviewSelection>();
   /** Aba cuja tela está rodando no canvas agora. */
   let liveTabId: number | null = null;
   const selections = new Map<number, string | null>();
@@ -222,11 +247,12 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
       defaults: DefaultSizes,
       selected: string | null,
       images: ReadonlyMap<string, string> = new Map(),
+      previewSize?: PreviewSize,
     ) {
       const frame = renderCanvas(
         isSceneTab(dependencies.activeTab())
           ? buildSceneCanvasModel(next)
-          : buildCanvasModel(next, defaults, true, selected, images),
+          : buildCanvasModel(next, defaults, true, selected, images, previewSize),
       );
       dependencies.viewport.replaceChildren(frame);
       markSelection(frame, selected);
@@ -236,6 +262,137 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
       if (frame) markSelection(frame, selected);
     },
   };
+
+  function documentPreviewSize(root: DesignNode): PreviewSize {
+    const width = Number(attributeOf(root, "Largura"));
+    const height = Number(attributeOf(root, "Altura"));
+    return {
+      width: Number.isSafeInteger(width) && width > 0 ? width : 400,
+      height: Number.isSafeInteger(height) && height > 0 ? height : 300,
+    };
+  }
+
+  function selectionFor(tab: Tab, root: DesignNode): PreviewSelection {
+    const current = previewSelections.get(tab.id);
+    if (current) return current;
+    const original = documentPreviewSize(root);
+    return { preset: "original", customWidth: String(original.width), customHeight: String(original.height) };
+  }
+
+  function previewSizeFor(tab: Tab | undefined, root: DesignNode | null = tree): PreviewSize | undefined {
+    if (!tab || !root || isSceneTab(tab)) return undefined;
+    const selection = selectionFor(tab, root);
+    return selection.preset === "original" ? undefined : selection.size;
+  }
+
+  function updatePreviewControls(tab: Tab, root: DesignNode) {
+    const preview = dependencies.preview;
+    if (!preview) return;
+    const selection = selectionFor(tab, root);
+    preview.select.value = selection.preset;
+    preview.custom.hidden = selection.preset !== "custom";
+    preview.width.value = selection.customWidth;
+    preview.height.value = selection.customHeight;
+    const size = previewSizeFor(tab, root) ?? documentPreviewSize(root);
+    preview.dimensions.textContent = `Prévia: ${size.width} × ${size.height} unidades lógicas`;
+  }
+
+  function redrawPreview() {
+    const tab = dependencies.activeTab();
+    if (tab && tree) updatePreviewControls(tab, tree);
+    refresh();
+    if (tab && liveTabId === tab.id) dependencies.mode?.live.schedule();
+  }
+
+  function changePreviewPreset() {
+    const tab = dependencies.activeTab();
+    const root = tree;
+    const preview = dependencies.preview;
+    if (!tab || !root || !preview || isSceneTab(tab)) return;
+    const originalSize = documentPreviewSize(root);
+    const current = selectionFor(tab, root);
+    const preset = PREVIEW_PRESETS.find((item) => item.id === preview.select.value);
+    if (preview.select.value === "original") {
+      previewSelections.set(tab.id, { ...current, preset: "original", size: undefined });
+    } else if (preset) {
+      previewSelections.set(tab.id, {
+        ...current,
+        preset: preset.id,
+        size: { width: preset.width, height: preset.height },
+      });
+    } else if (preview.select.value === "custom") {
+      const size = previewSizeFor(tab, root) ?? originalSize;
+      previewSelections.set(tab.id, {
+        ...current,
+        preset: "custom",
+        size,
+        customWidth: String(size.width),
+        customHeight: String(size.height),
+      });
+    } else {
+      preview.select.value = current.preset;
+      return;
+    }
+    redrawPreview();
+  }
+
+  function changeCustomPreviewSize() {
+    const tab = dependencies.activeTab();
+    const root = tree;
+    const preview = dependencies.preview;
+    if (!tab || !root || !preview || isSceneTab(tab)) return;
+    const current = selectionFor(tab, root);
+    if (current.preset !== "custom") return;
+    current.customWidth = preview.width.value;
+    current.customHeight = preview.height.value;
+    const size = parseCustomPreviewSize(current.customWidth, current.customHeight);
+    if (!size) {
+      previewSelections.set(tab.id, current);
+      preview.dimensions.textContent = `Prévia ativa: ${(current.size ?? documentPreviewSize(root)).width} × ${(current.size ?? documentPreviewSize(root)).height}. Informe inteiros de 1 a 4096.`;
+      dependencies.setStatus("Use números inteiros de 1 a 4096 para o tamanho personalizado da prévia.", "error");
+      return;
+    }
+    current.size = size;
+    previewSelections.set(tab.id, current);
+    redrawPreview();
+  }
+
+  function updateOverflow(tab: Tab) {
+    const container = dependencies.preview?.overflow;
+    if (!container) return;
+    if (modeOf(tab) === "run") {
+      renderOverflowList(container, [], () => {});
+      return;
+    }
+    const windowElement = dependencies.viewport.querySelector<HTMLElement>(".design-window");
+    if (!windowElement) {
+      renderOverflowList(container, [], () => {});
+      return;
+    }
+    const rect = windowElement.getBoundingClientRect();
+    const windowBounds = { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+    const controls: OverflowControl[] = [...windowElement.querySelectorAll<HTMLElement>(".design-el[data-path]")]
+      .filter((element) => element.dataset.path !== undefined && element.dataset.path !== "")
+      .map((element) => {
+        const bounds = element.getBoundingClientRect();
+        return {
+          path: element.dataset.path ?? "",
+          name: element.dataset.name ?? null,
+          tag: element.dataset.tag ?? "Controle",
+          bounds: { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom },
+        };
+      });
+    renderOverflowList(container, findOverflowingControls(windowBounds, controls), selectOverflow);
+  }
+
+  function selectOverflow(path: string) {
+    const tab = dependencies.activeTab();
+    const node = tree ? nodeAt(tree, pathFromKey(path)) : null;
+    if (!tab || !node) return;
+    select(path, false);
+    const name = attributeOf(node, "Nome") ?? path;
+    dependencies.setStatus(`Controle ${name} selecionado`, "ok");
+  }
 
   void dependencies
     .designSchema()
@@ -372,12 +529,14 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     tree = next;
     dependencies.surface.classList.remove("is-stale");
     dependencies.status.textContent = "";
+    updatePreviewControls(tab, next);
     let selected = selections.get(tab.id) ?? null;
     if (selected !== null && !nodeAt(next, pathFromKey(selected))) selected = null;
     selections.set(tab.id, selected);
     imageSources = new Map();
-    canvas.paint(next, sizes, selected, imageSources);
+    canvas.paint(next, sizes, selected, imageSources, previewSizeFor(tab, next));
     interactions?.refresh();
+    updateOverflow(tab);
     void audit.then((findings) => {
       if (generation !== renderGeneration || dependencies.activeTab() !== tab || dependencies.source() !== source)
         return;
@@ -399,7 +558,8 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
       );
       if (generation !== renderGeneration || dependencies.activeTab() !== tab) return;
       imageSources = new Map(loaded.filter((entry): entry is readonly [string, string] => entry !== null));
-      canvas.paint(next, sizes, selected, imageSources);
+      canvas.paint(next, sizes, selected, imageSources, previewSizeFor(tab, next));
+      updateOverflow(tab);
     }
     if (dependencies.dataFields) {
       const source = dependencies.source();
@@ -463,6 +623,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     if (!tab || !isDesignTab(tab) || isSceneTab(tab) || !dependencies.mode) return;
     modes.set(tab.id, mode);
     applyView(tab);
+    updateOverflow(tab);
     if (mode === "edit") refresh();
     dependencies.setStatus(mode === "run" ? "Executando a tela no desenho" : "Editando o desenho da tela", "ok");
   }
@@ -472,8 +633,11 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     if (!tab) return;
     selections.set(tab.id, path);
     // Com Abas, a seleção decide qual aba aparece: redesenha em vez de só destacar.
-    if (tree && hasTabs(tree)) canvas.paint(tree, sizes, path, imageSources);
-    else canvas.highlight(path);
+    if (tree && hasTabs(tree)) {
+      canvas.paint(tree, sizes, path, imageSources, previewSizeFor(dependencies.activeTab(), tree));
+      const tab = dependencies.activeTab();
+      if (tab) updateOverflow(tab);
+    } else canvas.highlight(path);
     interactions?.refresh();
     if (moveCursor && path !== null && tree) {
       const node = nodeAt(tree, pathFromKey(path));
@@ -538,6 +702,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     tree = null;
     dataFields = null;
     dependencies.viewport.replaceChildren();
+    if (dependencies.preview) renderOverflowList(dependencies.preview.overflow, [], () => {});
     if (tab && isDesignTab(tab) && viewOf(tab) !== "text") refresh();
   }
 
@@ -545,6 +710,9 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
   dependencies.buttons.split.addEventListener("click", () => setView("split"));
   dependencies.buttons.text.addEventListener("click", () => setView("text"));
   dependencies.buttons.tela?.addEventListener("click", () => setView("tela"));
+  dependencies.preview?.select.addEventListener("change", changePreviewPreset);
+  dependencies.preview?.width.addEventListener("change", changeCustomPreviewSize);
+  dependencies.preview?.height.addEventListener("change", changeCustomPreviewSize);
   dependencies.mode?.edit.addEventListener("click", () => setMode("edit"));
   dependencies.mode?.run.addEventListener("click", () => setMode("run"));
   dependencies.mode?.restart.addEventListener("click", () => {
@@ -695,7 +863,11 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
       dependencies.mode?.live.schedule();
     },
     /** Tamanhos padrão e imagens já carregadas, para a tela em execução desenhar igual. */
-    canvasResources: () => ({ sizes, images: imageSources }),
+    canvasResources: () => ({
+      sizes,
+      images: imageSources,
+      previewSize: previewSizeFor(dependencies.activeTab()),
+    }),
     /** Modo do canvas da aba ativa: Editar ou Executar. */
     mode(): DesignMode | null {
       const tab = dependencies.activeTab();
