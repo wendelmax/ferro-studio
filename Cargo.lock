@@ -1710,6 +1710,7 @@ dependencies = [
  "ferro-empacotador",
  "ferro-executor",
  "ferro-formatos",
+ "ferro-hir",
  "ferro-projeto",
  "ferro-rust",
  "ferro-service",

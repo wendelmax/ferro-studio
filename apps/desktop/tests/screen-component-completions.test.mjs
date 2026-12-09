@@ -97,6 +97,17 @@ test("Telas module completions remain available outside a screen receiver", asyn
   assert.ok(result.options.some(({ label }) => label === "abrir"));
 });
 
+test("a standard-library namespace keeps its identity when a parameter has the same name", async () => {
+  const source = "funcao salvar(Dialogo: JanelaPrincipal) -> JanelaPrincipal {\n    Dialogo.\n}";
+  const result = completeFerro(
+    contextAt(source, "Dialogo."),
+    () => [],
+    async () => [{ label: "controle", type: "property" }],
+  );
+  assert.ok(result.options.some(({ label }) => label === "mensagem"));
+  assert.ok(!result.options.some(({ label }) => label === "controle"));
+});
+
 test("ordinary local values do not produce screen component suggestions", async () => {
   const source = "funcao calcular(valor: inteiro) -> inteiro {\n    valor.\n}";
   const result = completeFerro(
@@ -161,5 +172,7 @@ test("component completion lists only code-behind properties that the screen typ
     options.map(({ label }) => label),
     ["texto_vazio", "habilitado", "x"],
   );
+  assert.equal(options.find(({ label }) => label === "x").detail, "Botao: inteiro");
+  assert.equal(options.find(({ label }) => label === "habilitado").detail, "Botao: logico");
   assert.deepEqual(screenPropertyCompletions(tree, schema, "JanelaPrincipal", ["missing"]), []);
 });

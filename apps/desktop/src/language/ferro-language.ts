@@ -14,13 +14,14 @@ import {
   type StreamParser,
   type StringStream,
 } from "@codemirror/language";
-import { hoverTooltip, type Tooltip } from "@codemirror/view";
+import { type EditorState, StateField } from "@codemirror/state";
+import { hoverTooltip, showTooltip, type Tooltip } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
-import type { DesignNode, DesignSchema } from "../api.ts";
+import type { DesignNode, DesignSchema, ProgramaNamespace } from "../api.ts";
 import { screenDeclarationsField } from "../designer/codebehind-declarations.ts";
 import { resolveHelpTopicForEditor } from "../help/help-navigation.ts";
-import type { ProgramaNamespace } from "../workspace/workspace-explorer.ts";
-import { FERRO_STDLIB_CATALOG, FERRO_STDLIB_MODULES } from "./ferro-stdlib-catalog.ts";
+import { FERRO_STDLIB_CATALOG, FERRO_STDLIB_MODULES, parseFerroSignature } from "./ferro-stdlib-catalog.ts";
+import { callContextAt } from "./signature-context.ts";
 
 export interface FerroDocEntry {
   readonly label: string;
@@ -777,6 +778,35 @@ function toMemberCompletion(entry: FerroDocEntry): Completion {
   };
 }
 
+function normalizedCompletionText(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase();
+}
+
+/** Gives exact and prefix matches a stable advantage over tolerant substring matches. */
+export function rankFerroCompletions(options: readonly Completion[], query: string): Completion[] {
+  const normalizedQuery = normalizedCompletionText(query);
+  if (!normalizedQuery) return options.map((option) => ({ ...option }));
+  return options.map((option) => {
+    const label = normalizedCompletionText(option.label);
+    let boost = -20;
+    if (label === normalizedQuery) boost = 120;
+    else if (label.startsWith(normalizedQuery)) boost = 80;
+    else if (label.includes(normalizedQuery)) boost = 35;
+    else {
+      let cursor = 0;
+      for (const character of label) {
+        if (character === normalizedQuery[cursor]) cursor++;
+        if (cursor === normalizedQuery.length) break;
+      }
+      if (cursor === normalizedQuery.length) boost = 10;
+    }
+    return { ...option, boost };
+  });
+}
+
 type ScreenComponentCompletions = (
   windowType: string,
   componentPath: readonly string[],
@@ -828,6 +858,7 @@ export function screenPropertyCompletions(
   if (!component || component === tree) return [];
   const element = schema.elements.find(({ name }) => name === component.tag);
   if (!element) return [];
+  const componentLabel = element.label || element.name;
   const options = element.attributes
     .filter(
       (attribute) =>
@@ -835,17 +866,22 @@ export function screenPropertyCompletions(
         ["integer", "text", "bool", "choice", "path"].includes(attribute.type) &&
         ["any", "free"].includes(attribute.placement),
     )
-    .map((attribute) => ({
-      label: ferroFieldName(attribute.name),
-      type: "property",
-      detail: `${element.label}: ${attribute.type === "integer" ? "inteiro" : attribute.type === "bool" ? "logico" : "cadeia"}`,
-      info: attribute.description,
-    }));
+    .map((attribute) => {
+      const ty = attribute.type === "integer" ? "inteiro" : attribute.type === "bool" ? "logico" : "cadeia";
+      const detail = attribute.type === "choice" ? `${componentLabel}: ${ty} (opção)` : `${componentLabel}: ${ty}`;
+      const choices = attribute.choices?.length ? ` Opções: ${attribute.choices.join(", ")}.` : "";
+      return {
+        label: ferroFieldName(attribute.name),
+        type: "property",
+        detail,
+        info: `${attribute.description}${choices}`,
+      };
+    });
   if (element.layout === "items")
     options.push({
       label: "itens",
       type: "property",
-      detail: `${element.label}: vetor<cadeia>`,
+      detail: `${componentLabel}: vetor<cadeia>`,
       info: "Itens de texto do componente.",
     });
   return options;
@@ -874,6 +910,14 @@ export function completeFerro(
     const query = trailingDot ? "" : (parts.pop() ?? "");
     const scopes = trailingDot ? parts.slice(0, -1) : parts;
     const [scope, ...path] = scopes;
+    const entries = path.length === 0 ? FERRO_MODULE_MEMBERS.get(scope) : undefined;
+    if (entries) {
+      return {
+        from: member.from + member.text.length - query.length,
+        options: rankFerroCompletions(entries.map(toMemberCompletion), query),
+        validFor: /^\w*$/,
+      };
+    }
     if (path.length <= 1 && screenComponents) {
       const windowType = windowReceiverType(text, context.pos, scope);
       if (windowType) {
@@ -883,31 +927,29 @@ export function completeFerro(
         );
       }
     }
-    const entries = path.length === 0 ? FERRO_MODULE_MEMBERS.get(scope) : undefined;
-    if (entries) {
-      return {
-        from: member.from + member.text.length - query.length,
-        options: entries.map(toMemberCompletion),
-        validFor: /^\w*$/,
-      };
-    }
     const namespace = programNamespaces().find(({ name }) => name === scope);
     if (namespace && path.length > 0) {
       const members = namespace.members?.[path.join(".")];
       if (!members) return null;
       return {
         from: member.from + member.text.length - query.length,
-        options: members.map((label) => ({ label, type: "property" })),
+        options: rankFerroCompletions(
+          members.map((label) => ({ label, type: "property" })),
+          query,
+        ),
         validFor: /^\w*$/,
       };
     }
     if (namespace) {
       return {
         from: member.from + member.text.length - query.length,
-        options: [
-          ...namespace.functions.map((label) => ({ label, type: "function", apply: `${label}(` })),
-          ...namespace.constants.map((label) => ({ label, type: "constant" })),
-        ],
+        options: rankFerroCompletions(
+          [
+            ...namespace.functions.map((label) => ({ label, type: "function", apply: `${label}(` })),
+            ...namespace.constants.map((label) => ({ label, type: "constant" })),
+          ],
+          query,
+        ),
         validFor: /^\w*$/,
       };
     }
@@ -952,7 +994,211 @@ export function completeFerro(
   const namespaces = programNamespaces()
     .filter(({ name }) => !ferroModules.has(name))
     .map(({ name }) => ({ label: name, type: "namespace" }));
-  return { from, options: [...FERRO_SNIPPETS, ...FERRO_WORDS, ...locals, ...namespaces], validFor: /^\w*$/ };
+  return {
+    from,
+    options: rankFerroCompletions([...FERRO_SNIPPETS, ...FERRO_WORDS, ...locals, ...namespaces], word?.text ?? ""),
+    validFor: /^\w*$/,
+  };
+}
+
+export interface FerroSignatureHelp {
+  readonly signature: string;
+  readonly description: string;
+  readonly parameters: readonly { name: string; type: string }[];
+  readonly returns: string | null;
+}
+
+function localFunctionSignature(source: string, name: string): { signature: string; description: string } | null {
+  const visible = source.split("");
+  let quote: "'" | '"' | null = null;
+  let escaped = false;
+  let lineComment = false;
+  let blockComment = false;
+  const hide = (index: number) => {
+    if (visible[index] !== "\n" && visible[index] !== "\r") visible[index] = " ";
+  };
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (lineComment) {
+      hide(i);
+      if (ch === "\n" || ch === "\r") lineComment = false;
+      continue;
+    }
+    if (blockComment) {
+      hide(i);
+      if (ch === "*" && next === "/") {
+        hide(++i);
+        blockComment = false;
+      }
+      continue;
+    }
+    if (quote) {
+      hide(i);
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      lineComment = true;
+      hide(i++);
+      hide(i);
+    } else if (ch === "/" && next === "*") {
+      blockComment = true;
+      hide(i++);
+      hide(i);
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+      hide(i);
+    }
+  }
+  const searchable = visible.join("");
+  const declaration = /\bfuncao\s+([\p{L}_][\p{L}\p{N}_]*)\s*\(/gu;
+  for (const match of searchable.matchAll(declaration)) {
+    if (match[1] !== name) continue;
+    const start = match.index ?? 0;
+    const open = searchable.indexOf("(", start + match[0].length - 1);
+    let depth = 0;
+    let close = -1;
+    for (let i = open; i < searchable.length; i++) {
+      if (searchable[i] === "(") depth++;
+      else if (searchable[i] === ")" && --depth === 0) {
+        close = i;
+        break;
+      }
+    }
+    if (close < 0) continue;
+    const tail = searchable.slice(close + 1);
+    const returnMatch = /^\s*->([^{;\n\r]*)/u.exec(tail);
+    const after = returnMatch ? `-> ${returnMatch[1].trim()}` : "";
+    const header = source.slice(start + "funcao ".length, close + 1);
+    const signature = `${header}${after ? ` ${after}` : ""}`;
+    const before = source.slice(0, start).trimEnd();
+    const documentation = before
+      .match(/(?:^|\n)((?:\s*\/\/[^\n]*\n?)+)$/u)?.[1]
+      .split("\n")
+      .map((line) => line.replace(/^\s*\/\/\s?/, ""))
+      .join("\n")
+      .trim();
+    return { signature, description: documentation || "Função declarada neste arquivo." };
+  }
+  return null;
+}
+
+/** Signature metadata shared by the standard library, project namespaces, and local functions. */
+export function ferroSignatureForCall(
+  source: string,
+  name: string,
+  programNamespaces: readonly ProgramaNamespace[] = [],
+): FerroSignatureHelp | null {
+  let entry: { signature: string; description: string } | undefined;
+  const namespaceSeparator = name.lastIndexOf("::");
+  if (namespaceSeparator >= 0) {
+    const type = name.slice(0, namespaceSeparator);
+    const member = name.slice(namespaceSeparator + 2);
+    if (type === "Opcao" || type === "Resultado") {
+      const variant = FERRO_BUILTIN_VARIANTS[type].find(
+        (item) => item.label === member && item.signature.includes("("),
+      );
+      if (variant) entry = { signature: variant.signature, description: variant.description };
+    }
+  } else {
+    const dot = name.indexOf(".");
+    if (dot >= 0) {
+      const scope = name.slice(0, dot);
+      const member = name.slice(dot + 1);
+      const library = FERRO_MODULE_MEMBERS.get(scope)?.find(
+        (item) => item.label === member && item.kind === "function",
+      );
+      if (library) entry = { signature: library.signature, description: library.description };
+      if (!entry) {
+        const namespace = programNamespaces.find((item) => item.name === scope);
+        const project = namespace?.functionSignatures?.[member];
+        if (project) entry = project;
+      }
+    } else {
+      const builtin = FERRO_TOP_LEVEL_DOCS[name];
+      if (builtin?.kind === "function") entry = { signature: builtin.signature, description: builtin.description };
+      if (!entry) entry = localFunctionSignature(source, name) ?? undefined;
+    }
+  }
+  if (!entry) return null;
+  const parsed = parseFerroSignature(entry.signature);
+  return { ...entry, parameters: parsed.parameters, returns: parsed.returns };
+}
+
+function signatureHelpTooltip(info: FerroSignatureHelp, argument: number, position: number): Tooltip {
+  return {
+    pos: position,
+    above: true,
+    create() {
+      const dom = document.createElement("div");
+      dom.className = "cm-ferro-signature-help";
+      dom.setAttribute("role", "tooltip");
+      dom.setAttribute("aria-live", "polite");
+      const signature = document.createElement("code");
+      signature.className = "cm-ferro-signature-help-signature";
+      const open = info.signature.indexOf("(");
+      const close = info.signature.lastIndexOf(")");
+      if (open < 0 || close < open) signature.textContent = info.signature;
+      else {
+        signature.append(document.createTextNode(info.signature.slice(0, open + 1)));
+        const raw = info.signature.slice(open + 1, close);
+        const chunks: { from: number; to: number }[] = [];
+        let depth = 0;
+        let from = 0;
+        for (let i = 0; i <= raw.length; i++) {
+          const ch = raw[i];
+          if (ch === "<" || ch === "(" || ch === "[") depth++;
+          else if (ch === ">" || ch === ")" || ch === "]") depth = Math.max(0, depth - 1);
+          if ((ch === "," && depth === 0) || i === raw.length) {
+            if (raw.slice(from, i).trim()) chunks.push({ from, to: i });
+            from = i + 1;
+          }
+        }
+        let cursor = 0;
+        chunks.forEach((chunk, index) => {
+          signature.append(document.createTextNode(raw.slice(cursor, chunk.from)));
+          const parameter = document.createElement("span");
+          parameter.textContent = raw.slice(chunk.from, chunk.to);
+          if (index === argument) {
+            parameter.className = "cm-ferro-signature-help-active";
+            parameter.setAttribute("aria-current", "true");
+          }
+          signature.append(parameter);
+          cursor = chunk.to;
+        });
+        signature.append(document.createTextNode(`${raw.slice(cursor)}${info.signature.slice(close)}`));
+      }
+      dom.append(signature);
+      if (info.description) {
+        const description = document.createElement("div");
+        description.className = "cm-ferro-signature-help-description";
+        description.textContent = info.description;
+        dom.append(description);
+      }
+      return { dom };
+    },
+  };
+}
+
+function signatureHelpField(programNamespaces: () => readonly ProgramaNamespace[]) {
+  const current = (state: EditorState): Tooltip | null => {
+    const position = state.selection.main.head;
+    const source = state.doc.toString();
+    const context = callContextAt(source, position);
+    if (!context) return null;
+    const info = ferroSignatureForCall(source, context.name, programNamespaces());
+    return info ? signatureHelpTooltip(info, context.argument, context.open) : null;
+  };
+  return StateField.define<Tooltip | null>({
+    create: current,
+    update(value, transaction) {
+      return transaction.docChanged || transaction.selection ? current(transaction.state) : value;
+    },
+    provide: (field) => showTooltip.from(field),
+  });
 }
 
 /** Resolve documentação contextual para hover sobre símbolos Ferro. */
@@ -1070,6 +1316,7 @@ export function ferroRust(
   return new LanguageSupport(ferroLanguage, [
     indentUnit.of("    "),
     screenDeclarationsField,
+    signatureHelpField(programNamespaces),
     ferroLanguage.data.of({
       autocomplete: (context: CompletionContext) => completeFerro(context, programNamespaces, screenComponents),
     }),

@@ -219,6 +219,7 @@ pub(super) fn project_namespaces(
                     .into_iter()
                     .map(|function| NamespaceFunction {
                         name: function.name,
+                        parameter_names: function.parameter_names,
                         parameters: function.parameters.into_iter().map(shift).collect(),
                         return_type: function.return_type.map(shift),
                     }),

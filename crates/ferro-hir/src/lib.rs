@@ -463,6 +463,7 @@ pub struct Expr {
 pub struct NamespaceFunction {
     pub name: String,
     pub parameters: Vec<Type>,
+    pub parameter_names: Vec<String>,
     pub return_type: Option<Type>,
 }
 

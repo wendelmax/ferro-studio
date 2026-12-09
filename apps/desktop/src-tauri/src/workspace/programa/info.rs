@@ -36,14 +36,86 @@ pub(in crate::workspace) struct ProgramaInfoProject {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct ProgramaNamespace {
     name: String,
     functions: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    function_signatures: BTreeMap<String, ProgramaFunctionSignature>,
     constants: Vec<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     members: BTreeMap<String, Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     purpose: Option<&'static str>,
+}
+
+#[derive(Serialize)]
+struct ProgramaFunctionSignature {
+    signature: String,
+    description: String,
+}
+
+fn signature_type(ty: ferro_hir::Type, types: &[ferro_hir::NamespaceType]) -> String {
+    use ferro_hir::Type;
+    match ty {
+        Type::Unit => "vazio".into(),
+        Type::Integer => "inteiro".into(),
+        Type::Real => "real".into(),
+        Type::Boolean => "logico".into(),
+        Type::String => "cadeia".into(),
+        Type::Character => "caracter".into(),
+        Type::VectorInteger => "vetor<inteiro>".into(),
+        Type::VectorReal => "vetor<real>".into(),
+        Type::VectorBoolean => "vetor<logico>".into(),
+        Type::VectorString => "vetor<cadeia>".into(),
+        Type::VectorCharacter => "vetor<caracter>".into(),
+        Type::Resource(kind) => kind.type_label().into(),
+        Type::VectorRecord(id) | Type::VectorEnum(id) => {
+            let name = types
+                .iter()
+                .find(|item| item.id == id)
+                .map_or("Tipo", |item| item.name.as_str());
+            format!("vetor<{name}>")
+        }
+        Type::Record(id) | Type::Enum(id) => types
+            .iter()
+            .find(|item| item.id == id)
+            .map_or("Tipo", |item| item.name.as_str())
+            .to_owned(),
+        Type::TypeParameter(index) => match index {
+            0 => "T".into(),
+            1 => "U".into(),
+            _ => format!("T{index}"),
+        },
+    }
+}
+
+fn namespace_function_signature(
+    function: &ferro_hir::NamespaceFunction,
+    types: &[ferro_hir::NamespaceType],
+) -> ProgramaFunctionSignature {
+    let parameters = function
+        .parameters
+        .iter()
+        .enumerate()
+        .map(|(index, ty)| {
+            let name = function
+                .parameter_names
+                .get(index)
+                .map_or_else(|| format!("argumento{}", index + 1), Clone::clone);
+            format!("{name}: {}", signature_type(*ty, types))
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    let returns = function
+        .return_type
+        .filter(|ty| *ty != ferro_hir::Type::Unit)
+        .map(|ty| format!(" -> {}", signature_type(ty, types)))
+        .unwrap_or_default();
+    ProgramaFunctionSignature {
+        signature: format!("{}({parameters}){returns}", function.name),
+        description: "Função declarada no namespace do projeto.".into(),
+    }
 }
 
 #[derive(Serialize)]
@@ -100,6 +172,16 @@ pub(super) fn info(path: &Path, programa: &Programa, session: &ProgramaSession) 
                         )
                         .collect(),
                     namespace: programa.library_namespace(&project.key).map(|namespace| {
+                        let function_signatures = namespace
+                            .functions
+                            .iter()
+                            .map(|function| {
+                                (
+                                    function.name.clone(),
+                                    namespace_function_signature(function, &namespace.types),
+                                )
+                            })
+                            .collect();
                         let mut functions: Vec<_> = namespace
                             .functions
                             .into_iter()
@@ -109,6 +191,7 @@ pub(super) fn info(path: &Path, programa: &Programa, session: &ProgramaSession) 
                         ProgramaNamespace {
                             name: namespace.name,
                             functions,
+                            function_signatures,
                             constants: namespace
                                 .constants
                                 .into_iter()
@@ -186,6 +269,7 @@ pub(super) fn info(path: &Path, programa: &Programa, session: &ProgramaSession) 
                                     .unwrap_or(&scene.scene.name)
                                     .to_owned(),
                                 functions: Vec::new(),
+                                function_signatures: BTreeMap::new(),
                                 constants,
                                 members,
                                 purpose: None,

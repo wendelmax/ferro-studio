@@ -160,6 +160,16 @@ fn workspace_programa_edits_references_but_keeps_selection_and_closing_in_sessio
         regras["namespace"]["functions"],
         serde_json::json!(["colide", "limitar", "mover", "pontos_da_moeda"])
     );
+    let signature = regras["namespace"]["functionSignatures"]["colide"]["signature"]
+        .as_str()
+        .expect("namespace exposes typed signature metadata");
+    assert!(signature.starts_with("colide("));
+    assert!(
+        !regras["namespace"]["functionSignatures"]["colide"]["description"]
+            .as_str()
+            .unwrap_or_default()
+            .is_empty()
+    );
     assert_eq!(
         updated.source,
         fs::read_to_string(root.join("Demo/demo.projeto")).unwrap()

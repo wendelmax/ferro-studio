@@ -142,6 +142,7 @@ impl Parser {
                 .iter()
                 .map(|ty| self.namespace_type(project, *ty))
                 .collect(),
+            parameter_names: function.parameter_names.clone(),
             return_type: function
                 .return_type
                 .map(|ty| self.namespace_type(project, ty)),

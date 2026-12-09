@@ -624,6 +624,7 @@ fn resolves_qualified_library_function_and_checks_types() {
             functions: vec![NamespaceFunction {
                 name: "calcular".into(),
                 parameters: vec![Type::Integer],
+                parameter_names: vec!["value".into()],
                 return_type: Some(Type::Integer),
             }],
         }],
@@ -653,6 +654,7 @@ fn builtin_namespace_wins_over_project_key() {
             functions: vec![NamespaceFunction {
                 name: "inexistente".into(),
                 parameters: vec![],
+                parameter_names: vec![],
                 return_type: None,
             }],
         }],
@@ -685,6 +687,7 @@ fn resolves_qualified_library_statement_call() {
             functions: vec![NamespaceFunction {
                 name: "avisar".into(),
                 parameters: vec![],
+                parameter_names: vec![],
                 return_type: None,
             }],
         }],
@@ -707,6 +710,7 @@ fn void_namespace_options() -> LowerOptions {
             functions: vec![NamespaceFunction {
                 name: "avisar".into(),
                 parameters: vec![],
+                parameter_names: vec![],
                 return_type: None,
             }],
         }],
@@ -750,6 +754,7 @@ fn builtin_statement_module_wins_over_project_key() {
             functions: vec![NamespaceFunction {
                 name: "copiar".into(),
                 parameters: vec![Type::String],
+                parameter_names: vec!["value".into()],
                 return_type: None,
             }],
         }],
