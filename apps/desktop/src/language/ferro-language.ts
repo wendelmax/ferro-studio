@@ -889,9 +889,7 @@ export function screenPropertyCompletions(
 
 function windowReceiverType(text: string, position: number, receiver: string): string | null {
   const before = text.slice(0, position);
-  const functions = [
-    ...before.matchAll(/\bfuncao\s+[A-Za-z_]\w*\s*\(([^)]*)\)\s*(?:->[^{]+)?\{/g),
-  ];
+  const functions = [...before.matchAll(/\bfuncao\s+[A-Za-z_]\w*\s*\(([^)]*)\)\s*(?:->[^{]+)?\{/g)];
   const current = functions[functions.length - 1];
   if (!current) return null;
 

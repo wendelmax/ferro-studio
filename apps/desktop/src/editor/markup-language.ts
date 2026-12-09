@@ -171,9 +171,7 @@ function attributeCompletions(
   query: string,
 ): Completion[] {
   const tagSource = source.slice(tagStart, source.length);
-  const present = new Set(
-    [...tagSource.matchAll(/(?:^|\s)([\p{L}_][\p{L}\p{N}_-]*)\s*=/gu)].map((match) => match[1]),
-  );
+  const present = new Set([...tagSource.matchAll(/(?:^|\s)([\p{L}_][\p{L}\p{N}_-]*)\s*=/gu)].map((match) => match[1]));
   return element.attributes
     .filter(
       (attribute) =>
