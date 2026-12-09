@@ -1,4 +1,4 @@
-import type { Completion } from "@codemirror/autocomplete";
+import type { Completion, CompletionContext, CompletionResult } from "@codemirror/autocomplete";
 import { redo, undo } from "@codemirror/commands";
 import { createContextualGuidance } from "./help/contextual-guidance.ts";
 import { mountTips } from "./help/tips.ts";
@@ -54,7 +54,7 @@ import {
   temporaryBreakpoints,
 } from "./editor/decorations.ts";
 import { createEditorShell } from "./editor/editor-shell.ts";
-import { markup } from "./editor/markup-language.ts";
+import { completeMarkup, markup } from "./editor/markup-language.ts";
 import {
   type EditorPreferences,
   editorPreferenceExtensions,
@@ -235,6 +235,17 @@ async function activeScreenComponentCompletions(
   };
   return options;
 }
+async function activeMarkupCompletions(context: CompletionContext): Promise<CompletionResult | null> {
+  const tab = activeTab();
+  if (!tab || fileKind(tab.workspacePath ?? tab.path ?? "") !== "design") return null;
+  try {
+    const schema = await loadDesignerSchema();
+    if (activeTab()?.id !== tab.id) return null;
+    return completeMarkup(context, schema);
+  } catch {
+    return null;
+  }
+}
 async function syncCodeBehindDeclarations(tab: Tab | undefined): Promise<void> {
   if (tab?.language !== "ferro-rust") {
     setScreenDeclarationsInEditor(view, "", []);
@@ -343,7 +354,7 @@ const {
     ],
     markupExtensions: () => [markupLinter],
     ferroRustLanguage: () => ferroRust(activeProgramaNamespaces, activeScreenComponentCompletions),
-    markupLanguage: () => markup(),
+    markupLanguage: () => markup(activeMarkupCompletions),
     findDialog,
     editorSearchKeys,
   },
@@ -352,7 +363,7 @@ const {
 
 /** Linguagem CodeMirror de cada tipo de documento. */
 function languageSupportFor(language: SourceLanguage) {
-  if (language === "markup") return markup();
+  if (language === "markup") return markup(activeMarkupCompletions);
   return ferroRust(activeProgramaNamespaces, activeScreenComponentCompletions);
 }
 

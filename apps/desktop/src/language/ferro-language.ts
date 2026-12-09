@@ -888,11 +888,36 @@ export function screenPropertyCompletions(
 }
 
 function windowReceiverType(text: string, position: number, receiver: string): string | null {
+  const before = text.slice(0, position);
   const functions = [
-    ...text.slice(0, position).matchAll(/\bfuncao\s+[A-Za-z_]\w*\s*\(\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)/g),
+    ...before.matchAll(/\bfuncao\s+[A-Za-z_]\w*\s*\(([^)]*)\)\s*(?:->[^{]+)?\{/g),
   ];
   const current = functions[functions.length - 1];
-  return current?.[1] === receiver ? current[2] : null;
+  if (!current) return null;
+
+  const parameters = new Map<string, string>();
+  for (const parameter of current[1].split(",")) {
+    const match = /\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*$/.exec(parameter);
+    if (match) parameters.set(match[1], match[2]);
+  }
+  const directType = parameters.get(receiver);
+  if (directType) return directType;
+
+  // O code-behind costuma copiar o parâmetro da janela para uma variável
+  // mutável antes de alterar controles: `seja mutavel t: Janela = tela;`.
+  // Mantém a associação ao tipo da janela apenas para aliases desses parâmetros.
+  const windowTypes = new Set(parameters.values());
+  const aliases = new Map([...parameters].filter(([, type]) => windowTypes.has(type)));
+  const bodyStart = (current.index ?? 0) + current[0].length;
+  const body = before.slice(bodyStart);
+  const declarations = /\bseja\s+(?:mutavel\s+)?([A-Za-z_]\w*)(?:\s*:\s*([A-Za-z_]\w*))?(?:\s*=\s*([A-Za-z_]\w*))?/g;
+  for (const declaration of body.matchAll(declarations)) {
+    const [, name, declaredType, initialValue] = declaration;
+    const inheritedType = initialValue ? aliases.get(initialValue) : undefined;
+    const type = declaredType ?? inheritedType;
+    if (type && windowTypes.has(type)) aliases.set(name, type);
+  }
+  return aliases.get(receiver) ?? null;
 }
 
 export function completeFerro(

@@ -180,8 +180,16 @@
 
 .editor .cm-editor .cm-selectionBackground,
 .editor .cm-editor.cm-focused .cm-selectionBackground {
-  background: var(--editor-selection);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--accent) 36%, var(--editor-bg));
+  box-shadow: inset 0 0 0 1px var(--accent), inset 0 -2px 0 var(--accent);
+}
+
+@media (forced-colors: active) {
+  .editor .cm-editor .cm-selectionBackground,
+  .editor .cm-editor.cm-focused .cm-selectionBackground {
+    background: Highlight !important;
+    box-shadow: none;
+  }
 }
 
 .editor .cm-scroller {
