@@ -8,6 +8,7 @@ export type {
   CargoProjectTestResult,
   CargoRunTarget,
   CargoRunTargets,
+  ConditionalBreakpoint,
   DataField,
   DebugFrame,
   DebugInfo,

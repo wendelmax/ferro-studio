@@ -6,7 +6,8 @@ use std::time::Duration;
 use ferro_frontend::{LowerOptions, lower_with};
 use ferro_hir::SourceId;
 use ferro_service::{
-    DebugInfo, Host, RunObserver, RunOptions, RunOutcome, start_ferro_rs, start_programa_with_host,
+    ConditionalBreakpoint, DebugInfo, Host, RunObserver, RunOptions, RunOutcome,
+    source_revision_hash, start_ferro_rs, start_programa_with_host,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -257,6 +258,121 @@ fn pause_on_start_is_not_reported_as_a_breakpoint_hit() {
     };
     assert!(!info.breakpoint_hit);
     handle.stop();
+    handle.join();
+}
+
+#[test]
+fn conditional_breakpoint_evaluates_active_local_and_false_continues() {
+    let source = "funcao inicio() {\n seja mutavel contador: inteiro = 0;\n contador += 1;\n escreva(contador);\n}";
+    let (tx, rx) = mpsc::channel();
+    let observer = Arc::new(Recorder(Mutex::new(tx)));
+    let handle = start_ferro_rs(
+        source,
+        RunOptions {
+            conditional_breakpoints: vec![ConditionalBreakpoint {
+                line: 3,
+                condition: "contador > 0".into(),
+            }],
+            breakpoint_source: Some(source.to_owned()),
+            breakpoint_source_revision: Some(source_revision_hash(source)),
+            ..RunOptions::default()
+        },
+        observer,
+    )
+    .expect("run com breakpoint condicional");
+    assert_eq!(run_outcome(&rx), RunOutcome::Finished);
+    handle.join();
+}
+
+#[test]
+fn conditional_breakpoint_rejects_a_different_document_revision_before_starting() {
+    let source = "funcao inicio() { escreva(1); }";
+    let (tx, rx) = mpsc::channel();
+    let observer = Arc::new(Recorder(Mutex::new(tx)));
+    let Err(diagnostics) = start_ferro_rs(
+        source,
+        RunOptions {
+            conditional_breakpoints: vec![ConditionalBreakpoint {
+                line: 1,
+                condition: "verdadeiro".into(),
+            }],
+            breakpoint_source: Some(source.to_owned()),
+            breakpoint_source_revision: Some(source_revision_hash(source).wrapping_add(1)),
+            ..RunOptions::default()
+        },
+        observer,
+    ) else {
+        panic!("revisão obsoleta não deveria iniciar")
+    };
+    assert_eq!(diagnostics[0].code, "ferro.stale-breakpoint-condition");
+    assert!(rx.try_recv().is_err());
+}
+
+#[test]
+fn conditional_breakpoint_pauses_when_true() {
+    let source = "funcao inicio() {\n seja contador: inteiro = 0;\n escreva(contador);\n}";
+    let (tx, rx) = mpsc::channel();
+    let observer = Arc::new(Recorder(Mutex::new(tx)));
+    let handle = start_ferro_rs(
+        source,
+        RunOptions {
+            conditional_breakpoints: vec![ConditionalBreakpoint {
+                line: 3,
+                condition: "contador == 0".into(),
+            }],
+            breakpoint_source: Some(source.to_owned()),
+            breakpoint_source_revision: Some(source_revision_hash(source)),
+            ..RunOptions::default()
+        },
+        observer,
+    )
+    .expect("run com condição verdadeira");
+    let Event::Paused(info) = rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("pausa condicional")
+    else {
+        panic!("esperava breakpoint condicional")
+    };
+    assert!(info.breakpoint_hit);
+    assert!(info.breakpoint_condition_error.is_none());
+    handle.continue_run();
+    assert_eq!(run_outcome(&rx), RunOutcome::Finished);
+    handle.join();
+}
+
+#[test]
+fn invalid_conditional_breakpoint_pauses_with_error_and_recovers() {
+    let source = "funcao inicio() {\n seja contador: inteiro = 0;\n escreva(contador);\n}";
+    let (tx, rx) = mpsc::channel();
+    let observer = Arc::new(Recorder(Mutex::new(tx)));
+    let handle = start_ferro_rs(
+        source,
+        RunOptions {
+            conditional_breakpoints: vec![ConditionalBreakpoint {
+                line: 3,
+                condition: "ausente".into(),
+            }],
+            breakpoint_source: Some(source.to_owned()),
+            breakpoint_source_revision: Some(source_revision_hash(source)),
+            ..RunOptions::default()
+        },
+        observer,
+    )
+    .expect("run com condição inválida recuperável");
+    let Event::Paused(info) = rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("pausa por erro")
+    else {
+        panic!("esperava pausa com diagnóstico da condição")
+    };
+    assert!(!info.breakpoint_hit);
+    assert!(
+        info.breakpoint_condition_error
+            .as_deref()
+            .is_some_and(|e| e.contains("ausente"))
+    );
+    handle.continue_run();
+    assert_eq!(run_outcome(&rx), RunOutcome::Finished);
     handle.join();
 }
 

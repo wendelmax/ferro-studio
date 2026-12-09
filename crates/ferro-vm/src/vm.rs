@@ -15,10 +15,15 @@ use ferro_bytecode::{Module, Op, ValueType};
 use ferro_hir::Span;
 
 use crate::debug::{DebugControl, DebugFrame, DebugVariable, PausedInfo};
+use crate::debug_condition::{ConditionError, DEFAULT_NODE_BUDGET, evaluate_frame};
 use crate::io::Io;
 #[cfg(feature = "stdlib")]
 use crate::stdlib::{self, NativeContext, NativeFn};
 use crate::value::{Matrix, Reference, Value};
+
+pub type DebugConditionParser = dyn Fn(&str, &[(String, ferro_hir::Type, bool)]) -> Result<ferro_hir::Expr, String>
+    + Send
+    + Sync;
 
 #[cfg(not(target_arch = "wasm32"))]
 struct RuntimeClock {
@@ -136,6 +141,7 @@ pub struct Vm<'a> {
     interrupt: Arc<AtomicBool>,
     args: Vec<String>,
     debug: Option<DebugControl>,
+    debug_condition_parser: Option<Arc<DebugConditionParser>>,
     runtime_limit: Option<Duration>,
     runtime_clock: RuntimeClock,
     string_memory_limit: Option<usize>,
@@ -426,6 +432,7 @@ impl<'a> Vm<'a> {
             interrupt,
             args: Vec::new(),
             debug: None,
+            debug_condition_parser: None,
             runtime_limit: None,
             runtime_clock: RuntimeClock::start(),
             string_memory_limit: None,
@@ -450,6 +457,89 @@ impl<'a> Vm<'a> {
     /// Lê o estado atual das variáveis globais da VM.
     pub fn globals(&self) -> &[Value] {
         &self.globals
+    }
+
+    /// Avalia uma condição restrita no frame atual sem despachar bytecode.
+    /// Chamadores devem invocar isto somente na thread da VM enquanto pausada.
+    pub fn evaluate_debug_condition(
+        &self,
+        expression: &ferro_hir::Expr,
+        node_budget: usize,
+    ) -> Result<bool, ConditionError> {
+        let Some(frame) = self.frames.last() else {
+            return Err(ConditionError::MissingBinding);
+        };
+        let function = &self.module.functions[frame.function as usize];
+        let Some(active) = self.active_locals.last() else {
+            return Err(ConditionError::MissingBinding);
+        };
+        let start = frame.base;
+        let end = start.saturating_add(function.locals.len());
+        let Some(values) = self.stack.get(start..end) else {
+            return Err(ConditionError::MissingBinding);
+        };
+        evaluate_frame(
+            expression,
+            &function.locals,
+            values,
+            active,
+            node_budget.min(DEFAULT_NODE_BUDGET),
+        )
+    }
+
+    /// Analisa e avalia texto de condição contra os bindings visíveis do frame
+    /// atual. O parser recebe nomes/tipos ativos e preserva os índices dos
+    /// slots, inclusive bindings inativos que reservam IDs no HIR.
+    pub fn evaluate_debug_condition_source(
+        &self,
+        source: &str,
+        node_budget: usize,
+    ) -> Result<bool, ConditionError> {
+        let Some(frame) = self.frames.last() else {
+            return Err(ConditionError::MissingBinding);
+        };
+        let function = &self.module.functions[frame.function as usize];
+        let active = self
+            .active_locals
+            .last()
+            .ok_or(ConditionError::MissingBinding)?;
+        let bindings: Vec<_> = function
+            .locals
+            .iter()
+            .enumerate()
+            .map(|(slot, info)| {
+                let ty = match (info.ty, info.dims) {
+                    (ValueType::Inteiro, 0) => ferro_hir::Type::Integer,
+                    (ValueType::Real, 0) => ferro_hir::Type::Real,
+                    (ValueType::Logico, 0) => ferro_hir::Type::Boolean,
+                    (ValueType::Cadeia, 0) => ferro_hir::Type::String,
+                    (ValueType::Caracter, 0) => ferro_hir::Type::Character,
+                    _ => ferro_hir::Type::Unit,
+                };
+                let supported = ty != ferro_hir::Type::Unit
+                    && !info.name.is_empty()
+                    && active.get(slot).copied().unwrap_or(false);
+                (info.name.clone(), ty, supported)
+            })
+            .collect();
+        let parser = self
+            .debug_condition_parser
+            .as_ref()
+            .ok_or_else(|| ConditionError::ParseFailed("Parser indisponível".to_owned()))?;
+        let expression = parser(source, &bindings).map_err(ConditionError::ParseFailed)?;
+        let start = frame.base;
+        let end = start.saturating_add(function.locals.len());
+        let values = self
+            .stack
+            .get(start..end)
+            .ok_or(ConditionError::MissingBinding)?;
+        evaluate_frame(
+            &expression,
+            &function.locals,
+            values,
+            active,
+            node_budget.min(DEFAULT_NODE_BUDGET),
+        )
     }
 
     /// Restaura o estado das variáveis globais da VM.
@@ -586,6 +676,13 @@ impl<'a> Vm<'a> {
         self
     }
 
+    /// Registra um parser contextual fornecido pela camada de serviço, sem
+    /// acoplar ferro-vm ao parser/frontend.
+    pub fn with_debug_condition_parser(mut self, parser: Arc<DebugConditionParser>) -> Self {
+        self.debug_condition_parser = Some(parser);
+        self
+    }
+
     /// Limita o tempo de CPU lógico da execução. Pausas no debugger e espera
     /// por entrada não entram no orçamento.
     pub fn with_runtime_limit(mut self, limit: Duration) -> Self {
@@ -704,10 +801,16 @@ impl<'a> Vm<'a> {
                 // programa; parar nelas não corresponde a nenhuma linha útil.
                 let synthetic = (frame.function == module.entry && span == function.span)
                     || matches!(code.get(frame.ip), Some(Op::SetLocalActive { .. }));
+                let condition_result = debug.condition_for(span).map(|condition| {
+                    self.evaluate_debug_condition_source(&condition, DEFAULT_NODE_BUDGET)
+                        .map_err(|error| error.to_string())
+                });
                 if !synthetic
-                    && let Some(breakpoint_hit) = debug.should_pause(self.frames.len(), span)
+                    && let Some(breakpoint_hit) =
+                        debug.should_pause(self.frames.len(), span, condition_result.clone())
                 {
-                    let info = self.debug_info(&frame, breakpoint_hit);
+                    let condition_error = condition_result.and_then(Result::err);
+                    let info = self.debug_info(&frame, breakpoint_hit, condition_error);
                     let pause_started = self.runtime_clock.begin_pause();
                     let resumed = debug.pause_and_wait(&info);
                     self.runtime_clock.end_pause(pause_started);
@@ -751,7 +854,12 @@ impl<'a> Vm<'a> {
     }
 
     /// Estado exposto ao depurador no ponto de parada.
-    fn debug_info(&self, frame: &Frame, breakpoint_hit: bool) -> PausedInfo {
+    fn debug_info(
+        &self,
+        frame: &Frame,
+        breakpoint_hit: bool,
+        breakpoint_condition_error: Option<String>,
+    ) -> PausedInfo {
         const MAX_ITEMS: usize = 100;
 
         let function = &self.module.functions[frame.function as usize];
@@ -823,6 +931,7 @@ impl<'a> Vm<'a> {
         PausedInfo {
             span,
             breakpoint_hit,
+            breakpoint_condition_error,
             ip: frame.ip,
             mapping: function.nodes.get(frame.ip).copied().flatten(),
             stack,

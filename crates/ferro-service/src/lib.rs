@@ -75,9 +75,9 @@ pub use rename::{
     rename_target_ferro_rs, resolve_symbol_ferro_rs,
 };
 pub use run::{
-    DebugFrameInfo, DebugInfo, DebugMappingInfo, DebugVarInfo, RunHandle, RunLimitReason,
-    RunObserver, RunOptions, RunOutcome, Sources, start_ferro_rs, start_ferro_rs_with_host,
-    start_programa_with_host,
+    ConditionalBreakpoint, DebugFrameInfo, DebugInfo, DebugMappingInfo, DebugVarInfo, RunHandle,
+    RunLimitReason, RunObserver, RunOptions, RunOutcome, Sources, source_revision_hash,
+    start_ferro_rs, start_ferro_rs_with_host, start_programa_with_host,
 };
 pub use screen_run::{
     SCREEN_EVENT_STEP_BUDGET, ScreenEvent, ScreenHostFactory, ScreenOpen, ScreenRun,

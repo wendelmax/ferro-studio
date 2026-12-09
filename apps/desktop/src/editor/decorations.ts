@@ -44,6 +44,32 @@ export const breakpoints = StateField.define<Set<number>>({
   },
 });
 
+/** Condições associadas a offsets de linha; acompanham edições do documento. */
+export const setConditionalBreakpoint = StateEffect.define<{ position: number; condition: string | null }>();
+export const conditionalBreakpoints = StateField.define<Map<number, string>>({
+  create: () => new Map(),
+  update(value, tr) {
+    let next = value;
+    for (const effect of tr.effects) {
+      if (!effect.is(setConditionalBreakpoint)) continue;
+      next = new Map(next);
+      if (effect.value.condition === null || effect.value.condition.trim() === "") {
+        next.delete(effect.value.position);
+      } else {
+        next.set(effect.value.position, effect.value.condition.trim());
+      }
+    }
+    if (!tr.docChanged) return next;
+    return new Map([...next].map(([pos, condition]) => [tr.changes.mapPos(pos, -1), condition]));
+  },
+});
+
+export function conditionalBreakpointConfigs(state: EditorState): { line: number; condition: string }[] {
+  return [...(state.field(conditionalBreakpoints, false) ?? new Map())]
+    .map(([pos, condition]) => ({ line: state.doc.lineAt(Math.min(pos, state.doc.length)).number, condition }))
+    .sort((a, b) => a.line - b.line);
+}
+
 /** Posição dos pontos de parada temporários, consumidos na primeira pausa na linha. */
 export const toggleTemporaryBreakpoint = StateEffect.define<number>();
 export const clearTemporaryBreakpointLine = StateEffect.define<number>();
@@ -120,6 +146,14 @@ export function createBreakpointGutter(onToggle: (state: EditorState) => void, m
       return dot;
     }
   })();
+  const conditionalBreakpointMarker = new (class extends GutterMarker {
+    toDOM() {
+      const dot = markerIcon();
+      dot.classList.add("cm-breakpoint", "cm-breakpoint-conditional");
+      dot.title = "Ponto condicional — Alt+clique para editar a condição";
+      return dot;
+    }
+  })();
   return gutter({
     class: "cm-breakpoint-gutter",
     markers: (view) => {
@@ -132,6 +166,10 @@ export function createBreakpointGutter(onToggle: (state: EditorState) => void, m
         const line = view.state.doc.lineAt(Math.min(pos, view.state.doc.length)).from;
         markers.set(line, temporaryBreakpointMarker);
       }
+      for (const pos of view.state.field(conditionalBreakpoints).keys()) {
+        const line = view.state.doc.lineAt(Math.min(pos, view.state.doc.length)).from;
+        markers.set(line, conditionalBreakpointMarker);
+      }
       return RangeSet.of(
         [...markers].sort(([left], [right]) => left - right).map(([pos, marker]) => marker.range(pos)),
       );
@@ -141,8 +179,37 @@ export function createBreakpointGutter(onToggle: (state: EditorState) => void, m
       mousedown(view, line, event) {
         if ((event as MouseEvent).button !== 0) return false;
         const mouse = event as MouseEvent;
+        if (mouse.altKey) {
+          const existing = view.state.field(conditionalBreakpoints).get(line.from) ?? "";
+          const condition = window.prompt("Condição do breakpoint (vazio remove)", existing);
+          if (condition === null) return true;
+          const effects: StateEffect<unknown>[] = [
+            setConditionalBreakpoint.of({
+              position: line.from,
+              condition: condition.trim() === "" ? null : condition,
+            }),
+          ];
+          if (condition.trim() !== "" && view.state.field(breakpoints).has(line.from)) {
+            effects.push(toggleBreakpoint.of(line.from));
+          }
+          if (condition.trim() !== "" && view.state.field(temporaryBreakpoints).has(line.from)) {
+            effects.push(toggleTemporaryBreakpoint.of(line.from));
+          }
+          view.dispatch({
+            effects,
+          });
+          onToggle(view.state);
+          return true;
+        }
+        const effects = [];
+        if (view.state.field(conditionalBreakpoints).has(line.from)) {
+          effects.push(setConditionalBreakpoint.of({ position: line.from, condition: null }));
+        }
         view.dispatch({
-          effects: mouse.shiftKey ? toggleTemporaryBreakpoint.of(line.from) : toggleBreakpoint.of(line.from),
+          effects: [
+            ...effects,
+            mouse.shiftKey ? toggleTemporaryBreakpoint.of(line.from) : toggleBreakpoint.of(line.from),
+          ],
         });
         onToggle(view.state);
         return true;

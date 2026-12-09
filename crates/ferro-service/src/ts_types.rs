@@ -68,6 +68,11 @@ export interface DebugFrame {
   file?: string;
 }
 
+export interface ConditionalBreakpoint {
+  line: number;
+  condition: string;
+}
+
 export interface DebugMapping {
   hirNode: string;
   hirStart: Position;
@@ -78,6 +83,7 @@ export interface DebugMapping {
 export interface DebugInfo {
   position: Position;
   breakpointHit: boolean;
+  breakpointConditionError?: string;
   file?: string;
   stack: DebugFrame[];
   variables: DebugVar[];

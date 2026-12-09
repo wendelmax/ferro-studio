@@ -315,6 +315,10 @@
   color: var(--warning);
 }
 
+.cm-breakpoint-conditional.ui-icon {
+  color: var(--accent);
+}
+
 .cm-debug-line {
   background: var(--debug-line-bg);
 }

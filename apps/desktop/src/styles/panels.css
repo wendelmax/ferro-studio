@@ -343,6 +343,15 @@
   font-size: var(--font-size-sm);
 }
 
+.debug-condition-error {
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--error);
+  border-radius: var(--radius-sm);
+  color: var(--error);
+  font-size: var(--font-size-sm);
+}
+
 #variable-inspector table {
   width: 100%;
   border-collapse: collapse;

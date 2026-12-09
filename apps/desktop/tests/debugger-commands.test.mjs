@@ -51,7 +51,7 @@ test("breakpoint updates go only to the active tab's run", async () => {
   setActiveTab(8);
   await commands.syncBreakpoints(state);
 
-  assert.deepEqual(events, [["breakpoints", 42, "programa {}", [2, 5]]]);
+  assert.deepEqual(events, [["breakpoints", 42, "programa {}", [2, 5], []]]);
 });
 
 test("debug command resumes a paused run and ignores a finished run", async () => {
