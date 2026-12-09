@@ -1,3 +1,4 @@
+import type { CargoProjectTestResult } from "../api/types.ts";
 import { $ } from "../dom.ts";
 import type { SourceLanguage } from "../files/document-language.ts";
 import type { ContextualHelpLevel } from "../help/contextual-guidance.ts";
@@ -14,6 +15,8 @@ import {
 } from "./exercise-test-panel.ts";
 import type { ExerciseDocument } from "./exercises.ts";
 import { mountExercises } from "./exercises.ts";
+import { type TestTarget, testTargetFailed } from "./test-explorer.ts";
+import { renderTestTargetList } from "./test-explorer-view.ts";
 
 export interface ExerciseWorkbenchDependencies {
   tabs: () => Tab[];
@@ -39,6 +42,10 @@ export interface ExerciseWorkbenchDependencies {
   runPending: () => boolean;
   tabName: (tab: Tab) => string;
   runCargoTests?: () => Promise<void>;
+  registerCargoTest?: () => Promise<number>;
+  runCargoProjectTest?: (id: number, target: Extract<TestTarget, { kind: "cargo" }>) => Promise<CargoProjectTestResult>;
+  stopCargoTest?: (id: number) => Promise<boolean>;
+  confirmCargoTest?: (target: Extract<TestTarget, { kind: "cargo" }>) => Promise<boolean>;
   contextualHelpLevel?: () => ContextualHelpLevel;
   exerciseBrowseUsed?: () => boolean;
   markExerciseBrowseUsed?: () => void;
@@ -75,6 +82,10 @@ export function createExerciseWorkbenchShell(dependencies: ExerciseWorkbenchDepe
     exerciseTestStatus,
     isCurrentExerciseTestRequest,
     runCargoTests: dependencies.runCargoTests,
+    registerCargoTest: dependencies.registerCargoTest,
+    runCargoProjectTest: dependencies.runCargoProjectTest,
+    stopCargoTest: dependencies.stopCargoTest,
+    confirmCargoTest: dependencies.confirmCargoTest,
     contextualHelpLevel: dependencies.contextualHelpLevel,
     exerciseBrowseUsed: dependencies.exerciseBrowseUsed,
     view: {
@@ -103,6 +114,14 @@ export function createExerciseWorkbenchShell(dependencies: ExerciseWorkbenchDepe
       setResultsHidden: (hidden) => {
         $<HTMLUListElement>("tests-results").hidden = hidden;
       },
+      setTargets: (targets, runFor, actions) => {
+        const list = $<HTMLUListElement>("tests-targets");
+        renderTestTargetList(list, targets, runFor, dependencies.cargoAvailable(), actions);
+        $<HTMLButtonElement>("tests-run-all").disabled = targets.length === 0;
+        $<HTMLButtonElement>("tests-rerun-failed").disabled = !targets.some((target) =>
+          testTargetFailed(target, runFor(target)),
+        );
+      },
       setEmptyGuidance: (level, visible, browseUsed) => {
         const guidance = $<HTMLElement>("tests-empty-guidance");
         const copy = $("tests-empty-guidance-copy");
@@ -111,8 +130,8 @@ export function createExerciseWorkbenchShell(dependencies: ExerciseWorkbenchDepe
         guidance.hidden = !show;
         copy.textContent =
           level === "complete"
-            ? "Exercícios .licao incluem casos para conferir sua solução."
-            : "Abra um exercício .licao para ver casos de teste.";
+            ? "Abra um exercício .licao ou um projeto Cargo para ver os testes reconhecidos."
+            : "Abra um exercício .licao ou um projeto Cargo para ver testes.";
         browse.hidden = level !== "complete" || browseUsed;
       },
     },
@@ -128,6 +147,8 @@ export function createExerciseWorkbenchShell(dependencies: ExerciseWorkbenchDepe
   $("tests-run").onclick = () => {
     void testsPanel.runExerciseTests();
   };
+  $("tests-run-all").onclick = () => void testsPanel.runAll();
+  $("tests-rerun-failed").onclick = () => void testsPanel.rerunFailed();
 
   function gradeActiveExercise() {
     const tab = dependencies.activeTab();

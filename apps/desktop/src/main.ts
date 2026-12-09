@@ -522,6 +522,7 @@ const languageControlsView = createLanguageControlsView({
 
 function syncLanguageControls(tab: Tab) {
   languageControlsView.sync(tab);
+  exerciseWorkbench?.renderTests();
   if (workspaceExplorer.handlesPrograma(tab)) {
     $<HTMLButtonElement>("btn-run").title = "Executar programa Ferro (Shift+F6)";
     if (!editorProgramaVm(tab)) {
@@ -1391,6 +1392,19 @@ exerciseWorkbench = createExerciseWorkbenchShell({
   runId: () => runState.runId,
   runPending: () => runState.ferroRunPending,
   tabName,
+  registerCargoTest: api.registerRustSourceRun,
+  runCargoProjectTest: (id, target) => api.testCargoProject(id, target.workspaceId, target.workspacePath, true),
+  stopCargoTest: api.stop,
+  confirmCargoTest: async (target) =>
+    (await ask(
+      "Cargo compila e executa testes que podem acessar a rede e rodar scripts de build, macros e código de teste na sua conta. Não há sandbox. Continue apenas se confiar no projeto.",
+      {
+        title: `Executar testes Cargo — ${target.name}`,
+        kind: "warning",
+        okLabel: "Executar testes",
+        cancelLabel: "Cancelar",
+      },
+    )) === true,
   contextualHelpLevel: () => contextualGuidance.level(),
   exerciseBrowseUsed: () => contextualGuidance.isUsed("tests-exercises"),
   markExerciseBrowseUsed: () => contextualGuidance.markUsed("tests-exercises"),
@@ -1820,6 +1834,7 @@ mountToolchainStatusShell({
   state: toolchainState,
   restoreLearningMode: () => {
     learningView.refresh();
+    exerciseWorkbench?.renderTests();
     renderStatusBar();
     workspaceExplorer.renderProgramaControls();
   },

@@ -17,6 +17,7 @@ export interface Tab {
   exerciseTestRun?: ExerciseTestRun;
   exerciseTestGeneration?: number;
   cargoTestRun?: CargoTestRun;
+  cargoTestGeneration?: number;
   workspaceId?: string;
   projectKey?: string;
   workspacePath?: string;

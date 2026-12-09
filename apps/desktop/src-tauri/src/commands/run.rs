@@ -326,6 +326,41 @@ pub fn cargo_toolchain_available() -> bool {
 }
 
 #[tauri::command]
+pub async fn cargo_test_project(
+    runs: State<'_, Runs>,
+    workspace: State<'_, workspace::WorkspaceSession>,
+    id: u32,
+    workspace_id: String,
+    relative_source: String,
+    confirmed: bool,
+) -> Result<ferro_service::CargoProjectTestResult, String> {
+    let cancellation = runs
+        .rust_source_cancellations
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .get(&id)
+        .cloned()
+        .ok_or("A execução Cargo não está mais registrada.")?;
+    let workspace = workspace.inner().clone();
+    let joined = tauri::async_runtime::spawn_blocking(move || {
+        if !confirmed {
+            return Err("Executar testes Cargo exige consentimento explícito.".into());
+        }
+        let project =
+            workspace::cargo_project_for_source(&workspace, &workspace_id, &relative_source)?
+                .ok_or("Nenhum projeto Cargo foi encontrado para esta fonte.")?;
+        ferro_service::test_cargo_project_with_cancel(&project, &cancellation)
+            .map_err(|error| error.to_string())
+    })
+    .await;
+    runs.rust_source_cancellations
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .remove(&id);
+    joined.map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 pub async fn programa_run_cargo(
     runs: State<'_, Runs>,
     workspace: State<'_, workspace::WorkspaceSession>,

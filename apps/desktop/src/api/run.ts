@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
   CargoProjectRunResult,
+  CargoProjectTestResult,
   CargoScaffoldExportResult,
   DebugInfo,
   ExecutableTarget,
@@ -22,6 +23,8 @@ export const runFerroRust = (id: number, source: string, workspaceId?: string, r
   invoke<FerroRustRunResult>("run_ferro_rs", { id, source, workspaceId, relativeSource });
 
 export const registerRustSourceRun = () => invoke<number>("register_rust_source_run");
+export const testCargoProject = (id: number, workspaceId: string, relativeSource: string, confirmed: boolean) =>
+  invoke<CargoProjectTestResult>("cargo_test_project", { id, workspaceId, relativeSource, confirmed });
 
 export interface ConditionalBreakpointConfig {
   line: number;
