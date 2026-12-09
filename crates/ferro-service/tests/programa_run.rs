@@ -181,6 +181,96 @@ fn cena_nao_salva_substitui_a_cena_carregada_sem_escrever_no_disco() {
     );
 }
 
+#[cfg(feature = "stdlib")]
+#[test]
+fn depurador_inspeciona_registro_copiado_de_objeto_da_cena() {
+    use ferro_service::{DebugInfo, RunObserver, RunOptions, RunOutcome, start_prepared_programa};
+    use std::sync::{Arc, mpsc};
+    use std::time::Duration;
+
+    enum Event {
+        Paused(DebugInfo),
+        Finished(RunOutcome),
+    }
+    struct Observer(mpsc::Sender<Event>);
+    impl RunObserver for Observer {
+        fn output(&self, _: &str) {}
+        fn clear(&self) {}
+        fn input_requested(&self, _: &'static str) {}
+        fn paused(&self, info: DebugInfo) {
+            let _ = self.0.send(Event::Paused(info));
+        }
+        fn finished(&self, outcome: RunOutcome) {
+            let _ = self.0.send(Event::Finished(outcome));
+        }
+    }
+    struct Host;
+    impl ferro_vm::Host for Host {}
+
+    let root = fixture(&[
+        (
+            "a.programa",
+            r#"<Programa Nome="J" Formato="1" ProjetoInicial="Jogo"><Projeto Nome="Jogo" Caminho="Jogo/jogo.projeto" /></Programa>"#,
+        ),
+        (
+            "Jogo/jogo.projeto",
+            r#"<Projeto Nome="Jogo" Tipo="Jogo" Entrada="principal.fer"><Janela Titulo="J" Largura="320" Altura="200" /></Projeto>"#,
+        ),
+        (
+            "Jogo/Fase1.cena",
+            r#"<Cena Nome="Fase1" Largura="320" Altura="200" Formato="1"><Objeto Nome="jogador" Tipo="Retangulo" X="20" Y="30" Largura="40" Altura="50"><Propriedade Nome="vidas" Tipo="inteiro" Valor="3" /></Objeto></Cena>"#,
+        ),
+        (
+            "Jogo/principal.fer",
+            "funcao inicio() {\n    seja mutavel jogador = Fase1.jogador;\n    jogador.x = jogador.x + 10.0;\n    escreva(jogador.x);\n}",
+        ),
+    ]);
+    let source_path = root.path().join("Jogo/principal.fer");
+    let source = fs::read_to_string(&source_path).unwrap();
+    let prepared = prepare_programa(root.path(), Some((&source_path, &source)))
+        .unwrap()
+        .unwrap();
+    let (sender, events) = mpsc::channel();
+    let run = start_prepared_programa(
+        &prepared,
+        &[4],
+        RunOptions::default(),
+        Arc::new(Observer(sender)),
+        |_| Box::new(Host),
+    )
+    .unwrap();
+
+    let Event::Paused(info) = events.recv_timeout(Duration::from_secs(5)).expect("pausa") else {
+        panic!("esperava pausa antes de escreva");
+    };
+    assert_eq!(info.position.line, 4);
+    for (name, value) in [
+        ("jogador.x", "30.0"),
+        ("jogador.y", "30.0"),
+        ("jogador.largura", "40.0"),
+        ("jogador.altura", "50.0"),
+        ("jogador.vidas", "3"),
+    ] {
+        assert_eq!(
+            info.variables
+                .iter()
+                .find(|variable| variable.name == name)
+                .map(|variable| variable.value.as_str()),
+            Some(value),
+            "variável {name} no snapshot: {:?}",
+            info.variables,
+        );
+    }
+    run.continue_run();
+    assert!(matches!(
+        events
+            .recv_timeout(Duration::from_secs(5))
+            .expect("conclusão"),
+        Event::Finished(RunOutcome::Finished)
+    ));
+    run.join();
+}
+
 #[test]
 fn cena_nao_referenciada_pela_entrada_nao_finge_ser_aplicada() {
     let root = fixture(&[
