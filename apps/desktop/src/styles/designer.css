@@ -147,6 +147,43 @@
   padding: 24px;
 }
 
+.scene-grid-controls {
+  position: absolute;
+  z-index: 20;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid var(--design-border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--design-window-text);
+  font-size: var(--font-size-xs);
+}
+
+.scene-grid-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.scene-grid-controls select {
+  min-width: 48px;
+}
+.scene-alignment-guide {
+  position: absolute;
+  z-index: 30;
+  pointer-events: none;
+  background: var(--design-selection);
+}
+.scene-alignment-guide-v {
+  width: 1px;
+}
+.scene-alignment-guide-h {
+  height: 1px;
+}
+
 .design-viewport:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
@@ -380,7 +417,11 @@
   background-image:
     linear-gradient(var(--design-scene-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--design-scene-grid) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-size: var(--scene-grid-step, 24px) var(--scene-grid-step, 24px);
+}
+
+.design-scene.scene-grid-hidden {
+  background-image: none;
 }
 
 .design-el {
