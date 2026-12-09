@@ -76,6 +76,12 @@ export function createIdeShortcuts(actions: IdeShortcutActions): Shortcut[] {
       action: actions.renameSymbol,
     },
     {
+      label: "Ctrl+Alt+R",
+      command: "Refatorar código",
+      matches: (e) => (e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey && e.code === "KeyR",
+      action: actions.refactorCode,
+    },
+    {
       label: "Ctrl+Alt+F",
       command: "Formatar código-fonte",
       matches: (e) => (e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey && e.code === "KeyF",

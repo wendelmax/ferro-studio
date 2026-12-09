@@ -24,6 +24,7 @@ test("matches and dispatches file, palette, debug, and navigation shortcuts", ()
     ["Novo arquivo", keyboardEvent({ key: "n", code: "KeyN", ctrlKey: true }), "newFile"],
     ["Paleta de comandos", keyboardEvent({ key: "p", code: "KeyP", ctrlKey: true, shiftKey: true }), "commandPalette"],
     ["Abrir exemplos", keyboardEvent({ key: "e", code: "KeyE", ctrlKey: true, altKey: true }), "openExamples"],
+    ["Refatorar código", keyboardEvent({ key: "r", code: "KeyR", ctrlKey: true, altKey: true }), "refactorCode"],
     ["Continuar", keyboardEvent({ key: "F5" }), "continueDebug"],
     ["Próxima aba", keyboardEvent({ key: "ArrowRight", altKey: true }), "nextTab"],
   ];
@@ -51,6 +52,7 @@ test("registers all file, symbol-filter, and contextual actions in the catalog",
     "Filtrar tipo inteiro",
     "Filtrar variável",
     "Formatar código-fonte",
+    "Refatorar código",
   ]) {
     assert.ok(commands.has(command), `${command} should be available to the command palette`);
   }

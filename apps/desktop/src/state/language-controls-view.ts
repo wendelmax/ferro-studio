@@ -60,7 +60,7 @@ export function createLanguageControlsView(dependencies: LanguageControlsViewDep
       button.title = controls.libraries[name].title;
     }
 
-    for (const id of ["editor-definition", "editor-rename"]) {
+    for (const id of ["editor-definition", "editor-rename", "editor-refactor"]) {
       const button = dependencies.button(id);
       button.disabled = controls.symbolActions.disabled;
       button.setAttribute("aria-description", controls.symbolActions.description);

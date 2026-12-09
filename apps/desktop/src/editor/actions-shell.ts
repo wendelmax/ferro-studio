@@ -5,6 +5,8 @@ import { semanticSymbolLanguage } from "../language/semantic-symbol-actions.ts";
 import { setStatus } from "../shell/status.ts";
 import type { EditorFormatterDependencies } from "./format.ts";
 import { createEditorFormatter } from "./format.ts";
+import { createRefactorDialog } from "./refactor-dialog.ts";
+import { createRefactorPreview } from "./refactor-preview.ts";
 import { createRenameDialog } from "./rename-dialog.ts";
 import type { SymbolEditorActionsDependencies } from "./symbol-editor-actions.ts";
 import { createSymbolEditorActions } from "./symbol-editor-actions.ts";
@@ -18,6 +20,11 @@ export interface EditorActionsShellDependencies {
   formatFerroRust?: EditorFormatterDependencies["formatFerroRust"];
   centerSelection: () => void;
   toggleCenterSource: () => void;
+  refactorFerroRust?: (
+    source: string,
+    from: number,
+    to: number,
+  ) => Promise<import("./refactor-preview.ts").RefactorPreviewResult | null>;
 }
 
 /** Compõe navegação semântica, renomeação, formatação e ações de seleção do editor. */
@@ -59,6 +66,30 @@ export function createEditorActionsShell(dependencies: EditorActionsShellDepende
     formatMarkup: api.formatMarkup,
     setStatus,
   });
+  const refactorDialog = createRefactorDialog();
+  const refactor = createRefactorPreview({
+    activeTab: dependencies.activeTab,
+    view: dependencies.view,
+    isRunning: (tab) => dependencies.runTabId() === tab.id && dependencies.runId() !== null,
+    hasOpenDialog: () => document.querySelector("dialog[open]") !== null,
+    preview: dependencies.refactorFerroRust ?? api.previewRefactorFerroRust,
+    applyChanges: (changes) =>
+      dependencies.view.dispatch({
+        changes,
+        annotations: isolateHistory.of("full"),
+        userEvent: "input.refactor",
+      }),
+    setStatus,
+    ui: {
+      dialog: refactorDialog,
+      title: $<HTMLElement>("refactor-preview-title"),
+      summary: $<HTMLElement>("refactor-preview-summary"),
+      before: $<HTMLElement>("refactor-preview-before"),
+      after: $<HTMLElement>("refactor-preview-after"),
+      apply: $<HTMLButtonElement>("refactor-preview-apply"),
+      cancel: $<HTMLButtonElement>("refactor-preview-cancel"),
+    },
+  });
 
   return {
     centerSelection: dependencies.centerSelection,
@@ -68,5 +99,6 @@ export function createEditorActionsShell(dependencies: EditorActionsShellDepende
     renameSelection: () => symbolActions.renameAt(dependencies.view.state.selection.main.from),
     goToDeclarationSelection: () => symbolActions.goToDeclarationAt(dependencies.view.state.selection.main.head),
     formatCode: () => formatter.formatCode(),
+    refactorSelection: () => refactor.open(),
   };
 }

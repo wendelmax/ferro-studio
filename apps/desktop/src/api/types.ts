@@ -30,6 +30,7 @@ export type {
   Inspection,
   Position,
   QuickFix,
+  RefactorPreview,
   RenameEdit,
   RenameTarget,
   RunLimitReason,

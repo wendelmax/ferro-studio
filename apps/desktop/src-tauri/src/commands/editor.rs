@@ -51,6 +51,15 @@ pub fn format_ferro_rs(source: String) -> Option<Vec<ferro_service::TextEdit>> {
     ferro_service::format_ferro_rs(&source)
 }
 
+#[tauri::command]
+pub fn preview_refactor_ferro_rs(
+    source: String,
+    from: u32,
+    to: u32,
+) -> Result<Option<ferro_service::RefactorPreview>, String> {
+    ferro_service::preview_refactor_ferro_rs(&source, from, to)
+}
+
 /// Formata o code-behind de uma tela com os tipos do `.design` dela.
 #[tauri::command]
 pub fn format_code_behind(
