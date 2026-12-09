@@ -35,6 +35,7 @@ import {
   snap,
   stackIndex,
 } from "./placement.ts";
+import { DEFAULT_SCENE_GRID_STEP, sceneAlignmentGuides, sceneLogicalPoint, snapScenePoint } from "./scene-grid.ts";
 
 /** Tipo MIME do arrastar e soltar a partir da caixa de ferramentas. */
 export const TOOL_MIME = "application/x-ferro-design-tool";
@@ -85,6 +86,8 @@ function sceneDropTarget(
   y: number,
   grab: Point,
   excluded: number[],
+  snapEnabled: boolean,
+  step: number,
 ): DropPlan | null {
   const scene = host.viewport.querySelector<HTMLElement>(".design-scene");
   const tree = host.tree();
@@ -92,19 +95,30 @@ function sceneDropTarget(
   const rect = scene.getBoundingClientRect();
   const node = nodeAt(tree, excluded);
   if (!node || excluded.length === 0) return null;
+  const logical = {
+    width: Number(attributeOf(tree, "Largura") ?? scene.offsetWidth),
+    height: Number(attributeOf(tree, "Altura") ?? scene.offsetHeight),
+  };
+  const raw = sceneLogicalPoint({ x, y }, rect, logical, {
+    x: grab.x / (rect.width / logical.width || 1),
+    y: grab.y / (rect.height / logical.height || 1),
+  });
+  const position = snapEnabled
+    ? snapScenePoint(raw, step)
+    : { x: Math.max(0, Math.round(raw.x)), y: Math.max(0, Math.round(raw.y)) };
   return {
     edits: [
       {
         kind: "setAttribute",
         path: excluded,
         name: "X",
-        value: String(Math.max(0, Math.round(x - rect.left - grab.x))),
+        value: String(position.x),
       },
       {
         kind: "setAttribute",
         path: excluded,
         name: "Y",
-        value: String(Math.max(0, Math.round(y - rect.top - grab.y))),
+        value: String(position.y),
       },
     ],
     select: excluded,
@@ -206,6 +220,66 @@ export function insertPlan(tree: DesignNode, tag: string, target: DropTarget | n
 
 export function mountCanvasInteractions(host: CanvasInteractionHost) {
   const { viewport } = host;
+  let sceneSnap = true;
+  let sceneGrid = true;
+  let sceneStep = DEFAULT_SCENE_GRID_STEP;
+  const sceneControls = document.createElement("div");
+  sceneControls.className = "scene-grid-controls";
+  sceneControls.setAttribute("aria-label", "Grade e alinhamento da cena");
+  sceneControls.hidden = true;
+  const gridLabel = document.createElement("label");
+  const gridInput = document.createElement("input");
+  gridInput.type = "checkbox";
+  gridInput.checked = true;
+  gridInput.setAttribute("aria-label", "Mostrar grade");
+  gridLabel.append(gridInput, document.createTextNode(" Grade"));
+  const snapLabel = document.createElement("label");
+  const snapInput = document.createElement("input");
+  snapInput.type = "checkbox";
+  snapInput.checked = true;
+  snapInput.setAttribute("aria-label", "Ajustar à grade");
+  snapLabel.append(snapInput, document.createTextNode(" Ajustar"));
+  const stepLabel = document.createElement("label");
+  stepLabel.textContent = "Passo ";
+  const stepSelect = document.createElement("select");
+  stepSelect.setAttribute("aria-label", "Passo da grade");
+  for (const value of [8, 16, 24, 32, 48]) {
+    const option = document.createElement("option");
+    option.value = String(value);
+    option.textContent = String(value);
+    option.selected = value === sceneStep;
+    stepSelect.append(option);
+  }
+  stepLabel.append(stepSelect);
+  sceneControls.append(gridLabel, snapLabel, stepLabel);
+  viewport.append(sceneControls);
+  const guideV = document.createElement("div");
+  const guideH = document.createElement("div");
+  guideV.className = "scene-alignment-guide scene-alignment-guide-v";
+  guideH.className = "scene-alignment-guide scene-alignment-guide-h";
+  guideV.hidden = guideH.hidden = true;
+  viewport.append(guideV, guideH);
+  const updateSceneView = () => {
+    const scene = viewport.querySelector<HTMLElement>(".design-scene");
+    const isScene = host.tree()?.tag === "Cena";
+    sceneControls.hidden = !isScene;
+    guideV.hidden = guideH.hidden = true;
+    if (scene) {
+      scene.style.setProperty("--scene-grid-step", `${sceneStep}px`);
+      scene.classList.toggle("scene-grid-hidden", !sceneGrid);
+    }
+  };
+  gridInput.addEventListener("change", () => {
+    sceneGrid = gridInput.checked;
+    updateSceneView();
+  });
+  snapInput.addEventListener("change", () => {
+    sceneSnap = snapInput.checked;
+  });
+  stepSelect.addEventListener("change", () => {
+    sceneStep = Number(stepSelect.value);
+    updateSceneView();
+  });
   const overlay = document.createElement("div");
   overlay.className = "design-overlay";
   overlay.hidden = true;
@@ -329,6 +403,32 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
         overlay.hidden = true;
       }
       element.style.transform = `translate(${dx}px, ${dy}px)`;
+      const tree = host.tree();
+      if (tree?.tag === "Cena") {
+        const scene = viewport.querySelector<HTMLElement>(".design-scene");
+        if (scene) {
+          const sr = scene.getBoundingClientRect(),
+            er = element.getBoundingClientRect();
+          const logical = {
+            width: Number(attributeOf(tree, "Largura") ?? scene.offsetWidth),
+            height: Number(attributeOf(tree, "Altura") ?? scene.offsetHeight),
+          };
+          const sx = sr.width / logical.width || 1,
+            sy = sr.height / logical.height || 1;
+          const guides = sceneAlignmentGuides(
+            { x: (er.left - sr.left) / sx, y: (er.top - sr.top) / sy, width: er.width / sx, height: er.height / sy },
+            logical,
+          );
+          guideV.hidden = !guides.includes("vertical");
+          guideH.hidden = !guides.includes("horizontal");
+          guideV.style.left = `${scene.offsetLeft + (logical.width / 2) * sx}px`;
+          guideV.style.top = `${scene.offsetTop}px`;
+          guideV.style.height = `${sr.height}px`;
+          guideH.style.left = `${scene.offsetLeft}px`;
+          guideH.style.top = `${scene.offsetTop + (logical.height / 2) * sy}px`;
+          guideH.style.width = `${sr.width}px`;
+        }
+      }
     };
     const up = (upEvent: PointerEvent) => {
       window.removeEventListener("pointermove", move);
@@ -338,7 +438,15 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
       const tree = host.tree();
       let plan: DropPlan | null;
       if (tree?.tag === "Cena") {
-        plan = sceneDropTarget(host, upEvent.clientX, upEvent.clientY, grab, path);
+        plan = sceneDropTarget(
+          host,
+          upEvent.clientX,
+          upEvent.clientY,
+          grab,
+          path,
+          sceneSnap && !upEvent.altKey,
+          sceneStep,
+        );
       } else {
         const drop = tree
           ? dropTargetAt(tree, { x: upEvent.clientX, y: upEvent.clientY }, grab, !upEvent.altKey, path)
@@ -348,6 +456,7 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
       element.style.transform = "";
       element.style.pointerEvents = "";
       element.classList.remove("is-dragging");
+      guideV.hidden = guideH.hidden = true;
       if (plan) void host.apply(plan);
       else {
         host.setStatus("Não dá para soltar o controle aí.", "error");
@@ -463,6 +572,9 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
 
   return {
     /** Depois de redesenhar o canvas ou mudar a seleção. */
-    refresh: placeOverlay,
+    refresh: () => {
+      placeOverlay();
+      updateSceneView();
+    },
   };
 }
