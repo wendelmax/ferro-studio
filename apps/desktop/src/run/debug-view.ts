@@ -28,6 +28,11 @@ export function renderDebugInfo(
   onSelectFrame: (frame: StackFrame) => void,
   sourceMap: SourceMapInfo[] = [],
 ) {
+  const conditionError = $<HTMLElement>("debug-condition-error");
+  conditionError.hidden = !info.breakpointConditionError;
+  conditionError.textContent = info.breakpointConditionError
+    ? `Condição do breakpoint: ${info.breakpointConditionError}`
+    : "";
   const mappingText = debugMappingText(info, sourceMapLinks(sourceMap));
   const mappingElement = $<HTMLElement>("debug-mapping");
   if (mappingText === null) {
@@ -67,6 +72,9 @@ export function renderDebugInfo(
 /** Remove os dados da última pausa quando não há sessão pausada. */
 export function clearDebugInfo() {
   $("debug-stack").replaceChildren();
+  const conditionError = $<HTMLElement>("debug-condition-error");
+  conditionError.hidden = true;
+  conditionError.textContent = "";
   const mapping = $<HTMLElement>("debug-mapping");
   mapping.hidden = true;
   mapping.replaceChildren();

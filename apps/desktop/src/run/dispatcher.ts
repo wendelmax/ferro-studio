@@ -1,4 +1,5 @@
 import type { EditorState, Text } from "@codemirror/state";
+import type { ConditionalBreakpointConfig } from "../api/index.ts";
 import type { Tab } from "../state/tab.ts";
 
 export interface RunDispatcherDependencies {
@@ -8,10 +9,18 @@ export interface RunDispatcherDependencies {
   editorState: () => EditorState;
   argumentsText: () => string;
   breakpointLines: (state: EditorState) => number[];
+  conditionalBreakpoints?: (state: EditorState) => ConditionalBreakpointConfig[];
   rustExecution?: { run: (pauseOnStart: boolean) => Promise<void> };
   setStatus: (message: string, kind?: "error" | "ok") => void;
   ferroRustExecution: {
-    run: (tab: Tab, document: Text, breakpoints: number[], pauseOnStart: boolean, asRust: boolean) => Promise<void>;
+    run: (
+      tab: Tab,
+      document: Text,
+      breakpoints: number[],
+      pauseOnStart: boolean,
+      asRust: boolean,
+      conditionalBreakpoints?: ConditionalBreakpointConfig[],
+    ) => Promise<void>;
   };
   isPaused: () => boolean;
   debugContinue: () => Promise<void>;
@@ -40,6 +49,7 @@ export function createRunDispatcher(dependencies: RunDispatcherDependencies) {
           dependencies.breakpointLines(dependencies.editorState()),
           pauseOnStart,
           false,
+          dependencies.conditionalBreakpoints?.(dependencies.editorState()) ?? [],
         );
         return;
       }
@@ -59,7 +69,14 @@ export function createRunDispatcher(dependencies: RunDispatcherDependencies) {
     }
     const document = dependencies.currentDocument();
     const breakpoints = dependencies.breakpointLines(dependencies.editorState());
-    await dependencies.ferroRustExecution.run(tab, document, breakpoints, pauseOnStart, asRust);
+    await dependencies.ferroRustExecution.run(
+      tab,
+      document,
+      breakpoints,
+      pauseOnStart,
+      asRust,
+      dependencies.conditionalBreakpoints?.(dependencies.editorState()) ?? [],
+    );
   }
 
   return {

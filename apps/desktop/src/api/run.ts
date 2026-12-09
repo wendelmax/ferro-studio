@@ -23,6 +23,19 @@ export const runFerroRust = (id: number, source: string, workspaceId?: string, r
 
 export const registerRustSourceRun = () => invoke<number>("register_rust_source_run");
 
+export interface ConditionalBreakpointConfig {
+  line: number;
+  condition: string;
+}
+
+export function debugSourceRevision(source: string): number {
+  let hash = 0x811c9dc5;
+  for (const byte of new TextEncoder().encode(source)) {
+    hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
+  }
+  return hash;
+}
+
 /** Executa Ferro na VM educacional; não depende de `rustc`. */
 export const startFerroRustVm = (
   source: string,
@@ -30,7 +43,17 @@ export const startFerroRustVm = (
   pauseOnStart = false,
   path: string | null = null,
   programa?: ProgramaVmContext,
-) => invoke<number>("debug_ferro_rs", { source, breakpoints, pauseOnStart, path, programa });
+  conditionalBreakpoints: ConditionalBreakpointConfig[] = [],
+) =>
+  invoke<number>("debug_ferro_rs", {
+    source,
+    breakpoints,
+    pauseOnStart,
+    path,
+    programa,
+    conditionalBreakpoints,
+    sourceRevision: debugSourceRevision(source),
+  });
 
 export const sendInput = (id: number, line: string) => invoke<void>("send_input", { id, line });
 
@@ -41,8 +64,19 @@ export const debugContinue = (id: number) => invoke<void>("debug_continue", { id
 export const debugStepOver = (id: number) => invoke<void>("debug_step_over", { id });
 export const debugStepInto = (id: number) => invoke<void>("debug_step_into", { id });
 export const debugStepOut = (id: number) => invoke<void>("debug_step_out", { id });
-export const debugSetBreakpoints = (id: number, source: string, lines: number[]) =>
-  invoke<void>("debug_set_breakpoints", { id, source, lines });
+export const debugSetBreakpoints = (
+  id: number,
+  source: string,
+  lines: number[],
+  conditionalBreakpoints: ConditionalBreakpointConfig[] = [],
+) =>
+  invoke<void>("debug_set_breakpoints", {
+    id,
+    source,
+    lines,
+    conditionalBreakpoints,
+    sourceRevision: debugSourceRevision(source),
+  });
 
 export const startProgramaRun = (workspaceId: string, programaPath: string) =>
   invoke<string>("programa_run_start", { workspaceId, programaPath });

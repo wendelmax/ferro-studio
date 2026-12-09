@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
 
 use ferro_service::{
@@ -87,6 +87,21 @@ impl Runs {
         {
             action(handle);
         }
+    }
+
+    pub(crate) fn with_current_result(
+        &self,
+        id: u32,
+        action: impl FnOnce(&RunHandle) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let current = self.current.lock().unwrap_or_else(|e| e.into_inner());
+        let Some((current_id, handle)) =
+            current.as_ref().filter(|(current_id, _)| *current_id == id)
+        else {
+            return Err("A execução do depurador não está mais ativa.".to_owned());
+        };
+        let _ = current_id;
+        action(handle)
     }
 }
 
@@ -423,6 +438,8 @@ pub fn debug_ferro_rs(
     session: State<'_, workspace::WorkspaceSession>,
     source: String,
     breakpoints: Vec<u32>,
+    source_revision: u32,
+    conditional_breakpoints: Vec<ConditionalBreakpointInput>,
     pause_on_start: Option<bool>,
     path: Option<String>,
     programa: Option<ProgramaVmContext>,
@@ -437,6 +454,13 @@ pub fn debug_ferro_rs(
         id,
     });
     let host_observer = Arc::clone(&observer);
+    let conditional_breakpoints: Vec<_> = conditional_breakpoints
+        .into_iter()
+        .map(|breakpoint| ferro_service::ConditionalBreakpoint {
+            line: breakpoint.line,
+            condition: breakpoint.condition,
+        })
+        .collect();
     // Num `.programa`, roda o projeto de partida com as bibliotecas ligadas;
     // a raiz do programa é a base de `Arquivos.*` e dos recursos.
     let file = path.as_deref().map(std::path::Path::new);
@@ -486,6 +510,9 @@ pub fn debug_ferro_rs(
     if let Some(prepared) = prepared {
         let options = RunOptions {
             pause_on_start: pause_on_start.unwrap_or(true),
+            conditional_breakpoints,
+            breakpoint_source: Some(source.clone()),
+            breakpoint_source_revision: Some(source_revision),
             ..RunOptions::default()
         };
         let handle = ferro_service::start_prepared_programa(
@@ -521,6 +548,9 @@ pub fn debug_ferro_rs(
     let options = RunOptions {
         breakpoints,
         pause_on_start: pause_on_start.unwrap_or(true),
+        conditional_breakpoints,
+        breakpoint_source: Some(source.clone()),
+        breakpoint_source_revision: Some(source_revision),
         working_dir,
         game_window,
         ..RunOptions::default()
@@ -586,8 +616,32 @@ pub fn debug_step_out(runs: State<'_, Runs>, id: u32) {
 }
 
 #[tauri::command]
-pub fn debug_set_breakpoints(runs: State<'_, Runs>, id: u32, source: String, lines: Vec<u32>) {
-    runs.with_current(id, |handle| handle.set_breakpoints(&lines, &source));
+pub fn debug_set_breakpoints(
+    runs: State<'_, Runs>,
+    id: u32,
+    source: String,
+    source_revision: u32,
+    lines: Vec<u32>,
+    conditional_breakpoints: Vec<ConditionalBreakpointInput>,
+) -> Result<(), String> {
+    runs.with_current_result(id, |handle| {
+        handle.set_breakpoints(&lines, &source);
+        let conditions: Vec<_> = conditional_breakpoints
+            .into_iter()
+            .map(|breakpoint| ferro_service::ConditionalBreakpoint {
+                line: breakpoint.line,
+                condition: breakpoint.condition,
+            })
+            .collect();
+        handle.set_conditional_breakpoints(&source, source_revision, &conditions)
+    })
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConditionalBreakpointInput {
+    line: u32,
+    condition: String,
 }
 
 #[cfg(test)]

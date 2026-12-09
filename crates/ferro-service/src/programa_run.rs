@@ -197,6 +197,7 @@ pub fn start_prepared_programa(
     make_host: impl FnOnce(Arc<AtomicBool>) -> Box<dyn Host> + Send + 'static,
 ) -> Result<RunHandle, Vec<DiagnosticInfo>> {
     options.working_dir = Some(prepared.programa.root.clone());
+    options.breakpoint_source_id = prepared.edited;
     if options.game_window.is_none() {
         options.game_window = prepared.game_window();
     }

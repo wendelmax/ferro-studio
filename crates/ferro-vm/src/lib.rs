@@ -14,6 +14,7 @@
 //! ```
 
 pub mod debug;
+pub mod debug_condition;
 mod ferro_libs;
 pub mod graphics;
 pub mod host;
@@ -29,5 +30,6 @@ pub use host::{FileFilter, Host, NoHost, ScreenRequest, Sound};
 pub use io::{BufferIo, Io, StdIo};
 pub use value::Value;
 pub use vm::{
-    HostConstHandler, HostNativeHandler, RuntimeError, RuntimeLimitReason, Status, Vm, run,
+    DebugConditionParser, HostConstHandler, HostNativeHandler, RuntimeError, RuntimeLimitReason,
+    Status, Vm, run,
 };

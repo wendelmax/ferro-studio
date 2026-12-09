@@ -7,7 +7,13 @@ export interface DebuggerCommandDependencies {
   runTabId: () => number | null;
   activeTabId: () => number;
   breakpointLines: (state: EditorState) => number[];
-  setBreakpoints: (id: number, source: string, lines: number[]) => Promise<void>;
+  conditionalBreakpoints?: (state: EditorState) => { line: number; condition: string }[];
+  setBreakpoints: (
+    id: number,
+    source: string,
+    lines: number[],
+    conditionalBreakpoints: { line: number; condition: string }[],
+  ) => Promise<void>;
   setDebugLine: (line: number | null) => void;
   paused: () => DebugInfo | null;
   setPaused: (info: DebugInfo | null) => void;
@@ -23,9 +29,16 @@ export function createDebuggerCommands(dependencies: DebuggerCommandDependencies
 
   function queueBreakpoints(id: number, state: EditorState) {
     const update = pendingBreakpointSync.then(() =>
-      dependencies.setBreakpoints(id, state.doc.toString(), dependencies.breakpointLines(state)),
+      dependencies.setBreakpoints(
+        id,
+        state.doc.toString(),
+        dependencies.breakpointLines(state),
+        dependencies.conditionalBreakpoints?.(state) ?? [],
+      ),
     );
-    pendingBreakpointSync = update.catch(() => {});
+    pendingBreakpointSync = update.catch((error) => {
+      dependencies.setStatus(`Não foi possível sincronizar os breakpoints: ${String(error)}`, "error");
+    });
     return update;
   }
 

@@ -5,6 +5,16 @@ mod parser;
 
 pub use format::{WhitespaceEdit, format, format_with};
 
+/// Analisa uma condição de breakpoint no escopo tipado informado. A ordem dos
+/// bindings é preservada nos `BindingId`s da expressão retornada. Bindings
+/// inativos reservam seus IDs, mas não são visíveis para resolução de nomes.
+pub fn parse_debug_condition(
+    source: &str,
+    bindings: &[(String, ferro_hir::Type, bool)],
+) -> Result<ferro_hir::Expr, Vec<ferro_hir::Diagnostic>> {
+    parser::parse_debug_condition(source, bindings)
+}
+
 /// Usos `Modulo.funcao` dos módulos pedidos, na ordem do texto, pelo lexer:
 /// comentários e cadeias não contam. Serve, por exemplo, para conferir as
 /// permissões de uma tela sem compilar o programa.
@@ -116,3 +126,61 @@ pub use lower::{
     NamespaceFunction, NamespaceType, NamespaceTypeKind, NamespaceValue, declared_functions,
     declared_namespace, has_entry, lower, lower_with, lower_with_warnings,
 };
+
+#[cfg(test)]
+mod debug_condition_tests {
+    use ferro_hir::{BinaryOp, ExprKind, Type};
+
+    #[test]
+    fn parses_condition_with_frame_binding_ids_and_types() {
+        let expression = super::parse_debug_condition(
+            "contador > 3 && ativo",
+            &[
+                ("contador".to_owned(), Type::Integer, true),
+                ("ativo".to_owned(), Type::Boolean, true),
+            ],
+        )
+        .unwrap();
+        let ExprKind::Binary {
+            op: BinaryOp::And,
+            left: comparison,
+            right,
+        } = expression.kind
+        else {
+            panic!("esperava conjunção lógica");
+        };
+        assert!(matches!(right.kind, ExprKind::Binding(id) if id.0 == 1));
+        let ExprKind::Binary { left, .. } = comparison.kind else {
+            panic!("esperava comparação");
+        };
+        assert!(matches!(left.kind, ExprKind::Binding(id) if id.0 == 0));
+    }
+
+    #[test]
+    fn rejects_unknown_names_and_trailing_tokens() {
+        assert!(super::parse_debug_condition("desconhecido", &[]).is_err());
+        assert!(super::parse_debug_condition("verdadeiro falso", &[]).is_err());
+        assert!(super::parse_debug_condition("42", &[]).is_err());
+    }
+
+    #[test]
+    fn bounds_condition_text_and_nesting_before_recursive_parse() {
+        let too_long = "a".repeat(257);
+        assert!(super::parse_debug_condition(&too_long, &[]).is_err());
+        let too_deep = format!("{}verdadeiro{}", "(".repeat(65), ")".repeat(65));
+        assert!(super::parse_debug_condition(&too_deep, &[]).is_err());
+    }
+
+    #[test]
+    fn resolves_only_active_shadowed_binding_while_preserving_slot_ids() {
+        let expression = super::parse_debug_condition(
+            "valor",
+            &[
+                ("valor".to_owned(), Type::Boolean, true),
+                ("valor".to_owned(), Type::Boolean, false),
+            ],
+        )
+        .unwrap();
+        assert!(matches!(expression.kind, ExprKind::Binding(id) if id.0 == 0));
+    }
+}

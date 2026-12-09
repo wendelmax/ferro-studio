@@ -45,6 +45,7 @@ import { createEditorActionsShell } from "./editor/actions-shell.ts";
 import { createAutoSave } from "./editor/auto-save.ts";
 import {
   breakpoints,
+  conditionalBreakpoints,
   debugLine,
   inlineDebugValues,
   runtimeError,
@@ -333,6 +334,7 @@ const {
       ferroLinter,
       runtimeError,
       breakpoints,
+      conditionalBreakpoints,
       temporaryBreakpoints,
       breakpointGutter,
       debugLine,
@@ -366,6 +368,7 @@ function languageToolsFor(language: SourceLanguage) {
     ferroLinter,
     runtimeError,
     breakpoints,
+    conditionalBreakpoints,
     temporaryBreakpoints,
     breakpointGutter,
     debugLine,

@@ -503,3 +503,94 @@ impl Parser {
         Err(vec![Diagnostic::error(code, message, span)])
     }
 }
+
+/// Analisa uma expressão de breakpoint em um escopo composto pelos bindings
+/// fornecidos. A ordem dos bindings define os `BindingId`s, permitindo que o
+/// chamador alinhe a HIR aos slots locais do frame pausado.
+pub(super) fn parse_debug_condition(
+    source: &str,
+    bindings: &[(String, hir::Type, bool)],
+) -> Result<hir::Expr, Vec<Diagnostic>> {
+    if source.len() > 256 {
+        return Err(vec![Diagnostic::error(
+            "ferro.debug-condition-too-long",
+            "A condição do breakpoint excede 256 bytes",
+            Span::new(0, source.len().min(u32::MAX as usize) as u32),
+        )]);
+    }
+    let (tokens, mut diagnostics) = crate::lexer::lex(source);
+    if !diagnostics.is_empty() {
+        return Err(diagnostics);
+    }
+    if tokens.len() > 256 {
+        return Err(vec![Diagnostic::error(
+            "ferro.debug-condition-too-many-tokens",
+            "A condição do breakpoint excede 256 tokens",
+            Span::new(0, source.len() as u32),
+        )]);
+    }
+    let mut nesting = 0usize;
+    for token in &tokens {
+        match &token.kind {
+            Kind::LParen => {
+                nesting += 1;
+                if nesting > 64 {
+                    return Err(vec![Diagnostic::error(
+                        "ferro.debug-condition-too-deep",
+                        "A condição do breakpoint excede 64 níveis de aninhamento",
+                        token.span,
+                    )]);
+                }
+            }
+            Kind::RParen => nesting = nesting.saturating_sub(1),
+            _ => {}
+        }
+    }
+    let mut parser = Parser::new(tokens, source.to_owned());
+    parser.bindings = bindings
+        .iter()
+        .enumerate()
+        .map(|(index, (name, ty, active))| hir::Binding {
+            id: hir::BindingId(index as u32),
+            source_name: if *active { name.clone() } else { String::new() },
+            ty: *ty,
+            mutability: hir::Mutability::Immutable,
+            is_const: false,
+            span: Span::default(),
+        })
+        .collect();
+    parser.scopes = vec![
+        bindings
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, _, active))| *active)
+            .map(|(index, (name, ty, _))| {
+                (
+                    name.clone(),
+                    Symbol {
+                        id: hir::BindingId(index as u32),
+                        ty: *ty,
+                        mutability: hir::Mutability::Immutable,
+                    },
+                )
+            })
+            .collect(),
+    ];
+    let expression = parser.expression(0)?;
+    if expression.ty != hir::Type::Boolean {
+        return Err(vec![Diagnostic::error(
+            "ferro.debug-condition-not-boolean",
+            "A condição do breakpoint precisa resultar em logico",
+            expression.span,
+        )]);
+    }
+    if !matches!(parser.current().kind, Kind::Eof) {
+        diagnostics.push(Diagnostic::error(
+            "ferro.debug-condition-trailing-input",
+            "Texto inesperado após a condição do breakpoint",
+            parser.current().span,
+        ));
+        return Err(diagnostics);
+    }
+    Ok(expression)
+}

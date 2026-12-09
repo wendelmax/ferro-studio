@@ -27,6 +27,13 @@ use crate::{DiagnosticInfo, describe, describe_with};
 /// sem nome", o caso dos fluxos `.fer` que não passam por um `.programa`.
 pub type Sources = BTreeMap<SourceId, (String, String)>;
 
+/// Hash estável do conteúdo usado como revisão de um documento em execução.
+pub fn source_revision_hash(source: &str) -> u32 {
+    source.as_bytes().iter().fold(0x811c_9dc5u32, |hash, byte| {
+        (hash ^ u32::from(*byte)).wrapping_mul(0x0100_0193)
+    })
+}
+
 fn line_span(source: SourceId, index: &LineIndex<'_>, line: u32) -> Span {
     let span = index.line_span(line);
     Span::in_source(source, span.start, span.end)
@@ -100,6 +107,8 @@ pub struct DebugInfo {
     pub position: Position,
     /// `true` quando a VM pausou porque uma instrução correspondeu a breakpoint.
     pub breakpoint_hit: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub breakpoint_condition_error: Option<String>,
     /// Arquivo da fonte onde a VM parou, quando conhecido.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
@@ -108,6 +117,12 @@ pub struct DebugInfo {
     pub variables: Vec<DebugVarInfo>,
     /// Rótulo HIR da instrução pausada, quando disponível.
     pub mapping: Option<DebugMappingInfo>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConditionalBreakpoint {
+    pub line: u32,
+    pub condition: String,
 }
 
 /// Recebe os eventos de uma execução. Chamado de outras threads.
@@ -137,6 +152,11 @@ pub struct RunOptions {
     pub working_dir: Option<std::path::PathBuf>,
     /// Linhas (base 1) com ponto de parada.
     pub breakpoints: Vec<u32>,
+    /// Condições vinculadas ao snapshot do documento abaixo.
+    pub conditional_breakpoints: Vec<ConditionalBreakpoint>,
+    pub breakpoint_source: Option<String>,
+    pub breakpoint_source_revision: Option<u32>,
+    pub breakpoint_source_id: Option<SourceId>,
     /// Solicita uma pausa antes da primeira instrução.
     pub pause_on_start: bool,
     /// Num projeto de jogo, o título, a largura e a altura da `<Janela>`.
@@ -202,6 +222,7 @@ pub struct RunHandle {
     thread: Option<JoinHandle<()>>,
     debug: DebugControl,
     sources: Arc<Sources>,
+    conditional_source_id: Option<SourceId>,
 }
 
 impl RunHandle {
@@ -227,6 +248,43 @@ impl RunHandle {
                 .map(|&line| line_span(SourceId::DEFAULT, &index, line))
                 .collect(),
         );
+    }
+
+    /// Atualiza condições somente quando o texto e o revision hash ainda
+    /// correspondem ao snapshot com que esta execução foi iniciada.
+    pub fn set_conditional_breakpoints(
+        &self,
+        source: &str,
+        source_revision: u32,
+        breakpoints: &[ConditionalBreakpoint],
+    ) -> Result<(), String> {
+        let Some(source_id) = self.conditional_source_id.filter(|source_id| {
+            self.sources
+                .get(source_id)
+                .is_some_and(|(_, text)| text == source)
+        }) else {
+            self.debug.set_conditional_breakpoints(Vec::new());
+            return Err("A fonte da execução não está disponível.".to_owned());
+        };
+        if source_revision != source_revision_hash(source) {
+            self.debug.set_conditional_breakpoints(Vec::new());
+            return Err(
+                "Condição descartada: o documento mudou desde o início da execução.".to_owned(),
+            );
+        }
+        let index = LineIndex::new(source);
+        let spans = breakpoints
+            .iter()
+            .filter(|breakpoint| !breakpoint.condition.trim().is_empty())
+            .map(|breakpoint| {
+                (
+                    line_span(source_id, &index, breakpoint.line),
+                    breakpoint.condition.clone(),
+                )
+            })
+            .collect();
+        self.debug.set_conditional_breakpoints(spans);
+        Ok(())
     }
 
     /// Atualiza pontos de parada em vários arquivos usando o índice de cada fonte.
@@ -421,6 +479,57 @@ fn start_module(
             Some(line_span(source, &LineIndex::new(text), line))
         })
         .collect();
+    let conditional_breakpoints: Vec<(Span, String)> = if options.conditional_breakpoints.is_empty()
+    {
+        Vec::new()
+    } else {
+        let source = options.breakpoint_source.as_deref().unwrap_or_default();
+        if options.breakpoint_source_revision != Some(source_revision_hash(source)) {
+            let diagnostic = Diagnostic::error(
+                "ferro.stale-breakpoint-condition",
+                "As condições dos breakpoints pertencem a outra revisão do documento",
+                Span::default(),
+            );
+            return Err(vec![describe_in_sources(&sources, &diagnostic)]);
+        }
+        let matching_ids: Vec<_> = sources
+            .iter()
+            .filter(|(_, (_, source_text))| source_text.as_str() == source)
+            .map(|(source_id, _)| *source_id)
+            .collect();
+        let source_id = match options.breakpoint_source_id {
+            Some(source_id)
+                if sources
+                    .get(&source_id)
+                    .is_some_and(|(_, text)| text == source) =>
+            {
+                Some(source_id)
+            }
+            Some(_) => None,
+            None if matching_ids.len() == 1 => matching_ids.first().copied(),
+            None => None,
+        };
+        let Some(source_id) = source_id else {
+            let diagnostic = Diagnostic::error(
+                "ferro.stale-breakpoint-condition",
+                "A fonte das condições não pertence a esta execução",
+                Span::default(),
+            );
+            return Err(vec![describe_in_sources(&sources, &diagnostic)]);
+        };
+        let index = LineIndex::new(source);
+        options
+            .conditional_breakpoints
+            .iter()
+            .filter(|breakpoint| !breakpoint.condition.trim().is_empty())
+            .map(|breakpoint| {
+                (
+                    line_span(source_id, &index, breakpoint.line),
+                    breakpoint.condition.clone(),
+                )
+            })
+            .collect()
+    };
     let debug = {
         let sources = Arc::clone(&sources);
         let function_sources = function_sources.clone();
@@ -431,6 +540,7 @@ fn start_module(
             observer.paused(DebugInfo {
                 position: index.position(info.span.start),
                 breakpoint_hit: info.breakpoint_hit,
+                breakpoint_condition_error: info.breakpoint_condition_error.clone(),
                 file: source_file(&sources, source),
                 stack: info
                     .stack
@@ -468,6 +578,7 @@ fn start_module(
         })
     };
     debug.set_breakpoints(breakpoints);
+    debug.set_conditional_breakpoints(conditional_breakpoints);
     if options.pause_on_start {
         debug.request_pause();
     }
@@ -492,10 +603,20 @@ fn start_module(
                 output: Arc::clone(&output),
                 input: input_rx,
             };
+            let condition_parser: Arc<ferro_vm::DebugConditionParser> = Arc::new(|source, bindings| {
+                ferro_frontend::parse_debug_condition(source, bindings).map_err(|diagnostics| {
+                    diagnostics
+                        .into_iter()
+                        .map(|diagnostic| diagnostic.message)
+                        .collect::<Vec<_>>()
+                        .join("; ")
+                })
+            });
             let mut vm = Vm::new(&module, &mut io)
                 .with_args(options.args)
                 .with_interrupt(Arc::clone(&flag))
                 .with_debug(debug)
+                .with_debug_condition_parser(condition_parser)
                 .with_host(make_host(Arc::clone(&flag)));
             if let Some(limits) = limits {
                 if let Some(runtime) = limits.runtime {
@@ -572,6 +693,15 @@ fn start_module(
         interrupt,
         thread: Some(thread),
         debug: handle_debug,
+        conditional_source_id: options.breakpoint_source_id.or_else(|| {
+            let source = options.breakpoint_source.as_deref()?;
+            let mut ids = sources
+                .iter()
+                .filter(|(_, (_, text))| text == source)
+                .map(|(id, _)| *id);
+            let id = ids.next()?;
+            ids.next().is_none().then_some(id)
+        }),
         sources,
     })
 }

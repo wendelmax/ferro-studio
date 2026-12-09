@@ -72,7 +72,7 @@ test("blocks standalone Rust execution but keeps Ferro's generated Rust path", a
   assert.deepEqual(f.calls, [
     ["status", "Arquivos .rs não são suportados. Abra um arquivo .fer ou uma lição .licao.", "error"],
     ["breakpoints", f.editorState],
-    ["ferro", { language: "ferro-rust" }, f.document, [3, 8], true, true],
+    ["ferro", { language: "ferro-rust" }, f.document, [3, 8], true, true, []],
   ]);
 });
 
@@ -85,9 +85,9 @@ test("continues or steps when paused, otherwise starts execution", async () => {
   await f.dispatcher.stepDebugOrStart();
   assert.deepEqual(f.calls, [
     ["breakpoints", f.editorState],
-    ["ferro", { language: "ferro-rust" }, f.document, [3, 8], false, false],
+    ["ferro", { language: "ferro-rust" }, f.document, [3, 8], false, false, []],
     ["breakpoints", f.editorState],
-    ["ferro", { language: "ferro-rust" }, f.document, [3, 8], true, false],
+    ["ferro", { language: "ferro-rust" }, f.document, [3, 8], true, false, []],
     ["continue"],
     ["step"],
   ]);
@@ -132,7 +132,7 @@ test("programa tem precedência sobre tela isolada; jogo preserva VM do editor e
     ["programa", "markup", false, false],
     ["programa", "ferro-rust", false, false],
     ["breakpoints", f.editorState],
-    ["ferro", game, f.document, [3, 8], true, false],
+    ["ferro", game, f.document, [3, 8], true, false, []],
     ["programa", "ferro-rust", true, false],
   ]);
 });

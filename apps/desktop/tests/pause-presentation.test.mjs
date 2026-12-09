@@ -106,6 +106,21 @@ test("shows debug panel and reports language-specific pause status", () => {
   assert.ok(f.calls.some(([name, message]) => name === "status" && message === "Pausado na linha 4."));
 });
 
+test("reports conditional breakpoint errors while leaving the run paused", () => {
+  const f = fixture();
+  f.present.setPaused({
+    ...info,
+    breakpointConditionError: "Nome de variável desconhecido",
+  });
+  assert.equal(f.paused().breakpointConditionError, "Nome de variável desconhecido");
+  assert.ok(
+    f.calls.some(
+      ([name, message]) =>
+        name === "status" && message === "Condição do breakpoint inválida: Nome de variável desconhecido",
+    ),
+  );
+});
+
 test("navigates to the paused source and selects valid stack frames safely", () => {
   const f = fixture();
   f.setActiveId(2);
