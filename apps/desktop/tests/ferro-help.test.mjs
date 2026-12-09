@@ -54,6 +54,15 @@ test("FERRO help covers loops and typed functions alongside core topics", () => 
   }
 });
 
+test("tela help documents accessibility labels and the inspector audit", () => {
+  const topic = FERRO_HELP_TOPICS.find((item) => item.id === "ferro:telas");
+  assert.ok(topic);
+  const text = topic.paragraphs.join(" ");
+  assert.match(text, /Rotulo.*Para/);
+  assert.match(text, /Descricao/);
+  assert.match(text, /acessibilidade/i);
+});
+
 test("a trilha explica dados, funções, resultados entre telas, estilo funcional e contratos sem prometer recursos ausentes", () => {
   const topic = FERRO_HELP_TOPICS.find((item) => item.id === "ferro:objetos-funcoes-estados");
   assert.ok(topic);

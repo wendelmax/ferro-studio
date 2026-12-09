@@ -56,6 +56,7 @@ pub fn validate(document: &Document) -> Vec<Diagnostic> {
 struct Validator {
     diagnostics: Vec<Diagnostic>,
     names: HashMap<String, Span>,
+    control_references: Vec<(String, Span)>,
     count: usize,
     first_binding: Option<Span>,
     sample_data: Option<Span>,
@@ -110,6 +111,22 @@ impl Validator {
                     depth: 1,
                 },
             );
+        }
+
+        for (name, span) in std::mem::take(&mut self.control_references) {
+            if !self.names.contains_key(&name) {
+                let mut diagnostic = Diagnostic::error(
+                    "design.label-target",
+                    format!("O controle associado ao rótulo (`{name}`) não existe nesta tela"),
+                    span,
+                );
+                if let Some(suggestion) =
+                    closest(name.as_str(), self.names.keys().map(String::as_str))
+                {
+                    diagnostic = diagnostic.with_help(format!("Você quis dizer `{suggestion}`?"));
+                }
+                self.push(diagnostic);
+            }
         }
 
         // O `Alvo` do menu de contexto é o nome de um controle da tela.
@@ -714,6 +731,11 @@ impl Validator {
                     } else {
                         self.names.insert(text.to_owned(), span);
                     }
+                }
+            }
+            ValueType::ControlReference => {
+                if self.identifier(text, span, "o nome do controle associado") {
+                    self.control_references.push((text.to_owned(), span));
                 }
             }
             ValueType::Choice(options) => {

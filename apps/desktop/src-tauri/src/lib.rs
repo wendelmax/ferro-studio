@@ -49,6 +49,7 @@ pub fn run_app() {
             commands::editor::inspect_code_behind,
             commands::editor::format_markup,
             commands::design::design_tree,
+            commands::design::design_accessibility_audit,
             commands::design::edit_scene,
             commands::design::edit_design,
             commands::design::design_schema,

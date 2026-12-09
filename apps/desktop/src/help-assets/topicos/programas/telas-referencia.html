@@ -28,7 +28,7 @@
       <tr><th>Elemento</th><th>Função</th><th>Atributos próprios e eventos</th></tr>
     </thead>
     <tbody>
-      <tr><td><code>Rotulo</code></td><td>Texto fixo ou vinculado ao estado</td><td><code>Texto</code> (OneWay; <code>_</code> define tecla de acesso)</td></tr>
+      <tr><td><code>Rotulo</code></td><td>Texto fixo ou vinculado ao estado</td><td><code>Texto</code> (OneWay; <code>_</code> define tecla de acesso), <code>Para</code> (nome do controle associado)</td></tr>
       <tr><td><code>Botao</code></td><td>Botão clicável</td><td><code>Texto</code> (OneWay), <code>Preenchimento</code>, <code>AoClicar</code></td></tr>
       <tr><td><code>CaixaTexto</code></td><td>Campo de entrada de texto</td><td><code>Texto</code> (TwoWay), <code>TextoVazio</code>, <code>SomenteLeitura</code> (OneWay), <code>Senha</code>, <code>Multilinha</code>, <code>AoAlterar</code></td></tr>
       <tr><td><code>CaixaSelecao</code></td><td>Caixa de marcação (sim/não)</td><td><code>Texto</code> (OneWay), <code>Marcado</code> (TwoWay), <code>AoAlterar</code></td></tr>
@@ -76,8 +76,12 @@
     <li><b>Posicionamento livre (em <code>Janela</code>, <code>Painel</code>, <code>Grupo</code>, <code>Aba</code>, <code>Rolagem</code>):</b> <code>X</code>, <code>Y</code> (-10000..10000) e <code>Ancora</code> (<code>Anchors</code>).</li>
     <li><b>Posicionamento em layouts (<code>Pilha</code>, <code>Grade</code>, <code>Encaixe</code>):</b> <code>Alinhamento</code> e <code>AlinhamentoVertical</code> (<code>Inicio</code>, <code>Centro</code>, <code>Fim</code>, <code>Esticar</code>).</li>
     <li><b>Específicos de contêiner:</b> <code>Linha</code> e <code>Coluna</code> (0..99, apenas em <code>Grade</code>); <code>Encaixar</code> (<code>Cima</code>, <code>Baixo</code>, <code>Esquerda</code>, <code>Direita</code>, apenas em <code>Encaixe</code>).</li>
-    <li><b>Estado e acessibilidade:</b> <code>Visivel</code> (OneWay), <code>Habilitado</code> (OneWay), <code>Dica</code> (OneWay), <code>Descricao</code> (texto para leitores de tela).</li>
+    <li><b>Estado e acessibilidade:</b> <code>Visivel</code> (OneWay), <code>Habilitado</code> (OneWay), <code>Dica</code> (OneWay), <code>Descricao</code> (OneWay; nome ou descrição lida por leitores de tela).</li>
   </ul>
+
+  <h2>5.1. Nome acessível e auditoria</h2>
+  <p>Associe um rótulo visível a um controle pelo atributo <code>Para</code>, que recebe o <code>Nome</code> do controle. Por exemplo, <code>&lt;Rotulo Texto="Nome" Para="txtNome" /&gt;</code> dá nome acessível ao campo. Se não houver texto visível associado, use <code>Descricao</code> no controle. Botões, caixas de seleção, opções, interruptores e abas com texto ou título já recebem nome do próprio widget; não duplique esse nome em <code>Descricao</code>.</p>
+  <p>A seção <b>Acessibilidade</b> do inspetor aponta controles interativos sem nome verificável e permite selecionar o controle para corrigir a propriedade. Os avisos são informativos e não impedem a prévia. A análise usa relações explícitas do desenho, não deduz rótulos pela proximidade nem afirma problemas de ordem de foco que o runtime não expõe.</p>
 
   <h2>6. Tipos compostos</h2>
   <ul>

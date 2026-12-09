@@ -488,6 +488,17 @@ fn nomes_de_controles() {
 }
 
 #[test]
+fn rotulo_aponta_para_controle_sem_declarar_novo_nome() {
+    let valid = window(
+        "    <Rotulo X=\"0\" Y=\"0\" Texto=\"Nome\" Para=\"txtNome\" />\n    <CaixaTexto Nome=\"txtNome\" X=\"0\" Y=\"24\" />",
+    );
+    assert!(codes(&valid).is_empty(), "{:?}", codes(&valid));
+
+    let invalid = window("    <Rotulo X=\"0\" Y=\"0\" Texto=\"Nome\" Para=\"txtAusente\" />");
+    assert_eq!(codes(&invalid), ["design.label-target"]);
+}
+
+#[test]
 fn caminhos_de_recurso_ficam_no_projeto() {
     assert!(
         codes(&window(

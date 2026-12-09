@@ -17,6 +17,7 @@
 //! O texto gerado é determinístico. `<DadosExemplo>` não é exportado: os
 //! exemplos são só do designer.
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use crate::ast::{Document, Element};
@@ -207,6 +208,7 @@ struct Writer<'a> {
     menus: Vec<Element>,
     /// Seletores de data e hora sem nome, para dar id ao calendário.
     picker_count: usize,
+    labels: HashMap<String, Vec<String>>,
 }
 
 /// Id Slint de cada `BotaoOpcao`: o `Nome`, ou um gerado (`opcao-1`), para
@@ -387,6 +389,20 @@ impl Writer<'_> {
             } else if let Some(value) = self.property(element, attribute) {
                 self.push_line(depth, format!("{slint}: {value};"));
             }
+        }
+        self.accessible_name(element, depth);
+    }
+
+    fn accessible_name(&mut self, element: &Element, depth: usize) {
+        let explicit = element
+            .attribute("Descricao")
+            .and_then(|_| self.property(element, "Descricao"));
+        let associated = element
+            .control_name()
+            .and_then(|name| self.labels.get(name.value.trim()))
+            .map(|labels| labels.join(" + \" \" + "));
+        if let Some(name) = explicit.or(associated) {
+            self.push_line(depth, format!("accessible-label: {name};"));
         }
     }
 
@@ -1040,6 +1056,7 @@ impl Writer<'_> {
         } else if let Some(value) = self.property(element, "Visivel") {
             self.push_line(depth, format!("visible: {value};"));
         }
+        self.accessible_name(element, depth);
     }
 
     /// Itens de `Combo` (`[string]`) e `Lista` (`[StandardListViewItem]`,
@@ -1432,6 +1449,21 @@ fn export_screen_with(
             .cloned()
             .collect(),
         picker_count: 0,
+        labels: {
+            let mut labels = HashMap::<String, Vec<String>>::new();
+            for element in document.descendants() {
+                let (Some(target), Some(text)) =
+                    (element.attribute("Para"), element.attribute("Texto"))
+                else {
+                    continue;
+                };
+                labels
+                    .entry(target.value.trim().to_owned())
+                    .or_default()
+                    .push(text_expression(&text.raw));
+            }
+            labels
+        },
     };
     writer.push_line(0, format!("export component {window} inherits Window {{"));
     if root.attribute("Titulo").is_some() {

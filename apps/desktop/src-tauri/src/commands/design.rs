@@ -6,6 +6,12 @@ pub fn design_tree(source: String) -> Option<ferro_service::DesignNode> {
     ferro_service::design_tree(&source)
 }
 
+/// Avisos informativos de acessibilidade para os elementos do `.design`.
+#[tauri::command]
+pub fn design_accessibility_audit(source: String) -> Vec<ferro_service::AccessibilityFinding> {
+    ferro_service::audit_design_accessibility(&source)
+}
+
 #[tauri::command]
 pub fn edit_scene(source: String, edits: Vec<ferro_service::DesignEdit>) -> Result<String, String> {
     ferro_service::edit_scene(&source, edits).map_err(|e| e.to_string())

@@ -151,6 +151,7 @@ export const FERRO_HELP_TOPICS: readonly FerroHelpTopic[] = [
       'Cada tela fica numa pasta `Nome.tela` com os dois arquivos; o Explorador mostra a pasta como um item só. Para outra janela, use "Nova tela" no Explorador ou na paleta de comandos. Uma tela antiga, com os dois arquivos soltos, ganha no Explorador o botão ⇲, que põe os arquivos na pasta dela.',
       "Dê duplo clique num controle para criar a função do evento no código da tela. Cada função recebe a janela e devolve a janela atualizada: `funcao btnSomar_clicar(tela: JanelaPrincipal) -> JanelaPrincipal`.",
       'Para mostrar o estado, declare `Dados="Conta"` na janela e use `{dados.campo}` nos atributos. Nos campos de entrada, o vínculo é de mão dupla: o que o usuário digita vai para `dados`.',
+      'Associe texto visível a um campo com `<Rotulo Texto="Nome" Para="txtNome" />`; `Para` recebe o `Nome` do controle. Use `Descricao="Seu nome"` quando não houver um rótulo visível. A seção Acessibilidade do inspetor aponta campos sem nome e seleciona o controle para correção; esses avisos são informativos e não bloqueiam a prévia.',
       "Para abrir outra janela e receber um resultado tipado, use `Telas.abrir`, devolva um valor com `Telas.concluir` ou cancele com `Telas.fechar`. Consulte a referência completa de componentes, atributos e vínculos em `Referência de Telas (.design)` (`ferro:telas-referencia`).",
       "Clique em Executar (Shift+F6) para rodar a tela numa janela própria.",
     ],

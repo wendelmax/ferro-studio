@@ -150,6 +150,39 @@ fn posicao_livre_controles_de_entrada_e_mao_dupla() {
 }
 
 #[test]
+fn rotulo_associado_define_nome_acessivel_do_controle() {
+    let out = slint(
+        r#"<Janela Nome="J" Titulo="T" Largura="200" Altura="100">
+    <Rotulo Texto="Nome completo" Para="txtNome" />
+    <CaixaTexto Nome="txtNome" TextoVazio="Digite seu nome" />
+</Janela>"#,
+        None,
+    );
+
+    assert!(
+        out.contains("accessible-label: \"Nome completo\";"),
+        "{out}"
+    );
+}
+
+#[test]
+fn descricao_explicita_tem_precedencia_sobre_rotulo_associado() {
+    let out = slint(
+        r#"<Janela Nome="J" Titulo="T" Largura="200" Altura="100">
+    <Rotulo Texto="Nome" Para="txtNome" />
+    <CaixaTexto Nome="txtNome" Descricao="Seu nome completo" />
+</Janela>"#,
+        None,
+    );
+
+    assert!(
+        out.contains("accessible-label: root.txtNome-descricao;"),
+        "{out}"
+    );
+    assert!(!out.contains("accessible-label: \"Nome\";"), "{out}");
+}
+
+#[test]
 fn grade_e_encaixe_viram_layouts() {
     let design = r#"<Janela Nome="J" Titulo="T" Largura="300" Altura="200">
     <Encaixe>
