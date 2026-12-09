@@ -1,4 +1,5 @@
 import type {
+  ConditionalBreakpointConfig,
   DiagnosticInfo,
   FerroRustCompileDiagnostic,
   FerroRustRunResult,
@@ -29,6 +30,7 @@ export interface FerroRustExecutionDependencies {
     pauseOnStart: boolean,
     path: string | null,
     programa?: ProgramaVmContext,
+    conditionalBreakpoints?: ConditionalBreakpointConfig[],
   ) => Promise<number>;
   editorProgramaVm?: (tab: Tab) => ProgramaVmContext | undefined;
   registerRun: () => Promise<number>;
@@ -58,6 +60,7 @@ export function createFerroRustExecutionController(dependencies: FerroRustExecut
     breakpointLines: number[],
     pauseOnStart: boolean,
     asRust: boolean,
+    conditionalBreakpoints: ConditionalBreakpointConfig[] = [],
   ): Promise<void> {
     const source = (document as { toString(): string }).toString();
     dependencies.clearRuntimeError();
@@ -76,8 +79,8 @@ export function createFerroRustExecutionController(dependencies: FerroRustExecut
         const path = tab.path ?? tab.examplePath ?? null;
         const programa = dependencies.editorProgramaVm?.(tab);
         const id = programa
-          ? await dependencies.startVm(source, breakpointLines, pauseOnStart, path, programa)
-          : await dependencies.startVm(source, breakpointLines, pauseOnStart, path);
+          ? await dependencies.startVm(source, breakpointLines, pauseOnStart, path, programa, conditionalBreakpoints)
+          : await dependencies.startVm(source, breakpointLines, pauseOnStart, path, undefined, conditionalBreakpoints);
         dependencies.setRunId(id);
         dependencies.setRunning(true);
         dependencies.setStatus(pauseOnStart ? "Depurando Ferro na VM." : "Executando Ferro na VM…");

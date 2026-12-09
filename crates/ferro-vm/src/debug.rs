@@ -46,6 +46,8 @@ pub struct PausedInfo {
     pub span: Span,
     /// `true` somente quando um breakpoint correspondeu à instrução pausada.
     pub breakpoint_hit: bool,
+    /// Erro de sintaxe/tipo da condição do ponto de parada, se houver.
+    pub breakpoint_condition_error: Option<String>,
     /// Instrução pausada, índice em `Function.code`.
     pub ip: usize,
     /// Nó HIR que originou a instrução, quando rotulado.
@@ -59,6 +61,7 @@ type PauseCallback = Box<dyn Fn(&PausedInfo) + Send + Sync>;
 #[derive(Debug)]
 struct Inner {
     breakpoints: Vec<Span>,
+    conditional_breakpoints: Vec<(Span, String)>,
     command: DebugCommand,
     /// Mudado a cada comando para que a pausa possa esperar por um novo.
     seq: u64,
@@ -93,6 +96,7 @@ impl DebugControl {
         DebugControl {
             inner: std::sync::Arc::new(Mutex::new(Inner {
                 breakpoints: Vec::new(),
+                conditional_breakpoints: Vec::new(),
                 command: DebugCommand::Continue,
                 seq: 0,
                 pause_requested: false,
@@ -124,6 +128,30 @@ impl DebugControl {
         self.lock_inner().breakpoints = breakpoints;
     }
 
+    /// Substitui condições associadas a spans de breakpoint.
+    pub fn set_conditional_breakpoints(&self, breakpoints: Vec<(Span, String)>) {
+        self.lock_inner().conditional_breakpoints = breakpoints;
+    }
+
+    pub(crate) fn condition_for(&self, span: Span) -> Option<String> {
+        let inner = self.lock_inner();
+        if inner.command != DebugCommand::Continue || inner.pause_requested || inner.stopped {
+            return None;
+        }
+        if inner.skip_span.is_some_and(|skip| {
+            skip.source == span.source && skip.start <= span.start && span.end <= skip.end
+        }) {
+            return None;
+        }
+        inner
+            .conditional_breakpoints
+            .iter()
+            .find(|(bp, _)| {
+                bp.source == span.source && bp.start <= span.start && span.end <= bp.end
+            })
+            .map(|(_, condition)| condition.clone())
+    }
+
     /// Pede uma pausa na próxima instrução, mesmo sem ponto de parada.
     pub fn request_pause(&self) {
         let mut inner = self.lock_inner();
@@ -151,7 +179,12 @@ impl DebugControl {
     }
 
     /// Chamado pela VM antes de executar a instrução em `span`.
-    pub(crate) fn should_pause(&self, depth: usize, span: Span) -> Option<bool> {
+    pub(crate) fn should_pause(
+        &self,
+        depth: usize,
+        span: Span,
+        conditional_result: Option<Result<bool, String>>,
+    ) -> Option<bool> {
         let mut inner = self.lock_inner();
         if inner.stopped {
             return None;
@@ -165,7 +198,7 @@ impl DebugControl {
         }
         inner.skip_span = None;
         let mut pause_span = None;
-        let breakpoint = if inner.command == DebugCommand::Continue {
+        let unconditional = if inner.command == DebugCommand::Continue {
             inner
                 .breakpoints
                 .iter()
@@ -174,6 +207,22 @@ impl DebugControl {
         } else {
             None
         };
+        let conditional = if inner.command == DebugCommand::Continue {
+            inner
+                .conditional_breakpoints
+                .iter()
+                .find(|(bp, _)| {
+                    bp.source == span.source && bp.start <= span.start && span.end <= bp.end
+                })
+                .map(|(bp, _)| *bp)
+        } else {
+            None
+        };
+        let conditional_hit =
+            conditional.is_some() && matches!(conditional_result.as_ref(), Some(Ok(true)));
+        let condition_error =
+            conditional.is_some() && matches!(conditional_result.as_ref(), Some(Err(_)));
+        let breakpoint = unconditional.or_else(|| conditional_hit.then_some(conditional).flatten());
         let pause = match inner.command {
             DebugCommand::Continue => {
                 if inner.pause_requested {
@@ -181,6 +230,9 @@ impl DebugControl {
                     true
                 } else if let Some(bp) = breakpoint {
                     pause_span = Some(bp);
+                    true
+                } else if condition_error {
+                    pause_span = conditional;
                     true
                 } else {
                     false
@@ -252,11 +304,11 @@ mod tests {
         let control = DebugControl::new(|_| {});
         control.set_breakpoints(vec![Span::in_source(SourceId(3), 0, 10)]);
         assert_eq!(
-            control.should_pause(0, Span::in_source(SourceId::DEFAULT, 0, 5)),
+            control.should_pause(0, Span::in_source(SourceId::DEFAULT, 0, 5), None),
             None
         );
         assert_eq!(
-            control.should_pause(0, Span::in_source(SourceId(3), 0, 5)),
+            control.should_pause(0, Span::in_source(SourceId(3), 0, 5), None),
             Some(true)
         );
     }
@@ -265,7 +317,28 @@ mod tests {
     fn manual_pause_is_not_reported_as_a_breakpoint_hit() {
         let control = DebugControl::new(|_| {});
         control.request_pause();
-        assert_eq!(control.should_pause(0, Span::new(0, 5)), Some(false));
+        assert_eq!(control.should_pause(0, Span::new(0, 5), None), Some(false));
+    }
+
+    #[test]
+    fn conditional_breakpoint_pauses_only_on_true_and_pauses_on_condition_error() {
+        let control = DebugControl::new(|_| {});
+        control.set_conditional_breakpoints(vec![(Span::new(0, 10), "ok".into())]);
+        assert_eq!(
+            control.should_pause(0, Span::new(2, 4), Some(Ok(false))),
+            None
+        );
+        assert_eq!(
+            control.should_pause(0, Span::new(2, 4), Some(Ok(true))),
+            Some(true)
+        );
+
+        let error_control = DebugControl::new(|_| {});
+        error_control.set_conditional_breakpoints(vec![(Span::new(0, 10), "bad".into())]);
+        assert_eq!(
+            error_control.should_pause(0, Span::new(2, 4), Some(Err("invalid".into()))),
+            Some(false)
+        );
     }
 
     #[test]
@@ -276,6 +349,7 @@ mod tests {
             let info = PausedInfo {
                 span: Span::new(0, 1),
                 breakpoint_hit: false,
+                breakpoint_condition_error: None,
                 ip: 0,
                 mapping: None,
                 stack: Vec::new(),
@@ -290,6 +364,6 @@ mod tests {
         control.request_pause();
         control.command(DebugCommand::Continue);
         control.stop();
-        assert_eq!(control.should_pause(0, Span::new(0, 5)), None);
+        assert_eq!(control.should_pause(0, Span::new(0, 5), None), None);
     }
 }

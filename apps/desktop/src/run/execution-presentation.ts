@@ -4,6 +4,7 @@ import { $ } from "../dom.ts";
 import {
   breakpointLines,
   clearTemporaryBreakpoints,
+  conditionalBreakpointConfigs,
   inlineDebugValues,
   setDebugLine,
   setInlineDebugValues,
@@ -85,6 +86,7 @@ export function createExecutionPresentationShell(dependencies: ExecutionPresenta
     runTabId: () => runState.runTabId,
     activeTabId: dependencies.activeTabId,
     breakpointLines,
+    conditionalBreakpoints: conditionalBreakpointConfigs,
     setBreakpoints: api.debugSetBreakpoints,
     setDebugLine: (line) => dependencies.view.dispatch({ effects: setDebugLine.of(line) }),
     setInlineDebugValues: (info) => {

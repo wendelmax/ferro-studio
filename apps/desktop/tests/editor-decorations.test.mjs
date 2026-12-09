@@ -5,9 +5,12 @@ import {
   breakpointLines,
   breakpoints,
   clearTemporaryBreakpoints,
+  conditionalBreakpointConfigs,
+  conditionalBreakpoints,
   consumeTemporaryBreakpoint,
   inlineDebugValues,
   permanentBreakpointLines,
+  setConditionalBreakpoint,
   setInlineDebugValues,
   temporaryBreakpointLines,
   temporaryBreakpoints,
@@ -16,7 +19,8 @@ import {
   toggleTemporaryBreakpoint,
 } from "../src/editor/decorations.ts";
 
-const stateWith = (doc) => EditorState.create({ doc, extensions: [breakpoints, temporaryBreakpoints] });
+const stateWith = (doc) =>
+  EditorState.create({ doc, extensions: [breakpoints, conditionalBreakpoints, temporaryBreakpoints] });
 const lineStart = (state, line) => state.doc.line(line).from;
 
 test("breakpoints toggle on and off and are reported as sorted line numbers", () => {
@@ -34,6 +38,17 @@ test("breakpoints follow the code when lines are inserted above them", () => {
   state = state.update({ effects: toggleBreakpoint.of(lineStart(state, 2)) }).state;
   state = state.update({ changes: { from: 0, insert: "novo\noutro\n" } }).state;
   assert.deepEqual(breakpointLines(state), [4]);
+});
+
+test("conditional breakpoint configs follow edits and report source lines", () => {
+  let state = stateWith("a\nb\nc\n");
+  state = state.update({
+    effects: setConditionalBreakpoint.of({ position: lineStart(state, 2), condition: "n > 2" }),
+  }).state;
+  assert.deepEqual(conditionalBreakpointConfigs(state), [{ line: 2, condition: "n > 2" }]);
+  assert.deepEqual(breakpointLines(state), []);
+  state = state.update({ changes: { from: 0, insert: "novo\n" } }).state;
+  assert.deepEqual(conditionalBreakpointConfigs(state), [{ line: 3, condition: "n > 2" }]);
 });
 
 test("temporary breakpoints are reported separately and follow edited lines", () => {

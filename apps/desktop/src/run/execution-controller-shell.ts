@@ -2,7 +2,13 @@ import { setDiagnostics as applyDiagnostics } from "@codemirror/lint";
 import type { EditorView } from "@codemirror/view";
 import * as api from "../api/index.ts";
 import { $ } from "../dom.ts";
-import { breakpointLines, setDebugLine, setRuntimeError, toCodeMirror } from "../editor/decorations.ts";
+import {
+  breakpointLines,
+  conditionalBreakpointConfigs,
+  setDebugLine,
+  setRuntimeError,
+  toCodeMirror,
+} from "../editor/decorations.ts";
 import { sourceDiagnostic } from "../language/source-map-ui.ts";
 import type { Tab } from "../state/tab.ts";
 import { createRunDispatcher } from "./dispatcher.ts";
@@ -115,6 +121,7 @@ export function createExecutionControllerShell(dependencies: ExecutionController
     editorState: () => dependencies.view.state,
     argumentsText: () => $<HTMLInputElement>("args").value,
     breakpointLines: (state) => breakpointLines(state),
+    conditionalBreakpoints: (state) => conditionalBreakpointConfigs(state),
     setStatus: dependencies.setStatus,
     ferroRustExecution: runFerroRustExecution,
     isPaused: () => runState.paused !== null,
