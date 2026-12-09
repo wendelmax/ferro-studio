@@ -310,8 +310,25 @@
   color: var(--error);
 }
 
+.cm-breakpoint-temporary.ui-icon {
+  color: var(--warning);
+}
+
 .cm-debug-line {
   background: var(--debug-line-bg);
+}
+
+.cm-debug-inline-values {
+  display: inline-block;
+  margin: 2px 0 4px 2ch;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
 }
 
 .cm-editor:not(.find-mark-all) .cm-searchMatch:not(.cm-searchMatch-selected) {

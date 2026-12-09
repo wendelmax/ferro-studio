@@ -57,8 +57,8 @@ export function createRunEventsController(dependencies: RunEventsDependencies) {
   function finish(outcome: RunOutcome) {
     const isRunTab = dependencies.activeTabId() === dependencies.runTabId();
     dependencies.setRunId(null);
-    dependencies.setRunTabId(null);
     dependencies.setPaused(null);
+    dependencies.setRunTabId(null);
     if (isRunTab) dependencies.setDebugLine(null);
     dependencies.setRunning(false);
     if (outcome.status === "finished") {

@@ -95,8 +95,11 @@ pub struct DebugMappingInfo {
 
 /// Estado publicado a cada pausa do depurador.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DebugInfo {
     pub position: Position,
+    /// `true` quando a VM pausou porque uma instrução correspondeu a breakpoint.
+    pub breakpoint_hit: bool,
     /// Arquivo da fonte onde a VM parou, quando conhecido.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
@@ -427,6 +430,7 @@ fn start_module(
             let index = LineIndex::new(source_text(&sources, source));
             observer.paused(DebugInfo {
                 position: index.position(info.span.start),
+                breakpoint_hit: info.breakpoint_hit,
                 file: source_file(&sources, source),
                 stack: info
                     .stack

@@ -31,6 +31,7 @@ function fixture() {
     runId: () => runId,
     runTab: () => tabs.find(({ id }) => id === runTabId),
     setDebugLine: (line) => calls.push(["debugLine", line]),
+    setInlineDebugValues: (value) => calls.push(["inlineValues", value]),
     setRunning: (value) => calls.push(["running", value]),
     renderDebugInfo: (value, select, links) => calls.push(["render", value, select, links]),
     rustSourceMap: () => sourceMap,
@@ -69,16 +70,29 @@ test("updates paused state, current editor debug line, and running state", () =>
   assert.deepEqual(f.calls.slice(0, 3), [
     ["paused", info],
     ["debugLine", 4],
-    ["running", true],
+    ["inlineValues", info],
   ]);
+  assert.deepEqual(f.calls[3], ["running", true]);
   const beforeClear = f.calls.length;
   f.setActiveId(2);
   f.present.setPaused(null);
   assert.equal(f.paused(), null);
   assert.deepEqual(f.calls.slice(beforeClear), [
     ["paused", null],
+    ["inlineValues", null],
     ["running", true],
   ]);
+});
+
+test("updates and clears inline values for each paused snapshot", () => {
+  const f = fixture();
+  const snapshot = { ...info, variables: [{ name: "nome", value: '"Ada"', ty: "cadeia", scope: "local" }] };
+  f.present.setPaused(snapshot);
+  f.present.setPaused(null);
+  assert.deepEqual(
+    f.calls.filter(([name]) => name === "inlineValues").map(([, value]) => value),
+    [snapshot, null],
+  );
 });
 
 test("shows debug panel and reports language-specific pause status", () => {

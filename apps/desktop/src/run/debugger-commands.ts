@@ -19,15 +19,34 @@ export interface DebuggerCommandDependencies {
 
 /** Encaminha breakpoints e ações do depurador para a execução ainda ativa. */
 export function createDebuggerCommands(dependencies: DebuggerCommandDependencies) {
+  let pendingBreakpointSync = Promise.resolve();
+
+  function queueBreakpoints(id: number, state: EditorState) {
+    const update = pendingBreakpointSync.then(() =>
+      dependencies.setBreakpoints(id, state.doc.toString(), dependencies.breakpointLines(state)),
+    );
+    pendingBreakpointSync = update.catch(() => {});
+    return update;
+  }
+
   function syncBreakpoints(state: EditorState) {
     const id = dependencies.runId();
-    if (id === null || dependencies.activeTabId() !== dependencies.runTabId()) return;
-    void dependencies.setBreakpoints(id, state.doc.toString(), dependencies.breakpointLines(state)).catch(() => {});
+    if (id === null || dependencies.activeTabId() !== dependencies.runTabId()) return Promise.resolve();
+    return queueBreakpoints(id, state).catch(() => {});
+  }
+
+  /** Atualiza pontos de parada do run pausado mesmo que outra aba esteja ativa. */
+  function syncBreakpointsForRun(state: EditorState) {
+    const id = dependencies.runId();
+    if (id === null) return Promise.resolve();
+    return queueBreakpoints(id, state).catch(() => {});
   }
 
   async function debugCommand(command: (id: number) => Promise<void>) {
     const id = dependencies.runId();
     if (id === null || dependencies.paused() === null) return;
+    await pendingBreakpointSync;
+    if (dependencies.runId() !== id || dependencies.paused() === null) return;
     dependencies.setDebugLine(null);
     dependencies.setPaused(null);
     dependencies.setRunning(true);
@@ -54,5 +73,5 @@ export function createDebuggerCommands(dependencies: DebuggerCommandDependencies
     }
   }
 
-  return { syncBreakpoints, debugCommand, stopProgram };
+  return { syncBreakpoints, syncBreakpointsForRun, debugCommand, stopProgram };
 }
