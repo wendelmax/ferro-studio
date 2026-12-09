@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { formatInlineDebugValues } from "../src/run/debug-inline-values.ts";
 import { debugMappingText } from "../src/run/debug-view.ts";
 
 const info = {
@@ -25,4 +26,15 @@ test("debugMappingText does not invent a Rust line without a mapped segment", ()
     "HIR Read@20..26 · bytecode 7 · Rust linha —",
   );
   assert.equal(debugMappingText({ ...info, mapping: null }, links), null);
+});
+
+test("inline debug values show only local variables and keep long values compact", () => {
+  assert.equal(
+    formatInlineDebugValues([
+      { name: "global", ty: "inteiro", value: "10", scope: "global" },
+      { name: "nome", ty: "cadeia", value: '"Ada"', scope: "local" },
+      { name: "mensagem", ty: "cadeia", value: `"${"x".repeat(80)}"`, scope: "local" },
+    ]),
+    `nome = "Ada" · mensagem = "${"x".repeat(48)}…`,
+  );
 });

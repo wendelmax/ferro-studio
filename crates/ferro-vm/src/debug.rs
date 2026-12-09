@@ -44,6 +44,8 @@ pub struct DebugFrame {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PausedInfo {
     pub span: Span,
+    /// `true` somente quando um breakpoint correspondeu à instrução pausada.
+    pub breakpoint_hit: bool,
     /// Instrução pausada, índice em `Function.code`.
     pub ip: usize,
     /// Nó HIR que originou a instrução, quando rotulado.
@@ -149,29 +151,36 @@ impl DebugControl {
     }
 
     /// Chamado pela VM antes de executar a instrução em `span`.
-    pub(crate) fn should_pause(&self, depth: usize, span: Span) -> bool {
+    pub(crate) fn should_pause(&self, depth: usize, span: Span) -> Option<bool> {
         let mut inner = self.lock_inner();
         if inner.stopped {
-            return false;
+            return None;
         }
         // Um comando só começa a valer depois que a instrução (ou a linha)
         // onde estávamos parados terminar de executar.
         if inner.skip_span.is_some_and(|skip| {
             skip.source == span.source && skip.start <= span.start && span.end <= skip.end
         }) {
-            return false;
+            return None;
         }
         inner.skip_span = None;
         let mut pause_span = None;
+        let breakpoint = if inner.command == DebugCommand::Continue {
+            inner
+                .breakpoints
+                .iter()
+                .find(|bp| bp.source == span.source && bp.start <= span.start && span.end <= bp.end)
+                .copied()
+        } else {
+            None
+        };
         let pause = match inner.command {
             DebugCommand::Continue => {
                 if inner.pause_requested {
                     pause_span = Some(span);
                     true
-                } else if let Some(bp) = inner.breakpoints.iter().find(|bp| {
-                    bp.source == span.source && bp.start <= span.start && span.end <= bp.end
-                }) {
-                    pause_span = Some(*bp);
+                } else if let Some(bp) = breakpoint {
+                    pause_span = Some(bp);
                     true
                 } else {
                     false
@@ -194,8 +203,10 @@ impl DebugControl {
             inner.paused_depth = depth;
             inner.pause_requested = false;
             inner.pause_span = pause_span;
+            Some(breakpoint.is_some())
+        } else {
+            None
         }
-        pause
     }
 
     /// Publica `info` e espera até que um novo comando (ou `stop`) chegue.
@@ -240,8 +251,21 @@ mod tests {
     fn breakpoints_are_scoped_to_their_source() {
         let control = DebugControl::new(|_| {});
         control.set_breakpoints(vec![Span::in_source(SourceId(3), 0, 10)]);
-        assert!(!control.should_pause(0, Span::in_source(SourceId::DEFAULT, 0, 5)));
-        assert!(control.should_pause(0, Span::in_source(SourceId(3), 0, 5)));
+        assert_eq!(
+            control.should_pause(0, Span::in_source(SourceId::DEFAULT, 0, 5)),
+            None
+        );
+        assert_eq!(
+            control.should_pause(0, Span::in_source(SourceId(3), 0, 5)),
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn manual_pause_is_not_reported_as_a_breakpoint_hit() {
+        let control = DebugControl::new(|_| {});
+        control.request_pause();
+        assert_eq!(control.should_pause(0, Span::new(0, 5)), Some(false));
     }
 
     #[test]
@@ -251,6 +275,7 @@ mod tests {
         let join = std::thread::spawn(move || {
             let info = PausedInfo {
                 span: Span::new(0, 1),
+                breakpoint_hit: false,
                 ip: 0,
                 mapping: None,
                 stack: Vec::new(),
@@ -265,6 +290,6 @@ mod tests {
         control.request_pause();
         control.command(DebugCommand::Continue);
         control.stop();
-        assert!(!control.should_pause(0, Span::new(0, 5)));
+        assert_eq!(control.should_pause(0, Span::new(0, 5)), None);
     }
 }

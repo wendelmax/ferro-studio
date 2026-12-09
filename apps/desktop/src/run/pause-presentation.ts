@@ -8,6 +8,7 @@ export interface PausePresentationDependencies {
   runId: () => number | null;
   runTab: () => Tab | undefined;
   setDebugLine: (line: number | null) => void;
+  setInlineDebugValues: (info: DebugInfo | null) => void;
   setRunning: (running: boolean) => void;
   clearDebugInfo: () => void;
   renderDebugInfo: (info: DebugInfo, onSelectFrame: (frame: DebugFrame) => void, links: SourceMapInfo[]) => void;
@@ -26,6 +27,7 @@ export function createPausePresentation(dependencies: PausePresentationDependenc
     dependencies.setPausedState(info);
     if (!info && dependencies.runId() === null) dependencies.clearDebugInfo();
     if (dependencies.activeTabId() === runTabId) dependencies.setDebugLine(info?.position.line ?? null);
+    dependencies.setInlineDebugValues(info);
     dependencies.setRunning(dependencies.runId() !== null);
     if (!info) return;
 

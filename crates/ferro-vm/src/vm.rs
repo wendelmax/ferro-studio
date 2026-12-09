@@ -704,8 +704,10 @@ impl<'a> Vm<'a> {
                 // programa; parar nelas não corresponde a nenhuma linha útil.
                 let synthetic = (frame.function == module.entry && span == function.span)
                     || matches!(code.get(frame.ip), Some(Op::SetLocalActive { .. }));
-                if !synthetic && debug.should_pause(self.frames.len(), span) {
-                    let info = self.debug_info(&frame);
+                if !synthetic
+                    && let Some(breakpoint_hit) = debug.should_pause(self.frames.len(), span)
+                {
+                    let info = self.debug_info(&frame, breakpoint_hit);
                     let pause_started = self.runtime_clock.begin_pause();
                     let resumed = debug.pause_and_wait(&info);
                     self.runtime_clock.end_pause(pause_started);
@@ -749,7 +751,7 @@ impl<'a> Vm<'a> {
     }
 
     /// Estado exposto ao depurador no ponto de parada.
-    fn debug_info(&self, frame: &Frame) -> PausedInfo {
+    fn debug_info(&self, frame: &Frame, breakpoint_hit: bool) -> PausedInfo {
         const MAX_ITEMS: usize = 100;
 
         let function = &self.module.functions[frame.function as usize];
@@ -820,6 +822,7 @@ impl<'a> Vm<'a> {
 
         PausedInfo {
             span,
+            breakpoint_hit,
             ip: frame.ip,
             mapping: function.nodes.get(frame.ip).copied().flatten(),
             stack,

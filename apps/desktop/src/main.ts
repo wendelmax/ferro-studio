@@ -42,7 +42,14 @@ import { renderToolbox } from "./designer/toolbox.ts";
 import { $, requiredElement } from "./dom.ts";
 import { createEditorActionsShell } from "./editor/actions-shell.ts";
 import { createAutoSave } from "./editor/auto-save.ts";
-import { breakpoints, debugLine, runtimeError, setDebugLine } from "./editor/decorations.ts";
+import {
+  breakpoints,
+  debugLine,
+  inlineDebugValues,
+  runtimeError,
+  setDebugLine,
+  temporaryBreakpoints,
+} from "./editor/decorations.ts";
 import { createEditorShell } from "./editor/editor-shell.ts";
 import { markup } from "./editor/markup-language.ts";
 import {
@@ -303,7 +310,16 @@ const {
   navigation: { goToDeclarationAt },
   extensions: {
     editorPreferences: () => editorPreferenceExtensions(editorPreferences),
-    ferroExtensions: () => [ferroFolding, ferroLinter, runtimeError, breakpoints, breakpointGutter, debugLine],
+    ferroExtensions: () => [
+      ferroFolding,
+      ferroLinter,
+      runtimeError,
+      breakpoints,
+      temporaryBreakpoints,
+      breakpointGutter,
+      debugLine,
+      inlineDebugValues,
+    ],
     markupExtensions: () => [markupLinter],
     ferroRustLanguage: () => ferroRust(activeProgramaNamespaces, activeScreenComponentCompletions),
     markupLanguage: () => markup(),
@@ -327,7 +343,16 @@ function activeProgramaNamespaces() {
 function languageToolsFor(language: SourceLanguage) {
   if (language === "rust") return [];
   if (language === "markup") return [markupLinter];
-  return [ferroFolding, ferroLinter, runtimeError, breakpoints, breakpointGutter, debugLine];
+  return [
+    ferroFolding,
+    ferroLinter,
+    runtimeError,
+    breakpoints,
+    temporaryBreakpoints,
+    breakpointGutter,
+    debugLine,
+    inlineDebugValues,
+  ];
 }
 
 // ---------------------------------------------------------------------------

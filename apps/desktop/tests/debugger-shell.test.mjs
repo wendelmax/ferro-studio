@@ -11,11 +11,14 @@ test("debugger shell composes command and pause controllers through injected sta
   assert.match(shell, /createDebuggerCommands\(dependencies\)/);
   assert.match(shell, /createPausePresentation\(/);
   assert.match(shell, /syncBreakpoints: debuggerCommands\.syncBreakpoints/);
+  assert.match(shell, /syncBreakpointsForRun: debuggerCommands\.syncBreakpointsForRun/);
   assert.match(shell, /setPaused: pausePresentation\.setPaused/);
   assert.match(presentation, /createDebuggerShell\(/);
   assert.match(presentation, /createRunControls\(/);
   assert.match(main, /createRunShell\(/);
   assert.match(runShell, /createExecutionPresentationShell\(/);
+  assert.match(runShell, /consumeTemporaryBreakpoint\(/);
+  assert.match(runShell, /presentation\.syncBreakpointsForRun\(/);
   assert.doesNotMatch(main, /createDebuggerShell\(/);
   assert.doesNotMatch(main, /createRunControls\(/);
   assert.doesNotMatch(main, /const debuggerCommands = createDebuggerCommands\(/);

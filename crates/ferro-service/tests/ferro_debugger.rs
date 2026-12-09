@@ -172,6 +172,7 @@ fn ferro_debugger_expands_records_and_shows_enum_variant_payloads() {
     else {
         panic!("esperava pausa")
     };
+    assert!(info.breakpoint_hit);
     assert!(
         info.variables
             .iter()
@@ -232,6 +233,30 @@ fn ferro_debugger_exposes_helper_parameters_and_call_frames() {
     );
     handle.continue_run();
     assert_eq!(run_outcome(&rx), RunOutcome::Finished);
+    handle.join();
+}
+
+#[test]
+fn pause_on_start_is_not_reported_as_a_breakpoint_hit() {
+    let (tx, rx) = mpsc::channel();
+    let observer = Arc::new(Recorder(Mutex::new(tx)));
+    let handle = start_ferro_rs(
+        "funcao inicio() { escreva(1); }",
+        RunOptions {
+            pause_on_start: true,
+            ..RunOptions::default()
+        },
+        observer,
+    )
+    .expect("programa depurável");
+    let Event::Paused(info) = rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("pausa inicial")
+    else {
+        panic!("esperava evento de pausa")
+    };
+    assert!(!info.breakpoint_hit);
+    handle.stop();
     handle.join();
 }
 
@@ -942,6 +967,7 @@ fn ferro_debugger_executes_in_vm_and_publishes_real_variables() {
     else {
         panic!("esperava evento de pausa")
     };
+    assert!(info.breakpoint_hit);
     assert_eq!(info.stack[0].function, "inicio");
     assert_eq!(
         info.variables
@@ -958,6 +984,7 @@ fn ferro_debugger_executes_in_vm_and_publishes_real_variables() {
     else {
         panic!("esperava uma pausa após step over")
     };
+    assert!(!after_step.breakpoint_hit);
     assert_eq!(after_step.position.line, 4);
     assert_eq!(
         after_step
