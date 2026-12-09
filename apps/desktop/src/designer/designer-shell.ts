@@ -75,6 +75,7 @@ export interface DesignerShellDependencies {
   source: () => string;
   cursorOffset: () => number;
   selectInEditor: (from: number) => void;
+  selectRangeInEditor?: (from: number, to: number) => void;
   designTree: (source: string) => Promise<DesignNode | null>;
   designSchema: () => Promise<DesignSchema>;
   /** Aplica edições estruturais e devolve o novo texto (rejeita com a mensagem). */
@@ -661,6 +662,29 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
       return tab && isDesignTab(tab) ? modeOf(tab) : null;
     },
     setMode,
+    /** Selects an AST path after opening the paired design tab. */
+    async selectElement(
+      path: number[],
+      expectedSource?: string,
+      range?: { from: number; to: number },
+    ): Promise<boolean> {
+      const tab = dependencies.activeTab();
+      if (!tab || !isDesignTab(tab)) return false;
+      if (expectedSource !== undefined && dependencies.source() !== expectedSource) return false;
+      setView("design");
+      await render();
+      if (
+        dependencies.activeTab() !== tab ||
+        !tree ||
+        (expectedSource !== undefined && dependencies.source() !== expectedSource)
+      )
+        return false;
+      const key = pathKey(path);
+      if (!nodeAt(tree, path)) return false;
+      select(key, false);
+      if (range) dependencies.selectRangeInEditor?.(range.from, range.to);
+      return true;
+    },
     toggleCode,
     createHandler,
     /**

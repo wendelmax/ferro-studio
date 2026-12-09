@@ -4,7 +4,7 @@
  * *Eventos*. Cada mudança vira edição estrutural, como no canvas.
  */
 
-import { type DefaultSizes, nodeAt, pathFromKey } from "../../../shared/designer/canvas-model.ts";
+import { type DefaultSizes, nodeAt, pathFromKey, pathKey } from "../../../shared/designer/canvas-model.ts";
 import type { DataField, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
 import { type ContextMenuEntry, showContextMenu } from "../shell/context-menu.ts";
 import { chooseImageResource, imageChoiceOptions } from "./image-resource.ts";
@@ -510,6 +510,14 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
       suggest.disabled = row.value === row.suggestion;
       suggest.addEventListener("click", () => commit(path, row.name, row.suggestion));
       line.append(input, suggest);
+      if (row.value.trim() && host.createHandler) {
+        const navigate = element("button", undefined, "Ir para código");
+        navigate.type = "button";
+        navigate.title = `Abrir a função ${row.value.trim()} no código da tela`;
+        navigate.setAttribute("aria-label", `Ir para código do evento ${row.name}: ${row.value.trim()}`);
+        navigate.addEventListener("click", () => void host.createHandler?.(pathKey(path), row.name));
+        line.append(navigate);
+      }
       list.append(label, line);
     }
     return list;

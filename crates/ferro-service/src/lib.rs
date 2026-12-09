@@ -41,7 +41,8 @@ pub use cargo_project::{
 };
 pub use designer::{
     AttributeInfo, DataField, DesignAttribute, DesignEdit, DesignNode, DesignSchema, DesignerError,
-    ElementInfo, design_schema, design_tree, edit_design, edit_scene, screen_data_fields,
+    ElementInfo, ScreenEventReference, design_schema, design_tree, edit_design, edit_scene,
+    screen_data_fields, screen_event_handler_at, screen_event_references,
 };
 pub use ferro_examples::{FerroExample, ferro_examples, find_ferro_example};
 pub use ferro_exercises::{

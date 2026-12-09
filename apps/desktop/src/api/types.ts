@@ -36,6 +36,7 @@ export type {
   RustExport,
   RustSourceCompileDiagnostic,
   RustSourceRunResult,
+  ScreenEventReference,
   SourceMapInfo,
   SourceMapQuality,
   SymbolInfo,

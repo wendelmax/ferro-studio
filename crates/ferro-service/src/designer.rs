@@ -201,6 +201,79 @@ pub fn code_behind_options(design_source: &str) -> ferro_frontend::LowerOptions 
     ferro_tela::codebehind::lower_options(design_source)
 }
 
+/// Referências a handlers na marcação, com posições UTF-16 e caminho do nó.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScreenEventReference {
+    pub handler: String,
+    pub event: String,
+    pub path: Vec<usize>,
+    pub from: u32,
+    pub to: u32,
+}
+
+/// Extrai ligações de eventos a partir da AST; valores vazios ou markup inválido não produzem refs.
+pub fn screen_event_references(source: &str, handler: &str) -> Vec<ScreenEventReference> {
+    let Ok(document) = ferro_tela::parse(source) else {
+        return Vec::new();
+    };
+    let index = LineIndex::new(source);
+    let mut refs = Vec::new();
+    collect_event_references(&document.root, &[], handler, &index, &mut refs);
+    refs
+}
+
+/// Resolves the function symbol in a screen code-behind using its generated screen types.
+pub fn screen_event_handler_at(
+    code_source: &str,
+    design_source: &str,
+    offset: u32,
+) -> Result<String, crate::RenameError> {
+    crate::rename::resolve_function_name_ferro_rs_with_options(
+        code_source,
+        offset,
+        &code_behind_options(design_source),
+    )
+}
+
+fn collect_event_references(
+    element: &Element,
+    path: &[usize],
+    handler: &str,
+    index: &LineIndex,
+    out: &mut Vec<ScreenEventReference>,
+) {
+    if let Some(element_schema) = schema::element(&element.name.text) {
+        for attribute in &element.attributes {
+            if !element_schema
+                .attribute(&attribute.name.text)
+                .is_some_and(|a| a.value == ValueType::Event)
+            {
+                continue;
+            }
+            let name = attribute.value.trim();
+            if name != handler {
+                continue;
+            }
+            let leading = attribute.value.len() - attribute.value.trim_start().len();
+            let start = attribute.value_span.start + leading as u32;
+            let end = start + name.len() as u32;
+            out.push(ScreenEventReference {
+                handler: name.to_owned(),
+                event: attribute.name.text.clone(),
+                path: path.to_vec(),
+                from: index.position(start).offset,
+                to: index.position(end).offset,
+            });
+        }
+    }
+    for (child_index, child) in element.elements().enumerate() {
+        let mut child_path = path.to_vec();
+        child_path.push(child_index);
+        collect_event_references(child, &child_path, handler, index, out);
+    }
+}
+
 /// Um elemento do `.design` como o canvas o recebe.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -539,6 +612,24 @@ fn attribute_info(attribute: &AttributeSchema) -> AttributeInfo {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn event_references_keep_nested_paths_trimmed_spans_and_utf16_offsets() {
+        let source = "<Janela Nome=\"J\" Titulo=\"🙂\" Largura=\"200\" Altura=\"100\"><Painel Nome=\"p\"><Botao Nome=\"b\" Texto=\"OK\" X=\"0\" Y=\"0\" AoClicar=\"  handler  \"/><CaixaTexto Nome=\"t\" X=\"0\" Y=\"0\" Largura=\"2\" Altura=\"2\" AoAlterar=\"handler\"/></Painel></Janela>";
+        let refs = super::screen_event_references(source, "handler");
+        assert_eq!(refs.len(), 2);
+        assert_eq!(refs[0].path, [0, 0]);
+        assert_eq!(refs[1].path, [0, 1]);
+        assert_eq!(refs[0].event, "AoClicar");
+        assert_eq!(refs[1].event, "AoAlterar");
+        for reference in refs {
+            let units: Vec<_> = source.encode_utf16().collect();
+            assert_eq!(
+                String::from_utf16(&units[reference.from as usize..reference.to as usize]).unwrap(),
+                "handler"
+            );
+        }
+    }
+
     use super::*;
 
     const SOURCE: &str = "<Janela Nome=\"J\" Titulo=\"Olá\" Largura=\"300\" Altura=\"200\" Formato=\"1\">\n    <Combo Nome=\"c\" X=\"0\" Y=\"0\">\n        <Item>Um &amp; dois</Item>\n    </Combo>\n</Janela>\n";
@@ -796,5 +887,17 @@ mod format_code_behind_tests {
         );
         let edits = crate::format_code_behind(MESSY, DESIGN).expect("formata com os tipos da tela");
         assert!(!edits.is_empty());
+    }
+
+    #[test]
+    fn resolves_screen_handler_semantically_with_codebehind_types_and_utf16_offset() {
+        let design = "<Janela Nome=\"J\" Titulo=\"T\" Largura=\"200\" Altura=\"100\"><Botao Nome=\"btnOk\" Texto=\"OK\" X=\"8\" Y=\"8\" AoClicar=\"btnOk_clicar\"/></Janela>";
+        let code = "// 🙂\nfuncao btnOk_clicar(tela: J) -> J { retorne tela; }";
+        let byte_offset = code.find("btnOk_clicar").unwrap();
+        let offset = code[..byte_offset].encode_utf16().count() as u32;
+        assert_eq!(
+            super::screen_event_handler_at(code, design, offset).unwrap(),
+            "btnOk_clicar"
+        );
     }
 }
