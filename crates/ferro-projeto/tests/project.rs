@@ -676,7 +676,7 @@ fn jogos_de_exemplo_viram_projetos_de_jogo_validos() {
         .filter(|example| example.kind == ProjectKind::Game && !example.programa)
         .collect();
     // O Coletor de estrelas é um `.programa`: conferido no ferro-service.
-    assert_eq!(jogos.len(), 3);
+    assert_eq!(jogos.len(), 4);
     for example in jogos {
         let template = project::example_template(example.id, example.name).unwrap();
         let analysis = analyze_manifest(&template.files[0].content);

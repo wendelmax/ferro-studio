@@ -22,8 +22,6 @@ funcao desenhar_quadro(quadro: inteiro, q0: inteiro, q1: inteiro, q2: inteiro, q
 
 funcao inicio() {
     Graficos.iniciar_modo_grafico(verdadeiro);
-    Graficos.definir_dimensoes_janela(480, 320);
-    Graficos.definir_titulo_janela("Animação por quadros");
 
     seja q0 = carregar_quadro("recursos/sprites/quadro_01.png");
     seja q1 = carregar_quadro("recursos/sprites/quadro_02.png");
