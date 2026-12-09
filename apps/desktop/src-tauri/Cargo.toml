@@ -16,6 +16,7 @@ tauri-build = { version = "2", features = [] }
 base64 = "0.23"
 cap-std = "4"
 ferro-service = { path = "../../../crates/ferro-service" }
+ferro-hir = { path = "../../../crates/ferro-hir" }
 ferro-tela = { path = "../../../crates/ferro-tela" }
 ferro-projeto = { path = "../../../crates/ferro-projeto" }
 ferro-rust = { path = "../../../crates/ferro-rust" }

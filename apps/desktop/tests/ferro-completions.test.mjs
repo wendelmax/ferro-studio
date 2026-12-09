@@ -237,6 +237,23 @@ test("signature metadata resolves stdlib, project namespace and local functions"
   assert.equal(ferroSignatureForCall("desconhecida(", "desconhecida", namespaces), null);
 });
 
+test("local signature lookup skips declarations inside comments and strings", () => {
+  const source = `// funcao soma(falsa: cadeia) -> real { }
+/* funcao soma(bloco: logico) -> logico { } */
+seja texto: cadeia = "funcao soma(string: inteiro) -> inteiro { }";
+funcao soma(real: vetor<Opcao<Resultado<inteiro, cadeia>>>, mapa: Resultado<vetor<cadeia>, cadeia>) -> Opcao<Resultado<inteiro, cadeia>> { }`;
+  const result = ferroSignatureForCall(source, "soma");
+  assert.equal(
+    result.signature,
+    "soma(real: vetor<Opcao<Resultado<inteiro, cadeia>>>, mapa: Resultado<vetor<cadeia>, cadeia>) -> Opcao<Resultado<inteiro, cadeia>>",
+  );
+  assert.equal(result.parameters.length, 2);
+  assert.equal(result.parameters[0].name, "real");
+  assert.equal(result.parameters[0].type, "vetor<Opcao<Resultado<inteiro, cadeia>>>");
+  assert.equal(result.parameters[1].type, "Resultado<vetor<cadeia>, cadeia>");
+  assert.equal(result.returns, "Opcao<Resultado<inteiro, cadeia>>");
+});
+
 test("completion ranking keeps exact/prefix matches ahead of tolerant internal matches", () => {
   const ranked = rankFerroCompletions(
     [{ label: "arquivo" }, { label: "arquivo_salvar" }, { label: "salvar_arquivo" }],

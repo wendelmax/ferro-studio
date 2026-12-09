@@ -1009,22 +1009,69 @@ export interface FerroSignatureHelp {
 }
 
 function localFunctionSignature(source: string, name: string): { signature: string; description: string } | null {
+  const visible = source.split("");
+  let quote: "'" | '"' | null = null;
+  let escaped = false;
+  let lineComment = false;
+  let blockComment = false;
+  const hide = (index: number) => {
+    if (visible[index] !== "\n" && visible[index] !== "\r") visible[index] = " ";
+  };
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (lineComment) {
+      hide(i);
+      if (ch === "\n" || ch === "\r") lineComment = false;
+      continue;
+    }
+    if (blockComment) {
+      hide(i);
+      if (ch === "*" && next === "/") {
+        hide(++i);
+        blockComment = false;
+      }
+      continue;
+    }
+    if (quote) {
+      hide(i);
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      lineComment = true;
+      hide(i++);
+      hide(i);
+    } else if (ch === "/" && next === "*") {
+      blockComment = true;
+      hide(i++);
+      hide(i);
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+      hide(i);
+    }
+  }
+  const searchable = visible.join("");
   const declaration = /\bfuncao\s+([\p{L}_][\p{L}\p{N}_]*)\s*\(/gu;
-  for (const match of source.matchAll(declaration)) {
+  for (const match of searchable.matchAll(declaration)) {
     if (match[1] !== name) continue;
     const start = match.index ?? 0;
-    const open = source.indexOf("(", start + match[0].length - 1);
+    const open = searchable.indexOf("(", start + match[0].length - 1);
     let depth = 0;
     let close = -1;
-    for (let i = open; i < source.length; i++) {
-      if (source[i] === "(") depth++;
-      else if (source[i] === ")" && --depth === 0) {
+    for (let i = open; i < searchable.length; i++) {
+      if (searchable[i] === "(") depth++;
+      else if (searchable[i] === ")" && --depth === 0) {
         close = i;
         break;
       }
     }
     if (close < 0) continue;
-    const after = /^\s*(->\s*[^\s{;]+)/u.exec(source.slice(close + 1))?.[1] ?? "";
+    const tail = searchable.slice(close + 1);
+    const returnMatch = /^\s*->([^{;\n\r]*)/u.exec(tail);
+    const after = returnMatch ? `-> ${returnMatch[1].trim()}` : "";
     const header = source.slice(start + "funcao ".length, close + 1);
     const signature = `${header}${after ? ` ${after}` : ""}`;
     const before = source.slice(0, start).trimEnd();
