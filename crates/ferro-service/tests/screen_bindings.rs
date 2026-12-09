@@ -63,6 +63,18 @@ fn campo_inexistente_lista_os_campos_do_registro() {
     );
     let diagnostic = &inspection.diagnostics[0];
     assert_eq!(diagnostic.code, "design.binding-unknown-field");
+    let start = design(r#"        <Rotulo Nome="lbl" Texto="{dados.nme}" />"#)
+        .find("dados.nme")
+        .unwrap() as u32;
+    assert_eq!(
+        diagnostic.fix,
+        Some(ferro_service::QuickFix::ReplaceText {
+            from: start,
+            to: start + "dados.nme".len() as u32,
+            insert: "dados.nome".into(),
+            title: "Corrigir vínculo para {dados.nome}".into(),
+        })
+    );
     assert!(
         diagnostic.message.contains("`dados.nme`"),
         "{}",
@@ -72,6 +84,42 @@ fn campo_inexistente_lista_os_campos_do_registro() {
         diagnostic.help.as_deref().unwrap().contains("nome, idade"),
         "{:?}",
         diagnostic.help
+    );
+}
+
+#[test]
+fn campo_com_sugestao_ambigua_nao_recebe_correcao() {
+    let code = "registro Conta { nome: cadeia, nomes: cadeia }";
+    let source = design(r#"        <Rotulo Nome="lbl" Texto="{dados.nomeo}" />"#);
+    let inspection =
+        inspect_markup_with_code(&source, MarkupKind::Design, CodeBehind::Source(code));
+    let diagnostic = inspection
+        .diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic.code == "design.binding-unknown-field")
+        .unwrap();
+    assert!(diagnostic.fix.is_none());
+}
+
+#[test]
+fn vinculo_sem_chave_de_fechamento_oferece_insercao_no_offset_exato() {
+    let source =
+        r#"<Janela Nome="J" Titulo="{dados.nome" Largura="300" Altura="200" Dados="Conta" />"#;
+    let at = source.find("\" Largura").unwrap() as u32;
+    let inspection = inspect_markup_with_code(source, MarkupKind::Design, CodeBehind::Unknown);
+    let diagnostic = inspection
+        .diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic.code == "design.unclosed-binding")
+        .unwrap();
+    assert_eq!(
+        diagnostic.fix,
+        Some(ferro_service::QuickFix::ReplaceText {
+            from: at,
+            to: at,
+            insert: "}".into(),
+            title: "Fechar o vínculo com `}`".into(),
+        })
     );
 }
 

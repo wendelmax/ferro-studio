@@ -26,7 +26,9 @@ export interface TextEdit {
 /** Correção rápida de um diagnóstico. */
 export type QuickFix =
   | { kind: "add-permission"; module: string }
-  | { kind: "add-reference"; project: string };
+  | { kind: "add-reference"; project: string }
+  | { kind: "create-handler"; path: number[]; event: string; handler: string }
+  | { kind: "replace-text"; from: number; to: number; insert: string; title: string };
 
 export interface DiagnosticInfo {
   severity: "error" | "warning";

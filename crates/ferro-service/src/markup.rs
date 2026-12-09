@@ -62,20 +62,59 @@ pub fn inspect_markup_with_code(
                 .as_ref()
                 .map(|document| vec![element_symbol(&index, &document.root)])
                 .unwrap_or_default();
-            let bindings = match code {
-                CodeBehind::Unknown => Vec::new(),
-                CodeBehind::Missing => crate::designer::check_screen(source, None).design,
-                CodeBehind::Source(code) => {
-                    crate::designer::check_screen(source, Some(code)).design
-                }
+            let check = match code {
+                CodeBehind::Unknown => None,
+                CodeBehind::Missing => Some(crate::designer::check_screen(source, None)),
+                CodeBehind::Source(code) => Some(crate::designer::check_screen(source, Some(code))),
             };
+            let fixes = check
+                .as_ref()
+                .map(|check| check.design_fixes.clone())
+                .unwrap_or_default();
+            let replacements = check
+                .as_ref()
+                .map(|check| check.design_replacements.clone())
+                .unwrap_or_default();
+            let mut diagnostics: Vec<_> = analysis
+                .diagnostics
+                .iter()
+                .map(|diagnostic| {
+                    let mut info = crate::describe(&index, diagnostic);
+                    if diagnostic.code == "design.unclosed-binding" {
+                        let at = index.position(diagnostic.span.end).offset;
+                        info.fix = Some(crate::QuickFix::ReplaceText {
+                            from: at,
+                            to: at,
+                            insert: "}".into(),
+                            title: "Fechar o vínculo com `}`".into(),
+                        });
+                    }
+                    info
+                })
+                .collect();
+            if let Some(check) = check {
+                diagnostics.extend(check.design.into_iter().map(|diagnostic| {
+                    let mut info = crate::describe(&index, &diagnostic);
+                    info.fix = fixes
+                        .iter()
+                        .find(|(span, _)| *span == diagnostic.span)
+                        .map(|(_, fix)| fix.clone())
+                        .or_else(|| {
+                            replacements
+                                .iter()
+                                .find(|(span, _)| *span == diagnostic.span)
+                                .map(|(span, replacement)| crate::QuickFix::ReplaceText {
+                                    from: index.position(span.start).offset,
+                                    to: index.position(span.end).offset,
+                                    insert: replacement.clone(),
+                                    title: format!("Corrigir vínculo para {{{replacement}}}"),
+                                })
+                        });
+                    info
+                }));
+            }
             Inspection {
-                diagnostics: analysis
-                    .diagnostics
-                    .iter()
-                    .chain(&bindings)
-                    .map(|d| describe(&index, d))
-                    .collect(),
+                diagnostics,
                 symbols,
             }
         }

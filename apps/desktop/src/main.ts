@@ -60,7 +60,7 @@ import {
   loadEditorPreferences,
   saveEditorPreferences,
 } from "./editor/preferences.ts";
-import { runQuickFix, setQuickFixHandler } from "./editor/quick-fix.ts";
+import { applyTextQuickFix, quickFixContextIsCurrent, runQuickFix, setQuickFixHandler } from "./editor/quick-fix.ts";
 import { createSplitEditor } from "./editor/split-editor.ts";
 import { applyPageTheme, editorColors, editorTheme, onSystemThemeChange, themeChoice } from "./editor/theme.ts";
 import { createUtilityInsertions } from "./editor/utility-insertions.ts";
@@ -1814,8 +1814,27 @@ mountSystemFilesShell({
 });
 
 // Correções rápidas (Ctrl+.): a permissão ou referência que falta vai para o .projeto correspondente.
-setQuickFixHandler(async (fix) => {
+setQuickFixHandler(async (fix, context, currentSource) => {
   const tab = activeTab();
+  if (!quickFixContextIsCurrent(context, currentSource, tab)) {
+    setStatus("O diagnóstico ficou desatualizado. Aguarde a nova análise e tente de novo.", "error");
+    return;
+  }
+  if (fix.kind === "create-handler") {
+    if (!designer || !tab || fileKind(tab.workspacePath ?? tab.path ?? "") !== "design") {
+      setStatus("Abra o arquivo .design da tela para criar o handler.", "error");
+      return;
+    }
+    const created = await designer.createHandler(fix.path.join("."), fix.event);
+    if (created) forceLinting(view);
+    return;
+  }
+  if (fix.kind === "replace-text") {
+    applyTextQuickFix(view, fix);
+    setStatus(fix.title, "ok");
+    forceLinting(view);
+    return;
+  }
   if (!tab?.workspaceId || !tab.workspacePath) return;
   if (fix.kind === "add-reference") {
     const result = await workspaceExplorer.addReferenceForTab(tab, fix.project);
