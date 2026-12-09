@@ -588,13 +588,14 @@ export function buildCanvasModel(
   useSample = true,
   selected: string | null = null,
   imageSources: ReadonlyMap<string, string> = new Map(),
+  previewSize?: { width: number; height: number },
 ): CanvasModel {
   const ctx: BuildContext = { sizes, sample: useSample ? sampleData(root) : new Map(), selected, imageSources };
   const attrs = attributes(root);
   const style: CanvasStyle = {
     position: "relative",
-    width: `${integer(attrs.get("Largura")) ?? 400}px`,
-    height: `${integer(attrs.get("Altura")) ?? 300}px`,
+    width: `${previewSize?.width ?? integer(attrs.get("Largura")) ?? 400}px`,
+    height: `${previewSize?.height ?? integer(attrs.get("Altura")) ?? 300}px`,
   };
   const padding = thicknessCss(attrs.get("Preenchimento"));
   if (padding) style.padding = padding;

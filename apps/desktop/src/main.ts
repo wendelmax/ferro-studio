@@ -686,6 +686,7 @@ const liveRun = createLiveRun({
     state: $("design-live-state"),
     sizes: () => designer?.canvasResources().sizes ?? {},
     images: () => designer?.canvasResources().images ?? new Map(),
+    previewSize: () => designer?.canvasResources().previewSize,
   }),
   clock: {
     setInterval: (callback, ms) => window.setInterval(callback, ms),
@@ -703,6 +704,14 @@ designer = mountDesignerShell({
   surface: $("design-surface"),
   viewport: $("design-viewport"),
   status: $("design-status"),
+  preview: {
+    select: $("design-preview-size"),
+    width: $("design-preview-width"),
+    height: $("design-preview-height"),
+    custom: $("design-preview-custom"),
+    dimensions: $("design-preview-dimensions"),
+    overflow: $("design-preview-overflow"),
+  },
   toolbox: $("design-toolbox"),
   sceneResources: (tab) =>
     workspaceExplorer

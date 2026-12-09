@@ -16,6 +16,7 @@ function fakeElement() {
   return {
     hidden: false,
     disabled: false,
+    value: "",
     title: "",
     textContent: "",
     dataset: {},
@@ -35,6 +36,9 @@ function fakeElement() {
       this.children = children;
       this.firstElementChild = children[0] ?? null;
     },
+    append(...children) {
+      this.children.push(...children);
+    },
     querySelector() {
       return null;
     },
@@ -42,7 +46,7 @@ function fakeElement() {
       listeners.click?.({ target: null });
     },
     dispatch(type, event) {
-      listeners[type]?.(event);
+      return listeners[type]?.(event);
     },
   };
 }
@@ -59,6 +63,8 @@ function setup({
   live,
   sceneGame,
   accessibilityAudit,
+  preview,
+  canvas,
 }) {
   const opened = [];
   const statuses = [];
@@ -122,7 +128,7 @@ function setup({
     replaceSource: (next) => {
       source = next;
     },
-    canvas: { paint() {}, highlight() {} },
+    canvas: canvas ?? { paint() {}, highlight() {} },
     mountInteractions: (host) => {
       interactionHost = host;
       return { refresh() {} };
@@ -138,6 +144,7 @@ function setup({
     codeBeside,
     mode,
     sceneGame,
+    preview,
     setStatus: (message) => statuses.push(message),
     setTimeout: () => 1,
     clearTimeout: () => {},
@@ -202,6 +209,101 @@ test("designer refreshes accessibility findings and ignores an older source resp
   resolveOldAudit([oldFinding]);
   await Promise.resolve();
   assert.deepEqual(interactionHost().accessibilityFindings(), [currentFinding]);
+});
+
+test("window preview changes canvas size without editing the document and stays with its tab", async () => {
+  const painted = [];
+  const preview = {
+    select: fakeElement(),
+    width: fakeElement(),
+    height: fakeElement(),
+    custom: fakeElement(),
+    dimensions: fakeElement(),
+    overflow: fakeElement(),
+  };
+  const root = treeNode("Janela", [], { Largura: "500", Altura: "400" }, [treeNode("Pilha", [0])]);
+  const { shell, setActive, source } = setup({
+    tab: designTab,
+    tree: root,
+    preview,
+    canvas: {
+      paint: (...args) => painted.push(args),
+      highlight() {},
+    },
+  });
+
+  assert.equal(await shell.selectElement([], source()), true);
+  preview.select.value = "small";
+  await preview.select.dispatch("change", {});
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(painted.at(-1)?.[4], { width: 320, height: 240 });
+  assert.deepEqual(shell.canvasResources().previewSize, { width: 320, height: 240 });
+  assert.equal(source(), "<Janela />");
+
+  preview.select.value = "custom";
+  await preview.select.dispatch("change", {});
+  preview.width.value = "360";
+  preview.height.value = "180";
+  await preview.width.dispatch("change", {});
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(shell.canvasResources().previewSize, { width: 360, height: 180 });
+  preview.width.value = "4097";
+  await preview.width.dispatch("change", {});
+  assert.deepEqual(shell.canvasResources().previewSize, { width: 360, height: 180 });
+  assert.match(preview.dimensions.textContent, /inteiros de 1 a 4096/);
+
+  setActive({ ...designTab, id: 2, workspacePath: "App/Outra.design" });
+  shell.sync();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(preview.select.value, "original");
+  assert.equal(shell.canvasResources().previewSize, undefined);
+
+  setActive(designTab);
+  shell.sync();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(preview.select.value, "custom");
+  assert.deepEqual(shell.canvasResources().previewSize, { width: 360, height: 180 });
+});
+
+test("overflow warning selects the control in the designer tree", async () => {
+  globalThis.document = {
+    createElement: () => fakeElement(),
+  };
+  const preview = {
+    select: fakeElement(),
+    width: fakeElement(),
+    height: fakeElement(),
+    custom: fakeElement(),
+    dimensions: fakeElement(),
+    overflow: fakeElement(),
+  };
+  const root = treeNode("Janela", [], { Largura: "320", Altura: "240" }, [
+    treeNode("Botao", [0], { Nome: "btnFora", X: "300", Y: "8", Largura: "80", Altura: "32" }),
+  ]);
+  const { shell, viewport, interactionHost, source } = setup({
+    tab: designTab,
+    tree: root,
+    preview,
+    canvas: { paint() {}, highlight() {} },
+  });
+  const overflowElement = {
+    dataset: { path: "0", name: "btnFora", tag: "Botao" },
+    getBoundingClientRect: () => ({ left: 300, top: 8, right: 380, bottom: 40 }),
+  };
+  viewport.querySelector = (selector) =>
+    selector === ".design-window"
+      ? {
+          getBoundingClientRect: () => ({ left: 0, top: 0, right: 320, bottom: 240 }),
+          querySelectorAll: () => [overflowElement],
+        }
+      : null;
+
+  assert.equal(await shell.selectElement([], source()), true);
+  const selectButton = preview.overflow.children[2].children[0].children[0];
+  assert.match(selectButton.textContent, /btnFora/);
+  selectButton.click();
+  assert.equal(interactionHost().selected(), "0");
+  delete globalThis.document;
 });
 
 test("selectElement abre a vista Design e preserva o span exato do evento", async () => {

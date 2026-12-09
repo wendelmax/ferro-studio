@@ -217,6 +217,8 @@ function build(box: CanvasBox): HTMLElement {
     element.dataset.path = box.path;
     element.title = describe(box);
   }
+  element.dataset.tag = box.tag;
+  if (box.name) element.dataset.name = box.name;
   content(element, box);
   for (const child of box.children) element.append(build(child));
   return element;
