@@ -874,6 +874,15 @@ export function completeFerro(
     const query = trailingDot ? "" : (parts.pop() ?? "");
     const scopes = trailingDot ? parts.slice(0, -1) : parts;
     const [scope, ...path] = scopes;
+    if (path.length <= 1 && screenComponents) {
+      const windowType = windowReceiverType(text, context.pos, scope);
+      if (windowType) {
+        const from = member.from + member.text.length - query.length;
+        return screenComponents(windowType, path).then((options) =>
+          options.length ? { from, options: [...options], validFor: /^\w*$/ } : null,
+        );
+      }
+    }
     const entries = path.length === 0 ? FERRO_MODULE_MEMBERS.get(scope) : undefined;
     if (entries) {
       return {
@@ -901,15 +910,6 @@ export function completeFerro(
         ],
         validFor: /^\w*$/,
       };
-    }
-    if (path.length <= 1 && screenComponents) {
-      const windowType = windowReceiverType(text, context.pos, scope);
-      if (windowType) {
-        const from = member.from + member.text.length - query.length;
-        return screenComponents(windowType, path).then((options) =>
-          options.length ? { from, options: [...options], validFor: /^\w*$/ } : null,
-        );
-      }
     }
   }
 
