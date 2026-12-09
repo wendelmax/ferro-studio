@@ -79,6 +79,22 @@ pub const FILES: &[(&str, &[u8])] = &[
         include_bytes!("../assets/biblioteca/sprites/bandeira.png"),
     ),
     (
+        "sprites/quadro_01.png",
+        include_bytes!("../assets/biblioteca/sprites/quadro_01.png"),
+    ),
+    (
+        "sprites/quadro_02.png",
+        include_bytes!("../assets/biblioteca/sprites/quadro_02.png"),
+    ),
+    (
+        "sprites/quadro_03.png",
+        include_bytes!("../assets/biblioteca/sprites/quadro_03.png"),
+    ),
+    (
+        "sprites/quadro_04.png",
+        include_bytes!("../assets/biblioteca/sprites/quadro_04.png"),
+    ),
+    (
         "sons/moeda.wav",
         include_bytes!("../assets/biblioteca/sons/moeda.wav"),
     ),

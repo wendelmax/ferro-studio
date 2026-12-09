@@ -1057,4 +1057,53 @@ mod tests {
         let closed: Json = serde_json::from_str(&close(session)).unwrap();
         assert_eq!(closed["ok"], true);
     }
+
+    #[test]
+    fn web_export_emite_gif_como_caminho_sem_metadados_de_quadro() {
+        let source = r#"
+            registro Jogo { imagem: inteiro }
+            funcao inicio() {}
+            funcao imagem_demo() -> inteiro {
+                escolha Graficos.carregar_imagem("Sprites/corrida.gif") {
+                    caso Resultado::Ok(id) => { retorne id; }
+                    caso Resultado::Erro(_) => { retorne -1; }
+                }
+            }
+            funcao iniciar() -> Jogo {
+                seja imagem = imagem_demo();
+                retorne Jogo { imagem: imagem };
+            }
+            funcao atualizar(jogo: Jogo, delta: real) -> Jogo { retorne jogo; }
+            funcao desenhar(jogo: Jogo) {
+                Graficos.limpar();
+                Graficos.desenhar_imagem(20, 30, jogo.imagem);
+            }
+        "#;
+        let program = ferro_frontend::lower(source).expect("lower válido");
+        let module = ferro_bytecode::compile_ferro(&program).expect("compile válido");
+        let payload = json!({
+            "module": module,
+            "images": { "Sprites/corrida.gif": { "width": 24, "height": 32 } },
+        })
+        .to_string();
+
+        let started: Json = serde_json::from_str(&start(&payload)).unwrap();
+        assert_eq!(started["ok"], true, "{started}");
+        let session = started["session"].as_u64().unwrap() as u32;
+        for dt in [0.016, 1.0] {
+            let output: Json =
+                serde_json::from_str(&step(session, &json!({ "dt": dt }).to_string())).unwrap();
+            assert_eq!(output["ok"], true, "{output}");
+            let image = output["draws"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|draw| draw["op"] == "image")
+                .unwrap();
+            assert_eq!(image["path"], "Sprites/corrida.gif");
+            assert!(image.get("frame").is_none());
+            assert!(image.get("durationMs").is_none());
+        }
+        close(session);
+    }
 }

@@ -1,0 +1,85 @@
+// Animação explícita por quatro imagens. Espaço pausa/retoma; Enter reinicia;
+// Esc encerra. O acumulador conserva o tempo e avança quadros sem depender de
+// um relógio interno de GIF.
+funcao carregar_quadro(caminho: cadeia) -> inteiro {
+    escolha Graficos.carregar_imagem(caminho) {
+        caso Resultado::Ok(imagem) => { retorne imagem; }
+        caso Resultado::Erro(_) => { retorne -1; }
+    }
+}
+
+funcao desenhar_quadro(quadro: inteiro, q0: inteiro, q1: inteiro, q2: inteiro, q3: inteiro) {
+    se (quadro == 0) {
+        Graficos.desenhar_imagem(208, 112, q0);
+    } senao se (quadro == 1) {
+        Graficos.desenhar_imagem(208, 112, q1);
+    } senao se (quadro == 2) {
+        Graficos.desenhar_imagem(208, 112, q2);
+    } senao {
+        Graficos.desenhar_imagem(208, 112, q3);
+    }
+}
+
+funcao inicio() {
+    Graficos.iniciar_modo_grafico(verdadeiro);
+    Graficos.definir_dimensoes_janela(480, 320);
+    Graficos.definir_titulo_janela("Animação por quadros");
+
+    seja q0 = carregar_quadro("recursos/sprites/quadro_01.png");
+    seja q1 = carregar_quadro("recursos/sprites/quadro_02.png");
+    seja q2 = carregar_quadro("recursos/sprites/quadro_03.png");
+    seja q3 = carregar_quadro("recursos/sprites/quadro_04.png");
+    seja mutavel quadro = 0;
+    seja mutavel acumulado_ms = 0;
+    seja mutavel tempo_anterior = Util.tempo_decorrido();
+    seja mutavel pausado = falso;
+    seja mutavel espaco_anterior = falso;
+    seja mutavel enter_anterior = falso;
+
+    enquanto (!Teclado.tecla_pressionada(Teclado.TECLA_ESC)) {
+        seja agora = Util.tempo_decorrido();
+        seja delta_ms = agora - tempo_anterior;
+        tempo_anterior = agora;
+
+        seja espaco = Teclado.tecla_pressionada(Teclado.TECLA_ESPACO);
+        se (espaco && !espaco_anterior) {
+            pausado = !pausado;
+        }
+        espaco_anterior = espaco;
+
+        seja enter = Teclado.tecla_pressionada(Teclado.TECLA_ENTER);
+        se (enter && !enter_anterior) {
+            quadro = 0;
+            acumulado_ms = 0;
+            pausado = falso;
+        }
+        enter_anterior = enter;
+
+        se (!pausado) {
+            acumulado_ms += delta_ms;
+            enquanto (acumulado_ms >= 120) {
+                acumulado_ms -= 120;
+                quadro = (quadro + 1) % 4;
+            }
+        }
+
+        Graficos.definir_cor(Graficos.COR_PRETO);
+        Graficos.limpar();
+        desenhar_quadro(quadro, q0, q1, q2, q3);
+        Graficos.definir_cor(Graficos.COR_BRANCO);
+        Graficos.desenhar_texto(24, 28, "Sequência PNG · 120 ms por quadro");
+        Graficos.desenhar_texto(24, 294, "Espaço: pausar · Enter: reiniciar · Esc: sair");
+        se (pausado) {
+            Graficos.definir_cor(Graficos.COR_AMARELO);
+            Graficos.desenhar_texto(210, 230, "PAUSADO");
+        }
+        Graficos.renderizar();
+        Util.aguarde(16);
+    }
+
+    Graficos.liberar_imagem(q0);
+    Graficos.liberar_imagem(q1);
+    Graficos.liberar_imagem(q2);
+    Graficos.liberar_imagem(q3);
+    Graficos.encerrar_modo_grafico();
+}

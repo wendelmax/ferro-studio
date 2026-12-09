@@ -756,6 +756,30 @@ fn quebra_tijolos_leva_sprites_e_sons_da_biblioteca_que_usa() {
 }
 
 #[test]
+fn animacao_por_quadros_copia_os_quatro_frames_e_demonstra_controle_no_jogo() {
+    let template = project::example_template("animacao-por-quadros", "Minha Animação").unwrap();
+    let entry = template
+        .files
+        .iter()
+        .find(|file| file.path == "principal.fer")
+        .unwrap();
+    assert!(entry.content.contains("acumulado_ms >= 120"));
+    assert!(entry.content.contains("pausado = !pausado"));
+    assert!(entry.content.contains("TECLA_ENTER"));
+    assert_eq!(template.assets.len(), 4);
+    for frame in 1..=4 {
+        let path = format!("recursos/sprites/quadro_{frame:02}.png");
+        let asset = template
+            .assets
+            .iter()
+            .find(|asset| asset.path == path)
+            .unwrap();
+        assert!(asset.content.starts_with(b"\x89PNG\r\n\x1a\n"), "{path}");
+        assert!(entry.content.contains(&path), "{path} não é usado");
+    }
+}
+
+#[test]
 fn biblioteca_tem_um_arquivo_para_cada_item_do_indice() {
     let index: serde_json::Value = serde_json::from_str(ferro_projeto::biblioteca::INDEX).unwrap();
     let mut total = 0;

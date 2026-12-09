@@ -20,6 +20,7 @@ import * as api from "./api/index.ts";
 import { createPaletteContext } from "./commands/command-palette.ts";
 import { mountIdeCommandShell } from "./commands/ide-command-shell.ts";
 import { cycleIdeTab } from "./commands/keyboard-dispatch.ts";
+import { mountAnimationPreview } from "./designer/animation-preview.ts";
 import { setScreenDeclarationsInEditor } from "./designer/codebehind-declarations.ts";
 import { mountDesignerShell, textChange } from "./designer/designer-shell.ts";
 import { workspaceRelativeImagePath } from "./designer/image-resource.ts";
@@ -698,6 +699,21 @@ const liveRun = createLiveRun({
   setStatus,
 });
 let runSceneGame: ((tab: Tab, restart: boolean) => void) | null = null;
+mountAnimationPreview({
+  trigger: $<HTMLButtonElement>("design-animation-preview-open"),
+  dialog: $<HTMLDialogElement>("design-animation-preview"),
+  fileInput: $<HTMLInputElement>("design-animation-preview-files"),
+  choose: $<HTMLButtonElement>("design-animation-preview-choose"),
+  canvas: $<HTMLCanvasElement>("design-animation-preview-canvas"),
+  frames: $<HTMLOListElement>("design-animation-preview-frames"),
+  status: $("design-animation-preview-status"),
+  previous: $<HTMLButtonElement>("design-animation-preview-previous"),
+  play: $<HTMLButtonElement>("design-animation-preview-play"),
+  pause: $<HTMLButtonElement>("design-animation-preview-pause"),
+  next: $<HTMLButtonElement>("design-animation-preview-next"),
+  restart: $<HTMLButtonElement>("design-animation-preview-restart"),
+  loop: $<HTMLInputElement>("design-animation-preview-loop"),
+});
 designer = mountDesignerShell({
   area: requiredElement<HTMLElement>(document, ".editor-area"),
   toolbar: $("design-toolbar"),
