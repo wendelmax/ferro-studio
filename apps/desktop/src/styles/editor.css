@@ -181,6 +181,7 @@
 .editor .cm-editor .cm-selectionBackground,
 .editor .cm-editor.cm-focused .cm-selectionBackground {
   background: var(--editor-selection);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .editor .cm-scroller {
