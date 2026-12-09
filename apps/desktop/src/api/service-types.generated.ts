@@ -152,6 +152,17 @@ export type DesignNode = {
   children: DesignNode[];
 };
 
+export type DesignAccessibilityFinding = {
+  severity: "warning";
+  rule: string;
+  message: string;
+  path: number[];
+  property: string;
+};
+
+// Alias público consumido pelo comando Tauri.
+export type AccessibilityFinding = DesignAccessibilityFinding;
+
 export type DesignEdit =
   | { kind: "setAttribute"; path: number[]; name: string; value: string }
   | { kind: "removeAttribute"; path: number[]; name: string }
@@ -162,7 +173,7 @@ export type DesignEdit =
 export type DesignAttributeInfo = {
   name: string;
   description: string;
-  type: "integer" | "text" | "bool" | "event" | "type" | "name" | "choice" | "anchors" | "thickness" | "tracks" | "path" | "names";
+  type: "integer" | "text" | "bool" | "event" | "type" | "name" | "controlReference" | "choice" | "anchors" | "thickness" | "tracks" | "path" | "names";
   min: number | null;
   max: number | null;
   choices: string[];

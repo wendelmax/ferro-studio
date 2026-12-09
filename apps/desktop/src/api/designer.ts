@@ -3,9 +3,18 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { ScreenSnapshot } from "../../../shared/designer/live-tree.ts";
-import type { DataField, DesignEdit, DesignNode, DesignSchema, ScreenEventReference } from "./types.ts";
+import type {
+  DataField,
+  DesignAccessibilityFinding,
+  DesignEdit,
+  DesignNode,
+  DesignSchema,
+  ScreenEventReference,
+} from "./types.ts";
 
 export const designTree = (source: string) => invoke<DesignNode | null>("design_tree", { source });
+export const designAccessibilityAudit = (source: string) =>
+  invoke<DesignAccessibilityFinding[]>("design_accessibility_audit", { source });
 
 /** Novo texto do `.design`; rejeita com a mensagem quando a edição não vale. */
 export const editDesign = (source: string, edits: DesignEdit[]) => invoke<string>("edit_design", { source, edits });

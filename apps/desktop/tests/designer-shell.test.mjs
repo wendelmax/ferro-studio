@@ -58,6 +58,7 @@ function setup({
   codeBeside,
   live,
   sceneGame,
+  accessibilityAudit,
 }) {
   const opened = [];
   const statuses = [];
@@ -65,6 +66,7 @@ function setup({
   let source = "<Janela />";
   let cursorAt = -1;
   let selectedRange = null;
+  let interactionHost;
   let active = tab;
   const buttons = { design: fakeElement(), split: fakeElement(), text: fakeElement() };
   if (codeBeside) buttons.tela = fakeElement();
@@ -90,6 +92,7 @@ function setup({
       selectedRange = { from, to };
     },
     designTree: async () => tree,
+    accessibilityAudit,
     designSchema: async () => schema,
     hasFile: (_workspace, path) => files.includes(path),
     openFile: async (_workspace, path) => {
@@ -120,6 +123,10 @@ function setup({
       source = next;
     },
     canvas: { paint() {}, highlight() {} },
+    mountInteractions: (host) => {
+      interactionHost = host;
+      return { refresh() {} };
+    },
     undo: () => {
       history.push("undo");
       return true;
@@ -150,6 +157,10 @@ function setup({
     source: () => source,
     cursor: () => cursorAt,
     selectedRange: () => selectedRange,
+    interactionHost: () => interactionHost,
+    setSource: (next) => {
+      source = next;
+    },
     setActive: (next) => {
       active = next;
     },
@@ -162,6 +173,36 @@ const designTab = {
   workspacePath: "App/JanelaPrincipal.design",
   path: "/p/App/JanelaPrincipal.design",
 };
+
+test("designer refreshes accessibility findings and ignores an older source response", async () => {
+  let resolveOldAudit;
+  const oldFinding = {
+    severity: "warning",
+    rule: "accessibility.missing-name",
+    message: "Entrada antiga sem nome",
+    path: [0],
+    property: "Descricao",
+  };
+  const currentFinding = { ...oldFinding, message: "Entrada atual sem nome" };
+  const { shell, interactionHost, setSource } = setup({
+    tab: designTab,
+    tree: treeNode("Janela", [], {}, [treeNode("CaixaTexto", [0])]),
+    accessibilityAudit: (source) =>
+      source === "<Janela />"
+        ? new Promise((resolve) => (resolveOldAudit = resolve))
+        : Promise.resolve([currentFinding]),
+  });
+
+  await shell.selectElement([0], "<Janela />");
+  setSource('<Janela Formato="1" />');
+  await shell.selectElement([0], '<Janela Formato="1" />');
+  await Promise.resolve();
+  assert.deepEqual(interactionHost().accessibilityFindings(), [currentFinding]);
+
+  resolveOldAudit([oldFinding]);
+  await Promise.resolve();
+  assert.deepEqual(interactionHost().accessibilityFindings(), [currentFinding]);
+});
 
 test("selectElement abre a vista Design e preserva o span exato do evento", async () => {
   const child = treeNode("Botao", [0]);

@@ -16,6 +16,7 @@
 //! `wasm32-unknown-unknown`, como o restante do núcleo FERRO. Os spans seguem a
 //! convenção de [`ferro_hir::Span`]: bytes UTF-8, intervalo `[start, end)`.
 
+pub mod accessibility;
 pub mod ast;
 pub mod codebehind;
 pub mod edit;

@@ -5,7 +5,7 @@
  */
 
 import { type DefaultSizes, nodeAt, pathFromKey, pathKey } from "../../../shared/designer/canvas-model.ts";
-import type { DataField, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
+import type { DataField, DesignAccessibilityFinding, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
 import { type ContextMenuEntry, showContextMenu } from "../shell/context-menu.ts";
 import { chooseImageResource, imageChoiceOptions } from "./image-resource.ts";
 import {
@@ -45,6 +45,7 @@ export interface SidePanelHost {
   dataFields?: () => DataField[] | null;
   imageFiles?: () => string[];
   browseImage?: () => Promise<string | null>;
+  accessibilityFindings?: () => DesignAccessibilityFinding[];
 }
 
 type Tab = "properties" | "events";
@@ -73,6 +74,39 @@ function element<K extends keyof HTMLElementTagNameMap>(
   if (className) created.className = className;
   if (text !== undefined) created.textContent = text;
   return created;
+}
+
+export function createAccessibilityAuditSection(
+  findings: DesignAccessibilityFinding[],
+  select: (finding: DesignAccessibilityFinding) => void,
+): HTMLElement {
+  const section = element("section", "design-accessibility");
+  section.setAttribute("role", "region");
+  section.setAttribute("aria-label", "Auditoria de acessibilidade");
+  section.append(element("h3", undefined, "Acessibilidade"));
+  if (findings.length === 0) {
+    section.append(element("p", "design-accessibility-empty", "Nenhum aviso de acessibilidade nesta tela."));
+    return section;
+  }
+
+  const list = element("ul", "design-accessibility-findings");
+  list.setAttribute("aria-label", "Avisos de acessibilidade");
+  for (const finding of findings) {
+    const row = element("li");
+    const button = element("button", "design-accessibility-finding");
+    button.type = "button";
+    button.setAttribute("data-accessibility-path", pathKey(finding.path));
+    button.setAttribute(
+      "aria-label",
+      `Selecionar componente. Aviso: ${finding.message} Propriedade: ${finding.property}.`,
+    );
+    button.textContent = `Aviso: ${finding.message} (${finding.property})`;
+    button.onclick = () => select(finding);
+    row.append(button);
+    list.append(row);
+  }
+  section.append(list);
+  return section;
 }
 
 export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
@@ -764,10 +798,14 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
     const focusTreePath = inside?.classList?.contains("design-tree-item") ? inside.dataset?.path : undefined;
     const focusTab = inside?.dataset?.tab;
     const focusKey = inside?.dataset?.focusKey;
+    const focusAccessibilityPath = inside?.getAttribute?.("data-accessibility-path") ?? undefined;
     const focusProp =
       (inside?.closest?.("[data-property]") as HTMLElement | null)?.dataset?.property ?? inside?.dataset?.property;
     const selected = host.selected() ?? "";
-    container.replaceChildren(structure(tree, selected), properties(schema, tree, selected));
+    const accessibility = createAccessibilityAuditSection(host.accessibilityFindings?.() ?? [], (finding) =>
+      host.select(pathKey(finding.path), true),
+    );
+    container.replaceChildren(accessibility, structure(tree, selected), properties(schema, tree, selected));
     if (focusTreePath !== undefined) {
       container.querySelector<HTMLElement>(`.design-tree-item[data-path="${escapeAttr(focusTreePath)}"]`)?.focus();
     } else if (focusTab) {
@@ -780,6 +818,12 @@ export function mountSidePanel(container: HTMLElement, host: SidePanelHost) {
         ?.focus();
     } else if (focusProp) {
       container.querySelector<HTMLElement>(`[data-property="${escapeAttr(focusProp)}"]`)?.focus();
+    } else if (focusAccessibilityPath) {
+      container
+        .querySelector<HTMLElement>(
+          `.design-accessibility-finding[data-accessibility-path="${escapeAttr(focusAccessibilityPath)}"]`,
+        )
+        ?.focus();
     }
   }
 

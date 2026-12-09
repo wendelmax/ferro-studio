@@ -747,6 +747,7 @@ designer = mountDesignerShell({
     view.dispatch({ selection: { anchor: from, head: to }, effects: EditorView.scrollIntoView(from, { y: "center" }) });
   },
   designTree: api.designTree,
+  accessibilityAudit: api.designAccessibilityAudit,
   designSchema: api.designSchema,
   editDesign: api.editDesign,
   editScene: api.editScene,

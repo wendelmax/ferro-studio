@@ -327,6 +327,35 @@ pub fn design_tree(source: &str) -> Option<DesignNode> {
     Some(node(&index, &document.root, Vec::new()))
 }
 
+/// Aviso de acessibilidade ligado ao caminho do elemento no desenho.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccessibilityFinding {
+    pub severity: &'static str,
+    pub rule: &'static str,
+    pub message: String,
+    pub path: Vec<usize>,
+    pub property: &'static str,
+}
+
+/// Audita nomes acessíveis sem bloquear a análise nem a execução da tela.
+/// Texto sintaticamente inválido não produz avisos; o parser mantém seus próprios diagnósticos.
+pub fn audit_design_accessibility(source: &str) -> Vec<AccessibilityFinding> {
+    let Ok(document) = ferro_tela::parse(source) else {
+        return Vec::new();
+    };
+    ferro_tela::accessibility::audit(&document)
+        .into_iter()
+        .map(|finding| AccessibilityFinding {
+            severity: "warning",
+            rule: finding.rule,
+            message: finding.message,
+            path: finding.path,
+            property: finding.property,
+        })
+        .collect()
+}
+
 fn node(index: &LineIndex, element: &Element, path: Vec<usize>) -> DesignNode {
     let children = element
         .elements()
@@ -602,6 +631,7 @@ fn attribute_info(attribute: &AttributeSchema) -> AttributeInfo {
         ValueType::Event => ("event", None, None, &[]),
         ValueType::TypeName => ("type", None, None, &[]),
         ValueType::ControlName => ("name", None, None, &[]),
+        ValueType::ControlReference => ("controlReference", None, None, &[]),
         ValueType::Choice(options) => ("choice", None, None, options),
         ValueType::Anchors => ("anchors", None, None, schema::ANCHORS),
         ValueType::Thickness => ("thickness", None, None, &[]),
@@ -672,6 +702,16 @@ mod tests {
         let tag = String::from_utf16(&utf16[combo.from as usize..combo.from as usize + 6]).unwrap();
         assert_eq!(tag, "<Combo");
         assert!(design_tree("<Janela").is_none());
+    }
+
+    #[test]
+    fn auditoria_de_acessibilidade_retorna_caminho_da_entrada_sem_rotulo() {
+        let source = "<Janela Nome=\"J\" Titulo=\"T\" Largura=\"200\" Altura=\"100\"><Pilha><CaixaTexto Nome=\"txt\" /></Pilha></Janela>";
+        let findings = audit_design_accessibility(source);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].path, [0, 0]);
+        assert_eq!(findings[0].property, "Descricao");
+        assert!(audit_design_accessibility("<Janela").is_empty());
     }
 
     #[test]
@@ -759,6 +799,9 @@ mod tests {
         assert_eq!(botao.default_event, Some("AoClicar"));
         let x = botao.attributes.iter().find(|a| a.name == "X").unwrap();
         assert_eq!((x.value_type, x.placement), ("integer", "free"));
+        let rotulo = schema.elements.iter().find(|e| e.name == "Rotulo").unwrap();
+        let para = rotulo.attributes.iter().find(|a| a.name == "Para").unwrap();
+        assert_eq!(para.value_type, "controlReference");
         let json = serde_json::to_value(&schema).unwrap();
         assert!(json["elements"][0]["attributes"][0]["type"].is_string());
         assert!(json["elements"][0]["defaultWidth"].is_number());

@@ -2,6 +2,7 @@
 // Os DTOs de `ferro-service` são gerados automaticamente em `service-types.generated.ts`.
 
 export type {
+  AccessibilityFinding,
   CargoProjectCheckResult,
   CargoProjectDiagnostic,
   CargoProjectRunResult,
@@ -14,6 +15,7 @@ export type {
   DebugInfo,
   DebugMapping,
   DebugVar,
+  DesignAccessibilityFinding,
   DesignAttributeInfo,
   DesignEdit,
   DesignElementInfo,

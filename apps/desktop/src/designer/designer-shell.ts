@@ -26,7 +26,7 @@ import {
   pathFromKey,
   pathKey,
 } from "../../../shared/designer/canvas-model.ts";
-import type { DataField, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
+import type { DataField, DesignAccessibilityFinding, DesignEdit, DesignNode, DesignSchema } from "../api.ts";
 import { acceptedExtensions, fileExtension, fileKind, stripFileExtension } from "../files/file-formats.ts";
 import type { Tab } from "../state/tab.ts";
 import { markSelection, renderCanvas } from "./canvas-dom.ts";
@@ -55,6 +55,7 @@ export type DesignerHost = CanvasInteractionHost & {
   createHandler: (path: string, event?: string) => Promise<boolean>;
   imageFiles: () => string[];
   browseImage: () => Promise<string | null>;
+  accessibilityFindings: () => DesignAccessibilityFinding[];
 };
 
 export interface DesignerShellDependencies {
@@ -77,6 +78,7 @@ export interface DesignerShellDependencies {
   selectInEditor: (from: number) => void;
   selectRangeInEditor?: (from: number, to: number) => void;
   designTree: (source: string) => Promise<DesignNode | null>;
+  accessibilityAudit?: (source: string) => Promise<DesignAccessibilityFinding[]>;
   designSchema: () => Promise<DesignSchema>;
   /** Aplica edições estruturais e devolve o novo texto (rejeita com a mensagem). */
   editDesign: (source: string, edits: DesignEdit[]) => Promise<string>;
@@ -208,6 +210,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
   let sizes: DefaultSizes = {};
   let schema: DesignSchema | null = null;
   let dataFields: DataField[] | null = null;
+  let accessibilityFindings: DesignAccessibilityFinding[] = [];
   let imageSources: ReadonlyMap<string, string> = new Map();
   let timer: unknown = null;
   let renderGeneration = 0;
@@ -353,8 +356,14 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     const tab = dependencies.activeTab();
     if (!tab || !isDesignTab(tab) || viewOf(tab) === "text") return;
     const generation = ++renderGeneration;
-    const next = await dependencies.designTree(dependencies.source()).catch(() => null);
-    if (generation !== renderGeneration || dependencies.activeTab() !== tab) return;
+    const source = dependencies.source();
+    accessibilityFindings = [];
+    const audit =
+      isSceneTab(tab) || !dependencies.accessibilityAudit
+        ? Promise.resolve([])
+        : dependencies.accessibilityAudit(source).catch(() => []);
+    const next = await dependencies.designTree(source).catch(() => null);
+    if (generation !== renderGeneration || dependencies.activeTab() !== tab || dependencies.source() !== source) return;
     if (!next) {
       dependencies.surface.classList.add("is-stale");
       dependencies.status.textContent = "Corrija o erro na marcação para atualizar o desenho.";
@@ -369,6 +378,12 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     imageSources = new Map();
     canvas.paint(next, sizes, selected, imageSources);
     interactions?.refresh();
+    void audit.then((findings) => {
+      if (generation !== renderGeneration || dependencies.activeTab() !== tab || dependencies.source() !== source)
+        return;
+      accessibilityFindings = findings;
+      interactions?.refresh();
+    });
     const loadImage = dependencies.loadImage;
     if (!isSceneTab(tab) && loadImage) {
       const paths = imagePaths(next);
@@ -552,6 +567,7 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
       schema: () => (isSceneTab(dependencies.activeTab()) ? SCENE_DESIGN_SCHEMA : schema),
       sizes: () => sizes,
       dataFields: () => dataFields,
+      accessibilityFindings: () => accessibilityFindings,
       createHandler,
       imageFiles: () => {
         const tab = dependencies.activeTab();

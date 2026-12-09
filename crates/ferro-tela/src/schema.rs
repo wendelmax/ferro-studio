@@ -19,6 +19,8 @@ pub enum ValueType {
     TypeName,
     /// Nome de controle (o atributo `Nome`).
     ControlName,
+    /// Referência a um controle declarado por `Nome`.
+    ControlReference,
     /// Um valor entre opções fixas.
     Choice(&'static [&'static str]),
     /// Lista sem repetição das bordas `Cima`, `Baixo`, `Esquerda` e `Direita`.
@@ -286,7 +288,8 @@ pub const VISUAL: &[AttributeSchema] = &[
         "Descricao",
         ValueType::Text,
         "Texto lido por leitores de tela quando o controle não tem texto visível",
-    ),
+    )
+    .one_way(),
 ];
 
 const TEXT: AttributeSchema = attr(
@@ -340,7 +343,14 @@ pub const ELEMENTS: &[ElementSchema] = &[
         layout: Layout::None,
         default_event: None,
         default_size: (100, 24),
-        attributes: &[TEXT],
+        attributes: &[
+            TEXT,
+            attr(
+                "Para",
+                ValueType::ControlReference,
+                "Nome do controle associado a este rótulo",
+            ),
+        ],
     },
     ElementSchema {
         name: "Botao",
