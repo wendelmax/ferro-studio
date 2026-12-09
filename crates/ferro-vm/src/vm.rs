@@ -704,16 +704,16 @@ impl<'a> Vm<'a> {
                 // programa; parar nelas não corresponde a nenhuma linha útil.
                 let synthetic = (frame.function == module.entry && span == function.span)
                     || matches!(code.get(frame.ip), Some(Op::SetLocalActive { .. }));
-                if !synthetic {
-                    if let Some(breakpoint_hit) = debug.should_pause(self.frames.len(), span) {
-                        let info = self.debug_info(&frame, breakpoint_hit);
-                        let pause_started = self.runtime_clock.begin_pause();
-                        let resumed = debug.pause_and_wait(&info);
-                        self.runtime_clock.end_pause(pause_started);
-                        if !resumed {
-                            self.sync(frame);
-                            return Err(self.error("O programa foi interrompido.".to_string()));
-                        }
+                if !synthetic
+                    && let Some(breakpoint_hit) = debug.should_pause(self.frames.len(), span)
+                {
+                    let info = self.debug_info(&frame, breakpoint_hit);
+                    let pause_started = self.runtime_clock.begin_pause();
+                    let resumed = debug.pause_and_wait(&info);
+                    self.runtime_clock.end_pause(pause_started);
+                    if !resumed {
+                        self.sync(frame);
+                        return Err(self.error("O programa foi interrompido.".to_string()));
                     }
                 }
             }
