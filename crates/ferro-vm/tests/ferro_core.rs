@@ -11,6 +11,18 @@ fn compile_ferro_source(source: &str) -> Module {
 }
 
 #[test]
+fn example_animation_by_frames_compiles() {
+    let source = include_str!("../../ferro-projeto/assets/exemplos/jogos/animacao_por_quadros.fer");
+    let module = compile_ferro_source(source);
+    assert!(
+        module
+            .functions
+            .iter()
+            .any(|function| function.name == "inicio")
+    );
+}
+
+#[test]
 fn executes_ferro_functions_recursion_loops_and_shadowing_in_minimal_vm() {
     let source = r#"
 funcao fatorial(n: inteiro) -> inteiro {

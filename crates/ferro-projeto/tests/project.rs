@@ -676,7 +676,7 @@ fn jogos_de_exemplo_viram_projetos_de_jogo_validos() {
         .filter(|example| example.kind == ProjectKind::Game && !example.programa)
         .collect();
     // O Coletor de estrelas é um `.programa`: conferido no ferro-service.
-    assert_eq!(jogos.len(), 3);
+    assert_eq!(jogos.len(), 4);
     for example in jogos {
         let template = project::example_template(example.id, example.name).unwrap();
         let analysis = analyze_manifest(&template.files[0].content);
@@ -753,6 +753,30 @@ fn quebra_tijolos_leva_sprites_e_sons_da_biblioteca_que_usa() {
             .iter()
             .any(|a| a.path == "recursos/sons/bipe.wav")
     );
+}
+
+#[test]
+fn animacao_por_quadros_copia_os_quatro_frames_e_demonstra_controle_no_jogo() {
+    let template = project::example_template("animacao-por-quadros", "Minha Animação").unwrap();
+    let entry = template
+        .files
+        .iter()
+        .find(|file| file.path == "principal.fer")
+        .unwrap();
+    assert!(entry.content.contains("acumulado_ms >= 120"));
+    assert!(entry.content.contains("pausado = !pausado"));
+    assert!(entry.content.contains("TECLA_ENTER"));
+    assert_eq!(template.assets.len(), 4);
+    for frame in 1..=4 {
+        let path = format!("recursos/sprites/quadro_{frame:02}.png");
+        let asset = template
+            .assets
+            .iter()
+            .find(|asset| asset.path == path)
+            .unwrap();
+        assert!(asset.content.starts_with(b"\x89PNG\r\n\x1a\n"), "{path}");
+        assert!(entry.content.contains(&path), "{path} não é usado");
+    }
 }
 
 #[test]

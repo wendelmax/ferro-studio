@@ -89,6 +89,26 @@
       "arquivo": "bandeira.png",
       "nome": "Bandeira",
       "descricao": "Bandeira de chegada (32x48)."
+    },
+    {
+      "arquivo": "quadro_01.png",
+      "nome": "Quadro de animação 1",
+      "descricao": "Primeiro quadro da sequência demonstrativa (64x64)."
+    },
+    {
+      "arquivo": "quadro_02.png",
+      "nome": "Quadro de animação 2",
+      "descricao": "Segundo quadro da sequência demonstrativa (64x64)."
+    },
+    {
+      "arquivo": "quadro_03.png",
+      "nome": "Quadro de animação 3",
+      "descricao": "Terceiro quadro da sequência demonstrativa (64x64)."
+    },
+    {
+      "arquivo": "quadro_04.png",
+      "nome": "Quadro de animação 4",
+      "descricao": "Quarto quadro da sequência demonstrativa (64x64)."
     }
   ],
   "sons": [

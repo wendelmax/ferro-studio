@@ -1098,6 +1098,25 @@ pub const EXAMPLE_PROJECTS: &[ExampleProject] = &[
         programa: true,
     },
     ExampleProject {
+        id: "animacao-por-quadros",
+        name: "Animação por Quadros",
+        description: "Veja uma sequência de quatro imagens avançar com duração fixa; espaço pausa, Enter reinicia e o estado não depende do relógio interno de GIF.",
+        difficulty: "Iniciante",
+        kind: ProjectKind::Game,
+        window: (480, 320),
+        files: &[(
+            DEFAULT_GAME_ENTRY,
+            include_str!("../assets/exemplos/jogos/animacao_por_quadros.fer"),
+        )],
+        library: &[
+            "sprites/quadro_01.png",
+            "sprites/quadro_02.png",
+            "sprites/quadro_03.png",
+            "sprites/quadro_04.png",
+        ],
+        programa: false,
+    },
+    ExampleProject {
         id: "chuva-de-meteoros",
         name: "Chuva de Meteoros",
         description: "Desvie dos meteoros enquanto a velocidade aumenta e as vidas diminuem ao ser atingido. O jogo usa vetores paralelos para manter os objetos em movimento e atualizar a dificuldade ao longo da partida.",

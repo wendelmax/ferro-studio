@@ -1059,6 +1059,73 @@
   display: none;
 }
 
+#design-animation-preview {
+  width: min(760px, calc(100% - 24px));
+}
+
+#design-animation-preview canvas {
+  display: block;
+  width: min(100%, 480px);
+  height: auto;
+  aspect-ratio: 3 / 2;
+  margin: 12px auto;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  image-rendering: pixelated;
+}
+
+#design-animation-preview-status {
+  min-height: 1.5em;
+  color: var(--muted);
+}
+
+#design-animation-preview-frames {
+  max-height: 220px;
+  overflow: auto;
+  padding-left: 0;
+  list-style: none;
+}
+
+.animation-preview-frame,
+.animation-preview-actions,
+.animation-preview-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.animation-preview-frame {
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.animation-preview-frame-select {
+  flex: 1 1 220px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+.animation-preview-frame label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.animation-preview-frame input {
+  width: 96px;
+}
+
+.animation-preview-actions {
+  justify-content: space-between;
+}
+
+.animation-preview-controls {
+  margin-top: 8px;
+}
+
 .design-live-state {
   color: var(--muted);
   font-size: var(--font-size-sm);
