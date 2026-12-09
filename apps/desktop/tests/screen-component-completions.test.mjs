@@ -58,6 +58,45 @@ test("completion forwards the selected component path for its properties", async
   assert.equal(result.options[0].label, "texto");
 });
 
+test("screen receiver properties take priority over the Tela standard library module", async () => {
+  const source = "funcao btnOla_clicar(tela: JanelaPrincipal) -> JanelaPrincipal {\n    tela.txtNome.\n}";
+  let requested;
+  const result = await completeFerro(
+    contextAt(source, "tela.txtNome."),
+    () => [],
+    async (windowType, path) => {
+      requested = [windowType, path];
+      return [{ label: "texto", type: "property", detail: "CaixaTexto: cadeia" }];
+    },
+  );
+  assert.deepEqual(requested, ["JanelaPrincipal", ["txtNome"]]);
+  assert.equal(result.options[0].label, "texto");
+});
+
+test("screen receiver components take priority over a program namespace with the same name", async () => {
+  const source = "funcao btnSalvar_clicar(tela: JanelaPrincipal) -> JanelaPrincipal {\n    tela.btnSalvar.\n}";
+  const result = await completeFerro(
+    contextAt(source, "tela.btnSalvar."),
+    () => [{ name: "tela", functions: ["abrir"], constants: [], members: { btnSalvar: ["errado"] } }],
+    async (windowType, path) => {
+      assert.equal(windowType, "JanelaPrincipal");
+      assert.deepEqual(path, ["btnSalvar"]);
+      return [{ label: "texto", type: "property", detail: "Botao: cadeia" }];
+    },
+  );
+  assert.equal(result.options[0].label, "texto");
+});
+
+test("Telas module completions remain available outside a screen receiver", async () => {
+  const source = "funcao inicio() {\n    Telas.\n}";
+  const result = completeFerro(
+    contextAt(source, "Telas."),
+    () => [],
+    async () => [],
+  );
+  assert.ok(result.options.some(({ label }) => label === "abrir"));
+});
+
 test("ordinary local values do not produce screen component suggestions", async () => {
   const source = "funcao calcular(valor: inteiro) -> inteiro {\n    valor.\n}";
   const result = completeFerro(
