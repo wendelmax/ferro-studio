@@ -76,6 +76,38 @@ test("debug command resumes a paused run and ignores a finished run", async () =
   assert.equal(events.filter(([name]) => name === "step").length, 1);
 });
 
+test("debug command waits until a temporary breakpoint removal is synchronized", async () => {
+  let release;
+  let synced = false;
+  const { commands, events } = fixture({
+    setBreakpoints: async (...args) => {
+      await new Promise((resolve) => {
+        release = resolve;
+      });
+      synced = true;
+      events.push(["breakpoints", ...args]);
+    },
+  });
+  const state = { doc: { toString: () => "programa {}" } };
+
+  const sync = commands.syncBreakpointsForRun(state);
+  const resume = commands.debugCommand(async (id) => events.push(["continue", id]));
+  await Promise.resolve();
+  assert.equal(synced, false);
+  assert.equal(
+    events.some(([name]) => name === "continue"),
+    false,
+  );
+
+  release();
+  await Promise.all([sync, resume]);
+  assert.equal(synced, true);
+  assert.deepEqual(
+    events.filter(([name]) => name === "breakpoints" || name === "continue").map(([name]) => name),
+    ["breakpoints", "continue"],
+  );
+});
+
 test("stop reports completion only when the same run is still active", async () => {
   const { commands, events, setRunId, setActiveTab } = fixture({ stop: async () => true });
 

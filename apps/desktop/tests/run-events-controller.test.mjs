@@ -91,8 +91,8 @@ test("runtime error completion clears run state and marks the running editor", (
 
   assert.deepEqual(events.slice(0, 5), [
     ["runId", null],
-    ["runTab", null],
     ["paused", null],
+    ["runTab", null],
     ["debugLine", null],
     ["running", false],
   ]);

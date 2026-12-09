@@ -77,6 +77,7 @@ export interface DebugMapping {
 
 export interface DebugInfo {
   position: Position;
+  breakpointHit: boolean;
   file?: string;
   stack: DebugFrame[];
   variables: DebugVar[];

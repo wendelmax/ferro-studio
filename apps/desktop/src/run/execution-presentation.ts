@@ -1,9 +1,16 @@
 import type { EditorView } from "@codemirror/view";
 import * as api from "../api/index.ts";
 import { $ } from "../dom.ts";
-import { breakpointLines, setDebugLine } from "../editor/decorations.ts";
+import {
+  breakpointLines,
+  clearTemporaryBreakpoints,
+  inlineDebugValues,
+  setDebugLine,
+  setInlineDebugValues,
+} from "../editor/decorations.ts";
 import type { Tab } from "../state/tab.ts";
 import { createRunControls } from "./controls.ts";
+import { formatInlineDebugValues } from "./debug-inline-values.ts";
 import { clearDebugInfo, renderDebugInfo } from "./debug-view.ts";
 import { createDebuggerShell } from "./debugger-shell.ts";
 import type { ExecutionState } from "./execution-state.ts";
@@ -16,7 +23,7 @@ export interface ExecutionPresentationDependencies {
   runState: ExecutionState;
   rustcAvailable: () => boolean | null;
   cargoAvailable?: () => boolean | null;
-  view: Pick<EditorView, "dispatch">;
+  view: Pick<EditorView, "dispatch" | "state">;
   rustSourceMap?: () => api.SourceMapInfo[];
   activate: (id: number) => void;
   goTo: (offset: number) => void;
@@ -80,6 +87,18 @@ export function createExecutionPresentationShell(dependencies: ExecutionPresenta
     breakpointLines,
     setBreakpoints: api.debugSetBreakpoints,
     setDebugLine: (line) => dependencies.view.dispatch({ effects: setDebugLine.of(line) }),
+    setInlineDebugValues: (info) => {
+      const tab = runTab();
+      if (!tab?.state.field(inlineDebugValues, false)) return;
+      const text = info ? formatInlineDebugValues(info.variables) : "";
+      const effects = [setInlineDebugValues.of(info && text ? { line: info.position.line, text } : null)];
+      if (!info && runState.runId === null) effects.push(clearTemporaryBreakpoints.of(null));
+      if (dependencies.activeTabId() === tab.id) {
+        dependencies.view.dispatch({ effects });
+      } else {
+        tab.state = tab.state.update({ effects }).state;
+      }
+    },
     paused: () => runState.paused,
     setPaused: (info) => {
       runState.paused = info;

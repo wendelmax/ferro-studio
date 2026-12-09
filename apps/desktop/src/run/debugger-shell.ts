@@ -5,6 +5,7 @@ import { createPausePresentation } from "./pause-presentation.ts";
 
 export interface DebuggerShellDependencies extends DebuggerCommandDependencies {
   runTab: () => Tab | undefined;
+  setInlineDebugValues: (info: DebugInfo | null) => void;
   renderDebugInfo: (info: DebugInfo, onSelectFrame: (frame: DebugFrame) => void, links: SourceMapInfo[]) => void;
   clearDebugInfo: () => void;
   rustSourceMap?: () => SourceMapInfo[];
@@ -24,6 +25,7 @@ export function createDebuggerShell(dependencies: DebuggerShellDependencies) {
     runId: dependencies.runId,
     runTab: dependencies.runTab,
     setDebugLine: dependencies.setDebugLine,
+    setInlineDebugValues: dependencies.setInlineDebugValues,
     setRunning: dependencies.setRunning,
     renderDebugInfo: dependencies.renderDebugInfo,
     clearDebugInfo: dependencies.clearDebugInfo,
@@ -39,6 +41,7 @@ export function createDebuggerShell(dependencies: DebuggerShellDependencies) {
     debuggerCommands,
     pausePresentation,
     syncBreakpoints: debuggerCommands.syncBreakpoints,
+    syncBreakpointsForRun: debuggerCommands.syncBreakpointsForRun,
     setPaused: pausePresentation.setPaused,
     debugCommand: debuggerCommands.debugCommand,
   };

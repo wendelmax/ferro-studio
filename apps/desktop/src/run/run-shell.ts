@@ -1,6 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import type * as api from "../api/index.ts";
 import { $ } from "../dom.ts";
+import { clearTemporaryBreakpointLine, consumeTemporaryBreakpoint } from "../editor/decorations.ts";
 import type { Tab } from "../state/tab.ts";
 import { createExecutionControllerShell } from "./execution-controller-shell.ts";
 import { createExecutionPresentationShell } from "./execution-presentation.ts";
@@ -99,7 +100,26 @@ export function createRunShell(dependencies: RunShellDependencies) {
   runListeners = mountRunEventsShell({
     state: runState,
     activeTabId: dependencies.activeTabId,
-    setPausedInfo: presentation.setPaused,
+    setPausedInfo: (info) => {
+      const runId = runState.runId;
+      const runTabId = runState.runTabId;
+      const runTab = runTabId === null ? undefined : dependencies.tabs().find(({ id }) => id === runTabId);
+      if (runId !== null && runTab) {
+        const isRunTabActive = dependencies.activeTabId() === runTabId;
+        const state = isRunTabActive ? dependencies.view.state : runTab.state;
+        const consumed = info?.breakpointHit ? consumeTemporaryBreakpoint(state, info.position.line) : null;
+        if (consumed) {
+          if (isRunTabActive) {
+            dependencies.view.dispatch({ effects: clearTemporaryBreakpointLine.of(info.position.line) });
+            runTab.state = dependencies.view.state;
+          } else {
+            runTab.state = consumed;
+          }
+          void presentation.syncBreakpointsForRun(isRunTabActive ? dependencies.view.state : runTab.state);
+        }
+      }
+      presentation.setPaused(info);
+    },
     setRunning: presentation.setRunning,
     view: dependencies.view,
     consoleBox: dependencies.consoleBox,
