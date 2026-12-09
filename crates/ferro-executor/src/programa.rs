@@ -388,6 +388,75 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn interpolation_is_consistent_in_cli_game_and_window_code() {
+        let cli_source = include_str!("../../../tests/fixtures/interpolacao-escalares.fer");
+        let cli_program = ferro_frontend::lower(cli_source).expect("CLI deve analisar a cadeia");
+        let cli_module = ferro_bytecode::compile_ferro(&cli_program).expect("bytecode CLI");
+        let mut cli_io = ferro_vm::BufferIo::default();
+        ferro_vm::run(&cli_module, &mut cli_io).expect("CLI deve executar a interpolação");
+        assert_eq!(cli_io.output, "Oi, Ada!|42|3.5|true|F|Ferro");
+
+        let rust_source = ferro_rust::export_ferro_rs(cli_source)
+            .expect("Rust gerado deve aceitar a mesma interpolação");
+        let rust_output = ferro_service::run_rust_source(&rust_source)
+            .expect("o executor de Rust gerado deve estar disponível nos testes");
+        let ferro_service::RustSourceRunResult::Executed { stdout, .. } = rust_output else {
+            panic!("Rust gerado precisa executar: {rust_output:?}");
+        };
+        assert_eq!(stdout, cli_io.output);
+
+        let root = fixture();
+        std::fs::write(root.path().join("Jogos/Demo/principal.fer"), cli_source).unwrap();
+
+        let game_prepared = prepare(&root.path().join("app.programa"), None).unwrap();
+        let Launch::Game(game) = game_prepared.launch else {
+            panic!("esperava um jogo")
+        };
+        let mut game_io = ferro_vm::BufferIo::default();
+        game.vm(
+            &mut game_io,
+            game_prepared.root.path(),
+            game_prepared.root.path(),
+        )
+        .run()
+        .unwrap();
+        assert_eq!(game_io.output, cli_io.output);
+
+        let library_source = r#"
+            funcao saudar(nome: cadeia) -> cadeia { "Oi, {nome}!" }
+            funcao valores() -> cadeia {
+                seja inteiro_v: inteiro = 42;
+                seja real_v: real = 3.5;
+                seja logico_v: logico = verdadeiro;
+                seja caracter_v: caracter = 'F';
+                seja cadeia_v: cadeia = "Ferro";
+                retorne "{inteiro_v}|{real_v}|{logico_v}|{caracter_v}|{cadeia_v}";
+            }
+        "#;
+        std::fs::write(root.path().join("Regras/regras.fer"), library_source).unwrap();
+        std::fs::write(
+            root.path().join("Telas/App/Principal.fer"),
+            "funcao abrir(janela: Principal) -> Principal { seja nome: cadeia = \"Ada\"; escreva(\"{Regras.saudar(nome)}|{Regras.valores()}\"); retorne janela; }",
+        )
+        .unwrap();
+        let window_prepared = prepare(&root.path().join("app.programa"), Some("App")).unwrap();
+        let Launch::Desktop { programa, dir } = window_prepared.launch else {
+            panic!("esperava projeto de janela")
+        };
+        let path = dir.join("Principal.design");
+        let design = std::fs::read_to_string(&path).unwrap();
+        let (_, step, _) = crate::janela::start_programa_screen(
+            &programa,
+            &path,
+            &design,
+            root.path(),
+            confirm_host(),
+        )
+        .unwrap();
+        assert_eq!(step.output, cli_io.output);
+    }
+
+    #[test]
     fn programa_rejects_library_selection_and_checks_missing_resources() {
         let root = fixture();
         let path = root.path().join("app.programa");

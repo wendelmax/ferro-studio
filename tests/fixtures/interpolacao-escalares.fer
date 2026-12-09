@@ -1,0 +1,17 @@
+funcao saudar(nome: cadeia) -> cadeia {
+    retorne "Oi, {nome}!";
+}
+
+funcao valores() -> cadeia {
+    seja inteiro_v: inteiro = 42;
+    seja real_v: real = 3.5;
+    seja logico_v: logico = verdadeiro;
+    seja caracter_v: caracter = 'F';
+    seja cadeia_v: cadeia = "Ferro";
+    retorne "{inteiro_v}|{real_v}|{logico_v}|{caracter_v}|{cadeia_v}";
+}
+
+funcao inicio() {
+    seja nome: cadeia = "Ada";
+    escreva("{saudar(nome)}|{valores()}");
+}
