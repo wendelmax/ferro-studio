@@ -12,7 +12,11 @@ export interface FerroLintDependencies {
   renderMessages: () => void;
   showOutline: (symbols: SymbolInfo[]) => void;
   updateLibraryButtons: (symbols: SymbolInfo[]) => void;
-  toCodeMirror: (diagnostic: DiagnosticInfo, length: number) => CodeMirrorDiagnostic;
+  toCodeMirror: (
+    diagnostic: DiagnosticInfo,
+    length: number,
+    context: { source: string; tabId?: number; workspaceId?: string; workspacePath?: string },
+  ) => CodeMirrorDiagnostic;
 }
 
 /** Inspects Ferro (or desktop markup) source and synchronizes its diagnostics and symbols. */
@@ -53,6 +57,13 @@ export function createFerroLintSourceCheck(dependencies: FerroLintDependencies) 
       .filter(
         (diagnostic) => !diagnostic.file || diagnostic.file === tab?.workspacePath || diagnostic.file === tab?.path,
       )
-      .map((diagnostic) => dependencies.toCodeMirror(diagnostic, doc.length));
+      .map((diagnostic) =>
+        dependencies.toCodeMirror(diagnostic, doc.length, {
+          source: doc.toString(),
+          tabId: tab?.id,
+          workspaceId: tab?.workspaceId,
+          workspacePath: tab?.workspacePath ?? tab?.path ?? undefined,
+        }),
+      );
   };
 }

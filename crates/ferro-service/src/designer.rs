@@ -18,6 +18,8 @@ use crate::position::LineIndex;
 #[derive(Debug, Default)]
 pub struct ScreenCheck {
     pub design: Vec<ferro_hir::Diagnostic>,
+    pub design_fixes: Vec<(ferro_hir::Span, crate::QuickFix)>,
+    pub design_replacements: Vec<(ferro_hir::Span, String)>,
     pub code: Vec<ferro_hir::Diagnostic>,
 }
 
@@ -55,7 +57,7 @@ pub(crate) fn check_lowered_screen(
         .control_name()
         .map_or("Janela".to_owned(), |name| name.value.clone());
     let mut events = Vec::new();
-    collect_events(&document.root, &mut events);
+    collect_events(&document.root, &mut Vec::new(), &mut events);
     if let Some((_, program)) = program {
         let (screen, _) = ferro_tela::codebehind::screen_type(document);
         let data = screen.data.as_ref().and_then(|(name, _)| {
@@ -65,9 +67,10 @@ pub(crate) fn check_lowered_screen(
                 .find(|record| record.name == *name)
                 .map(|record| ferro_hir::Type::Record(record.id))
         });
-        check.design.extend(crate::screen_bindings::check_bindings(
-            document, program, data,
-        ));
+        let (bindings, replacements) =
+            crate::screen_bindings::check_bindings(document, program, data);
+        check.design.extend(bindings);
+        check.design_replacements.extend(replacements);
         check.code.extend(crate::screen_bindings::check_read_only(
             document, &screen, program,
         ));
@@ -79,7 +82,7 @@ pub(crate) fn check_lowered_screen(
             .find(|record| record.name == window)
             .map(|record| ferro_hir::Type::Record(record.id))
     });
-    for (handler, span) in events {
+    for (handler, event, path, span) in events {
         let function = program.as_ref().and_then(|(source, program)| {
             program
                 .functions
@@ -97,6 +100,14 @@ pub(crate) fn check_lowered_screen(
                 Diagnostic::error("design.handler-missing", message, span)
                     .with_help("Dê duplo clique no controle, no modo Design, para criar a função."),
             );
+            check.design_fixes.push((
+                span,
+                crate::QuickFix::CreateHandler {
+                    path,
+                    event,
+                    handler,
+                },
+            ));
             continue;
         };
         let parameter_types: Vec<_> = function
@@ -122,19 +133,30 @@ pub(crate) fn check_lowered_screen(
     check
 }
 
-fn collect_events(element: &Element, out: &mut Vec<(String, ferro_hir::Span)>) {
+fn collect_events(
+    element: &Element,
+    path: &mut Vec<usize>,
+    out: &mut Vec<(String, String, Vec<usize>, ferro_hir::Span)>,
+) {
     if let Some(element_schema) = schema::element(&element.name.text) {
         for attribute in &element.attributes {
             let is_event = element_schema
                 .attribute(&attribute.name.text)
                 .is_some_and(|a| a.value == ValueType::Event);
             if is_event && !attribute.value.trim().is_empty() {
-                out.push((attribute.value.trim().to_owned(), attribute.value_span));
+                out.push((
+                    attribute.value.trim().to_owned(),
+                    attribute.name.text.clone(),
+                    path.clone(),
+                    attribute.value_span,
+                ));
             }
         }
     }
-    for child in element.elements() {
-        collect_events(child, out);
+    for (index, child) in element.elements().enumerate() {
+        path.push(index);
+        collect_events(child, path, out);
+        path.pop();
     }
 }
 
@@ -815,12 +837,21 @@ mod binding_tests {
         assert_eq!(diagnostic.code, "design.handler-missing");
         assert_eq!(diagnostic.start.line, 2);
         assert!(diagnostic.message.contains("`btnOk_clicar`"));
+        assert_eq!(
+            diagnostic.fix,
+            Some(crate::QuickFix::CreateHandler {
+                path: vec![0],
+                event: "AoClicar".into(),
+                handler: "btnOk_clicar".into(),
+            })
+        );
         let missing = inspect_markup_with_code(DESIGN, MarkupKind::Design, CodeBehind::Missing);
         assert!(
             missing.diagnostics[0]
                 .message
                 .contains("ainda não tem código")
         );
+        assert!(missing.diagnostics[0].fix.is_some());
         assert!(
             inspect_markup_with_code(DESIGN, MarkupKind::Design, CodeBehind::Unknown)
                 .diagnostics

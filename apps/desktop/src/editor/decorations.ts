@@ -5,7 +5,7 @@ import type { Diagnostic } from "@codemirror/lint";
 import { type EditorState, RangeSet, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, GutterMarker, gutter, WidgetType } from "@codemirror/view";
 import type { DiagnosticInfo } from "../api/index.ts";
-import { quickFixActions } from "./quick-fix.ts";
+import { type QuickFixContext, quickFixActions } from "./quick-fix.ts";
 
 /** Destaque da linha onde ocorreu o erro de execução. */
 export const setRuntimeError = StateEffect.define<{ from: number; to: number } | null>();
@@ -283,7 +283,7 @@ export const debugLine = StateField.define<DecorationSet>({
 });
 
 /** Converte um diagnóstico do serviço para o formato do CodeMirror. */
-export function toCodeMirror(info: DiagnosticInfo, length: number): Diagnostic {
+export function toCodeMirror(info: DiagnosticInfo, length: number, context?: QuickFixContext): Diagnostic {
   const from = Math.min(info.start.offset, length);
   const to = Math.min(Math.max(info.end.offset, from + 1), length);
   return {
@@ -292,6 +292,6 @@ export function toCodeMirror(info: DiagnosticInfo, length: number): Diagnostic {
     severity: info.severity,
     source: info.code,
     message: info.help ? `${info.message}\nAjuda: ${info.help}` : info.message,
-    ...(info.fix ? { actions: quickFixActions(info.fix) } : {}),
+    ...(info.fix ? { actions: quickFixActions(info.fix, context) } : {}),
   };
 }

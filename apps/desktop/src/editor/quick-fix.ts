@@ -6,7 +6,36 @@ import { type Action, type Diagnostic, forEachDiagnostic } from "@codemirror/lin
 import type { EditorView } from "@codemirror/view";
 import type { QuickFix } from "../api/index.ts";
 
-type QuickFixHandler = (fix: QuickFix) => void | Promise<void>;
+export interface QuickFixContext {
+  source: string;
+  tabId?: number;
+  workspaceId?: string;
+  workspacePath?: string;
+}
+
+export interface QuickFixTabIdentity {
+  id: number;
+  workspaceId?: string;
+  workspacePath?: string;
+  path?: string | null;
+}
+
+/** A análise só pode agir sobre a mesma aba e o mesmo texto que a gerou. */
+export function quickFixContextIsCurrent(
+  context: QuickFixContext | undefined,
+  currentSource: string | undefined,
+  tab: QuickFixTabIdentity | undefined,
+): boolean {
+  return (
+    !context ||
+    (context.source === currentSource &&
+      context.tabId === tab?.id &&
+      context.workspaceId === tab?.workspaceId &&
+      context.workspacePath === (tab?.workspacePath ?? tab?.path))
+  );
+}
+
+type QuickFixHandler = (fix: QuickFix, context?: QuickFixContext, currentSource?: string) => void | Promise<void>;
 
 let handler: QuickFixHandler | null = null;
 
@@ -15,23 +44,34 @@ export function setQuickFixHandler(next: QuickFixHandler | null) {
   handler = next;
 }
 
+export function applyTextQuickFix(
+  view: Pick<EditorView, "dispatch">,
+  fix: Extract<QuickFix, { kind: "replace-text" }>,
+): void {
+  view.dispatch({ changes: { from: fix.from, to: fix.to, insert: fix.insert } });
+}
+
 export function quickFixTitle(fix: QuickFix): string {
   switch (fix.kind) {
     case "add-permission":
       return `Adicionar a permissão ${fix.module} ao projeto`;
     case "add-reference":
       return `Adicionar referência ao projeto ${fix.project}`;
+    case "create-handler":
+      return `Criar a função ${fix.handler} no código da tela`;
+    case "replace-text":
+      return fix.title;
   }
 }
 
 /** Ações do CodeMirror para a correção de um diagnóstico. */
-export function quickFixActions(fix: QuickFix | undefined): Action[] | undefined {
+export function quickFixActions(fix: QuickFix | undefined, context?: QuickFixContext): Action[] | undefined {
   if (!fix) return undefined;
   return [
     {
       name: quickFixTitle(fix),
-      apply: () => {
-        void handler?.(fix);
+      apply: (view) => {
+        void handler?.(fix, context, view?.state.doc.toString());
       },
     },
   ];

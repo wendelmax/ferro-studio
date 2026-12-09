@@ -121,6 +121,19 @@ pub enum QuickFix {
     AddPermission { module: String },
     /// Acrescenta `<Referencia Projeto="..."/>` no `.projeto` do consumidor.
     AddReference { project: String },
+    /// Cria o handler do evento no code-behind do elemento indicado no `.design`.
+    CreateHandler {
+        path: Vec<usize>,
+        event: String,
+        handler: String,
+    },
+    /// Substitui um trecho quando a correção é local e inequívoca.
+    ReplaceText {
+        from: u32,
+        to: u32,
+        insert: String,
+        title: String,
+    },
 }
 
 #[derive(Serialize)]

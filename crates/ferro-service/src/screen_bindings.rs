@@ -173,11 +173,12 @@ pub(crate) fn check_bindings(
     document: &Document,
     program: &hir::Program,
     data: Option<Type>,
-) -> Vec<Diagnostic> {
+) -> (Vec<Diagnostic>, Vec<(Span, String)>) {
     let Some(data) = data else {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     };
     let mut diagnostics = Vec::new();
+    let mut replacements = Vec::new();
     for property in bound_properties(document) {
         let attribute = property.attribute;
         for part in &property.parts {
@@ -187,6 +188,11 @@ pub(crate) fn check_bindings(
             let ty = match resolve(program, data, path, *span) {
                 Ok(ty) => ty,
                 Err(diagnostic) => {
+                    if diagnostic.code == "design.binding-unknown-field"
+                        && let Some(replacement) = closest_binding_path(program, data, path)
+                    {
+                        replacements.push((*span, replacement));
+                    }
                     diagnostics.push(diagnostic);
                     continue;
                 }
@@ -227,7 +233,64 @@ pub(crate) fn check_bindings(
         }
     }
     diagnostics.extend(check_sample_data(document, program, data));
-    diagnostics
+    (diagnostics, replacements)
+}
+
+fn closest_binding_path(program: &hir::Program, data: Type, path: &[String]) -> Option<String> {
+    let mut current = data;
+    for (depth, field) in path.iter().enumerate().skip(1) {
+        let Type::Record(id) = current else {
+            return None;
+        };
+        let record = program.record_types.iter().find(|record| record.id == id)?;
+        if let Some(found) = record
+            .fields
+            .iter()
+            .find(|candidate| candidate.name == *field)
+        {
+            current = found.ty;
+            continue;
+        }
+        if depth + 1 != path.len() {
+            return None;
+        }
+        let mut candidates = record
+            .fields
+            .iter()
+            .map(|candidate| {
+                (
+                    edit_distance(field, &candidate.name),
+                    candidate.name.as_str(),
+                )
+            })
+            .collect::<Vec<_>>();
+        candidates.sort_by_key(|(distance, _)| *distance);
+        let (distance, name) = *candidates.first()?;
+        let limit = (field.chars().count() / 3).max(1);
+        if distance > limit || candidates.get(1).is_some_and(|next| next.0 == distance) {
+            return None;
+        }
+        let mut corrected = path.to_vec();
+        corrected[depth] = name.to_owned();
+        return Some(corrected.join("."));
+    }
+    None
+}
+
+fn edit_distance(left: &str, right: &str) -> usize {
+    let left = left.chars().collect::<Vec<_>>();
+    let right = right.chars().collect::<Vec<_>>();
+    let mut row = (0..=right.len()).collect::<Vec<_>>();
+    for (i, left_char) in left.iter().enumerate() {
+        let mut next = vec![i + 1; right.len() + 1];
+        for (j, right_char) in right.iter().enumerate() {
+            next[j + 1] = (row[j + 1] + 1)
+                .min(next[j] + 1)
+                .min(row[j] + usize::from(left_char != right_char));
+        }
+        row = next;
+    }
+    row[right.len()]
 }
 
 /// `<DadosExemplo campo="valor" />`: campos de `dados` com valores do tipo deles.

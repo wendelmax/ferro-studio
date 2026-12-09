@@ -4,7 +4,14 @@ import test from "node:test";
 import { setDiagnostics } from "@codemirror/lint";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { actionsAt, quickFixActions, quickFixTitle, setQuickFixHandler } from "../src/editor/quick-fix.ts";
+import {
+  actionsAt,
+  applyTextQuickFix,
+  quickFixActions,
+  quickFixContextIsCurrent,
+  quickFixTitle,
+  setQuickFixHandler,
+} from "../src/editor/quick-fix.ts";
 import { applyWorkspaceReferenceFix, createFileEdits, reloadManifestDocument } from "../src/files/file-edits.ts";
 
 test("a correção da permissão vira um botão no aviso e chama a IDE", () => {
@@ -48,7 +55,7 @@ test("Ctrl+. está no editor e a IDE grava a permissão no .projeto", () => {
   const extensions = readFileSync(new URL("../src/editor/extensions.ts", import.meta.url), "utf8");
   assert.match(extensions, /\{ key: "Mod-\.", run: \(view\) => runQuickFix\(view,/);
   const decorations = readFileSync(new URL("../src/editor/decorations.ts", import.meta.url), "utf8");
-  assert.match(decorations, /\{ actions: quickFixActions\(info\.fix\) \}/);
+  assert.match(decorations, /actions: quickFixActions\(info\.fix, context\)/);
   const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
   assert.match(main, /applyWorkspacePermissionFix\(fileIO\.fileEdits, tab\.workspaceId, design, fix\.module,/);
   assert.match(main, /add: api\.addWorkspacePermission,/);
@@ -90,6 +97,69 @@ test("quick-fix add-reference gera ação, título e está ligado ao fluxo do wo
   const explorer = readFileSync(new URL("../src/workspace/explorer.ts", import.meta.url), "utf8");
   assert.match(explorer, /applyWorkspaceReferenceFix\(/);
   assert.match(explorer, /add: api\.addProgramaReference,/);
+});
+
+test("quick-fix de handler nomeia a função e encaminha a aba e o documento diagnosticados", () => {
+  const fix = { kind: "create-handler", path: [0, 2], event: "AoClicar", handler: "btnSalvar_clicar" };
+  assert.equal(quickFixTitle(fix), "Criar a função btnSalvar_clicar no código da tela");
+  const applied = [];
+  setQuickFixHandler((received, context, currentSource) => applied.push([received, context, currentSource]));
+  const context = {
+    source: "<Janela />",
+    workspaceId: "ws-1",
+    workspacePath: "App/Tela.design",
+  };
+  const [action] = quickFixActions(fix, context);
+  action.apply({ state: { doc: { toString: () => "<Janela />" } } });
+  assert.deepEqual(applied, [[fix, context, "<Janela />"]]);
+  setQuickFixHandler(null);
+
+  const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+  assert.match(main, /quickFixContextIsCurrent\(context, currentSource, tab\)/);
+  const quickFix = readFileSync(new URL("../src/editor/quick-fix.ts", import.meta.url), "utf8");
+  assert.match(quickFix, /context\.tabId === tab\?\.id/);
+  assert.match(quickFix, /context\.workspacePath === \(tab\?\.workspacePath \?\? tab\?\.path\)/);
+  assert.match(main, /designer\.createHandler\(fix\.path\.join\("\."\), fix\.event\)/);
+  assert.match(main, /if \(created\) forceLinting\(view\)/);
+});
+
+test("quick-fix encaminha o texto atual para que a IDE rejeite diagnóstico obsoleto", () => {
+  const fix = { kind: "create-handler", path: [], event: "AoClicar", handler: "ok_clicar" };
+  const applied = [];
+  setQuickFixHandler((_received, _context, currentSource) => applied.push(currentSource));
+  const [action] = quickFixActions(fix, { source: "antigo", workspaceId: "ws-1", workspacePath: "Tela.design" });
+  action.apply({ state: { doc: { toString: () => "atualizado" } } });
+  assert.deepEqual(applied, ["atualizado"]);
+  setQuickFixHandler(null);
+});
+
+test("quick-fix rejeita texto, aba e arquivo diferentes da análise", () => {
+  const context = { source: "conteúdo analisado", tabId: 8, workspaceId: "ws-1", workspacePath: "App/Tela.design" };
+  const tab = { id: 8, workspaceId: "ws-1", workspacePath: "App/Tela.design" };
+  assert.equal(quickFixContextIsCurrent(context, "conteúdo analisado", tab), true);
+  assert.equal(quickFixContextIsCurrent(context, "conteúdo alterado", tab), false);
+  assert.equal(quickFixContextIsCurrent(context, "conteúdo analisado", { ...tab, id: 9 }), false);
+  assert.equal(
+    quickFixContextIsCurrent(context, "conteúdo analisado", { ...tab, workspacePath: "App/Outra.design" }),
+    false,
+  );
+});
+
+test("quick-fix de substituição preserva título e aplica os offsets validados", () => {
+  const fix = {
+    kind: "replace-text",
+    from: 4,
+    to: 13,
+    insert: "dados.nome",
+    title: "Corrigir vínculo para {dados.nome}",
+  };
+  assert.equal(quickFixTitle(fix), fix.title);
+  const transactions = [];
+  applyTextQuickFix({ dispatch: (transaction) => transactions.push(transaction) }, fix);
+  assert.deepEqual(transactions, [{ changes: { from: 4, to: 13, insert: "dados.nome" } }]);
+  const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+  assert.match(main, /applyTextQuickFix\(view, fix\)/);
+  assert.match(main, /setStatus\(fix\.title, "ok"\)/);
 });
 
 test("applyWorkspaceReferenceFix adiciona referência com .projeto aberto e limpo e recarrega a aba", async () => {
