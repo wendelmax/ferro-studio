@@ -14,8 +14,8 @@ export type Rect = { x: number; y: number; width: number; height: number };
 export type Handle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 export type DockSide = "Cima" | "Baixo" | "Esquerda" | "Direita";
 
-export function snap(value: number, enabled = true): number {
-  return enabled ? Math.round(value / SNAP) * SNAP : Math.round(value);
+export function snap(value: number, enabled = true, step = SNAP): number {
+  return enabled ? Math.round(value / step) * step : Math.round(value);
 }
 
 /**
@@ -90,18 +90,18 @@ export function dockSide(point: Point, rect: Rect): DockSide {
 }
 
 /** Novo retângulo ao arrastar uma alça por `delta`, com snap e tamanho mínimo. */
-export function resizeRect(rect: Rect, handle: Handle, delta: Point, snapping = true): Rect {
+export function resizeRect(rect: Rect, handle: Handle, delta: Point, snapping = true, step = SNAP): Rect {
   let { x, y, width, height } = rect;
   const right = x + width;
   const bottom = y + height;
-  if (handle.includes("e")) width = snap(right + delta.x, snapping) - x;
-  if (handle.includes("s")) height = snap(bottom + delta.y, snapping) - y;
+  if (handle.includes("e")) width = snap(right + delta.x, snapping, step) - x;
+  if (handle.includes("s")) height = snap(bottom + delta.y, snapping, step) - y;
   if (handle.includes("w")) {
-    x = Math.min(snap(x + delta.x, snapping), right - MIN_SIZE);
+    x = Math.min(snap(x + delta.x, snapping, step), right - MIN_SIZE);
     width = right - x;
   }
   if (handle.includes("n")) {
-    y = Math.min(snap(y + delta.y, snapping), bottom - MIN_SIZE);
+    y = Math.min(snap(y + delta.y, snapping, step), bottom - MIN_SIZE);
     height = bottom - y;
   }
   return { x, y, width: Math.max(MIN_SIZE, width), height: Math.max(MIN_SIZE, height) };

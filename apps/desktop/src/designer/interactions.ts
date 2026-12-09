@@ -415,17 +415,34 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
           };
           const sx = sr.width / logical.width || 1,
             sy = sr.height / logical.height || 1;
+          const peers = Array.from(scene.children)
+            .filter(
+              (child): child is HTMLElement =>
+                child instanceof HTMLElement && child !== element && child.dataset.path !== undefined,
+            )
+            .map((peer) => {
+              const rect = peer.getBoundingClientRect();
+              return {
+                x: (rect.left - sr.left) / sx,
+                y: (rect.top - sr.top) / sy,
+                width: rect.width / sx,
+                height: rect.height / sy,
+              };
+            });
           const guides = sceneAlignmentGuides(
             { x: (er.left - sr.left) / sx, y: (er.top - sr.top) / sy, width: er.width / sx, height: er.height / sy },
             logical,
+            peers,
           );
-          guideV.hidden = !guides.includes("vertical");
-          guideH.hidden = !guides.includes("horizontal");
-          guideV.style.left = `${scene.offsetLeft + (logical.width / 2) * sx}px`;
+          const vertical = guides.find((guide) => guide.axis === "vertical");
+          const horizontal = guides.find((guide) => guide.axis === "horizontal");
+          guideV.hidden = !vertical;
+          guideH.hidden = !horizontal;
+          if (vertical) guideV.style.left = `${scene.offsetLeft + vertical.position * sx}px`;
           guideV.style.top = `${scene.offsetTop}px`;
           guideV.style.height = `${sr.height}px`;
           guideH.style.left = `${scene.offsetLeft}px`;
-          guideH.style.top = `${scene.offsetTop + (logical.height / 2) * sy}px`;
+          if (horizontal) guideH.style.top = `${scene.offsetTop + horizontal.position * sy}px`;
           guideH.style.width = `${sr.width}px`;
         }
       }
@@ -475,6 +492,16 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
     event.stopPropagation();
     const path = pathFromKey(selected);
     const free = host.tree()?.tag === "Cena" || parentLayout(path) === "free";
+    const scene = host.tree()?.tag === "Cena" ? viewport.querySelector<HTMLElement>(".design-scene") : null;
+    const sceneTree = scene ? host.tree() : null;
+    const sceneRect = scene?.getBoundingClientRect();
+    const sceneLogical =
+      scene && sceneTree
+        ? {
+            width: Number(attributeOf(sceneTree, "Largura") ?? scene.offsetWidth),
+            height: Number(attributeOf(sceneTree, "Altura") ?? scene.offsetHeight),
+          }
+        : null;
     const startRect: Rect = {
       x: free ? element.offsetLeft : 0,
       y: free ? element.offsetTop : 0,
@@ -487,8 +514,15 @@ export function mountCanvasInteractions(host: CanvasInteractionHost) {
       current = resizeRect(
         startRect,
         handle,
-        { x: moveEvent.clientX - start.x, y: moveEvent.clientY - start.y },
-        !moveEvent.altKey,
+        {
+          x:
+            (moveEvent.clientX - start.x) / (sceneRect && sceneLogical ? sceneRect.width / sceneLogical.width || 1 : 1),
+          y:
+            (moveEvent.clientY - start.y) /
+            (sceneRect && sceneLogical ? sceneRect.height / sceneLogical.height || 1 : 1),
+        },
+        scene ? sceneSnap && !moveEvent.altKey : !moveEvent.altKey,
+        scene ? sceneStep : undefined,
       );
       element.style.width = `${current.width}px`;
       element.style.height = `${current.height}px`;

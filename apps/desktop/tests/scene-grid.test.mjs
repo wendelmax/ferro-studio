@@ -19,8 +19,23 @@ test("scene pointer coordinates stay logical across zoom levels", () => {
   );
 });
 
-test("scene guides identify center alignment", () => {
-  assert.deepEqual(sceneAlignmentGuides({ x: 390, y: 100, width: 20, height: 30 }, { width: 800, height: 600 }), [
-    "vertical",
+test("scene guides identify stage edge and center alignment", () => {
+  assert.deepEqual(sceneAlignmentGuides({ x: 390, y: 100, width: 20, height: 30 }, { width: 800, height: 600 }, []), [
+    { axis: "vertical", position: 400 },
   ]);
+  assert.deepEqual(sceneAlignmentGuides({ x: 1, y: 20, width: 40, height: 30 }, { width: 800, height: 600 }, []), [
+    { axis: "vertical", position: 0 },
+  ]);
+});
+
+test("scene guides identify edge and center alignment with other objects", () => {
+  assert.deepEqual(
+    sceneAlignmentGuides({ x: 141, y: 200, width: 20, height: 20 }, { width: 800, height: 600 }, [
+      { x: 100, y: 200, width: 40, height: 30 },
+    ]),
+    [
+      { axis: "vertical", position: 140 },
+      { axis: "horizontal", position: 200 },
+    ],
+  );
 });

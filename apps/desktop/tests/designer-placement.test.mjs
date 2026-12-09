@@ -70,6 +70,12 @@ test("alças redimensionam com snap e tamanho mínimo", () => {
   assert.deepEqual(resizeRect(rect, "w", { x: -9, y: 0 }), { x: 8, y: 16, width: 108, height: 32 });
   assert.deepEqual(resizeRect(rect, "n", { x: 0, y: 100 }), { x: 16, y: 40, width: 100, height: 8 });
   assert.deepEqual(resizeRect(rect, "e", { x: -500, y: 0 }).width, 8);
+  assert.deepEqual(resizeRect(rect, "se", { x: 21, y: 9 }, true, 24), {
+    x: 16,
+    y: 16,
+    width: 128,
+    height: 32,
+  });
 });
 
 test("caminho depois de mover segue a regra do núcleo", () => {

@@ -27,10 +27,35 @@ export function sceneLogicalPoint(
   };
 }
 
-/** Guia central simples, para orientar alinhamento sem alterar a geometria. */
-export function sceneAlignmentGuides(rect: SceneRect, stage: Pick<SceneRect, "width" | "height">) {
-  const guides: Array<"vertical" | "horizontal"> = [];
-  if (Math.abs(rect.x + rect.width / 2 - stage.width / 2) <= 4) guides.push("vertical");
-  if (Math.abs(rect.y + rect.height / 2 - stage.height / 2) <= 4) guides.push("horizontal");
-  return guides;
+export type SceneGuide = { axis: "vertical" | "horizontal"; position: number };
+
+/** Closest matching edge/center line against the stage and peer object rectangles. */
+export function sceneAlignmentGuides(
+  rect: SceneRect,
+  stage: Pick<SceneRect, "width" | "height">,
+  peers: readonly SceneRect[],
+  tolerance = 4,
+): SceneGuide[] {
+  const targetsX = [0, stage.width / 2, stage.width];
+  const targetsY = [0, stage.height / 2, stage.height];
+  for (const peer of peers) {
+    targetsX.push(peer.x, peer.x + peer.width / 2, peer.x + peer.width);
+    targetsY.push(peer.y, peer.y + peer.height / 2, peer.y + peer.height);
+  }
+  const closest = (moving: number[], targets: number[]) => {
+    let match: { position: number; delta: number } | null = null;
+    for (const position of moving) {
+      for (const target of targets) {
+        const delta = Math.abs(position - target);
+        if (delta <= tolerance && (!match || delta < match.delta)) match = { position: target, delta };
+      }
+    }
+    return match?.position;
+  };
+  const x = closest([rect.x, rect.x + rect.width / 2, rect.x + rect.width], targetsX);
+  const y = closest([rect.y, rect.y + rect.height / 2, rect.y + rect.height], targetsY);
+  return [
+    ...(x === undefined ? [] : [{ axis: "vertical" as const, position: x }]),
+    ...(y === undefined ? [] : [{ axis: "horizontal" as const, position: y }]),
+  ];
 }
