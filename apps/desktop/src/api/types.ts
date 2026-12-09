@@ -51,6 +51,7 @@ import type { DebugInfo, RunOutcome } from "./service-types.generated.ts";
 export interface ProgramaNamespace {
   name: string;
   functions: readonly string[];
+  functionSignatures?: Readonly<Record<string, { signature: string; description: string }>>;
   constants: readonly string[];
   members?: Readonly<Record<string, readonly string[]>>;
   purpose?: "logic" | "resources" | "game";

@@ -197,6 +197,11 @@ impl Parser {
             .map(|(name, signature)| crate::lower::NamespaceFunction {
                 name: name.clone(),
                 parameters: signature.parameters.iter().map(|p| p.ty).collect(),
+                parameter_names: signature
+                    .parameters
+                    .iter()
+                    .map(|parameter| parameter.name.clone())
+                    .collect(),
                 return_type: signature.return_type,
             })
             .collect();

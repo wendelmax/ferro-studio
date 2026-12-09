@@ -3,7 +3,12 @@ import test from "node:test";
 import { CompletionContext } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
-import { ferroHoverInfo, ferroRust } from "../src/language/ferro-language.ts";
+import {
+  ferroHoverInfo,
+  ferroRust,
+  ferroSignatureForCall,
+  rankFerroCompletions,
+} from "../src/language/ferro-language.ts";
 
 function completeAt(doc, pos = doc.length) {
   const state = EditorState.create({ doc, extensions: [ferroRust()] });
@@ -203,6 +208,52 @@ test("FERRO documents escreval and leia() as builtins", async () => {
 
   const readHover = ferroHoverInfo("leia();", 1);
   assert.match(readHover.signature, /leia\(\)/);
+});
+
+test("signature metadata resolves stdlib, project namespace and local functions", () => {
+  const namespaces = [
+    {
+      name: "Regras",
+      functions: ["validar"],
+      constants: [],
+      functionSignatures: { validar: { signature: "validar(nome: cadeia) -> logico", description: "Valida o nome." } },
+    },
+  ];
+  const stdlib = ferroSignatureForCall('Dialogo.mensagem("x"', "Dialogo.mensagem", namespaces);
+  assert.equal(stdlib?.parameters[0]?.name, "texto");
+  assert.ok(stdlib?.description);
+
+  const project = ferroSignatureForCall('Regras.validar("x")', "Regras.validar", namespaces);
+  assert.equal(project?.parameters[0]?.type, "cadeia");
+  assert.equal(project?.returns, "logico");
+
+  const local = ferroSignatureForCall(
+    "// soma dois valores\nfuncao somar(esquerda: inteiro, direita: inteiro) -> inteiro { retorne esquerda + direita; }\nsomar(1, ",
+    "somar",
+    namespaces,
+  );
+  assert.equal(local?.parameters[1]?.name, "direita");
+  assert.match(local?.description ?? "", /soma dois valores/);
+  assert.equal(ferroSignatureForCall("desconhecida(", "desconhecida", namespaces), null);
+});
+
+test("completion ranking keeps exact/prefix matches ahead of tolerant internal matches", () => {
+  const ranked = rankFerroCompletions(
+    [{ label: "arquivo" }, { label: "arquivo_salvar" }, { label: "salvar_arquivo" }],
+    "arquivo",
+  );
+  assert.ok(
+    ranked.find(({ label }) => label === "arquivo").boost >
+      ranked.find(({ label }) => label === "arquivo_salvar").boost,
+  );
+  assert.ok(
+    ranked.find(({ label }) => label === "arquivo_salvar").boost >
+      ranked.find(({ label }) => label === "salvar_arquivo").boost,
+  );
+  const prefix = rankFerroCompletions([{ label: "texto" }, { label: "caracter" }], "te");
+  assert.ok(
+    prefix.find(({ label }) => label === "texto").boost > prefix.find(({ label }) => label === "caracter").boost,
+  );
 });
 
 test("FERRO completes and documents contract declarations", async () => {
