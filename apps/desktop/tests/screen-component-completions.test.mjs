@@ -43,6 +43,27 @@ test("code-behind completion exposes named screen controls after the window argu
   );
 });
 
+test("code-behind completion follows a local alias of the window parameter", async () => {
+  const source = [
+    "funcao botao1_clicar(tela: JanelaPrincipal) -> JanelaPrincipal {",
+    "    seja mutavel t: JanelaPrincipal = tela;",
+    '    Dialogo.mensagem("oi {t.caixaTexto2.texto}");',
+    "    t.caixaTexto2.",
+    "}",
+  ].join("\n");
+  let requested;
+  const result = await completeFerro(
+    contextAt(source, "t.caixaTexto2."),
+    () => [],
+    async (windowType, path) => {
+      requested = [windowType, path];
+      return [{ label: "texto", type: "property", detail: "CaixaTexto: cadeia" }];
+    },
+  );
+  assert.deepEqual(requested, ["JanelaPrincipal", ["caixaTexto2"]]);
+  assert.equal(result.options[0].label, "texto");
+});
+
 test("completion forwards the selected component path for its properties", async () => {
   const source = "funcao salvar(tela: JanelaPrincipal) -> JanelaPrincipal {\n    tela.btnSalvar.\n}";
   let requested;
