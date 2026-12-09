@@ -90,6 +90,21 @@ test("offers only debug actions supported by the current runtime state", () => {
   assert.equal(isDebugCommandAvailable("Depurar", "rust", false, false), false);
 });
 
+test("shows refactoring only for Ferro source files", () => {
+  const ferro = {
+    language: "ferro-rust",
+    cargoProject: false,
+    cargoAvailable: false,
+    canRunAsRust: false,
+    runActive: false,
+    paused: false,
+    ferroRunPending: false,
+  };
+  assert.equal(isPaletteCommandAvailable("Refatorar código", ferro), true);
+  assert.equal(isPaletteCommandAvailable("Refatorar código", { ...ferro, language: "markup" }), false);
+  assert.equal(isPaletteCommandAvailable("Refatorar código", { ...ferro, language: "rust" }), false);
+});
+
 test("FERRO palette debugger commands follow VM state while Rust keeps them unavailable", () => {
   const idleFerro = {
     language: "ferro-rust",

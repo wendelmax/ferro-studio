@@ -23,6 +23,14 @@ export interface TextEdit {
   insert: string;
 }
 
+export interface RefactorPreview {
+  title: string;
+  summary: string;
+  before: string;
+  after: string;
+  edits: TextEdit[];
+}
+
 /** Correção rápida de um diagnóstico. */
 export type QuickFix =
   | { kind: "add-permission"; module: string }

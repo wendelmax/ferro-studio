@@ -63,6 +63,7 @@ pub fn run_app() {
             commands::run::cargo_toolchain_available,
             commands::run::programa_run_cargo,
             commands::editor::format_ferro_rs,
+            commands::editor::preview_refactor_ferro_rs,
             commands::editor::format_code_behind,
             commands::learning::ferro_example_catalog,
             commands::learning::ferro_exercise_catalog,

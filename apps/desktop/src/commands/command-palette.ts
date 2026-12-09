@@ -56,6 +56,7 @@ export const TAB_COMMANDS: ReadonlySet<string> = new Set([
   "Entrar na função",
   "Sair da função",
   "Renomear símbolo",
+  "Refatorar código",
   "Formatar código-fonte",
   "Executar como Rust",
   "Gerar executável",
@@ -101,6 +102,7 @@ export const RUST_UNSUPPORTED_COMMANDS: ReadonlySet<string> = new Set([
   "Entrar na função",
   "Sair da função",
   "Renomear símbolo",
+  "Refatorar código",
   "Formatar código-fonte",
   "Gerar executável",
   "Lançar release",
@@ -242,6 +244,7 @@ export function isPaletteCommandAvailable(command: string, context: PaletteConte
   if (command === "Executar como Rust") return hasTab && context.canRunAsRust && idle && !context.screen;
   if (command === "Parâmetros de execução") return false;
   if (context.language === "rust" && RUST_UNSUPPORTED_COMMANDS.has(command)) return false;
+  if (command === "Refatorar código" && context.language !== "ferro-rust") return false;
   if (context.language === "markup" && MARKUP_UNSUPPORTED_COMMANDS.has(command)) return false;
   if (
     DEBUG_COMMANDS.has(command) &&

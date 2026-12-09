@@ -19,6 +19,7 @@ mod outline;
 mod position;
 pub mod programa;
 pub mod programa_run;
+mod refactor;
 mod rename;
 mod run;
 mod screen_bindings;
@@ -71,6 +72,7 @@ pub use programa_run::{
     export_programa_game_web, prepare_programa, prepare_programa_with, programa_root_of,
     start_prepared_programa, write_web_game,
 };
+pub use refactor::{RefactorPreview, preview_refactor_ferro_rs};
 pub use rename::{
     RenameEdit, RenameError, RenameTarget, SymbolLocation, rename_symbol_ferro_rs,
     rename_target_ferro_rs, resolve_symbol_ferro_rs,

@@ -19,6 +19,7 @@ function fixture() {
   const buttons = new Map(LANGUAGE_BUTTON_IDS.map((id) => [id, fakeButton(`Padrão ${id}`)]));
   buttons.set("editor-definition", fakeButton());
   buttons.set("editor-rename", fakeButton());
+  buttons.set("editor-refactor", fakeButton());
   buttons.set("btn-export", fakeButton());
   const args = fakeButton();
   const format = fakeButton();
@@ -55,6 +56,7 @@ test("applies derived language controls and remembers button default titles", ()
   assert.equal(f.format.disabled, false);
   assert.equal(f.libraries.get("Matematica").disabled, false);
   assert.equal(f.buttons.get("editor-rename").disabled, false);
+  assert.equal(f.buttons.get("editor-refactor").disabled, false);
 });
 
 test("refreshes controls when the active tab becomes Rust with missing tools", () => {

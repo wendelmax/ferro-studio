@@ -1,10 +1,14 @@
 // Comandos IPC de inspeção, formatação e refatoração do editor.
 
 import { invoke } from "@tauri-apps/api/core";
-import type { Inspection, SymbolLocation } from "./types.ts";
+import type { Inspection, RefactorPreview, SymbolLocation } from "./types.ts";
 
 export const formatFerroRust = (source: string) =>
   invoke<{ from: number; to: number; insert: string }[] | null>("format_ferro_rs", { source });
+
+/** Calcula uma prévia tipada de refatoração para seleção/cursor Ferro. */
+export const previewRefactorFerroRust = (source: string, from: number, to: number) =>
+  invoke<RefactorPreview | null>("preview_refactor_ferro_rs", { source, from, to });
 
 /** Formata o code-behind de uma tela com os tipos do `.design` dela. */
 export const formatCodeBehind = (source: string, designSource: string) =>

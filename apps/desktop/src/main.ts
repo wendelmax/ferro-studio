@@ -1194,7 +1194,7 @@ function clearDocumentControls() {
   }
   $<HTMLInputElement>("args").disabled = true;
   $<HTMLButtonElement>("editor-format").disabled = true;
-  for (const id of ["editor-definition", "editor-rename"]) {
+  for (const id of ["editor-definition", "editor-rename", "editor-refactor"]) {
     $<HTMLButtonElement>(id).disabled = true;
   }
 }
@@ -1465,6 +1465,7 @@ editorMenuAction("editor-exercise", () => exerciseWorkbench?.gradeActiveExercise
 editorMenuAction("editor-search", () => openSearchPanel(view));
 editorMenuAction("editor-definition", goToDeclarationSelection);
 editorMenuAction("editor-rename", renameSelection);
+editorMenuAction("editor-refactor", () => editorActions.refactorSelection());
 editorMenuAction("editor-format", formatCode);
 editorMenuAction("editor-center", toggleCenterSource);
 editorMenuAction("editor-expand", toggleExpanded);
@@ -1657,6 +1658,7 @@ mountIdeCommandShell({
     stepOut: () => debugCommand(api.debugStepOut),
     help: () => openContextualHelp(),
     renameSymbol: renameSelection,
+    refactorCode: () => editorActions.refactorSelection(),
     formatCode,
     runAsRust: () => runProgram(false, true),
     openTips: () => tips.open(),
