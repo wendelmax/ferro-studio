@@ -104,7 +104,13 @@ export type UpdateInfo =
   | { status: "current"; current: string; latest: string }
   | { status: "unpublished"; current: string };
 
-export type ProgramaVmContext = { workspaceId: string; manifestPath: string; relativeSource: string };
+export type ProgramaVmSourceOverride = { relativeSource: string; source: string };
+export type ProgramaVmContext = {
+  workspaceId: string;
+  manifestPath: string;
+  relativeSource: string;
+  sourceOverrides?: ProgramaVmSourceOverride[];
+};
 
 export interface WorkspaceListing {
   id: string;

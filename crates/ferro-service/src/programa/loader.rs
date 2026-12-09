@@ -34,6 +34,23 @@ pub fn load_programa(root: &Path) -> Result<Programa, Vec<Diagnostic>> {
     Ok(programa.expect("sem erros: o grafo foi carregado"))
 }
 
+/// Carrega um programa usando o texto atual de uma cena aberta no editor.
+/// O caminho permanece relativo à raiz do programa e passa pelas mesmas
+/// verificações de segurança dos caminhos declarados nos manifestos.
+pub fn load_programa_with_scene_override(
+    root: &Path,
+    relative_path: &Path,
+    source: &str,
+) -> Result<Programa, Vec<DiagnosticInfo>> {
+    let mut loader = Loader::new(root);
+    loader.scene_override = Some((relative_path.to_path_buf(), source.to_owned()));
+    let programa = loader.load();
+    if loader.diagnostics.has_errors() {
+        return Err(loader.diagnostics.infos());
+    }
+    Ok(programa.expect("sem erros: o grafo foi carregado"))
+}
+
 /// Versão do carregador para a interface: inclui arquivo, ajuda e correção.
 pub fn diagnose_programa(root: &Path) -> Vec<DiagnosticInfo> {
     let mut loader = Loader::new(root);
@@ -47,6 +64,9 @@ struct Loader {
     initial_key: String,
     /// Texto dos manifestos, para localizar diagnósticos e referências faltantes.
     manifest_files: BTreeMap<String, (PathBuf, String)>,
+    scene_override: Option<(PathBuf, String)>,
+    scene_override_path: Option<PathBuf>,
+    scene_override_used: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -63,6 +83,9 @@ impl Loader {
             diagnostics: DiagnosticList::new(root),
             initial_key: String::new(),
             manifest_files: BTreeMap::new(),
+            scene_override: None,
+            scene_override_path: None,
+            scene_override_used: false,
         }
     }
 
@@ -83,6 +106,22 @@ impl Loader {
         };
         self.root = root.clone();
         self.diagnostics.set_root(root.clone());
+        if let Some((relative, _)) = &self.scene_override {
+            match checked_path(&root, &root, &relative.to_string_lossy()) {
+                Ok(path) => self.scene_override_path = Some(path),
+                Err(error) => {
+                    self.diagnostics.add(
+                        Diagnostic::error(
+                            "programa.scene-override-path",
+                            format!("Caminho da cena aberta inválido: {error}"),
+                            Span::default(),
+                        ),
+                        None,
+                    );
+                    return None;
+                }
+            }
+        }
 
         let programa_path = self.find_programa_file(&root)?;
         let programa_text = self.read(&programa_path)?;
@@ -188,6 +227,22 @@ impl Loader {
         );
         let sources = self.collect_sources(&root, &projects, &order);
         let scenes = self.collect_scenes(&root, &projects, &order);
+        if let Some((relative, source)) = self
+            .scene_override
+            .as_ref()
+            .filter(|_| !self.scene_override_used)
+        {
+            let path = root.join(relative);
+            self.diagnostics.add_file(
+                Diagnostic::error(
+                    "programa.scene-override-not-in-game",
+                    "A cena aberta não pertence a um projeto de jogo deste programa.",
+                    Span::default(),
+                ),
+                &path,
+                source,
+            );
+        }
         check_missing_references(
             &mut self.diagnostics,
             &self.manifest_files,
@@ -288,6 +343,17 @@ impl Loader {
                 None
             }
         }
+    }
+
+    fn read_scene(&mut self, path: &Path) -> Option<String> {
+        if self.scene_override_path.as_deref() == Some(path) {
+            self.scene_override_used = true;
+            return self
+                .scene_override
+                .as_ref()
+                .map(|(_, source)| source.clone());
+        }
+        self.read(path)
     }
 
     fn topological_order(&mut self, projects: &BTreeMap<String, Project>) -> Option<Vec<String>> {
@@ -417,7 +483,7 @@ impl Loader {
                 path.extension()
                     .is_some_and(|ext| ext.to_string_lossy().eq_ignore_ascii_case("cena"))
             }) {
-                let Some(text) = self.read(&path) else {
+                let Some(text) = self.read_scene(&path) else {
                     continue;
                 };
                 let analysis = analyze_scene(&text, Some(&resource_names));

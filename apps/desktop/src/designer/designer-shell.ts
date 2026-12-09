@@ -125,6 +125,14 @@ export interface DesignerShellDependencies {
     restart: HTMLButtonElement;
     live: DesignerLiveRun;
   };
+  /** Execução de jogo iniciada a partir do buffer da cena visual. */
+  sceneGame?: {
+    bar: HTMLElement;
+    runButton: HTMLButtonElement;
+    restartButton: HTMLButtonElement;
+    eligible: (tab: Tab) => boolean;
+    run: (tab: Tab, restart: boolean) => void;
+  };
   setStatus: (message: string, kind?: "error" | "ok") => void;
   setTimeout?: (callback: () => void, delay: number) => unknown;
   clearTimeout?: (handle: unknown) => void;
@@ -264,6 +272,13 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
 
   function applyMode(tab: Tab) {
     const mode = dependencies.mode;
+    const sceneGame = dependencies.sceneGame;
+    if (sceneGame) {
+      const eligible = isSceneTab(tab) && sceneGame.eligible(tab);
+      sceneGame.bar.hidden = !eligible;
+      sceneGame.runButton.disabled = !eligible;
+      sceneGame.restartButton.disabled = !eligible;
+    }
     if (!mode) return;
     const current = modeOf(tab);
     mode.bar.hidden = isSceneTab(tab);
@@ -272,6 +287,15 @@ export function mountDesignerShell(dependencies: DesignerShellDependencies) {
     mode.run.setAttribute("aria-pressed", String(current === "run"));
     mode.restart.hidden = current !== "run";
   }
+
+  dependencies.sceneGame?.runButton.addEventListener("click", () => {
+    const tab = dependencies.activeTab();
+    if (tab && isSceneTab(tab) && dependencies.sceneGame?.eligible(tab)) dependencies.sceneGame.run(tab, false);
+  });
+  dependencies.sceneGame?.restartButton.addEventListener("click", () => {
+    const tab = dependencies.activeTab();
+    if (tab && isSceneTab(tab) && dependencies.sceneGame?.eligible(tab)) dependencies.sceneGame.run(tab, true);
+  });
 
   let codeBesideOpening = false;
 

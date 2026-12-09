@@ -33,6 +33,8 @@ export interface RunDispatcherDependencies {
   };
   /** Telas desktop (ADR 0018): o `.design` ou o code-behind dele rodam numa janela própria. */
   screenExecution?: { handles: (tab: Tab) => boolean; run: (tab: Tab) => Promise<void> };
+  /** Uma cena de jogo executa pela VM do programa, usando o buffer atual. */
+  sceneExecution?: { handles: (tab: Tab) => boolean };
 }
 
 /** Routes IDE run commands to the controller for the active source language. */
@@ -61,6 +63,10 @@ export function createRunDispatcher(dependencies: RunDispatcherDependencies) {
       await dependencies.screenExecution.run(tab);
       return;
     }
+    if (!asRust && !pauseOnStart && dependencies.sceneExecution?.handles(tab)) {
+      await runSceneGame(tab, false);
+      return;
+    }
     // Outra marcação (.projeto, .design fora de um workspace) não executa.
     if (tab.language === "markup") return;
     if (tab.language === "rust") {
@@ -79,8 +85,15 @@ export function createRunDispatcher(dependencies: RunDispatcherDependencies) {
     );
   }
 
+  async function runSceneGame(tab: Tab, restart: boolean) {
+    if (dependencies.activeTab() !== tab || !dependencies.sceneExecution?.handles(tab)) return;
+    if (!restart && dependencies.isBusy()) return;
+    await dependencies.ferroRustExecution.run(tab, dependencies.currentDocument(), [], false, false);
+  }
+
   return {
     runProgram,
+    runSceneGame,
     runOrContinue: () => (dependencies.isPaused() ? dependencies.debugContinue() : runProgram()),
     stepDebugOrStart: () => (dependencies.isPaused() ? dependencies.debugStepOver() : runProgram(true)),
     stopProgram: () => dependencies.stop(),

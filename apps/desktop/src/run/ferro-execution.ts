@@ -32,6 +32,7 @@ export interface FerroRustExecutionDependencies {
     programa?: ProgramaVmContext,
     conditionalBreakpoints?: ConditionalBreakpointConfig[],
   ) => Promise<number>;
+  stopVm?: (id: number) => Promise<boolean>;
   editorProgramaVm?: (tab: Tab) => ProgramaVmContext | undefined;
   registerRun: () => Promise<number>;
   runGeneratedRust: (
@@ -81,6 +82,17 @@ export function createFerroRustExecutionController(dependencies: FerroRustExecut
         const id = programa
           ? await dependencies.startVm(source, breakpointLines, pauseOnStart, path, programa, conditionalBreakpoints)
           : await dependencies.startVm(source, breakpointLines, pauseOnStart, path, undefined, conditionalBreakpoints);
+        if (!dependencies.isCurrent(tab, document)) {
+          try {
+            await dependencies.stopVm?.(id);
+          } catch {
+            // A sessão já pode ter terminado durante a troca de workspace.
+          }
+          dependencies.setRunId(null);
+          dependencies.setRunTabId(null);
+          dependencies.setRunning(false);
+          return;
+        }
         dependencies.setRunId(id);
         dependencies.setRunning(true);
         dependencies.setStatus(pauseOnStart ? "Depurando Ferro na VM." : "Executando Ferro na VM…");

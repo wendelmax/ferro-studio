@@ -69,8 +69,9 @@ pub use outline::{SymbolInfo, SymbolKind};
 pub use position::{LineIndex, Position};
 pub use programa_run::{
     ExportedWebGame, PreparedPrograma, export_prepared_game_web, export_programa_game,
-    export_programa_game_web, prepare_programa, prepare_programa_with, programa_root_of,
-    start_prepared_programa, write_web_game,
+    export_programa_game_web, prepare_loaded_programa_with_source_overrides, prepare_programa,
+    prepare_programa_with, prepare_programa_with_scene, prepare_programa_with_scene_and_sources,
+    programa_root_of, start_prepared_programa, write_web_game,
 };
 pub use refactor::{RefactorPreview, preview_refactor_ferro_rs};
 pub use rename::{
