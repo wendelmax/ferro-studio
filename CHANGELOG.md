@@ -1,5 +1,40 @@
 # Histórico de versões
 
+## 0.11.0 (2026-12-10)
+
+### Novidades
+
+- **ide:** improve screen and markup IntelliSense (#617)
+- **games:** prototype frame animation preview (#616)
+- **designer:** preview window sizes (#614)
+- unificar execução de testes no Test Explorer (#613)
+- **designer:** audit screen accessibility (#598)
+- executar jogo com cena não salva (#611)
+- **ide:** add safe local refactorings (#610)
+- grade e alinhamento magnético no editor de cenas (#609)
+- add safe quick fixes for screen diagnostics (#587)
+- **ide:** contextual signature help (closes #591)
+- **debugger:** conditional breakpoints (closes #603)
+
+### Correções
+
+- **release:** alinhar formatos de projeto suportados
+- **ide:** show component attributes after tag name (#618)
+- **ide:** prioritize screen component completions (#586)
+
+### Documentação
+
+- **debugger:** investigar correlação visual em jogos (#615)
+
+### Manutenção
+
+- [Alta] Navegar entre eventos do designer e code-behind da tela (#605)
+- [Média] Enriquecer o depurador com breakpoints temporários/condicionais e valores inline (#602)
+- **interpolation:** verificar paridade entre destinos (#604)
+- [Média] Tornar seleção de texto mais clara no editor desktop (#601)
+
+Comparação completa: https://github.com/wendelmax/ferro-studio/compare/v0.10.3...v0.11.0
+
 ## 0.11.0 (2026-12-09)
 
 ### Novidades
