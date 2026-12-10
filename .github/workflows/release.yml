@@ -61,7 +61,7 @@ jobs:
 
           ### Arquivos suportados
 
-          O Ferro Studio suporta programas **Ferro (\`.fer\`)**, lições **\`.licao\`**, projetos **\`.ferproj\` / \`.design\`** e arquivos/projetos **Rust (\`.rs\` / Cargo)**. O suporte ao formato clássico \`.por\`/\`.pex\` foi retirado.
+          O Ferro Studio suporta programas **Ferro (\`.fer\`)**, lições **\`.licao\`**, projetos desktop com manifesto **\`.projeto\`**, programas que agrupam projetos **\`.programa\`**, telas **\`.design\`**, cenas de jogos 2D **\`.cena\`** e arquivos/projetos **Rust (\`.rs\` / Cargo)**. O suporte ao formato clássico \`.por\`/\`.pex\` foi retirado.
 
           ### Instalação
 
