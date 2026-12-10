@@ -184,6 +184,17 @@ jobs:
           set -euo pipefail
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color
+      - name: Formatos mencionados no release
+        run: |
+          set -euo pipefail
+          for formato in '.fer' '.licao' '.projeto' '.programa' '.design' '.cena' '.rs'; do
+            grep -Fq "$formato" README.md
+            grep -Fq "$formato" .github/workflows/release.yml
+          done
+          if grep -Fq '.ferproj' .github/workflows/release.yml; then
+            echo 'O workflow de release não deve mencionar o manifesto obsoleto .ferproj.' >&2
+            exit 1
+          fi
 
   ide:
     name: IDE (frontend + Tauri)
